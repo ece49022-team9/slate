@@ -13,6 +13,7 @@ import serial_asyncio_fast
 
 from slate.board import ROOT
 from slate.link import BAUD, Link
+from slate.voice.device import cloud, socket_url, wifi_command
 
 logger = logging.getLogger("slate.browser.board")
 PORT_PATTERNS = (
@@ -32,8 +33,14 @@ STATE_NAMES = {
     5: "error",
 }
 MIC_RE = re.compile(r"rms=([0-9]+(?:\.[0-9]+)?)")
+NET_UP_RE = re.compile(r"slate\.net: up (\S+)(?: rssi=(-?[0-9]+))?")
+NET_DOWN_RE = re.compile(r"reason=([0-9]+)")
 PROBE_SECONDS = 1.5
 MAX_MESSAGES = 80
+JOIN_SECONDS = 30
+HEALTH_SECONDS = 30
+WRONG_PASSWORD = {15, 202, 204}
+NO_NETWORK = {201}
 
 
 def discover_ports() -> list[str]:
@@ -86,7 +93,19 @@ class BoardBridge:
         self.error: str | None = None
         self.messages: list[dict[str, Any]] = []
         self.next_id = 1
+        self.net: dict[str, Any] = {"state": "unknown", "ip": None, "rssi": None}
+        self.ssid: str | None = None
+        self.setup: dict[str, Any] | None = None
+        self.notice: dict[str, Any] | None = None
+        self.turn: dict[str, Any] | None = None
+        self.turn_count = 0
+        self.last_line_at: int | None = None
+        self.line_reported_at = 0
+        self.requests: dict[str, str] = {}
+        self.on_turn_done: Callable[[dict[str, Any]], Awaitable[None]] | None = None
         self._notify_task: asyncio.Task | None = None
+        self._setup_task: asyncio.Task | None = None
+        self._turn_task: asyncio.Task | None = None
 
     def snapshot(self) -> dict[str, Any]:
         return {
@@ -102,7 +121,18 @@ class BoardBridge:
             "orb": dict(self.orb),
             "error": self.error,
             "messages": list(self.messages),
+            "net": self.net_snapshot(),
+            "setup": dict(self.setup) if self.setup else None,
+            "notice": dict(self.notice) if self.notice else None,
+            "turn": dict(self.turn) if self.turn else None,
+            "last_line_at": self.last_line_at,
         }
+
+    def net_snapshot(self) -> dict[str, Any]:
+        net = {**self.net, "ssid": self.ssid}
+        if self.cloud == "connected" and net["state"] != "up":
+            net["state"] = "up"
+        return net
 
     def schedule_notify(self) -> None:
         if self.on_change is None:
@@ -145,8 +175,186 @@ class BoardBridge:
         if len(self.messages) > MAX_MESSAGES:
             self.messages = self.messages[-MAX_MESSAGES:]
 
+    def say(self, text: str, kind: str = "info") -> None:
+        self.notice = {"text": text, "kind": kind, "at": now_ms()}
+
+    def turn_open(self) -> bool:
+        return (
+            self.turn is not None
+            and self.turn["done_at"] is None
+            and self.turn["error"] is None
+        )
+
+    def begin_turn(self) -> None:
+        self.turn_count += 1
+        self.turn = {
+            "number": self.turn_count,
+            "ended_at": now_ms(),
+            "transcript_at": None,
+            "reply_text_at": None,
+            "reply_audio_at": None,
+            "done_at": None,
+            "reply_bytes": None,
+            "transcript": None,
+            "error": None,
+            "server": None,
+        }
+
+    def finish_turn(self, reply_bytes: int | None = None) -> None:
+        if not self.turn_open():
+            return
+        self.turn["done_at"] = now_ms()
+        self.turn["reply_bytes"] = reply_bytes
+        if self.on_turn_done is not None:
+            try:
+                loop = asyncio.get_running_loop()
+            except RuntimeError:
+                return
+            self._turn_task = loop.create_task(self.on_turn_done(self.turn))
+
+    def track_turn(self, line: str) -> None:
+        if self.live:
+            return
+        if line.startswith("slate.state: "):
+            raw = line.split(": ", 1)[1].strip()
+            if raw == "3" and not self.turn_open():
+                self.begin_turn()
+            elif raw == "4" and self.turn_open():
+                self.turn["reply_text_at"] = self.turn["reply_text_at"] or now_ms()
+            elif raw == "5" and self.turn_open():
+                self.turn["error"] = self.error or "Board error"
+            elif raw == "0" and self.turn_open() and self.turn["transcript_at"]:
+                self.finish_turn()
+        elif not self.turn_open():
+            return
+        elif line.startswith("slate.transcript: "):
+            self.turn["transcript_at"] = self.turn["transcript_at"] or now_ms()
+            self.turn["transcript"] = line[18:].strip()
+        elif line.startswith("slate.speaker: reply audio"):
+            self.turn["reply_audio_at"] = self.turn["reply_audio_at"] or now_ms()
+        elif line.startswith("slate.reply.audio: "):
+            size = line[19:].split(" ", 1)[0]
+            self.finish_turn(int(size) if size.isdigit() else None)
+        elif line.startswith("slate.cloud.error: "):
+            self.turn["error"] = line[19:].strip() or "Cloud error"
+
+    def handle_receipt(self, line: str) -> None:
+        head, _, payload = line.partition(" ")
+        request_id = head.removeprefix("slate.device:")
+        purpose = self.requests.pop(request_id, None)
+        try:
+            receipt = json.loads(payload)
+        except json.JSONDecodeError:
+            receipt = {}
+        if not isinstance(receipt, dict):
+            receipt = {}
+        failed = bool(receipt.get("error")) or not receipt
+        if purpose == "clear_text":
+            if failed:
+                self.say("The board rejected the clear text command", "error")
+            else:
+                self.say("Display text cleared")
+        elif purpose == "orb_reset":
+            if failed:
+                self.say(
+                    "Text cleared. This firmware cannot reset the orb color yet",
+                    "warn",
+                )
+            else:
+                self.say("Display cleared and orb back to state colors")
+        if failed:
+            return
+        state_num = receipt.get("state")
+        if isinstance(state_num, int) and state_num in STATE_NAMES:
+            self.state = STATE_NAMES[state_num]
+        if isinstance(receipt.get("color"), str):
+            self.orb["color"] = receipt["color"]
+        if isinstance(receipt.get("radius"), (int, float)):
+            self.orb["radius"] = float(receipt["radius"])
+        if isinstance(receipt.get("custom"), bool):
+            self.orb["custom"] = receipt["custom"]
+        if isinstance(receipt.get("network"), bool):
+            rssi = receipt.get("rssi")
+            self.net = {
+                **self.net,
+                "state": "up" if receipt["network"] else "down",
+                "rssi": rssi if isinstance(rssi, int) else None,
+            }
+        if isinstance(receipt.get("cloud"), bool):
+            self.cloud = "connected" if receipt["cloud"] else "disconnected"
+        text_hex = receipt.get("text_hex")
+        if isinstance(text_hex, str):
+            try:
+                self.orb["text"] = bytes.fromhex(text_hex).decode(
+                    "utf-8", errors="replace"
+                )
+            except ValueError:
+                pass
+
+    def track_health(self, line: str) -> bool:
+        if line.startswith("slate.net: up"):
+            match = NET_UP_RE.match(line)
+            self.net = {
+                "state": "up",
+                "ip": match.group(1) if match else None,
+                "rssi": int(match.group(2)) if match and match.group(2) else None,
+            }
+            return True
+        if line.startswith("slate.net: down"):
+            match = NET_DOWN_RE.search(line)
+            reason = int(match.group(1)) if match else None
+            self.cloud = "disconnected"
+            if reason in WRONG_PASSWORD:
+                self.fail_setup(
+                    f"Wrong password for {self.ssid}. "
+                    "The board goes back to its previous network"
+                )
+            elif reason in NO_NETWORK:
+                self.fail_setup(
+                    f"No network named {self.ssid} in range. "
+                    "The board needs 2.4 GHz, so turn on maximize compatibility "
+                    "on a phone hotspot"
+                )
+            joining = self.setup is not None and self.setup["stage"] == "joining"
+            self.net = {
+                "state": "joining" if joining else "down",
+                "ip": None,
+                "rssi": None,
+                "reason": reason,
+            }
+            return True
+        if line.startswith("slate.net: could not join "):
+            self.fail_setup(
+                f"Could not join {self.ssid}. "
+                "The board went back to its previous network"
+            )
+            return True
+        if line.startswith("slate.net: invalid wifi provisioning"):
+            self.fail_setup("The board rejected that Wi-Fi name or password")
+            return True
+        if line.startswith("slate.net: provisioning"):
+            self.fail_setup(line.removeprefix("slate.net: ").capitalize())
+            return True
+        if line.startswith("slate.cloud: invalid"):
+            self.fail_setup("The board rejected the cloud settings")
+            return True
+        if line.startswith("slate.speaker: could not start test") or line.startswith(
+            "slate.speaker: test tone incomplete"
+        ):
+            self.say(line.removeprefix("slate.speaker: ").capitalize(), "error")
+            return True
+        if line.startswith("slate.device.error: "):
+            self.say(line.removeprefix("slate.device.error: ").capitalize(), "error")
+            return True
+        return False
+
     def handle_line(self, line: str) -> None:
-        changed = False
+        self.last_line_at = now_ms()
+        stale = self.last_line_at - self.line_reported_at > 3000
+        if stale:
+            self.line_reported_at = self.last_line_at
+        self.track_turn(line)
+        changed = self.track_health(line) or stale
         if line.startswith("slate.state: "):
             raw = line.split(": ", 1)[1].strip()
             if raw.isdigit():
@@ -157,28 +365,8 @@ class BoardBridge:
                         self.mic_rms = 0.0
                     changed = True
         elif line.startswith("slate.device:"):
-            _, _, payload = line.partition(" ")
-            try:
-                receipt = json.loads(payload)
-            except json.JSONDecodeError:
-                receipt = {}
-            if isinstance(receipt, dict) and not receipt.get("error"):
-                state_num = receipt.get("state")
-                if isinstance(state_num, int) and state_num in STATE_NAMES:
-                    self.state = STATE_NAMES[state_num]
-                if isinstance(receipt.get("color"), str):
-                    self.orb["color"] = receipt["color"]
-                if isinstance(receipt.get("radius"), (int, float)):
-                    self.orb["radius"] = float(receipt["radius"])
-                text_hex = receipt.get("text_hex")
-                if isinstance(text_hex, str):
-                    try:
-                        self.orb["text"] = bytes.fromhex(text_hex).decode(
-                            "utf-8", errors="replace"
-                        )
-                    except ValueError:
-                        pass
-                changed = True
+            self.handle_receipt(line)
+            changed = True
         elif line.startswith("slate.cloud: connected"):
             self.cloud = "connected"
             self.error = None
@@ -189,9 +377,6 @@ class BoardBridge:
                 self.live = False
                 self.live_status = "off"
                 self.live_started_at = None
-            changed = True
-        elif line.startswith("slate.net: down"):
-            self.cloud = "disconnected"
             changed = True
         elif line.startswith("slate.live: requested"):
             self.live = True
@@ -273,9 +458,15 @@ class BoardBridge:
         self.schedule_notify()
 
     def detach(self) -> None:
+        self.fail_setup("The board disconnected before it finished joining")
         self.link = None
         self.connected = False
         self.port = None
+        self.net = {"state": "unknown", "ip": None, "rssi": None}
+        self.cloud = "unknown"
+        self.requests.clear()
+        if self.turn_open():
+            self.turn["error"] = "Board disconnected"
         self.state = "idle"
         self.live = False
         self.live_status = "off"
@@ -287,6 +478,27 @@ class BoardBridge:
         if self.link is None:
             return
         self.link.type(f"@{uuid4().hex} status\n")
+
+    async def watch_health(self) -> None:
+        while True:
+            await asyncio.sleep(HEALTH_SECONDS)
+            joining = self.setup is not None and self.setup["stage"] in (
+                "joining",
+                "cloud",
+            )
+            if (
+                self.connected
+                and self.state == "idle"
+                and not self.live
+                and not joining
+            ):
+                self.probe()
+
+    def device(self, purpose: str, command: str) -> None:
+        link = self.require_board()
+        request_id = uuid4().hex
+        self.requests[request_id] = purpose
+        link.type(f"@{request_id} {command}\n")
 
     def require_board(self) -> Link:
         if self.link is None or not self.connected:
@@ -311,12 +523,15 @@ class BoardBridge:
         if self.state == "listening" and not self.live:
             self.state = "transcribing"
             self.mic_rms = 0.0
+            self.begin_turn()
             link.type("3")
             self.schedule_notify()
         return self.snapshot()
 
     def ptt_cancel(self) -> dict[str, Any]:
         link = self.require_board()
+        if self.turn_open():
+            self.turn["error"] = "Cancelled"
         self.state = "idle"
         self.live = False
         self.live_status = "off"
@@ -350,6 +565,93 @@ class BoardBridge:
             link.type("0")
             self.schedule_notify()
         return self.snapshot()
+
+    def clear_display(self) -> dict[str, Any]:
+        self.device("clear_text", "text")
+        self.device("orb_reset", "orb reset")
+        self.say("Clearing the display")
+        self.schedule_notify()
+        return self.snapshot()
+
+    def speaker_test(self) -> dict[str, Any]:
+        link = self.require_board()
+        link.type("t")
+        self.say("Playing a half-second 440 Hz tone on the board speaker")
+        self.schedule_notify()
+        return self.snapshot()
+
+    def join_wifi(self, ssid: str, password: str) -> dict[str, Any]:
+        link = self.require_board()
+        if not ssid or len(ssid) > 32 or len(password) > 64:
+            raise ValueError("Wi-Fi names are 1 to 32 characters, passwords up to 64")
+        command = wifi_command(ssid, password)
+        if self._setup_task is not None:
+            self._setup_task.cancel()
+        self.ssid = ssid
+        self.set_setup("joining", ssid, f"Joining {ssid}")
+        self.net = {"state": "joining", "ip": None, "rssi": None}
+        self._setup_task = asyncio.get_running_loop().create_task(
+            self.provision(link, command, ssid)
+        )
+        self.schedule_notify()
+        return self.snapshot()
+
+    def set_setup(self, stage: str, ssid: str, message: str) -> None:
+        self.setup = {"stage": stage, "ssid": ssid, "message": message, "at": now_ms()}
+
+    def fail_setup(self, message: str) -> None:
+        if self.setup is None or self.setup["stage"] in ("done", "failed"):
+            return
+        self.set_setup("failed", self.setup["ssid"], message)
+        task = self._setup_task
+        if task is not None and task is not asyncio.current_task():
+            task.cancel()
+
+    async def expect(self, link: Link, text: str, send: str) -> None:
+        waiting = asyncio.ensure_future(link.wait_for(text, JOIN_SECONDS))
+        try:
+            link.type(send)
+            await waiting
+        finally:
+            waiting.cancel()
+
+    async def provision(self, link: Link, command: str, ssid: str) -> None:
+        try:
+            await self.expect(link, "slate.net: up", f"!{command}\n")
+        except TimeoutError:
+            logger.warning("slate.browser.board: the board did not join %s", ssid)
+            self.fail_setup(
+                f"Could not join {ssid} in {JOIN_SECONDS} s. "
+                "Check the password and that the network is 2.4 GHz"
+            )
+            self.net = {"state": "down", "ip": None, "rssi": None}
+            self.schedule_notify()
+            return
+        try:
+            url, token = cloud()
+        except (RuntimeError, ValueError) as error:
+            logger.warning("slate.browser.board: skipped cloud provisioning: %s", error)
+            self.set_setup(
+                "done",
+                ssid,
+                f"Joined {ssid}. No cloud settings here, so the board keeps its "
+                "saved cloud",
+            )
+            self.schedule_notify()
+            return
+        self.set_setup("cloud", ssid, "Connecting to Slate")
+        self.schedule_notify()
+        try:
+            await self.expect(
+                link, "slate.cloud: connected", f"!cloud {socket_url(url)} {token}\n"
+            )
+        except TimeoutError:
+            logger.warning("slate.browser.board: the board did not reach %s", url)
+            self.fail_setup(f"Joined {ssid}, but the board did not reach Slate")
+            self.schedule_notify()
+            return
+        self.set_setup("done", ssid, f"Joined {ssid}")
+        self.schedule_notify()
 
     def clear_messages(self) -> dict[str, Any]:
         self.messages = []
