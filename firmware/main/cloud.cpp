@@ -72,9 +72,11 @@ static bool configured, connected, active_turn, recording;
 static bool net_saved, cloud_saved;
 static String turn_id;
 static std::atomic<bool> live{false};
+static std::atomic<bool> provisioned{false};
 static unsigned long retry_ms = 1000;
-static unsigned long finish_at, error_at;
+static unsigned long finish_at, error_at, turn_heard_at;
 static size_t reply_bytes;
+static constexpr unsigned long TURN_SILENCE_MS = 120000;
 
 static void send_json(JsonDocument& document) {
   String json;
@@ -88,13 +90,37 @@ static void send_type(const char* type) {
   send_json(document);
 }
 
+static void send_turn(const char* type) {
+  JsonDocument document;
+  document["type"] = type;
+  document["turn_id"] = turn_id;
+  send_json(document);
+}
+
+static void begin_turn() {
+  char id[17];
+  snprintf(id, sizeof(id), "%08lx%08lx", static_cast<unsigned long>(esp_random()),
+           static_cast<unsigned long>(esp_random()));
+  finish_at = error_at = 0;
+  reply_bytes = 0;
+  speaker_flush();
+  turn_id = id;
+  active_turn = recording = true;
+  turn_heard_at = millis();
+  send_turn("start");
+}
+
+static void drop_turn() {
+  active_turn = recording = false;
+  turn_id = "";
+  finish_at = 0;
+  reply_bytes = 0;
+}
+
 static void finish_reply() {
   Serial.printf("slate.reply.audio: %u bytes\n", unsigned(reply_bytes));
-  reply_bytes = 0;
-  finish_at = 0;
-  active_turn = false;
-  turn_id = "";
-  slate_request_state(IDLE);
+  drop_turn();
+  slate_request_state_from(SLATE_RESPOND, IDLE);
 }
 
 static void receive_text(uint8_t* payload, size_t length) {
@@ -113,6 +139,7 @@ static void receive_text(uint8_t* payload, size_t length) {
     device_command(receipt, document["request_id"] | "", document["operation"] | "",
                    document["arguments"].as<JsonVariantConst>());
     send_json(receipt);
+    device_print_receipt(receipt);
     return;
   }
   if (!strcmp(type, "live")) {
@@ -124,8 +151,7 @@ static void receive_text(uint8_t* payload, size_t length) {
       const char* error = document["error"] | "";
       if (*error) line += " error=" + String(error);
       Serial.println(line);
-      live.store(false);
-      slate_request_state(IDLE);
+      if (live.exchange(false)) slate_request_state(IDLE);
     }
     return;
   }
@@ -142,16 +168,19 @@ static void receive_text(uint8_t* payload, size_t length) {
         !strcmp(type, "turn") || !strcmp(type, "cancelled")) return;
   }
   const char* incoming_turn = document["turn_id"] | "";
-  if (!strcmp(type, "turn")) {
-    if (active_turn) turn_id = incoming_turn;
-    return;
-  }
+  if (!strcmp(type, "turn")) return;
   bool announcement = document["announcement"] | false;
   bool global_error = !strcmp(type, "error") && !incoming_turn[0];
-  if (!live.load() && !announcement && !global_error && (!active_turn || (turn_id.length() && turn_id != incoming_turn))) {
-    Serial.println("slate.cloud: ignored inactive turn");
+  if (announcement && !active_turn && !live.load() && slate_get_state() == IDLE &&
+      incoming_turn[0]) {
+    active_turn = true;
+    turn_id = incoming_turn;
+  }
+  if (!live.load() && !global_error && (!active_turn || turn_id != incoming_turn)) {
+    Serial.printf("slate.cloud: ignored %s for another turn\n", type);
     return;
   }
+  turn_heard_at = millis();
   if (!strcmp(type, "transcript")) {
     if (document["final"] | false) Serial.printf("slate.transcript: %s\n", document["text"] | "");
   } else if (!strcmp(type, "reply")) {
@@ -167,14 +196,13 @@ static void receive_text(uint8_t* payload, size_t length) {
     Serial.println("slate.cloud.approval: requested");
   } else if (!strcmp(type, "error")) {
     Serial.printf("slate.cloud.error: %s\n", document["message"] | "unknown error");
-    active_turn = recording = false;
-    finish_at = 0;
+    drop_turn();
     slate_request_state(SLATE_ERROR);
     error_at = millis() + 1000;
   } else if (!strcmp(type, "cancelled")) {
-    active_turn = false;
-    finish_at = 0;
-    reply_bytes = 0;
+    const char* message = document["message"] | "";
+    if (*message) Serial.printf("slate.cloud: cancelled %s\n", message);
+    drop_turn();
     speaker_flush();
     slate_request_state(IDLE);
   }
@@ -198,22 +226,18 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     hello["mcu"] = BOARD_MCU;
     hello["rate"] = MIC_SAMPLE_HZ;
     hello["speaker_rate"] = SPEAKER_RATE;
+    hello["speaker_buffer_ms"] = speaker_buffer_ms();
 #ifdef SLATE_BOARD_S3
     hello["codec"] = "opus";
 #endif
     send_json(hello);
-    if (slate_get_state() == SLATE_LISTEN) {
-      active_turn = recording = true;
-      send_type("start");
-    }
+    if (slate_get_state() == SLATE_LISTEN) begin_turn();
   } else if (type == WStype_DISCONNECTED) {
     ready.store(false);
     bool interrupted = active_turn || live.load();
     if (live.exchange(false)) Serial.println("slate.live: ended disconnected");
-    connected = active_turn = recording = false;
-    turn_id = "";
-    finish_at = 0;
-    reply_bytes = 0;
+    connected = false;
+    drop_turn();
     speaker_flush();
     Serial.printf("slate.cloud: disconnected %.*s\n", int(length), payload ? reinterpret_cast<char*>(payload) : "");
     socket.setReconnectInterval(retry_ms);
@@ -225,8 +249,10 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     if (live.load()) {
       note_reply_audio();
       speaker_play(payload, length);
-    } else if (active_turn || slate_get_state() == SLATE_RESPOND) {
+    } else if ((active_turn && slate_get_state() != SLATE_LISTEN) ||
+               slate_get_state() == SLATE_RESPOND) {
       note_reply_audio();
+      turn_heard_at = millis();
       reply_bytes += length;
       speaker_play(payload, length);
       if (finish_at) finish_at = millis() + 1000;
@@ -423,6 +449,7 @@ static void provision(char* line) {
     ready.store(false);
     configured = false;
     retry_ms = 1000;
+    provisioned.store(true);
     Serial.println("slate.cloud: provisioned");
     cloud_saved = true;
     ble_setup_status("saved cloud");
@@ -481,6 +508,7 @@ static void cloud_task(void* starter) {
   } else if (result != ESP_ERR_NVS_NOT_FOUND) {
     Serial.printf("slate.net: provisioning load failed %s\n", esp_err_to_name(result));
   }
+  provisioned.store(url.length() && token.length());
   ble_setup_boot(!url.length() || !token.length());
   WiFi.onEvent([](arduino_event_id_t event, arduino_event_info_t info) {
     if (use_ethernet.load()) return;
@@ -533,11 +561,9 @@ static void cloud_task(void* starter) {
           slate_request_state(IDLE);
           Serial.println("slate.live: hangup");
         } else {
-          if (active_turn) send_type("cancel");
-          active_turn = recording = false;
-          turn_id = "";
-          finish_at = error_at = 0;
-          reply_bytes = 0;
+          if (active_turn) send_turn("cancel");
+          drop_turn();
+          error_at = 0;
           slate_request_state(SLATE_LISTEN);
           send_type("live");
           Serial.println("slate.live: requested");
@@ -555,27 +581,33 @@ static void cloud_task(void* starter) {
           Serial.println("slate.cloud: audio send failed");
         }
       } else if (event.state == SLATE_LISTEN) {
-        finish_at = error_at = 0;
-        reply_bytes = 0;
-        speaker_flush();
-        turn_id = "";
-        active_turn = recording = true;
-        send_type("start");
+        begin_turn();
       } else if (event.state == SLATE_TRANSCRIBE && recording) {
         recording = false;
-        send_type("end");
+        turn_heard_at = millis();
+        send_turn("end");
+      } else if (event.state == SLATE_TRANSCRIBE && !active_turn) {
+        Serial.println("slate.cloud: no recording to send");
+        slate_request_state_from(SLATE_TRANSCRIBE, IDLE);
       } else if (event.state == IDLE && active_turn) {
-        send_type("cancel");
-        active_turn = recording = false;
-        turn_id = "";
-        finish_at = 0;
-        reply_bytes = 0;
+        send_turn("cancel");
+        drop_turn();
       }
+    }
+    SlateState state = slate_get_state();
+    if (connected && active_turn && !live.load() &&
+        (state == SLATE_TRANSCRIBE || state == SLATE_RESPOND) &&
+        millis() - turn_heard_at >= TURN_SILENCE_MS) {
+      Serial.println("slate.cloud.error: the cloud stopped answering this turn");
+      send_turn("cancel");
+      drop_turn();
+      speaker_flush();
+      slate_request_state_from(state, IDLE);
     }
     if (finish_at && int32_t(millis() - finish_at) >= 0) finish_reply();
     if (error_at && int32_t(millis() - error_at) >= 0) {
       error_at = 0;
-      slate_request_state(IDLE);
+      slate_request_state_from(SLATE_ERROR, IDLE);
     }
     perf_stack(PerfTask::CLOUD);
     vTaskDelay(pdMS_TO_TICKS(10));
@@ -681,7 +713,14 @@ void cloud_provision(const char* line) {
 }
 
 void cloud_state(SlateState state) {
-  if (!events || !ready.load()) return;
+  if (!events) return;
+  if (!ready.load()) {
+    if (state == SLATE_TRANSCRIBE && provisioned.load()) {
+      Serial.println("slate.cloud: offline; recording not sent");
+      slate_request_state_from(SLATE_TRANSCRIBE, IDLE);
+    }
+    return;
+  }
   CloudEvent event = {};
   event.state = state;
   if (xQueueSend(events, &event, 0) != pdTRUE) Serial.println("slate.cloud: state queue full");

@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 from collections.abc import Callable, Coroutine
 from contextlib import aclosing
 from typing import Any, Literal
@@ -35,6 +36,8 @@ OFFER_LIMIT = 20_000
 RECEIPT_SECONDS = 5
 HANGUP_SECONDS = 5
 KEPT_REPORTS = 50
+DEVICE_FRAME_LIMIT = 8000
+TURN_ID = re.compile(r"[0-9A-Za-z-]{1,64}")
 PROFILE = os.getenv("SLATE_PROFILE") == "1"
 
 
@@ -43,6 +46,7 @@ class Hello(BaseModel):
     type: Literal["hello"]
     rate: int = Field(default=16_000, ge=8_000, le=48_000)
     speaker_rate: int = Field(default=SAMPLE_RATE, ge=8_000, le=48_000)
+    speaker_buffer_ms: int | None = Field(default=None, ge=40, le=60_000)
     codec: Literal["pcm", "opus"] = "pcm"
     profile: StrictBool = False
 
@@ -74,6 +78,9 @@ class VoiceSession:
         self.agent = create_agent()
         self.rate = hello.rate
         self.speaker_rate = hello.speaker_rate
+        held = (hello.speaker_buffer_ms or 0) * 0.75 / 1000
+        self.reply_lead = min(REPLY_LEAD_SECONDS, held or REPLY_LEAD_SECONDS)
+        self.call_lead = min(CALL_LEAD_SECONDS, held or CALL_LEAD_SECONDS)
         self.decoder = Decoder(hello.rate, 1) if hello.codec == "opus" else None
         self.resampler = (
             None
@@ -96,6 +103,7 @@ class VoiceSession:
         self.watcher: asyncio.Task | None = None
         self.call: LiveCall | None = None
         self.call_task: asyncio.Task | None = None
+        self.hanging_up: LiveCall | None = None
         self.call_input: soxr.ResampleStream | None = None
         self.call_output: soxr.ResampleStream | None = None
         self.playhead = 0.0
@@ -174,9 +182,9 @@ class VoiceSession:
     async def control(self, message: dict) -> None:
         kind = message.get("type")
         if kind == "start":
-            await self.start_turn()
+            await self.start_turn(device_turn(message))
         elif kind == "end":
-            await self.end_turn()
+            await self.end_turn(device_turn(message))
         elif kind == "cancel":
             await self.abort()
         elif kind == "live":
@@ -198,7 +206,7 @@ class VoiceSession:
         if self.closed:
             return
         async with self.send_lock:
-            await self.socket.send_text(json.dumps(event))
+            await self.socket.send_text(fitted(event))
 
     async def send_audio(self, pcm: bytes) -> None:
         if self.closed or not pcm:
@@ -214,23 +222,44 @@ class VoiceSession:
             self.speaker.clear()
         return out.tobytes()
 
-    async def start_turn(self) -> None:
+    async def start_turn(self, turn_id: str | None = None) -> None:
         async with self.turn_lock:
-            if self.call is not None:
+            if self.call is not None and self.call is not self.hanging_up:
                 logger.warning("Device %s asked to talk during a live call", self.id)
+                if turn_id:
+                    await self.send(
+                        {
+                            "type": "cancelled",
+                            "turn_id": turn_id,
+                            "message": "A live call is still running",
+                        }
+                    )
                 return
+            if self.call is not None:
+                logger.info("Device %s talked while its call hung up", self.id)
+                await self.stop_call()
             await self._abort()
-            turn = Turn()
+            turn = Turn(id=turn_id)
             self.turn = turn
             if self.resampler is not None:
                 self.resampler.clear()
             if self.speaker is not None:
                 self.speaker.clear()
+            await self.send({"type": "turn", "turn_id": turn.id})
             self.turn_task = self.spawn(self.transcribe(turn))
-        await self.send({"type": "turn", "turn_id": turn.id})
 
-    async def end_turn(self) -> None:
+    async def end_turn(self, turn_id: str | None = None) -> None:
         turn = self.turn
+        if turn_id and (turn is None or turn.id != turn_id):
+            logger.warning("Device %s ended turn %s, which is gone", self.id, turn_id)
+            await self.send(
+                {
+                    "type": "cancelled",
+                    "turn_id": turn_id,
+                    "message": "This recording has ended",
+                }
+            )
+            return
         if turn is None or turn.ending or turn.announcement:
             return
         turn.ending = True
@@ -301,9 +330,7 @@ class VoiceSession:
             lambda: not self.closed and self.turn is turn,
         )
 
-    async def play(
-        self, pcm: bytes, playing: Callable[[], bool], lead: float = REPLY_LEAD_SECONDS
-    ) -> None:
+    async def play(self, pcm: bytes, playing: Callable[[], bool]) -> None:
         clock = asyncio.get_running_loop().time
         for offset in range(0, len(pcm), REPLY_FRAME_BYTES):
             if self.closed or not playing():
@@ -313,7 +340,7 @@ class VoiceSession:
                 SAMPLE_RATE * SAMPLE_BYTES
             )
             await self.send_audio(self.for_speaker(chunk))
-            await asyncio.sleep(max(0, self.playhead - clock() - lead))
+            await asyncio.sleep(max(0, self.playhead - clock() - self.reply_lead))
 
     async def wait_for_playout(self) -> None:
         await asyncio.sleep(max(0, self.playhead - asyncio.get_running_loop().time()))
@@ -421,7 +448,9 @@ class VoiceSession:
             logger.info("Transcription finished for turn %s", turn.id)
             await self.publish(turn, "transcript", text=text.strip(), final=True)
             turn.timing.mark("transcript_published")
-            if text.strip():
+            if not text.strip():
+                await self.publish(turn, "cancelled", message="Nothing was heard")
+            else:
                 stage = "assistant response"
                 reply = await self.respond(turn, text.strip(), tts_timing)
                 logger.info("Speech played for turn %s", turn.id)
@@ -527,8 +556,22 @@ class VoiceSession:
         call = self.call
         if call is None:
             return
+        self.hanging_up = call
         call.hang_up()
         self.spawn(self.drop_call(call))
+
+    async def stop_call(self) -> None:
+        call, task = self.call, self.call_task
+        if call is None:
+            return
+        call.hang_up()
+        if task is not None:
+            try:
+                async with asyncio.timeout(HANGUP_SECONDS):
+                    await asyncio.shield(task)
+            except TimeoutError:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
 
     async def drop_call(self, call: LiveCall) -> None:
         await asyncio.sleep(HANGUP_SECONDS)
@@ -590,7 +633,7 @@ class VoiceSession:
                         np.frombuffer(piece, dtype="<i2")
                     ).tobytes()
                 await self.send_audio(piece)
-                await asyncio.sleep(max(0, self.playhead - clock() - CALL_LEAD_SECONDS))
+                await asyncio.sleep(max(0, self.playhead - clock() - self.call_lead))
 
     def remember(self, key: str, report: dict) -> None:
         self.reports[key] = report
@@ -708,6 +751,25 @@ class VoiceSession:
                 await self.agent.close()
         finally:
             self.close_done.set()
+
+
+def device_turn(message: dict) -> str | None:
+    turn_id = message.get("turn_id")
+    if isinstance(turn_id, str) and TURN_ID.fullmatch(turn_id):
+        return turn_id
+    return None
+
+
+def fitted(event: dict) -> str:
+    data = json.dumps(event)
+    while len(data) > DEVICE_FRAME_LIMIT and event.get("text"):
+        text = event["text"]
+        event = {
+            **event,
+            "text": text[: len(text) * DEVICE_FRAME_LIMIT // len(data) - 1],
+        }
+        data = json.dumps(event)
+    return data
 
 
 class VoiceSessions:
