@@ -82,6 +82,14 @@ def build_server(*, mode: str | None = None) -> MCPServer:
             return DeviceStatus.model_validate(await device.show_text(scope, text))
 
         @server.tool(
+            name="device_reset_orb",
+            description="Restore the default orb look; return firmware receipt.",
+            structured_output=True,
+        )
+        async def reset_orb(scope: str) -> DeviceStatus:
+            return DeviceStatus.model_validate(await device.reset_orb(scope))
+
+        @server.tool(
             name="device_get_status",
             description="Read acknowledged firmware state for this active turn.",
             structured_output=True,
@@ -92,8 +100,9 @@ def build_server(*, mode: str | None = None) -> MCPServer:
         description = (
             "Compose the device SDK in one sandboxed program for the active scope. "
             "Pass the opaque scope from the active turn instructions as scope. "
-            "Await device.set_orb(color, radius), device.show_text(text), "
-            "and device.get_status(). Color is #RRGGBB; radius is 10..45; "
+            "Await device.set_orb(color, radius), device.reset_orb(), "
+            "device.show_text(text), and device.get_status(). Empty text clears "
+            "the screen. Color is #RRGGBB; radius is 10..45; "
             "text is printable ASCII with at most 64 characters. "
             "Results include actual firmware receipts. "
             + "Python REPL state persists within this scope; failures reset it. "
