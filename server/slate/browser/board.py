@@ -104,6 +104,7 @@ class BoardBridge:
         self.on_turn_done: Callable[[dict[str, Any]], Awaitable[None]] | None = None
         self._notify_task: asyncio.Task | None = None
         self._setup_task: asyncio.Task | None = None
+        self._turn_task: asyncio.Task | None = None
 
     def snapshot(self) -> dict[str, Any]:
         return {
@@ -208,7 +209,7 @@ class BoardBridge:
                 loop = asyncio.get_running_loop()
             except RuntimeError:
                 return
-            loop.create_task(self.on_turn_done(self.turn))
+            self._turn_task = loop.create_task(self.on_turn_done(self.turn))
 
     def track_turn(self, line: str) -> None:
         if self.live:
