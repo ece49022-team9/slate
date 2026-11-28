@@ -651,7 +651,11 @@ static void queue_frame(const int16_t* samples, size_t count) {
 #endif
 
 void cloud_start() {
+#ifdef SLATE_BOARD_S3
   events = xQueueCreateWithCaps(100, sizeof(CloudEvent), MALLOC_CAP_SPIRAM);
+#else
+  events = xQueueCreate(10, sizeof(CloudEvent));
+#endif
   provisions = xQueueCreate(2, sizeof(Provision));
   configASSERT(events && provisions);
 #ifdef SLATE_BOARD_S3
