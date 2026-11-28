@@ -600,6 +600,205 @@
   #live-btn.active:hover:not(:disabled) {
     background: rgba(239, 68, 68, 0.24);
   }
+  #health {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+    font-size: 11.5px;
+    color: var(--text-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .health-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    cursor: default;
+  }
+  .health-item i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text-3);
+    flex: none;
+  }
+  .health-item.ok i { background: var(--emerald); box-shadow: 0 0 6px rgba(52, 211, 153, 0.6); }
+  .health-item.warn i { background: var(--amber); }
+  .health-item.bad i { background: var(--red); }
+  .health-item.pending i { background: var(--amber); animation: pulse 1.2s ease-in-out infinite; }
+  .health-item b { font-weight: 500; color: var(--text-3); }
+
+  #turn {
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--bg);
+    padding: 8px 10px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  #turn[hidden] { display: none; }
+  .turn-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-3);
+  }
+  .turn-head span:last-child { font-variant-numeric: tabular-nums; }
+  .turn-head .bad { color: var(--red); }
+  .turn-steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .turn-step { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .turn-step small { font-size: 10.5px; color: var(--text-3); white-space: nowrap; }
+  .turn-step strong {
+    font-size: 15px;
+    font-weight: 550;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .turn-step strong.waiting { color: var(--text-3); font-weight: 450; }
+  .turn-step em {
+    font-style: normal;
+    font-size: 10.5px;
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .tools {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .tool {
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-2);
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 0 6px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+  }
+  .tool:hover:not(:disabled) { color: var(--text); background: var(--elevated); border-color: var(--border-strong); }
+  .tool.on { color: var(--text); background: var(--elevated); border-color: var(--border-strong); }
+  .tool:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  #wifi-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 6px;
+  }
+  #wifi-form[hidden] { display: none; }
+  #wifi-form input {
+    min-width: 0;
+    height: 30px;
+    border-radius: 7px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: 12px;
+    padding: 0 9px;
+    outline: none;
+  }
+  #wifi-form input:focus { border-color: var(--blue-border); }
+  #wifi-form button {
+    height: 30px;
+    border-radius: 7px;
+    border: 0;
+    background: #f1f3f7;
+    color: #0b0c0e;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 550;
+    padding: 0 12px;
+    cursor: pointer;
+  }
+  #wifi-form button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  #notice {
+    font-size: 11.5px;
+    color: var(--text-2);
+    min-height: 16px;
+    margin-top: -2px;
+    transition: opacity 300ms ease;
+  }
+  #notice.warn { color: #fde68a; }
+  #notice.error { color: #fecaca; }
+  #notice.gone { opacity: 0; }
+
+  #plan {
+    position: absolute;
+    inset: 16px;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    background: #0d0f13;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  #plan[hidden] { display: none; }
+  .plan-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .plan-head div { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+  .plan-head strong { font-size: 14px; font-weight: 600; }
+  .plan-head span { font-size: 12px; color: var(--text-3); }
+  .plan-head button {
+    background: var(--elevated);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    padding: 5px 11px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .plan-head button.quiet { background: transparent; border-color: transparent; color: var(--text-3); }
+  .plan-head button.quiet:hover { color: var(--text-2); }
+  #plan-list {
+    list-style: none;
+    margin: 0;
+    padding: 6px 10px 16px;
+    overflow-y: auto;
+    flex: 1;
+  }
+  #plan-list li {
+    display: grid;
+    grid-template-columns: 22px 1fr;
+    gap: 3px 10px;
+    padding: 12px 8px;
+    max-width: 780px;
+  }
+  #plan-list li + li { border-top: 1px solid var(--border); }
+  #plan-list input { margin: 2px 0 0; width: 15px; height: 15px; accent-color: var(--emerald); cursor: pointer; }
+  #plan-list h3 { margin: 0; font-size: 13px; font-weight: 550; color: var(--text); }
+  #plan-list p { grid-column: 2; margin: 0; font-size: 12.5px; color: var(--text-2); }
+  #plan-list p b { color: var(--text-3); font-weight: 500; }
+  #plan-list li.done h3 { color: var(--text-3); text-decoration: line-through; }
+  #plan-list li.done p { opacity: 0.55; }
 </style>
 </head>
 <body>
@@ -628,6 +827,14 @@
         <span>When Slate browses the web, you can watch live or take over here.</span>
       </div>
     </div>
+    <div id="plan" hidden>
+      <div class="plan-head">
+        <div><strong>Breadboard test plan</strong><span id="plan-progress"></span></div>
+        <button id="plan-reset" class="quiet" type="button">Reset</button>
+        <button id="plan-close" type="button">Close</button>
+      </div>
+      <ol id="plan-list"></ol>
+    </div>
     <div id="still" hidden>
       <div class="bar"><span id="caption"></span><button id="back" type="button">Back to live</button></div>
       <div id="picture"><div id="frame"><img id="image" alt=""><div id="box" hidden></div><div id="point" hidden></div></div></div>
@@ -654,6 +861,20 @@
       </div>
     </div>
     <div class="dock">
+      <div id="health">
+        <span class="health-item" id="health-usb"><i></i><span>USB</span></span>
+        <span class="health-item" id="health-wifi"><i></i><span>Wi-Fi</span></span>
+        <span class="health-item" id="health-cloud"><i></i><span>Cloud</span></span>
+        <span class="health-item" id="health-speech"><i></i><span>Speech</span></span>
+      </div>
+      <div id="turn" hidden>
+        <div class="turn-head"><span id="turn-title"></span><span id="turn-total"></span></div>
+        <div class="turn-steps">
+          <div class="turn-step"><small>Transcript</small><strong id="turn-transcript"></strong><em id="server-transcript"></em></div>
+          <div class="turn-step"><small>First reply text</small><strong id="turn-reply"></strong><em id="server-reply"></em></div>
+          <div class="turn-step"><small>Reply audio at board</small><strong id="turn-audio"></strong><em id="server-audio"></em></div>
+        </div>
+      </div>
       <div id="dock-status">
         <div class="dock-left">
           <div id="meter" hidden><span></span><span></span><span></span><span></span><span></span></div>
@@ -671,6 +892,18 @@
           <span id="live-label">Live call</span>
         </button>
       </div>
+      <div class="tools">
+        <button id="display-btn" class="tool" type="button" disabled title="Clear the text on the board display">Clear display</button>
+        <button id="speaker-btn" class="tool" type="button" disabled title="Play a 440 Hz tone on the board speaker">Speaker test</button>
+        <button id="wifi-btn" class="tool" type="button" disabled title="Put the board on another Wi-Fi network">Wi-Fi</button>
+        <button id="plan-btn" class="tool" type="button" title="The breadboard test plan">Test plan</button>
+      </div>
+      <form id="wifi-form" hidden autocomplete="off">
+        <input id="wifi-ssid" placeholder="Network name" maxlength="32" spellcheck="false">
+        <input id="wifi-password" type="password" placeholder="Password" maxlength="64">
+        <button id="wifi-join" type="submit">Join</button>
+      </form>
+      <div id="notice" class="gone"></div>
     </div>
   </aside>
 </main>
@@ -697,6 +930,23 @@ const pttLabel = document.getElementById("ptt-label");
 const liveBtn = document.getElementById("live-btn");
 const liveLabel = document.getElementById("live-label");
 const tabs = Array.from(document.querySelectorAll(".tab"));
+const healthUsb = document.getElementById("health-usb");
+const healthWifi = document.getElementById("health-wifi");
+const healthCloud = document.getElementById("health-cloud");
+const healthSpeech = document.getElementById("health-speech");
+const turnBox = document.getElementById("turn");
+const displayBtn = document.getElementById("display-btn");
+const speakerBtn = document.getElementById("speaker-btn");
+const wifiBtn = document.getElementById("wifi-btn");
+const wifiForm = document.getElementById("wifi-form");
+const wifiSsid = document.getElementById("wifi-ssid");
+const wifiPassword = document.getElementById("wifi-password");
+const wifiJoin = document.getElementById("wifi-join");
+const notice = document.getElementById("notice");
+const planBtn = document.getElementById("plan-btn");
+const plan = document.getElementById("plan");
+const planList = document.getElementById("plan-list");
+const planProgress = document.getElementById("plan-progress");
 
 let client = null;
 let live = false;
@@ -723,8 +973,16 @@ let current = {
     orb: { color: "#34d399", radius: 24, text: "" },
     error: null,
     messages: [],
+    net: { state: "unknown", ip: null, rssi: null, ssid: null },
+    setup: null,
+    notice: null,
+    turn: null,
+    last_line_at: null,
   },
+  speech: null,
 };
+let shownNoticeAt = 0;
+let noticeTimer = null;
 let pttDownAt = 0;
 let pttLatched = false;
 let spaceHeld = false;
@@ -809,15 +1067,25 @@ release.addEventListener("click", handBack);
 window.addEventListener("blur", () => holdSocket && handBack());
 document.addEventListener("visibilitychange", () => document.hidden && holdSocket && handBack());
 
-async function postBoard(path) {
+async function postBoard(path, body) {
   try {
-    const response = await fetch(path, { method: "POST" });
+    const response = await fetch(path, {
+      method: "POST",
+      headers: body ? { "Content-Type": "application/json" } : {},
+      body: body ? JSON.stringify(body) : undefined,
+    });
     if (response.ok) {
       current.board = await response.json();
       renderBoard();
       renderFeed();
+      return;
     }
-  } catch {}
+    const failure = await response.json().catch(() => ({}));
+    const detail = typeof failure.detail === "string" ? failure.detail : `The console answered ${response.status}`;
+    showNotice({ text: detail, kind: "error", at: Date.now() });
+  } catch (error) {
+    showNotice({ text: "The console server is not answering", kind: "error", at: Date.now() });
+  }
 }
 
 function startPtt() {
@@ -870,6 +1138,26 @@ cancelBtn.addEventListener("click", () => {
 });
 
 clearBtn.addEventListener("click", () => postBoard("/board/clear"));
+displayBtn.addEventListener("click", () => postBoard("/board/display/clear"));
+speakerBtn.addEventListener("click", () => postBoard("/board/speaker/test"));
+wifiBtn.addEventListener("click", () => {
+  wifiForm.hidden = !wifiForm.hidden;
+  wifiBtn.classList.toggle("on", !wifiForm.hidden);
+  if (!wifiForm.hidden) {
+    wifiSsid.value = wifiSsid.value || current.board.net?.ssid || "";
+    wifiSsid.focus();
+  }
+});
+wifiForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const ssid = wifiSsid.value.trim();
+  if (!ssid) {
+    wifiSsid.focus();
+    return;
+  }
+  postBoard("/board/wifi", { ssid, password: wifiPassword.value });
+  wifiPassword.value = "";
+});
 
 for (const tab of tabs) {
   tab.addEventListener("click", () => {
@@ -881,6 +1169,11 @@ for (const tab of tabs) {
 
 window.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
+    if (!plan.hidden) {
+      plan.hidden = true;
+      planBtn.classList.remove("on");
+      return;
+    }
     if (shown !== null && !holding) {
       hideStill();
       return;
@@ -891,7 +1184,7 @@ window.addEventListener("keydown", (event) => {
     }
     return;
   }
-  if (event.code === "Space" && !event.repeat && !holding && shown === null) {
+  if (event.code === "Space" && !event.repeat && !holding && shown === null && plan.hidden) {
     const tag = document.activeElement?.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "BUTTON") return;
     if (!current.board.connected || current.board.live) return;
@@ -1025,10 +1318,244 @@ function renderBoard() {
   }
 
   clearBtn.hidden = !(board.messages && board.messages.length > 0);
+
+  displayBtn.disabled = !connected;
+  speakerBtn.disabled = !connected || isLive || isListening;
+  wifiBtn.disabled = !connected;
+  const joining = board.setup && (board.setup.stage === "joining" || board.setup.stage === "cloud");
+  wifiJoin.disabled = !connected || Boolean(joining);
+  wifiJoin.textContent = joining ? "Joining..." : "Join";
+  if (!connected && !wifiForm.hidden) {
+    wifiForm.hidden = true;
+    wifiBtn.classList.remove("on");
+  }
+
+  renderHealth();
+  renderTurn();
+  showNotice(latestNotice(board));
 }
+
+function setHealth(element, level, label, title) {
+  element.className = `health-item ${level}`;
+  element.querySelector("span").innerHTML = label;
+  element.title = title;
+}
+
+function renderHealth() {
+  const board = current.board;
+  const connected = Boolean(board.connected);
+  const quietMs = board.last_line_at ? Date.now() - board.last_line_at : Infinity;
+  if (!connected) {
+    setHealth(healthUsb, "bad", "USB", "No Slate board on USB. Plug it in, the console finds it by itself.");
+  } else if (quietMs > 8000) {
+    setHealth(healthUsb, "warn", "USB <b>quiet</b>", `${board.port}: connected, but no serial output for ${Math.round(quietMs / 1000)} s. The board may be stuck or rebooting.`);
+  } else {
+    setHealth(healthUsb, "ok", "USB", `${board.port}: serial output is flowing`);
+  }
+
+  const net = board.net || {};
+  const ssid = net.ssid ? ` on ${net.ssid}` : "";
+  if (!connected || net.state === "unknown") {
+    setHealth(healthWifi, "", "Wi-Fi", connected ? "Not reported yet. The board prints Wi-Fi status when it joins a network." : "Board not connected");
+  } else if (net.state === "joining") {
+    setHealth(healthWifi, "pending", "Wi-Fi <b>joining</b>", `Joining${ssid}`);
+  } else if (net.state === "down") {
+    setHealth(healthWifi, "bad", "Wi-Fi <b>down</b>", net.reason ? `Disconnected, reason ${net.reason}` : "Disconnected");
+  } else {
+    const rssi = typeof net.rssi === "number" ? net.rssi : null;
+    const level = rssi !== null && rssi < -75 ? "warn" : "ok";
+    setHealth(healthWifi, level, rssi !== null ? `Wi-Fi <b>${rssi} dBm</b>` : "Wi-Fi", `Up${ssid}${net.ip ? ` at ${net.ip}` : ""}${rssi !== null ? `. Signal ${rssi} dBm, weaker than -75 dBm can stutter audio.` : ""}`);
+  }
+
+  if (!connected || board.cloud === "unknown") {
+    setHealth(healthCloud, "", "Cloud", connected ? "Not reported yet. It shows once the board connects or a turn runs." : "Board not connected");
+  } else if (board.cloud === "connected") {
+    setHealth(healthCloud, "ok", "Cloud", "Board is connected to the Slate service");
+  } else {
+    setHealth(healthCloud, "bad", "Cloud <b>offline</b>", "Board lost the Slate service. It retries by itself once Wi-Fi is up.");
+  }
+
+  const speech = current.speech;
+  if (!speech) {
+    setHealth(healthSpeech, "", "Speech", "Warmth unknown. The console reads it from Modal every 20 s.");
+  } else if (speech.stt === "warm" && speech.tts === "warm") {
+    setHealth(healthSpeech, "ok", "Speech <b>warm</b>", "Speech to text and text to speech are both running on Modal");
+  } else {
+    const both = speech.stt === "cold" && speech.tts === "cold";
+    const cold = both ? "STT and TTS" : speech.stt === "cold" ? "STT" : "TTS";
+    setHealth(healthSpeech, "warn", both ? "Speech <b>cold</b>" : `Speech <b>${cold} cold</b>`, `${cold} not running on Modal. The next turn includes a cold start of about 10 to 25 s.`);
+  }
+}
+
+function seconds(ms) {
+  return `${(ms / 1000).toFixed(1)} s`;
+}
+
+function renderStep(id, serverId, turn, key, serverMs, serverLabel) {
+  const value = document.getElementById(id);
+  const server = document.getElementById(serverId);
+  const at = turn[key];
+  if (at) {
+    value.textContent = seconds(at - turn.ended_at);
+    value.className = "";
+  } else if (turn.done_at || turn.error) {
+    value.textContent = "none";
+    value.className = "waiting";
+  } else {
+    value.textContent = "...";
+    value.className = "waiting";
+  }
+  server.textContent = typeof serverMs === "number" ? `${serverLabel} ${seconds(serverMs)}` : "";
+}
+
+function renderTurn() {
+  const turn = current.board.turn;
+  turnBox.hidden = !turn;
+  if (!turn) return;
+  const server = turn.server || {};
+  const open = !turn.done_at && !turn.error;
+  document.getElementById("turn-title").textContent = open
+    ? `Turn ${turn.number}, from end of speech`
+    : `Last turn, from end of speech`;
+  renderStep("turn-transcript", "server-transcript", turn, "transcript_at", server.transcript_ms, "server");
+  renderStep("turn-reply", "server-reply", turn, "reply_text_at", server.reply_text_ms, "server");
+  renderStep("turn-audio", "server-audio", turn, "reply_audio_at", server.first_audio_ms, "server");
+  const total = document.getElementById("turn-total");
+  total.className = "";
+  if (turn.error) {
+    total.textContent = turn.error;
+    total.className = "bad";
+  } else if (turn.done_at) {
+    total.textContent = `done ${seconds(turn.done_at - turn.ended_at)}`;
+  } else {
+    total.textContent = seconds(Date.now() - turn.ended_at);
+  }
+}
+
+function latestNotice(board) {
+  const setup = board.setup;
+  const candidates = [board.notice];
+  if (setup) {
+    const kind = setup.stage === "failed" ? "error" : "info";
+    candidates.push({ text: setup.message, kind, at: setup.at, sticky: setup.stage === "joining" || setup.stage === "cloud" });
+  }
+  return candidates.filter(Boolean).sort((a, b) => b.at - a.at)[0] || null;
+}
+
+function showNotice(next) {
+  if (!next) return;
+  if (next.sticky) {
+    notice.textContent = next.text;
+    notice.className = next.kind === "info" ? "" : next.kind;
+    clearTimeout(noticeTimer);
+    return;
+  }
+  if (next.at <= shownNoticeAt) return;
+  shownNoticeAt = next.at;
+  notice.textContent = next.text;
+  notice.className = next.kind === "info" ? "" : next.kind;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => notice.classList.add("gone"), next.kind === "info" ? 4000 : 9000);
+}
+
+const PLAN = [
+  {
+    title: "Health row is green",
+    steps: "Plug in the board and run make demo. Wait for USB, Wi-Fi and Cloud to turn green. If Wi-Fi stays grey or red, use Wi-Fi below with the network you are on.",
+    look: "All dots green. Speech cold is fine, it only means the first reply carries a cold start.",
+  },
+  {
+    title: "Two push-to-talk turns in a row",
+    steps: "Hold to speak, say \u201cWhat is two plus two?\u201d, release. When the reply finishes, do it again with another short question.",
+    look: "Both turns transcribe and speak. The timing card fills in for each. Warm reply audio at the board within about 5 s, never stuck on Thinking.",
+  },
+  {
+    title: "Text on screen, then talk again",
+    steps: "Hold to speak and say \u201cWrite hello on your screen.\u201d When it shows, hold to speak again with any question.",
+    look: "Hello appears on the display. The second turn still listens: the button turns blue, the meter moves, and the turn finishes. This is the bug from the last demo.",
+  },
+  {
+    title: "Clear display",
+    steps: "Ask Slate to set the orb to red and show some text, then press Clear display.",
+    look: "The text disappears and the orb goes back to its state colors. On older firmware the note under the buttons says the orb color cannot reset yet.",
+  },
+  {
+    title: "Live call, then push-to-talk",
+    steps: "Press Live call, ask a short question out loud, hear the answer, press End live. Then hold to speak once.",
+    look: "Live call answers aloud. After it ends the chip says Board ready, and the push-to-talk turn works normally.",
+  },
+  {
+    title: "Speaker test",
+    steps: "Press Speaker test.",
+    look: "A short clean 440 Hz beep from the speaker. Crackle or silence points at the DAC or speaker wiring, not the cloud.",
+  },
+  {
+    title: "Reconnect",
+    steps: "Unplug USB for five seconds and plug it back in. Then switch the board to your phone hotspot with Wi-Fi and run one push-to-talk turn.",
+    look: "USB goes red then green by itself. Wi-Fi shows the new network and signal, Cloud comes back within 30 s, and the turn works.",
+  },
+];
+
+function planState() {
+  try {
+    return JSON.parse(localStorage.getItem("slate.plan") || "[]");
+  } catch {
+    return [];
+  }
+}
+
+function renderPlan() {
+  const done = planState();
+  planList.replaceChildren(
+    ...PLAN.map((step, index) => {
+      const item = document.createElement("li");
+      item.classList.toggle("done", Boolean(done[index]));
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = Boolean(done[index]);
+      box.addEventListener("change", () => {
+        const next = planState();
+        next[index] = box.checked;
+        localStorage.setItem("slate.plan", JSON.stringify(next));
+        renderPlan();
+      });
+      const title = document.createElement("h3");
+      title.textContent = `${index + 1}. ${step.title}`;
+      const doLine = document.createElement("p");
+      doLine.innerHTML = "<b>Do</b> ";
+      doLine.append(step.steps);
+      const lookLine = document.createElement("p");
+      lookLine.innerHTML = "<b>Look for</b> ";
+      lookLine.append(step.look);
+      item.append(box, title, doLine, lookLine);
+      return item;
+    }),
+  );
+  const count = PLAN.filter((_, index) => done[index]).length;
+  planProgress.textContent = count === PLAN.length
+    ? "All steps passed"
+    : `About 5 minutes. ${count} of ${PLAN.length} passed.`;
+}
+
+planBtn.addEventListener("click", () => {
+  plan.hidden = !plan.hidden;
+  planBtn.classList.toggle("on", !plan.hidden);
+  if (!plan.hidden) renderPlan();
+});
+document.getElementById("plan-close").addEventListener("click", () => {
+  plan.hidden = true;
+  planBtn.classList.remove("on");
+});
+document.getElementById("plan-reset").addEventListener("click", () => {
+  localStorage.removeItem("slate.plan");
+  renderPlan();
+});
 
 setInterval(() => {
   if (current.board.live) renderBoard();
+  const turn = current.board.turn;
+  if (turn && !turn.done_at && !turn.error) renderTurn();
+  renderHealth();
   if (current.board.live || (current.board.state === "listening" && current.board.connected)) {
     updateMeter(current.board.mic_rms || 0, Boolean(current.board.live));
   }
