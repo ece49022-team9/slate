@@ -74,6 +74,7 @@ image = (
             "HERMES_ALLOW_ROOT_GATEWAY": "1",
             "SLATE_DEVICE_URL": "http://127.0.0.1:8000",
             "SLATE_DEVICE_MODE": os.environ.get("SLATE_DEVICE_MODE", "monty"),
+            "SLATE_TTS": os.environ.get("SLATE_TTS", "gemini"),
             "HERMES_WEB_DIST": WEB_DIST,
         }
     )
@@ -201,7 +202,7 @@ class Slate:
         env = {
             name: value
             for name, value in os.environ.items()
-            if name not in ("PYTHONPATH", "OPENAI_API_KEY")
+            if name not in ("PYTHONPATH", "OPENAI_API_KEY", "GEMINI_API_KEY")
             and (not name.startswith("MODAL_") or name.startswith("MODAL_TOKEN_"))
         }
         env["HERMES_HOME"] = str(runtime.PROFILE)
@@ -296,6 +297,7 @@ def setup() -> None:
             "MODAL_TOKEN_SECRET": modal_login["token_secret"],
             "SLATE_PUBLIC_URL": settings.get("url", ""),
             "OPENAI_API_KEY": os.environ["OPENAI_API_KEY"],
+            "GEMINI_API_KEY": os.environ["GEMINI_API_KEY"],
         },
     )
     saved = {entry.path for entry in state.listdir("/", recursive=True)}
