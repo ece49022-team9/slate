@@ -71,7 +71,7 @@ static String mode, ssid, password, url, token;
 static String saved_mode, saved_ssid, saved_password;
 static unsigned long join_deadline;
 static constexpr unsigned long JOIN_MS = 20000;
-static bool configured, connected, active_turn;
+static bool configured, connected, active_turn, replying;
 static std::atomic<bool> recording{false};
 static bool net_saved, cloud_saved;
 static String turn_id;
@@ -112,12 +112,14 @@ static void begin_turn() {
   speaker_flush();
   turn_id = id;
   active_turn = recording = true;
+  replying = false;
   turn_heard_at = millis();
   send_turn("start");
 }
 
 static void drop_turn() {
   active_turn = recording = false;
+  replying = false;
   turn_id = "";
   finish_at = end_at = 0;
   reply_bytes = 0;
@@ -191,7 +193,7 @@ static void receive_text(uint8_t* payload, size_t length) {
   if (!strcmp(type, "transcript")) {
     if (document["final"] | false) Serial.printf("slate.transcript: %s\n", document["text"] | "");
   } else if (!strcmp(type, "reply")) {
-    active_turn = true;
+    active_turn = replying = true;
     slate_request_state(SLATE_RESPOND);
     if (document["final"] | false) {
       Serial.printf("slate.reply: %s\n", document["text"] | "");
@@ -256,8 +258,7 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     if (live.load()) {
       note_reply_audio();
       speaker_play(payload, length);
-    } else if ((active_turn && slate_get_state() != SLATE_LISTEN) ||
-               slate_get_state() == SLATE_RESPOND) {
+    } else if (active_turn && replying) {
       note_reply_audio();
       turn_heard_at = millis();
       reply_bytes += length;
