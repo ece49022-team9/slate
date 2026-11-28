@@ -114,8 +114,8 @@ void loop() {
   static unsigned command_size = 0;
   static bool command_open = false, command_overflow = false;
   static char command_kind;
-  static uint32_t command_started = 0;
-  if (command_open && millis() - command_started >= 2000) {
+  static uint32_t command_heard = 0;
+  if (command_open && millis() - command_heard >= 2000) {
     Serial.println(command_kind == '@' ? "slate.device.error: command timed out"
                                         : "slate.net: provisioning command timed out");
     memset(command, 0, sizeof(command));
@@ -124,6 +124,7 @@ void loop() {
   }
   while (Serial.available()) {
     char key = Serial.read();
+    command_heard = millis();
     if (command_open) {
       if (key == '\n') {
         if (!command_overflow) {
@@ -145,7 +146,6 @@ void loop() {
     } else if (key == '@' || key == '!') {
       command_open = true;
       command_kind = key;
-      command_started = millis();
     } else if (key >= '0' && key <= '5') {
       slate_request_state(static_cast<SlateState>(key - '0'));
     } else if (key == 'l' || key == 'r' || key == 'm') {
