@@ -2,6 +2,7 @@ import asyncio
 import json
 import os
 import struct
+import time
 from collections.abc import AsyncIterator
 from contextlib import aclosing
 from dataclasses import dataclass, field
@@ -110,6 +111,7 @@ async def converse(
     commands: list[dict] = []
     transcript = ""
     reply_audio = bytearray()
+    reply_frames: list[list[int]] = []
     server_timing: dict = {}
     timing.mark("connect_requested")
     async with websockets.connect(
@@ -133,6 +135,7 @@ async def converse(
             nonlocal transcript, server_timing
             async for message in socket:
                 if isinstance(message, bytes):
+                    reply_frames.append([time.monotonic_ns(), len(message)])
                     timing.mark("reply_first_frame")
                     if "reply_first_audible" not in timing.marks and any(
                         abs(sample) > 96
@@ -193,7 +196,10 @@ async def converse(
         transcript,
         reply,
         write_wav(trim_transport_silence(bytes(reply_audio))) if reply else b"",
-        {**server_timing, "device": timing.snapshot()},
+        {
+            **server_timing,
+            "device": {**timing.snapshot(), "reply_frames": reply_frames},
+        },
         commands,
     )
 
