@@ -3,6 +3,7 @@
 #include <ctype.h>
 #include <string.h>
 #include "device_command.h"
+#include "cloud.h"
 #include "display.h"
 #include "slate_state.h"
 
@@ -92,6 +93,7 @@ void device_serial_command(char* line) {
     }
   }
   device_command(receipt, id, name, arguments.as<JsonVariantConst>());
+  if (!strcmp(name, "get_status") && !receipt["error"].is<const char*>()) cloud_health(receipt);
   device_print_receipt(receipt);
 }
 

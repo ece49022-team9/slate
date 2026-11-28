@@ -147,6 +147,8 @@ class FirmwareDevice:
             if "error" in receipt:
                 raise RuntimeError(f"Firmware rejected command: {receipt['error']}")
             receipt["text"] = bytes.fromhex(receipt.pop("text_hex")).decode("ascii")
+            for health in ("network", "cloud", "rssi"):
+                receipt.pop(health, None)
             return DeviceStatus.model_validate(receipt)
 
 
