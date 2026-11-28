@@ -549,12 +549,19 @@ static void cloud_task(void* starter) {
   Provision command;
   CloudEvent event;
   bool clock_started = false;
+  bool was_up = false;
   for (;;) {
     while (xQueueReceive(provisions, &command, 0) == pdTRUE) {
       provision(command.line);
       memset(&command, 0, sizeof(command));
     }
-    if (join_deadline && network_up.load()) {
+    bool up = network_up.load();
+    if (up && !was_up) {
+      retry_ms = 1000;
+      socket.setReconnectInterval(retry_ms);
+    }
+    was_up = up;
+    if (join_deadline && up) {
       join_deadline = 0;
       if (save_preference("mode", mode) && save_preference("ssid", ssid) &&
           save_preference("password", password)) {
