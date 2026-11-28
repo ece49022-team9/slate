@@ -68,6 +68,9 @@ static esp_eth_handle_t ethernet;
 static esp_netif_t* ethernet_netif;
 static bool ethernet_started = false;
 static String mode, ssid, password, url, token;
+static String saved_mode, saved_ssid, saved_password;
+static unsigned long join_deadline;
+static constexpr unsigned long JOIN_MS = 20000;
 static bool configured, connected, active_turn, recording;
 static bool net_saved, cloud_saved;
 static String turn_id;
@@ -418,16 +421,20 @@ static void provision(char* line) {
       ble_setup_status("error wifi");
       return;
     }
+    if (!join_deadline) {
+      saved_mode = mode;
+      saved_ssid = ssid;
+      saved_password = password;
+    }
     net_saved = false;
     ssid = network;
     password = secret;
     mode = "wifi";
-    if (!save_preference("mode", mode)) return;
-    if (!save_preference("ssid", ssid)) return;
-    if (!save_preference("password", password)) return;
-    net_saved = true;
-    ble_setup_status("saved net");
+    join_deadline = (millis() + JOIN_MS) | 1;
+    Serial.printf("slate.net: joining %s\n", ssid.c_str());
+    ble_setup_status("joining wifi");
     connect_network();
+    return;
   } else if (!strncmp(line, "cloud ", 6)) {
     char* secret = strchr(line + 6, ' ');
     if (!secret || !(String(line + 6).startsWith("ws://") || String(line + 6).startsWith("wss://"))) {
@@ -539,6 +546,24 @@ static void cloud_task(void* starter) {
     while (xQueueReceive(provisions, &command, 0) == pdTRUE) {
       provision(command.line);
       memset(&command, 0, sizeof(command));
+    }
+    if (join_deadline && network_up.load()) {
+      join_deadline = 0;
+      if (save_preference("mode", mode) && save_preference("ssid", ssid) &&
+          save_preference("password", password)) {
+        net_saved = true;
+        Serial.printf("slate.net: saved %s\n", ssid.c_str());
+        ble_setup_status("saved net");
+        if (cloud_saved) ble_setup_finish();
+      }
+    } else if (join_deadline && int32_t(millis() - join_deadline) >= 0) {
+      join_deadline = 0;
+      Serial.printf("slate.net: could not join %s; kept the previous network\n", ssid.c_str());
+      ble_setup_status("error wifi join");
+      mode = saved_mode;
+      ssid = saved_ssid;
+      password = saved_password;
+      connect_network();
     }
     if (network_up.load() && !ble_setup_active()) {
       if (!clock_started) {
@@ -753,3 +778,10 @@ void cloud_toggle_live() {
 }
 
 bool cloud_live() { return live.load(); }
+
+void cloud_health(JsonDocument& receipt) {
+  receipt["network"] = network_up.load();
+  receipt["cloud"] = ready.load();
+  if (!use_ethernet.load() && WiFi.status() == WL_CONNECTED) receipt["rssi"] = WiFi.RSSI();
+  else receipt["rssi"] = nullptr;
+}
