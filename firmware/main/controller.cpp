@@ -9,20 +9,32 @@
 #include "perf.h"
 #include "cloud.h"
 
+struct StateRequest {
+  SlateState state;
+  bool any;
+  SlateState from;
+};
+
 static QueueHandle_t state_queue;
 static std::atomic<SlateState> current_state{IDLE};
 static const char* names[] = {"IDLE", "LISTEN", "MUTE", "TRANSCRIBE", "RESPOND", "ERROR"};
 
-bool slate_request_state(SlateState state) {
-  if (state > SLATE_ERROR) {
-    ESP_LOGW("slate.state", "Rejected invalid state %u", static_cast<unsigned>(state));
+static bool queue_request(const StateRequest& request) {
+  if (request.state > SLATE_ERROR) {
+    ESP_LOGW("slate.state", "Rejected invalid state %u", static_cast<unsigned>(request.state));
     return false;
   }
-  if (!state_queue || xQueueSend(state_queue, &state, 0) != pdTRUE) {
-    ESP_LOGE("slate.state", "Could not queue %s", names[state]);
+  if (!state_queue || xQueueSend(state_queue, &request, 0) != pdTRUE) {
+    ESP_LOGE("slate.state", "Could not queue %s", names[request.state]);
     return false;
   }
   return true;
+}
+
+bool slate_request_state(SlateState state) { return queue_request({state, true, IDLE}); }
+
+bool slate_request_state_from(SlateState from, SlateState state) {
+  return queue_request({state, false, from});
 }
 
 SlateState slate_get_state() { return current_state.load(); }
@@ -36,12 +48,13 @@ static void apply_state(SlateState state) {
 }
 
 static void control_task(void*) {
-  SlateState state;
+  StateRequest request;
   perf_stack(PerfTask::CONTROL);
   for (;;) {
-    if (xQueueReceive(state_queue, &state, portMAX_DELAY) == pdTRUE &&
-        state != current_state.load()) {
-      apply_state(state);
+    if (xQueueReceive(state_queue, &request, portMAX_DELAY) != pdTRUE) continue;
+    SlateState now = current_state.load();
+    if (request.state != now && (request.any || request.from == now)) {
+      apply_state(request.state);
     }
     perf_stack(PerfTask::CONTROL);
   }
@@ -49,7 +62,7 @@ static void control_task(void*) {
 
 void slate_start() {
   configASSERT(!state_queue);
-  state_queue = xQueueCreate(8, sizeof(SlateState));
+  state_queue = xQueueCreate(8, sizeof(StateRequest));
   configASSERT(state_queue);
   apply_state(IDLE);
   BaseType_t created = xTaskCreate(control_task, "Control", 4096, nullptr, 4, nullptr);
