@@ -6,10 +6,13 @@ from contextlib import aclosing
 
 import modal
 
-from slate.voice import scribe
+from slate.voice import gemini, scribe
 from slate.voice.audio import read_wav
 
 QUEUE_BATCH = 256
+TTS = os.getenv("SLATE_TTS", "gemini")
+if TTS not in ("csm", "gemini"):
+    raise ValueError(f"slate.voice: SLATE_TTS must be csm or gemini, not {TTS!r}")
 STT = os.getenv("SLATE_STT", "moshi")
 if STT not in ("moshi", "scribe"):
     raise ValueError(f"slate.voice: SLATE_STT must be moshi or scribe, not {STT!r}")
@@ -130,6 +133,15 @@ async def speak(
 
 
 async def speak_stream(
+    text: str, max_seconds: int = 15, *, timings: dict | None = None
+) -> AsyncIterator[bytes]:
+    engine = gemini.speak_stream if TTS == "gemini" else csm_stream
+    async with aclosing(engine(text, max_seconds, timings=timings)) as stream:
+        async for pcm in stream:
+            yield pcm
+
+
+async def csm_stream(
     text: str, max_seconds: int = 15, *, timings: dict | None = None
 ) -> AsyncIterator[bytes]:
     marks = {"requested": time.monotonic_ns()} if timings is not None else None
