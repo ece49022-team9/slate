@@ -64,10 +64,16 @@ def audio_parts(event: dict) -> list[bytes]:
             inline = part.get("inlineData")
             if not inline:
                 continue
-            rate = re.search(r"rate=(\d+)", inline.get("mimeType", ""))
-            if rate is None or int(rate.group(1)) != SAMPLE_RATE:
+            mime = inline.get("mimeType", "")
+            kind = mime.split(";")[0].strip().lower()
+            rate = re.search(r"rate=(\d+)", mime)
+            if (
+                kind not in ("audio/l16", "audio/pcm")
+                or rate is None
+                or int(rate.group(1)) != SAMPLE_RATE
+            ):
                 raise RuntimeError(
-                    f"slate.voice.gemini: unexpected audio {inline.get('mimeType')!r}"
+                    f"slate.voice.gemini: expected 24 kHz PCM, got {mime!r}"
                 )
             parts.append(base64.b64decode(inline["data"]))
     return parts
