@@ -540,7 +540,7 @@ class BoardBridge:
     def speaker_test(self) -> dict[str, Any]:
         link = self.require_board()
         link.type("t")
-        self.say("Playing a 440 Hz test tone on the board speaker")
+        self.say("Playing a half-second 440 Hz tone on the board speaker")
         self.schedule_notify()
         return self.snapshot()
 
