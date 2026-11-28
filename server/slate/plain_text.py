@@ -151,6 +151,7 @@ class PlainStream:
         self.position = 0
         self.sent = ""
         self.sites: list[str] = []
+        self.fenced: list[str] = []
         self.code = False
         self.line_start = True
         self.line_text = False
@@ -179,11 +180,18 @@ class PlainStream:
                     self.consume(region[:cut], complete=False)
                     self.position += cut
             break
-        if final and not re.search(r"\w", self.sent) and self.sites:
-            joiner = " and " if self.mode == "speech" else "\n"
-            ending = "." if self.mode == "speech" else ""
-            self.sent += joiner.join(self.sites) + ending
+        if final and not re.search(r"\w", self.sent):
+            self.sent += self.fallback()
         return self.sent[before:]
+
+    def fallback(self) -> str:
+        if self.mode == "speech" and self.fenced:
+            lines = self.fenced
+        elif self.sites and self.mode == "speech":
+            lines = [" and ".join(self.sites) + "."]
+        else:
+            lines = self.sites
+        return ("\n" if self.sent and lines else "") + "\n".join(lines)
 
     def safe_cut(self, region: str) -> int:
         if self.code:
@@ -217,6 +225,8 @@ class PlainStream:
         if self.code:
             if self.mode == "display" and part.strip():
                 self.emit_raw(part.rstrip())
+            elif part.strip():
+                self.fenced.append(part.strip())
             self.line_start = False
             return
         if complete and RULE.fullmatch(part):
