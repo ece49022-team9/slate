@@ -571,11 +571,17 @@ class BoardBridge:
         if task is not None and task is not asyncio.current_task():
             task.cancel()
 
-    async def provision(self, link: Link, command: str, ssid: str) -> None:
-        online = asyncio.ensure_future(link.wait_for("slate.net: up", JOIN_SECONDS))
-        link.type(f"!{command}\n")
+    async def expect(self, link: Link, text: str, send: str) -> None:
+        waiting = asyncio.ensure_future(link.wait_for(text, JOIN_SECONDS))
         try:
-            await online
+            link.type(send)
+            await waiting
+        finally:
+            waiting.cancel()
+
+    async def provision(self, link: Link, command: str, ssid: str) -> None:
+        try:
+            await self.expect(link, "slate.net: up", f"!{command}\n")
         except TimeoutError:
             logger.warning("slate.browser.board: the board did not join %s", ssid)
             self.fail_setup(
@@ -599,12 +605,10 @@ class BoardBridge:
             return
         self.set_setup("cloud", ssid, "Connecting to Slate")
         self.schedule_notify()
-        connected = asyncio.ensure_future(
-            link.wait_for("slate.cloud: connected", JOIN_SECONDS)
-        )
-        link.type(f"!cloud {socket_url(url)} {token}\n")
         try:
-            await connected
+            await self.expect(
+                link, "slate.cloud: connected", f"!cloud {socket_url(url)} {token}\n"
+            )
         except TimeoutError:
             logger.warning("slate.browser.board: the board did not reach %s", url)
             self.fail_setup(f"Joined {ssid}, but the board did not reach Slate")
