@@ -94,6 +94,19 @@ def summarize(timings: dict) -> dict[str, float | None]:
         if "client" in timings["stt"]
         else None,
     }
+    remotes = [segment.get("remote", {}) for segment in segments]
+    audio_ms = sum(remote.get("audio_seconds", 0) * 1000 for remote in remotes)
+    generate_ms = sum(remote.get("generate_ms", 0) for remote in remotes)
+    result["tts_segments"] = len(segments)
+    result["tts_audio_ms"] = audio_ms if remotes else None
+    result["tts_generate_ms"] = generate_ms if remotes else None
+    result["tts_realtime_factor"] = audio_ms / generate_ms if generate_ms else None
+    result["tts_first_segment_spawn_ms"] = milliseconds(
+        tts_client, "requested", "spawned"
+    )
+    result["agent_completed_to_tts_request_ms"] = milliseconds(
+        sm, "agent_completed", "tts_requested"
+    )
     result["end_to_stt_ms"] = milliseconds(server, "end", "stt_ready")
     result["end_to_agent_first_text_ms"] = milliseconds(
         server, "end", "agent_first_text"
