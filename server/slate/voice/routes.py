@@ -5,6 +5,7 @@ import os
 from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
 
+from slate.voice.client import STT, TTS
 from slate.voice.session import Hello
 
 logger = logging.getLogger("slate.voice.api")
@@ -30,11 +31,21 @@ def device_token(token: str) -> bool:
     return bool(expected) and hmac.compare_digest(token.encode(), expected.encode())
 
 
-@router.get("/voice/reports")
-async def reports(request: Request) -> dict[str, dict]:
+def require_device(request: Request) -> None:
     scheme, _, token = request.headers.get("authorization", "").partition(" ")
     if scheme.lower() != "bearer" or not device_token(token):
         raise HTTPException(401, "Send the device token as a bearer token")
+
+
+@router.get("/voice/engines")
+async def engines(request: Request) -> dict[str, str]:
+    require_device(request)
+    return {"stt": STT, "tts": TTS}
+
+
+@router.get("/voice/reports")
+async def reports(request: Request) -> dict[str, dict]:
+    require_device(request)
     session = request.app.state.voice.current
     if session is None:
         return {}
