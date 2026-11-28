@@ -19,6 +19,7 @@ from pydantic import BaseModel
 
 from slate.browser.board import BoardBridge, now_ms
 from slate.browser.modal import live
+from slate.stack import STT_APP, TTS_APP
 from slate.voice.device import cloud
 
 logger = logging.getLogger("slate.browser.view")
@@ -26,9 +27,9 @@ HERE = Path(__file__).parent
 PORT = 9224
 POLL_SECONDS = 0.5
 ENGINES = {
-    "moshi": ("Kyutai", "slate-stt"),
+    "moshi": ("Kyutai", STT_APP),
     "scribe": ("Scribe", None),
-    "csm": ("CSM", "slate-tts"),
+    "csm": ("CSM", TTS_APP),
     "gemini": ("Gemini", None),
 }
 SPEECH_SECONDS = 20
