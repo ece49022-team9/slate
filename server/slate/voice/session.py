@@ -49,9 +49,32 @@ KEEPALIVE_SECONDS = 30
 TURN_ID = re.compile(r"[0-9A-Za-z-]{1,64}")
 PROFILE = os.getenv("SLATE_PROFILE") == "1"
 ACKNOWLEDGE = os.getenv("SLATE_ACK") == "1"
-ACKNOWLEDGMENTS = itertools.cycle(("One sec.", "Just a moment.", "Let me check."))
-ACKNOWLEDGMENT_GRACE_SECONDS = 0.5
+ACKNOWLEDGMENT_PHRASES = ("One sec.", "Just a moment.", "Let me check.")
+ACKNOWLEDGMENTS = itertools.cycle(ACKNOWLEDGMENT_PHRASES)
+ACKNOWLEDGMENT_SECONDS = 3.0
+ACKNOWLEDGMENT = object()
 acknowledgment_audio: dict[str, bytes] = {}
+
+
+async def acknowledgment_pcm(phrase: str) -> bytes:
+    if phrase in acknowledgment_audio:
+        return acknowledgment_audio[phrase]
+    try:
+        async with asyncio.timeout(30):
+            pcm = b"".join(
+                [chunk async for chunk in speak_stream(phrase, timings=None)]
+            )
+    except Exception:
+        logger.exception("Acknowledgment speech failed for %r", phrase)
+        return b""
+    acknowledgment_audio[phrase] = pcm
+    return pcm
+
+
+async def prepare_acknowledgments() -> None:
+    for phrase in ACKNOWLEDGMENT_PHRASES:
+        pcm = await acknowledgment_pcm(phrase)
+        logger.info("Acknowledgment %r ready with %d bytes", phrase, len(pcm))
 
 
 class Hello(BaseModel):
@@ -139,6 +162,8 @@ class VoiceSession:
     async def serve(self) -> None:
         for name, backend in speech_backends().items():
             self.spawn(keep_warm(name, backend, self.speech_wanted))
+        if ACKNOWLEDGE:
+            self.spawn(prepare_acknowledgments())
         try:
             while True:
                 message = await self.socket.receive()
@@ -377,7 +402,7 @@ class VoiceSession:
         await asyncio.sleep(max(0, self.playhead - asyncio.get_running_loop().time()))
 
     async def respond(self, turn: Turn, text: str, tts_timing: list) -> str:
-        queue: asyncio.Queue[str | asyncio.Task | None] = asyncio.Queue(maxsize=4)
+        queue: asyncio.Queue[str | object | None] = asyncio.Queue(maxsize=4)
         audio: asyncio.Queue[bytes | None] = asyncio.Queue()
         sentences = Sentences()
         streamed = ""
@@ -401,32 +426,45 @@ class VoiceSession:
                 await queue.put(piece)
             return len(pieces)
 
-        async def acknowledgment_pcm(phrase: str) -> bytes:
-            if phrase in acknowledgment_audio:
-                return acknowledgment_audio[phrase]
-            try:
-                async with asyncio.timeout(30):
-                    pcm = b"".join([chunk async for chunk in speak_stream(phrase)])
-            except Exception:
-                logger.exception("Acknowledgment speech failed for %r", phrase)
-                return b""
-            acknowledgment_audio[phrase] = pcm
-            return pcm
+        def acknowledgment_wanted() -> bool:
+            return (
+                not acknowledged
+                and not voiced
+                and not complete
+                and not streamed.strip()
+                and self.turn is turn
+            )
 
         async def acknowledge() -> None:
-            nonlocal voiced
-            phrase = next(ACKNOWLEDGMENTS)
-            prepared = tasks.create_task(acknowledgment_pcm(phrase))
-            await asyncio.sleep(ACKNOWLEDGMENT_GRACE_SECONDS)
-            if voiced or complete or self.turn is not turn:
+            nonlocal acknowledged
+            await asyncio.sleep(ACKNOWLEDGMENT_SECONDS)
+            if not acknowledgment_wanted():
                 logger.info(
-                    "Turn %s answered within the grace; no acknowledgment", turn.id
+                    "Turn %s started its answer in time; no acknowledgment", turn.id
                 )
                 return
-            voiced = True
+            acknowledged = True
             turn.timing.mark("acknowledgment_queued")
-            logger.info("Turn %s acknowledges its tool call: %s", turn.id, phrase)
-            await queue.put(prepared)
+            await queue.put(ACKNOWLEDGMENT)
+
+        async def say_acknowledgment() -> None:
+            phrase = next(ACKNOWLEDGMENTS)
+            pcm = await acknowledgment_pcm(phrase)
+            if self.turn is not turn:
+                return
+            if not pcm or voiced or complete or streamed.strip() or not queue.empty():
+                logger.info(
+                    "Turn %s answer is about to play; dropped acknowledgment %r",
+                    turn.id,
+                    phrase,
+                )
+                return
+            logger.info("Turn %s acknowledges a slow answer: %s", turn.id, phrase)
+            await self.publish(
+                turn, "reply", text=phrase, final=False, acknowledgment=True
+            )
+            turn.timing.mark("acknowledgment_first_audio")
+            await audio.put(pcm)
 
         def restart() -> None:
             nonlocal sentences, streamed, spoken, speaking
@@ -436,15 +474,11 @@ class VoiceSession:
             speaking = True
 
         async def progress(event: dict) -> None:
-            nonlocal streamed, complete, shown, acknowledged
+            nonlocal streamed, complete, shown
             if self.turn is not turn:
                 return
             await self.agent_progress(turn, event)
             kind = event["type"]
-            if kind == "tool.started" and ACKNOWLEDGE and not acknowledged:
-                acknowledged = True
-                if not voiced:
-                    tasks.create_task(acknowledge())
             if kind in ("message.delta", "reply.delta"):
                 if not isinstance(event.get("delta"), str) or not event["delta"]:
                     return
@@ -492,10 +526,8 @@ class VoiceSession:
 
         async def synthesize() -> None:
             while (piece := await queue.get()) is not None:
-                if isinstance(piece, asyncio.Task):
-                    pcm = await piece
-                    turn.timing.mark("acknowledgment_first_audio")
-                    await audio.put(pcm)
+                if piece is ACKNOWLEDGMENT:
+                    await say_acknowledgment()
                     continue
                 timing = {} if self.profile else None
                 if timing is not None:
@@ -518,10 +550,20 @@ class VoiceSession:
             await self.wait_for_playout()
             turn.timing.mark("reply_playout_done")
 
-        async with asyncio.TaskGroup() as tasks:
-            answer = tasks.create_task(generate())
-            tasks.create_task(synthesize())
-            tasks.create_task(playback())
+        timer = (
+            asyncio.create_task(acknowledge())
+            if ACKNOWLEDGE and not turn.announcement
+            else None
+        )
+        try:
+            async with asyncio.TaskGroup() as tasks:
+                answer = tasks.create_task(generate())
+                tasks.create_task(synthesize())
+                tasks.create_task(playback())
+        finally:
+            if timer is not None:
+                timer.cancel()
+                await asyncio.gather(timer, return_exceptions=True)
         return answer.result()
 
     async def transcribe(self, turn: Turn) -> None:
