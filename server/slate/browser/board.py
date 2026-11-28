@@ -99,6 +99,7 @@ class BoardBridge:
         self.turn: dict[str, Any] | None = None
         self.turn_count = 0
         self.last_line_at: int | None = None
+        self.line_reported_at = 0
         self.requests: dict[str, str] = {}
         self.on_turn_done: Callable[[dict[str, Any]], Awaitable[None]] | None = None
         self._notify_task: asyncio.Task | None = None
@@ -327,9 +328,10 @@ class BoardBridge:
         return False
 
     def handle_line(self, line: str) -> None:
-        stale = self.last_line_at is None or now_ms() - self.last_line_at > 3000
+        self.last_line_at = now_ms()
+        stale = self.last_line_at - self.line_reported_at > 3000
         if stale:
-            self.last_line_at = now_ms()
+            self.line_reported_at = self.last_line_at
         self.track_turn(line)
         changed = self.track_health(line) or stale
         if line.startswith("slate.state: "):
@@ -435,8 +437,7 @@ class BoardBridge:
         self.schedule_notify()
 
     def detach(self) -> None:
-        if self._setup_task is not None:
-            self._setup_task.cancel()
+        self.fail_setup("The board disconnected before it finished joining")
         self.link = None
         self.connected = False
         self.port = None
@@ -586,7 +587,7 @@ class BoardBridge:
             return
         try:
             url, token = cloud()
-        except RuntimeError as error:
+        except (RuntimeError, ValueError) as error:
             logger.warning("slate.browser.board: skipped cloud provisioning: %s", error)
             self.set_setup(
                 "done",
