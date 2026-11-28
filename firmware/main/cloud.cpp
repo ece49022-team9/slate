@@ -533,7 +533,8 @@ static void cloud_task(void* starter) {
     if (use_ethernet.load()) return;
     if (event == ARDUINO_EVENT_WIFI_STA_GOT_IP) {
       network_up.store(true);
-      Serial.printf("slate.net: up %s rssi=%d dBm\n", WiFi.localIP().toString().c_str(), WiFi.RSSI());
+      Serial.printf("slate.net: up %s rssi=%d dBm ssid=%s\n", WiFi.localIP().toString().c_str(),
+                    WiFi.RSSI(), WiFi.SSID().c_str());
       String status = "net up " + WiFi.localIP().toString();
       ble_setup_status(status.c_str());
     } else if (event == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) {
