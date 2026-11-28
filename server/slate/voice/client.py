@@ -7,7 +7,7 @@ from contextlib import aclosing
 import modal
 
 from slate.voice import gemini, scribe
-from slate.voice.audio import read_wav
+from slate.voice.audio import read_wav, write_wav
 
 QUEUE_BATCH = 256
 TTS = os.getenv("SLATE_TTS", "gemini")
@@ -119,6 +119,15 @@ async def moshi_stream(
 
 
 async def speak(
+    text: str, max_seconds: int = 15, *, timings: dict | None = None
+) -> bytes:
+    if TTS == "gemini":
+        stream = gemini.speak_stream(text, max_seconds, timings=timings)
+        return write_wav(b"".join([pcm async for pcm in stream]))
+    return await csm_speak(text, max_seconds, timings=timings)
+
+
+async def csm_speak(
     text: str, max_seconds: int = 15, *, timings: dict | None = None
 ) -> bytes:
     marks = {"requested": time.monotonic_ns()} if timings is not None else None
