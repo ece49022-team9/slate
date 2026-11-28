@@ -19,7 +19,6 @@ from pydantic import BaseModel
 
 from slate.browser.board import BoardBridge, now_ms
 from slate.browser.modal import live
-from slate.voice.client import STT, TTS
 from slate.voice.device import cloud
 
 logger = logging.getLogger("slate.browser.view")
@@ -73,11 +72,20 @@ def server_timing(report: dict) -> dict | None:
     }
 
 
-def speech_status(counts: dict[str, int] | None) -> dict:
+def engine_of(engines: dict | None, role: str) -> tuple[str | None, str | None]:
+    if engines is None or not isinstance(engines.get(role), str):
+        return None, None
+    key = engines[role]
+    return ENGINES.get(key, (key.capitalize(), None))
+
+
+def speech_status(engines: dict | None, counts: dict[str, int] | None) -> dict:
     status = {}
-    for role, engine in (("stt", STT), ("tts", TTS)):
-        name, app = ENGINES[engine]
-        if app is None:
+    for role in ("stt", "tts"):
+        name, app = engine_of(engines, role)
+        if name is None:
+            state = "unreported"
+        elif app is None:
             state = "hosted"
         elif counts is None:
             state = "unknown"
@@ -88,8 +96,8 @@ def speech_status(counts: dict[str, int] | None) -> dict:
     return status
 
 
-def warmable_apps() -> list[str]:
-    return [app for engine in (STT, TTS) if (app := ENGINES[engine][1])]
+def warmable_apps(engines: dict | None) -> list[str]:
+    return [app for role in ("stt", "tts") if (app := engine_of(engines, role)[1])]
 
 
 async def speech_containers(apps: list[str]) -> dict[str, int]:
@@ -136,7 +144,7 @@ class Viewer:
         self.board = board or BoardBridge()
         self.board.on_change = self.broadcast
         self.board.on_turn_done = self.report_turn
-        self.speech = speech_status(None)
+        self.speech = speech_status(None, None)
         self.machine: Machine | None = None
         self.viewers: set[WebSocket] = set()
         self.state = {
@@ -152,41 +160,49 @@ class Viewer:
     def payload(self) -> dict:
         return {**self.state, "board": self.board.snapshot(), "speech": self.speech}
 
-    async def watch_speech(self) -> None:
-        apps = warmable_apps()
-        if not apps:
-            return
-        warned = False
-        while True:
-            try:
-                self.speech = speech_status(await speech_containers(apps))
-                warned = False
-            except Exception as error:
-                if not warned:
-                    logger.warning(
-                        "slate.browser.view: could not list speech containers: %s",
-                        error,
-                    )
-                    warned = True
-                self.speech = speech_status(None)
-            await self.broadcast()
-            await asyncio.sleep(SPEECH_SECONDS)
-
-    async def fetch_reports(self) -> dict:
+    async def service(self, path: str) -> dict:
         url, token = cloud()
         async with httpx.AsyncClient(timeout=10) as client:
             response = await client.get(
-                url.rstrip("/") + "/api/voice/reports",
+                url.rstrip("/") + path,
                 headers={"Authorization": f"Bearer {token}"},
             )
         response.raise_for_status()
         return response.json()
 
+    async def watch_speech(self) -> None:
+        warned: set[str] = set()
+
+        def warn(what: str, error: Exception) -> None:
+            if what not in warned:
+                logger.warning("slate.browser.view: could not %s: %s", what, error)
+                warned.add(what)
+
+        while True:
+            engines = None
+            try:
+                engines = await self.service("/api/voice/engines")
+                warned.discard("read the service's speech engines")
+            except Exception as error:
+                warn("read the service's speech engines", error)
+            counts: dict[str, int] | None = {}
+            apps = warmable_apps(engines)
+            if apps:
+                try:
+                    counts = await speech_containers(apps)
+                    warned.discard("list speech containers")
+                except Exception as error:
+                    warn("list speech containers", error)
+                    counts = None
+            self.speech = speech_status(engines, counts)
+            await self.broadcast()
+            await asyncio.sleep(SPEECH_SECONDS)
+
     async def report_turn(self, turn: dict) -> None:
         if not turn["reply_audio_at"]:
             return
         try:
-            reports = await self.fetch_reports()
+            reports = await self.service("/api/voice/reports")
         except Exception as error:
             logger.warning(
                 "slate.browser.view: could not read voice reports: %s", error

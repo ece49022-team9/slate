@@ -117,7 +117,7 @@ A device opens one WebSocket to `wss://<service>/api/device/socket` with `Author
 
 A live call runs GPT-Live in the service. GPT-Live listens the whole time, decides when the user has finished and when to stop talking, and hands questions and tasks to Hermes. Each handoff gets the words said since the previous one, plus the device scope and approvals of a turn of its own; GPT-Live speaks the part of Hermes's answer before `---`. If GPT-Live's connection drops, the call starts a new session seeded with the conversation so far. Background results arriving during a call are given to GPT-Live to say. Its voice prompt is [live.md](server/slate/voice/live.md), and it needs `OPENAI_API_KEY`, which `make cloud-setup` copies from Doppler into the Modal secret.
 
-`GET /api/voice/reports`, with the device token, returns timing, usage, and words for the connected device's recent turns and live calls, including a call in progress. `SLATE_PROFILE=1` on the service adds speech-model timings to turn reports.
+`GET /api/voice/engines`, with the device token, returns the speech engines the service runs, such as `{"stt": "moshi", "tts": "gemini"}`. `GET /api/voice/reports`, with the device token, returns timing, usage, and words for the connected device's recent turns and live calls, including a call in progress. `SLATE_PROFILE=1` on the service adds speech-model timings to turn reports.
 
 One device is connected at a time; a new connection replaces the old one. Recordings are limited to two minutes. To send a recording as a device, without QEMU:
 
@@ -131,7 +131,7 @@ It reads a mono 24 kHz, 16-bit WAV, streams it at 16 kHz in real time, prints th
 
 `make demo` opens the board console at http://127.0.0.1:9224. Plug the board in over USB and it connects by itself. Besides Hold to speak and Live call, it shows:
 
-- a health row: USB serial, Wi-Fi with signal strength, the cloud connection, whether `slate-stt` has a warm container on Modal, checked every 20 seconds, and the reply voice from `SLATE_TTS`: Gemini needs no warming, and CSM shows `slate-tts` warm or cold
+- a health row: USB serial, Wi-Fi with signal strength, the cloud connection, whether `slate-stt` has a warm container on Modal, checked every 20 seconds, and the reply voice the deployed service reports at `GET /api/voice/engines`: Gemini needs no warming, and CSM shows `slate-tts` warm or cold
 - the last turn's timing from the end of speech to the transcript, the first reply text, and the first reply audio at the board, measured from the board's serial lines, with the service's own timing from `GET /api/voice/reports` under each
 - Clear display, Speaker test (a half-second 440 Hz tone), and Wi-Fi, which sends the same provisioning commands as `make provision` so the board can move between networks and phone hotspots
 - Test plan, the five-minute breadboard checklist with what to look for at each step
