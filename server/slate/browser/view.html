@@ -984,6 +984,7 @@ let current = {
   speech: null,
 };
 let shownNoticeAt = 0;
+let shownNoticeText = "";
 let noticeTimer = null;
 let pttDownAt = 0;
 let pttLatched = false;
@@ -1464,8 +1465,9 @@ function showNotice(next) {
     clearTimeout(noticeTimer);
     return;
   }
-  if (next.at <= shownNoticeAt) return;
+  if (next.at < shownNoticeAt || (next.at === shownNoticeAt && next.text === shownNoticeText)) return;
   shownNoticeAt = next.at;
+  shownNoticeText = next.text;
   notice.textContent = next.text;
   notice.className = next.kind === "info" ? "" : next.kind;
   clearTimeout(noticeTimer);
