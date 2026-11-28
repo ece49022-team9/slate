@@ -5,6 +5,7 @@
 #include "driver/i2s_std.h"
 #include "driver/gpio.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/idf_additions.h"
 #include "freertos/stream_buffer.h"
 #include <atomic>
 #include <math.h>
@@ -25,13 +26,21 @@ static void amplifier(bool enabled) {
 #endif
 }
 bool speaker_ready() { return speaker_tx != nullptr && !stopping.load(); }
+#ifdef SLATE_BOARD_S3
+static constexpr size_t REPLY_BUFFER_BYTES = SPEAKER_RATE * sizeof(int16_t) * 2;
+#else
 static constexpr size_t REPLY_BUFFER_BYTES = 8192;
+#endif
 static constexpr size_t REPLY_BLOCK_SAMPLES = 128;
 static constexpr uint32_t REPLY_PREBUFFER_MS = 160;
 static constexpr size_t REPLY_PREBUFFER_BYTES =
     SPEAKER_RATE * sizeof(int16_t) * REPLY_PREBUFFER_MS / 1000;
 static constexpr uint32_t REPLY_SETTLE_MS = 100;
 static constexpr uint32_t REPLY_WAIT_MS = 100;
+
+unsigned speaker_buffer_ms() {
+  return REPLY_BUFFER_BYTES * 1000 / (SPEAKER_RATE * sizeof(int16_t));
+}
 
 static void play_replies(void*) {
   int16_t mono[REPLY_BLOCK_SAMPLES];
@@ -118,7 +127,11 @@ void speaker_start() {
   }
 
   if (!reply_audio) {
+#ifdef SLATE_BOARD_S3
+    reply_audio = xStreamBufferCreateWithCaps(REPLY_BUFFER_BYTES, 1, MALLOC_CAP_SPIRAM);
+#else
     reply_audio = xStreamBufferCreate(REPLY_BUFFER_BYTES, 1);
+#endif
     configASSERT(reply_audio);
     configASSERT(xTaskCreate(play_replies, "Speaker", 4096, nullptr, 3, nullptr) == pdPASS);
   }
