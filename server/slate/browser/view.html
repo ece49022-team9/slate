@@ -1516,13 +1516,11 @@ const PLAN = [
     look: "USB goes red then green by itself. Wi-Fi shows the new network and signal, Cloud comes back within 30 s, and the turn works.",
   },
   {
-    image: "multi",
     title: "Hotspot off and back on",
     steps: "With the board idle on your phone hotspot, turn the hotspot off for 30 s, then turn it back on. Do not touch the board or USB. Then run one push-to-talk turn.",
-    look: "Wi-Fi turns red, then green again on the same network within about 30 s of the hotspot coming back, Cloud follows a few seconds later, and the turn works. The log shows slate.net: rejoining if the board had to retry on its own, and slate.net: switching to when it moved to another saved network.",
+    look: "Wi-Fi turns red, then green again on the same network within about 30 s of the hotspot coming back, Cloud follows a few seconds later, and the turn works. The log shows slate.net: rejoining if the board had to retry on its own.",
   },
   {
-    image: "multi",
     title: "Walk out of range mid-reply",
     steps: "Ask a question with a long answer, such as “Tell me a short story about a lighthouse.” While it speaks, walk the phone away until Wi-Fi turns red, wait 20 s, then walk back. Run one push-to-talk turn.",
     look: "The reply stops and the orb goes back to idle instead of sticking on Thinking or Speaking. Wi-Fi and Cloud turn green again by themselves, and the next turn works without a reset.",
