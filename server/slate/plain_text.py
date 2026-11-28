@@ -49,7 +49,7 @@ OPENER = re.compile(
     r"(?<![\w*\\])\*{1,3}(?=[^\s*])|(?<![\w_])_{1,2}(?=[^\s_])|~~(?=\S)"
 )
 LINK_START = re.compile(
-    r"!?\[|\((?=\s*(?:(?:sources?|see|via|from)\b:?\s*)?(?:\[|https?://|www\.))",
+    r"!?\[|\((?=\s*(?:(?:sources?|see|via|from)\b:?\s*)?(?:\[|https?://|www\.|$))",
     re.IGNORECASE,
 )
 FENCE = re.compile(r"\s*(```|~~~)")
