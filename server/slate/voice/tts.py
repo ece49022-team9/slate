@@ -3,10 +3,11 @@ import time
 
 import modal
 
+from slate.stack import TTS_APP
 from slate.voice.audio import IDLE_SECONDS, write_wav
 from slate.voice.queues import QueueSender
 
-app = modal.App("slate-tts")
+app = modal.App(TTS_APP)
 cache = modal.Volume.from_name("slate-tts-models", create_if_missing=True)
 image = (
     modal.Image.debian_slim(python_version="3.12")
@@ -280,6 +281,10 @@ class TextToSpeech:
         self.model_loaded_ns = time.monotonic_ns()
         self.model_load_ms = (self.model_loaded_ns - started) / 1_000_000
         logger.info("Model ready")
+
+    @modal.method()
+    def warm(self) -> float:
+        return self.model_load_ms
 
     @modal.method()
     def speak(self, text: str, max_seconds: int = 15, profile: bool = False) -> dict:

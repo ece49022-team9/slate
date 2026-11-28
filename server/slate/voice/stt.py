@@ -6,6 +6,7 @@ from pathlib import Path
 
 import modal
 
+from slate.stack import STT_APP
 from slate.voice.audio import (
     IDLE_SECONDS,
     MAX_AUDIO_SECONDS,
@@ -14,7 +15,7 @@ from slate.voice.audio import (
 )
 from slate.voice.queues import QueueSender
 
-app = modal.App("slate-stt")
+app = modal.App(STT_APP)
 cache = modal.Volume.from_name("slate-stt-models", create_if_missing=True)
 image = (
     modal.Image.debian_slim(python_version="3.12")
@@ -74,6 +75,10 @@ class SpeechToText:
         self.model_loaded_ns = time.monotonic_ns()
         self.model_load_ms = (self.model_loaded_ns - started) / 1_000_000
         logger.info("Model ready")
+
+    @modal.method()
+    def warm(self) -> float:
+        return self.model_load_ms
 
     def decode_frame(
         self, pcm: bytes, first: bool, timing: dict | None = None, *, tail: bool = False

@@ -3,6 +3,7 @@ import json
 import logging
 import os
 import re
+import time
 from collections.abc import Callable, Coroutine
 from contextlib import aclosing
 from typing import Any, Literal
@@ -19,7 +20,13 @@ from slate.agent import create_agent
 from slate.agent.agent import BACKGROUND_PROMPT
 from slate.device import DeviceCommand, DeviceSDK, agent_context
 from slate.voice.audio import SAMPLE_BYTES, SAMPLE_RATE
-from slate.voice.client import speak_stream, transcribe_stream
+from slate.voice.client import (
+    WARM_IDLE_SECONDS,
+    keep_warm,
+    speak_stream,
+    speech_backends,
+    transcribe_stream,
+)
 from slate.voice.live import LiveCall, Progress, outcome
 from slate.voice.reply import Sentences
 from slate.voice.turn import Turn
@@ -108,6 +115,10 @@ class VoiceSession:
         self.call_input: soxr.ResampleStream | None = None
         self.call_output: soxr.ResampleStream | None = None
         self.playhead = 0.0
+        self.last_turn = time.monotonic()
+
+    def speech_wanted(self) -> bool:
+        return time.monotonic() - self.last_turn < WARM_IDLE_SECONDS
 
     def spawn(self, work: Coroutine[Any, Any, None]) -> asyncio.Task:
         task = asyncio.create_task(work)
@@ -121,6 +132,8 @@ class VoiceSession:
             logger.error("Session task failed", exc_info=error)
 
     async def serve(self) -> None:
+        for name, backend in speech_backends().items():
+            self.spawn(keep_warm(name, backend, self.speech_wanted))
         try:
             while True:
                 message = await self.socket.receive()
@@ -226,6 +239,7 @@ class VoiceSession:
         return out.tobytes()
 
     async def start_turn(self, turn_id: str | None = None) -> None:
+        self.last_turn = time.monotonic()
         async with self.turn_lock:
             if self.call is not None and self.call is not self.hanging_up:
                 logger.warning("Device %s asked to talk during a live call", self.id)
@@ -364,35 +378,63 @@ class VoiceSession:
         spoken = ""
         speaking = True
         complete = False
+        shown = None
 
-        async def speak(text: str, final: bool) -> None:
+        async def speak(text: str, final: bool) -> int:
             nonlocal spoken, speaking
             if not speaking:
-                return
-            visible, ended = spoken_part(text, final)
+                return 0
+            visible, ended = spoken_part(text.lstrip(), final)
             pieces = sentences.feed(visible[len(spoken) :], final=final or ended)
             spoken = visible
             speaking = not ended
             for piece in pieces:
                 await queue.put(piece)
+            return len(pieces)
+
+        def restart() -> None:
+            nonlocal sentences, streamed, spoken, speaking
+            sentences = Sentences()
+            streamed = ""
+            spoken = ""
+            speaking = True
 
         async def progress(event: dict) -> None:
-            nonlocal streamed, complete
+            nonlocal streamed, complete, shown
             if self.turn is not turn:
                 return
             await self.agent_progress(turn, event)
-            if event["type"] == "reply.delta":
+            kind = event["type"]
+            if kind in ("message.delta", "reply.delta"):
+                if not isinstance(event.get("delta"), str) or not event["delta"]:
+                    return
                 streamed += event["delta"]
-                await self.publish(turn, "reply", text=streamed, final=False)
-                turn.timing.mark("reply_text_published")
-                await speak(streamed, final=False)
-            elif event["type"] == "answer.complete":
-                answer = event["text"]
-                if streamed and streamed.strip() != answer.strip():
-                    raise RuntimeError("Final agent answer differs from spoken deltas")
-                if not streamed:
+                if await speak(streamed, final=False) or shown is None:
+                    shown = streamed
+                    await self.publish(turn, "reply", text=streamed, final=False)
+                    turn.timing.mark("reply_text_published")
+            elif kind in ("tool.started", "message.interim") and streamed.strip():
+                logger.info(
+                    "Turn %s streamed %d characters before %s; they are not the answer",
+                    turn.id,
+                    len(streamed),
+                    kind,
+                )
+                restart()
+            elif kind == "answer.complete":
+                answer = event["text"].strip()
+                if not answer.startswith(streamed.strip()):
+                    logger.warning(
+                        "Turn %s final answer differs from its streamed text; "
+                        "speaking the final answer",
+                        turn.id,
+                    )
+                    restart()
+                if streamed.strip() != answer:
                     streamed = answer
-                    await self.publish(turn, "reply", text=answer, final=False)
+                if shown != streamed:
+                    shown = streamed
+                    await self.publish(turn, "reply", text=streamed, final=False)
                     turn.timing.mark("reply_text_published")
                 await speak(streamed, final=True)
                 complete = True

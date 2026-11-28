@@ -21,6 +21,7 @@ import modal
 from slate.agent import runtime
 from slate.agent.agent import Agent
 from slate.board import ROOT
+from slate.stack import APP, SETTINGS
 
 logger = logging.getLogger("slate.cloud")
 HERMES = tomllib.loads((ROOT / "experiments/agent.toml").read_text())["hermes"]
@@ -32,15 +33,14 @@ SAVE_SECONDS = 300
 KEPT_FILES = ("auth.json", "SOUL.md")
 KEPT_DIRS = ("memories", "sessions", "skills", "cron", "kanban", "pairing", "hooks")
 KEPT_DATABASES = ("state.db", "kanban.db", "response_store.db", "shared-state.db")
-LOCAL = ROOT / ".local/cloud.json"
-APP = "slate"
-SECRET = "slate-cloud"
+LOCAL = SETTINGS
+SECRET = f"{APP}-cloud"
 DASHBOARD_PORT = 9119
 DASHBOARD_USER = "slate"
 WEB_DIST = "/opt/hermes-web"
 
 app = modal.App(APP, include_source=False)
-state = modal.Volume.from_name("slate-hermes", create_if_missing=True)
+state = modal.Volume.from_name(f"{APP}-hermes", create_if_missing=True)
 image = (
     modal.Image.debian_slim(python_version="3.12")
     .apt_install(
@@ -70,10 +70,12 @@ image = (
     .env(
         {
             "PYTHONPATH": "/opt/slate/server",
+            "SLATE_APP": APP,
             "SLATE_HERMES_HOME": HOME,
             "HERMES_ALLOW_ROOT_GATEWAY": "1",
             "SLATE_DEVICE_URL": "http://127.0.0.1:8000",
             "SLATE_DEVICE_MODE": os.environ.get("SLATE_DEVICE_MODE", "monty"),
+            "SLATE_TTS": os.environ.get("SLATE_TTS", "gemini"),
             "HERMES_WEB_DIST": WEB_DIST,
         }
     )
@@ -201,7 +203,7 @@ class Slate:
         env = {
             name: value
             for name, value in os.environ.items()
-            if name not in ("PYTHONPATH", "OPENAI_API_KEY")
+            if name not in ("PYTHONPATH", "OPENAI_API_KEY", "GEMINI_API_KEY")
             and (not name.startswith("MODAL_") or name.startswith("MODAL_TOKEN_"))
         }
         env["HERMES_HOME"] = str(runtime.PROFILE)
@@ -286,18 +288,17 @@ def setup() -> None:
     LOCAL.write_text(json.dumps(settings, indent=2))
     profile = os.environ["MODAL_PROFILE"]
     modal_login = tomllib.loads((Path.home() / ".modal.toml").read_text())[profile]
+    values = {
+        "SLATE_DEVICE_TOKEN": settings["device_token"],
+        "SLATE_AGENT_KEY": settings["agent_key"],
+        "MODAL_TOKEN_ID": modal_login["token_id"],
+        "MODAL_TOKEN_SECRET": modal_login["token_secret"],
+        "SLATE_PUBLIC_URL": settings.get("url", ""),
+        "OPENAI_API_KEY": os.environ["OPENAI_API_KEY"],
+        "GEMINI_API_KEY": os.environ["GEMINI_API_KEY"],
+    }
     modal.Secret.objects.delete(SECRET, allow_missing=True)
-    modal.Secret.objects.create(
-        SECRET,
-        {
-            "SLATE_DEVICE_TOKEN": settings["device_token"],
-            "SLATE_AGENT_KEY": settings["agent_key"],
-            "MODAL_TOKEN_ID": modal_login["token_id"],
-            "MODAL_TOKEN_SECRET": modal_login["token_secret"],
-            "SLATE_PUBLIC_URL": settings.get("url", ""),
-            "OPENAI_API_KEY": os.environ["OPENAI_API_KEY"],
-        },
-    )
+    modal.Secret.objects.create(SECRET, values)
     saved = {entry.path for entry in state.listdir("/", recursive=True)}
     if "hermes/auth.json" in saved:
         print(f"slate.cloud: secret {SECRET} updated; Hermes login already in Modal")

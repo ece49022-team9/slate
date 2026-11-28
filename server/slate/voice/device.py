@@ -2,6 +2,7 @@ import asyncio
 import json
 import os
 import struct
+import time
 from collections.abc import AsyncIterator
 from contextlib import aclosing
 from dataclasses import dataclass, field
@@ -11,11 +12,11 @@ import numpy as np
 import soxr
 import websockets
 
-from slate.board import ROOT
+from slate.stack import SETTINGS
 from slate.voice.audio import SAMPLE_BYTES, SAMPLE_RATE, read_wav, write_wav
 from slate.voice.timing import Timeline
 
-CLOUD = ROOT / ".local/cloud.json"
+CLOUD = SETTINGS
 DEVICE_RATE = 16_000
 
 
@@ -104,12 +105,14 @@ async def converse(
     token: str,
     *,
     profile: bool = False,
+    pause: float = 0,
 ) -> VoiceResult:
     timing = Timeline()
     display = Display()
     commands: list[dict] = []
     transcript = ""
     reply_audio = bytearray()
+    reply_frames: list[list[int]] = []
     server_timing: dict = {}
     timing.mark("connect_requested")
     async with websockets.connect(
@@ -122,6 +125,7 @@ async def converse(
         await socket.send(
             json.dumps({"type": "hello", "rate": DEVICE_RATE, "profile": profile})
         )
+        await asyncio.sleep(pause)
         timing.mark("turn_requested")
         await socket.send(json.dumps({"type": "start"}))
         turn = json.loads(await socket.recv())
@@ -133,6 +137,7 @@ async def converse(
             nonlocal transcript, server_timing
             async for message in socket:
                 if isinstance(message, bytes):
+                    reply_frames.append([time.monotonic_ns(), len(message)])
                     timing.mark("reply_first_frame")
                     if "reply_first_audible" not in timing.marks and any(
                         abs(sample) > 96
@@ -193,7 +198,10 @@ async def converse(
         transcript,
         reply,
         write_wav(trim_transport_silence(bytes(reply_audio))) if reply else b"",
-        {**server_timing, "device": timing.snapshot()},
+        {
+            **server_timing,
+            "device": {**timing.snapshot(), "reply_frames": reply_frames},
+        },
         commands,
     )
 
@@ -205,7 +213,9 @@ def device_pcm(path: Path) -> bytes:
     return np.concatenate([padding, resampled.astype("<i2"), padding]).tobytes()
 
 
-async def simulate(input_file: Path, *, profile: bool = False) -> VoiceResult:
+async def simulate(
+    input_file: Path, *, profile: bool = False, pause: float = 0
+) -> VoiceResult:
     pcm = device_pcm(input_file)
     frame = DEVICE_RATE * SAMPLE_BYTES // 50
 
@@ -214,4 +224,4 @@ async def simulate(input_file: Path, *, profile: bool = False) -> VoiceResult:
             yield pcm[offset : offset + frame]
 
     url, token = cloud()
-    return await converse(chunks(), url, token, profile=profile)
+    return await converse(chunks(), url, token, profile=profile, pause=pause)

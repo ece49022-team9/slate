@@ -117,7 +117,7 @@ A device opens one WebSocket to `wss://<service>/api/device/socket` with `Author
 
 A live call runs GPT-Live in the service. GPT-Live listens the whole time, decides when the user has finished and when to stop talking, and hands questions and tasks to Hermes. Each handoff gets the words said since the previous one, plus the device scope and approvals of a turn of its own; GPT-Live speaks the part of Hermes's answer before `---`. If GPT-Live's connection drops, the call starts a new session seeded with the conversation so far. Background results arriving during a call are given to GPT-Live to say. Its voice prompt is [live.md](server/slate/voice/live.md), and it needs `OPENAI_API_KEY`, which `make cloud-setup` copies from Doppler into the Modal secret.
 
-`GET /api/voice/reports`, with the device token, returns timing, usage, and words for the connected device's recent turns and live calls, including a call in progress. `SLATE_PROFILE=1` on the service adds speech-model timings to turn reports.
+`GET /api/voice/engines`, with the device token, returns the speech engines the service runs, such as `{"stt": "moshi", "tts": "gemini"}`. `GET /api/voice/reports`, with the device token, returns timing, usage, and words for the connected device's recent turns and live calls, including a call in progress. `SLATE_PROFILE=1` on the service adds speech-model timings to turn reports.
 
 One device is connected at a time; a new connection replaces the old one. Recordings are limited to two minutes. To send a recording as a device, without QEMU:
 
@@ -127,9 +127,20 @@ uv run python -m slate.voice simulate .local/voice-check.wav
 
 It reads a mono 24 kHz, 16-bit WAV, streams it at 16 kHz in real time, prints the transcript and answer, and saves the returned speech to `.local/reply.wav`.
 
+## Test console
+
+`make demo` opens the board console at http://127.0.0.1:9224. Plug the board in over USB and it connects by itself. Besides Hold to speak and Live call, it shows:
+
+- a health row: USB serial, Wi-Fi with signal strength, the cloud connection, whether `slate-stt` has a warm container on Modal, checked every 20 seconds, and the reply voice the deployed service reports at `GET /api/voice/engines`: Gemini needs no warming, and CSM shows `slate-tts` warm or cold
+- the last turn's timing from the end of speech to the transcript, the first reply text, and the first reply audio received by the board, about 160 ms before it is heard, measured from the board's serial lines, with the service's own timing from `GET /api/voice/reports` under each
+- Clear display, Speaker test (a half-second 440 Hz tone), and Wi-Fi, which sends the same provisioning commands as `make provision` so the board can move between networks and phone hotspots
+- Test plan, the breadboard checklist with what to look for at each step, starting with `make flash` since the server and firmware change together
+
 ## Speech
 
-[Kyutai STT](https://modal.com/docs/examples/streaming_kyutai_stt) and [Sesame CSM 1B](https://huggingface.co/docs/transformers/model_doc/csm) run in separate Modal apps, `slate-stt` and `slate-tts`. Both cache their weights and shut down after 60 seconds idle, so the first turn after a pause waits about 15–20 seconds for a GPU to start.
+Reply speech comes from [Gemini 3.8 Flash-Lite TTS](https://ai.google.dev/gemini-api/docs/speech-generation), streamed as 24 kHz PCM with about 0.35 seconds to first audio and no cold start. It needs `GEMINI_API_KEY`, which `make cloud-setup` copies from Doppler into the Modal secret. If a sentence sends no audio within 4 seconds, it is requested once more before the turn fails. `SLATE_TTS=csm` switches back to [Sesame CSM 1B](https://huggingface.co/docs/transformers/model_doc/csm).
+
+[Kyutai STT](https://modal.com/docs/examples/streaming_kyutai_stt) and CSM run in separate Modal apps, `slate-stt` and `slate-tts`. Both cache their weights and shut down after 60 seconds idle, so the first turn after a pause waits for a GPU to start: about 6 seconds for STT and 23–31 seconds for CSM.
 
 For a demo, `make voice-deploy DEMO=1` keeps both apps warm for 10 minutes after the last turn. Run `make voice-deploy` afterward to go back to 60 seconds.
 
@@ -174,7 +185,7 @@ The setup service is `5a7e0001-6a1b-4c3e-9f5d-8b2c1e0d4a10`. Write one UTF-8 lin
 
 Send `!setup` over serial to reopen setup. The board reboots into setup if its controller memory has already been released; ESP-IDF cannot restore that memory during the same boot. The simulator reopens setup directly. Once network and cloud settings are saved, setup sends `done`, stops NimBLE, and returns the board's controller memory to the heap. Cloud operation then continues without a reboot. A configured board also releases controller memory at boot.
 
-`make flash` and `make monitor` pick the board automatically when exactly one USB serial port is present. If several are connected, pass `PORT=/dev/cu.<port>`. Over serial, send `0` through `5` for idle, listen, mute, transcribe, respond, or error; `l`, `r`, or `m` (while idle) to pick the left mic, right mic, or their mix; `a` or `x` to turn audio streaming on or off; `t` to play a one-second 440 Hz speaker test without blocking the mic or display; and `c` to start or end a live call. In listen, the firmware prints the mic's sample count, RMS, and peak every half second. With streaming on, it also sends the filtered mic audio as binary frames: a zero byte, a two-byte little-endian length, then 16-bit samples. Text never contains a zero byte, so the host can tell them apart. The ROM's boot messages use 115200 baud and look garbled at 921600.
+`make flash` and `make monitor` pick the board automatically when exactly one USB serial port is present. If several are connected, pass `PORT=/dev/cu.<port>`. Over serial, send `0` through `5` for idle, listen, mute, transcribe, respond, or error; `l`, `r`, or `m` (while idle) to pick the left mic, right mic, or their mix; `a` or `x` to turn audio streaming on or off; `t` to play a half-second 440 Hz speaker test without blocking the mic or display; and `c` to start or end a live call. In listen, the firmware prints the mic's sample count, RMS, and peak every half second. With streaming on, it also sends the filtered mic audio as binary frames: a zero byte, a two-byte little-endian length, then 16-bit samples. Text never contains a zero byte, so the host can tell them apart. The ROM's boot messages use 115200 baud and look garbled at 921600.
 
 The firmware reaches the cloud on its own. Provisioning is stored in flash and sent over serial: `!net wifi <ssid> <password>` on the board or `!net eth` in QEMU, then `!cloud <wss URL> <device token>`. `make provision SSID=<name> PASSWORD=<password>` sends both to a connected board using `.local/cloud.json`; names and passwords with spaces are not supported yet. Above the network driver the code is the same on both: TLS pinned to the ISRG roots, the WebSocket client, and the protocol above, in its own FreeRTOS task. Entering listen sends `start` and streams the selected mic; leaving it for transcribe sends `end`. The firmware logs `slate.transcript:`, `slate.reply:`, and `slate.reply.audio:`, and plays the reply speech on the speaker.
 
