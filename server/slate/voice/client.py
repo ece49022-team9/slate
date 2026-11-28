@@ -15,6 +15,7 @@ logger = logging.getLogger("slate.voice.client")
 QUEUE_BATCH = 256
 WARM_SECONDS = 20
 WARM_IDLE_SECONDS = 600
+CSM_MAX_SECONDS = 30
 TTS = os.getenv("SLATE_TTS", "gemini")
 if TTS not in ("csm", "gemini"):
     raise ValueError(f"slate.voice: SLATE_TTS must be csm or gemini, not {TTS!r}")
@@ -167,20 +168,24 @@ async def moshi_stream(
 
 
 async def speak(
-    text: str, max_seconds: int = 15, *, timings: dict | None = None
+    text: str, max_seconds: int | None = None, *, timings: dict | None = None
 ) -> bytes:
     if TTS == "gemini":
-        stream = gemini.speak_stream(text, max_seconds, timings=timings)
+        stream = gemini.speak_stream(
+            text, max_seconds or gemini.MAX_SECONDS, timings=timings
+        )
         return write_wav(b"".join([pcm async for pcm in stream]))
     return await csm_speak(text, max_seconds, timings=timings)
 
 
 async def csm_speak(
-    text: str, max_seconds: int = 15, *, timings: dict | None = None
+    text: str, max_seconds: int | None = None, *, timings: dict | None = None
 ) -> bytes:
     marks = {"requested": time.monotonic_ns()} if timings is not None else None
     model = modal.Cls.from_name(TTS_APP, "TextToSpeech")()
-    result = await model.speak.remote.aio(text, max_seconds, timings is not None)
+    result = await model.speak.remote.aio(
+        text, max_seconds or CSM_MAX_SECONDS, timings is not None
+    )
     audio = result["audio"]
     read_wav(audio)
     if marks is not None:
@@ -190,16 +195,19 @@ async def csm_speak(
 
 
 async def speak_stream(
-    text: str, max_seconds: int = 15, *, timings: dict | None = None
+    text: str, max_seconds: int | None = None, *, timings: dict | None = None
 ) -> AsyncIterator[bytes]:
-    engine = gemini.speak_stream if TTS == "gemini" else csm_stream
-    async with aclosing(engine(text, max_seconds, timings=timings)) as stream:
+    if TTS == "gemini":
+        engine, limit = gemini.speak_stream, max_seconds or gemini.MAX_SECONDS
+    else:
+        engine, limit = csm_stream, max_seconds or CSM_MAX_SECONDS
+    async with aclosing(engine(text, limit, timings=timings)) as stream:
         async for pcm in stream:
             yield pcm
 
 
 async def csm_stream(
-    text: str, max_seconds: int = 15, *, timings: dict | None = None
+    text: str, max_seconds: int = CSM_MAX_SECONDS, *, timings: dict | None = None
 ) -> AsyncIterator[bytes]:
     marks = {"requested": time.monotonic_ns()} if timings is not None else None
     model = modal.Cls.from_name(TTS_APP, "TextToSpeech")()
