@@ -138,7 +138,9 @@ It reads a mono 24 kHz, 16-bit WAV, streams it at 16 kHz in real time, prints th
 
 ## Speech
 
-[Kyutai STT](https://modal.com/docs/examples/streaming_kyutai_stt) and [Sesame CSM 1B](https://huggingface.co/docs/transformers/model_doc/csm) run in separate Modal apps, `slate-stt` and `slate-tts`. Both cache their weights and shut down after 60 seconds idle, so the first turn after a pause waits about 15–20 seconds for a GPU to start.
+Reply speech comes from [Gemini 3.8 Flash-Lite TTS](https://ai.google.dev/gemini-api/docs/speech-generation), streamed as 24 kHz PCM with about 0.35 seconds to first audio and no cold start. It needs `GEMINI_API_KEY`, which `make cloud-setup` copies from Doppler into the Modal secret. If a sentence sends no audio within 4 seconds, it is requested once more before the turn fails. `SLATE_TTS=csm` switches back to [Sesame CSM 1B](https://huggingface.co/docs/transformers/model_doc/csm).
+
+[Kyutai STT](https://modal.com/docs/examples/streaming_kyutai_stt) and CSM run in separate Modal apps, `slate-stt` and `slate-tts`. Both cache their weights and shut down after 60 seconds idle, so the first turn after a pause waits for a GPU to start: about 6 seconds for STT and 23–31 seconds for CSM.
 
 For a demo, `make voice-deploy DEMO=1` keeps both apps warm for 10 minutes after the last turn. Run `make voice-deploy` afterward to go back to 60 seconds.
 

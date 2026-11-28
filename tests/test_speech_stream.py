@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
 import modal
-from slate.voice.client import speak_stream
+from slate.voice.client import csm_stream as speak_stream
 from slate.voice.tts import (
     MODEL,
     REVISION,
