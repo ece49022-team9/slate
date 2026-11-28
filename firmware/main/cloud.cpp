@@ -74,9 +74,10 @@ static String turn_id;
 static std::atomic<bool> live{false};
 static std::atomic<bool> provisioned{false};
 static unsigned long retry_ms = 1000;
-static unsigned long finish_at, error_at, turn_heard_at;
+static unsigned long finish_at, error_at, turn_heard_at, end_at;
 static size_t reply_bytes;
 static constexpr unsigned long TURN_SILENCE_MS = 120000;
+static constexpr unsigned long END_TAIL_MS = 50;
 
 static void send_json(JsonDocument& document) {
   String json;
@@ -101,7 +102,7 @@ static void begin_turn() {
   char id[17];
   snprintf(id, sizeof(id), "%08lx%08lx", static_cast<unsigned long>(esp_random()),
            static_cast<unsigned long>(esp_random()));
-  finish_at = error_at = 0;
+  finish_at = error_at = end_at = 0;
   reply_bytes = 0;
   speaker_flush();
   turn_id = id;
@@ -113,7 +114,7 @@ static void begin_turn() {
 static void drop_turn() {
   active_turn = recording = false;
   turn_id = "";
-  finish_at = 0;
+  finish_at = end_at = 0;
   reply_bytes = 0;
 }
 
@@ -583,9 +584,7 @@ static void cloud_task(void* starter) {
       } else if (event.state == SLATE_LISTEN) {
         begin_turn();
       } else if (event.state == SLATE_TRANSCRIBE && recording) {
-        recording = false;
-        turn_heard_at = millis();
-        send_turn("end");
+        end_at = millis() + END_TAIL_MS;
       } else if (event.state == SLATE_TRANSCRIBE && !active_turn) {
         Serial.println("slate.cloud: no recording to send");
         slate_request_state_from(SLATE_TRANSCRIBE, IDLE);
@@ -593,6 +592,12 @@ static void cloud_task(void* starter) {
         send_turn("cancel");
         drop_turn();
       }
+    }
+    if (end_at && int32_t(millis() - end_at) >= 0) {
+      end_at = 0;
+      recording = false;
+      turn_heard_at = millis();
+      send_turn("end");
     }
     SlateState state = slate_get_state();
     if (connected && active_turn && !live.load() &&
@@ -727,7 +732,9 @@ void cloud_state(SlateState state) {
 }
 
 void cloud_audio(const int16_t* samples, size_t count) {
-  if (!ready.load() || (!live.load() && slate_get_state() != SLATE_LISTEN) || !count || count > MIC_FRAME_SAMPLES) return;
+  SlateState state = slate_get_state();
+  bool talking = state == SLATE_LISTEN || state == SLATE_TRANSCRIBE;
+  if (!ready.load() || (!live.load() && !talking) || !count || count > MIC_FRAME_SAMPLES) return;
 #ifdef SLATE_BOARD_S3
   queue_frame(samples, count);
 #else
