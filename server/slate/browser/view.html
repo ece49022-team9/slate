@@ -1474,8 +1474,13 @@ function showNotice(next) {
 
 const PLAN = [
   {
+    title: "Flash the new firmware",
+    steps: "Quit make demo, since it holds the serial port. Run make flash with the board on USB, then start make demo again.",
+    look: "make flash ends without errors. Wi-Fi signal and Cloud fill in as soon as the console connects, which only the new firmware reports.",
+  },
+  {
     title: "Health row is green",
-    steps: "Plug in the board and run make demo. Wait for USB, Wi-Fi and Cloud to turn green. If Wi-Fi stays grey or red, use Wi-Fi below with the network you are on.",
+    steps: "Wait for USB, Wi-Fi and Cloud to turn green. If Wi-Fi stays grey or red, use Wi-Fi below with the network you are on.",
     look: "All dots green. STT cold is fine, it only means the first reply carries a cold start of a few seconds.",
   },
   {
@@ -1534,7 +1539,7 @@ function renderPlan() {
         renderPlan();
       });
       const title = document.createElement("h3");
-      title.textContent = `${index + 1}. ${step.title}`;
+      title.textContent = `${index}. ${step.title}`;
       const doLine = document.createElement("p");
       doLine.innerHTML = "<b>Do</b> ";
       doLine.append(step.steps);
@@ -1548,7 +1553,7 @@ function renderPlan() {
   const count = PLAN.filter((_, index) => done[index]).length;
   planProgress.textContent = count === PLAN.length
     ? "All steps passed"
-    : `About 5 minutes. ${count} of ${PLAN.length} passed.`;
+    : `About 5 minutes after flashing. ${count} of ${PLAN.length} passed.`;
 }
 
 planBtn.addEventListener("click", () => {
