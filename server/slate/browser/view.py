@@ -78,8 +78,13 @@ async def speech_containers() -> dict[str, int]:
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
-    async with asyncio.timeout(SPEECH_SECONDS):
-        stdout, stderr = await process.communicate()
+    try:
+        async with asyncio.timeout(SPEECH_SECONDS):
+            stdout, stderr = await process.communicate()
+    except TimeoutError:
+        process.kill()
+        await process.wait()
+        raise
     if process.returncode != 0:
         raise RuntimeError(stderr.decode(errors="replace").strip()[-200:])
     containers = json.loads(stdout)
@@ -154,6 +159,8 @@ class Viewer:
         return response.json()
 
     async def report_turn(self, turn: dict) -> None:
+        if not turn["reply_audio_at"]:
+            return
         try:
             reports = await self.fetch_reports()
         except Exception as error:
