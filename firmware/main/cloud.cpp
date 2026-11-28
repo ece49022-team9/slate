@@ -70,6 +70,10 @@ static String mode, ssid, password, url, token;
 static String saved_mode, saved_ssid, saved_password;
 static unsigned long join_deadline;
 static constexpr unsigned long JOIN_MS = 20000;
+static std::atomic<uint32_t> wifi_heard_at{0};
+static constexpr unsigned long REJOIN_FIRST_MS = 15000;
+static constexpr unsigned long REJOIN_LONGEST_MS = 60000;
+static unsigned long rejoin_wait = REJOIN_FIRST_MS;
 static bool configured, connected, active_turn, replying;
 static std::atomic<bool> recording{false};
 static bool net_saved, cloud_saved;
@@ -347,6 +351,7 @@ static void connect_network() {
     WiFi.mode(WIFI_STA);
     WiFi.setTxPower(WIFI_POWER_15dBm);
     WiFi.setAutoReconnect(true);
+    wifi_heard_at.store(millis());
     WiFi.begin(ssid.c_str(), password.c_str());
   }
 }
@@ -404,6 +409,7 @@ static void provision(char* line) {
                     WiFi.RSSI(i), WiFi.channel(i));
     }
     WiFi.scanDelete();
+    wifi_heard_at.store(millis());
     if (mode == "wifi" && ssid.length()) WiFi.begin(ssid.c_str(), password.c_str());
     return;
   }
@@ -531,7 +537,9 @@ static void cloud_task(void* starter) {
   ble_setup_boot(!url.length() || !token.length());
   WiFi.onEvent([](arduino_event_id_t event, arduino_event_info_t info) {
     if (use_ethernet.load()) return;
-    if (event == ARDUINO_EVENT_WIFI_STA_GOT_IP) {
+    if (event == ARDUINO_EVENT_WIFI_STA_CONNECTED) {
+      wifi_heard_at.store(millis());
+    } else if (event == ARDUINO_EVENT_WIFI_STA_GOT_IP) {
       network_up.store(true);
       Serial.printf("slate.net: up %s rssi=%d dBm ssid=%s\n", WiFi.localIP().toString().c_str(),
                     WiFi.RSSI(), WiFi.SSID().c_str());
@@ -539,6 +547,7 @@ static void cloud_task(void* starter) {
       ble_setup_status(status.c_str());
     } else if (event == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) {
       network_up.store(false);
+      wifi_heard_at.store(millis());
       Serial.printf("slate.net: down reason=%u\n", info.wifi_sta_disconnected.reason);
       ble_setup_status("net down");
     }
@@ -559,6 +568,7 @@ static void cloud_task(void* starter) {
     if (up && !was_up) {
       retry_ms = 1000;
       socket.setReconnectInterval(retry_ms);
+      rejoin_wait = REJOIN_FIRST_MS;
     }
     was_up = up;
     if (join_deadline && up) {
@@ -578,6 +588,12 @@ static void cloud_task(void* starter) {
       ssid = saved_ssid;
       password = saved_password;
       connect_network();
+    } else if (!join_deadline && !up && mode == "wifi" && ssid.length() && !ble_setup_active() &&
+               millis() - wifi_heard_at.load() >= rejoin_wait) {
+      wifi_heard_at.store(millis());
+      Serial.printf("slate.net: rejoining %s after %lu s quiet\n", ssid.c_str(), rejoin_wait / 1000);
+      WiFi.reconnect();
+      rejoin_wait = std::min(rejoin_wait * 2, REJOIN_LONGEST_MS);
     }
     if (network_up.load() && !ble_setup_active()) {
       if (!clock_started) {
