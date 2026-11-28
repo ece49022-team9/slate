@@ -8,9 +8,10 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from slate.link import Link
+from slate.plain_text import for_screen
 
 logger = logging.getLogger("slate.device")
 router = APIRouter(prefix="/device", tags=["device"])
@@ -27,6 +28,11 @@ class OrbRequest(DeviceModel):
 
 class TextRequest(DeviceModel):
     text: str = Field(max_length=64, pattern=r"^[\x20-\x7e]*$")
+
+    @field_validator("text", mode="before")
+    @classmethod
+    def plain(cls, text: object) -> object:
+        return for_screen(text) if isinstance(text, str) else text
 
 
 class DeviceCommand(DeviceModel):

@@ -2,7 +2,6 @@ import html
 import logging
 import os
 import re
-import unicodedata
 from typing import Literal
 
 logger = logging.getLogger("slate.plain_text")
@@ -262,11 +261,10 @@ def for_display(text: str, final: bool = True) -> str:
 
 def for_screen(text: str) -> str:
     shown = for_display(text)
+    if not re.search(r"\w", shown) and text:
+        return text
     folded = "".join(ASCII.get(character, character) for character in shown)
-    folded = re.sub(r"\s+", " ", unicodedata.normalize("NFKD", folded))
-    return "".join(
-        character for character in folded if "\x20" <= character <= "\x7e"
-    ).strip()
+    return re.sub(r"[ \t]+", " ", folded).strip()
 
 
 class SpeechStream:
