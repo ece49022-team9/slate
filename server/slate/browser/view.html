@@ -873,7 +873,7 @@
         <div class="turn-steps">
           <div class="turn-step"><small>Transcript</small><strong id="turn-transcript"></strong><em id="server-transcript"></em></div>
           <div class="turn-step"><small>First reply text</small><strong id="turn-reply"></strong><em id="server-reply"></em></div>
-          <div class="turn-step"><small>Reply audio at board</small><strong id="turn-audio"></strong><em id="server-audio"></em></div>
+          <div class="turn-step" title="When the first reply audio frame reaches the board. Sound starts about 160 ms later, once the board's buffer fills."><small>First reply audio received</small><strong id="turn-audio"></strong><em id="server-audio"></em></div>
         </div>
       </div>
       <div id="dock-status">
@@ -1481,7 +1481,7 @@ const PLAN = [
   {
     title: "Two push-to-talk turns in a row",
     steps: "Hold to speak, say \u201cWhat is two plus two?\u201d, release. When the reply finishes, do it again with another short question.",
-    look: "Both turns transcribe and speak. The timing card fills in for each. Warm reply audio at the board within about 5 s, never stuck on Thinking.",
+    look: "Both turns transcribe and speak. The timing card fills in for each. Warm, the first reply audio is received within about 5 s, and it never sticks on Thinking.",
   },
   {
     title: "Text on screen, then talk again",
