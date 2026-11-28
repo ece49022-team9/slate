@@ -88,6 +88,7 @@ async def offline(realtime: bool) -> None:
                         "mcu": "esp32-wroom-32",
                         "rate": 16000,
                         "speaker_rate": 16000,
+                        "speaker_buffer_ms": 256,
                     }
                     print(await line(bench.link, "slate.net: up"))
                     print(await line(bench.link, "slate.cloud: connected"))
@@ -122,10 +123,8 @@ async def offline(realtime: bool) -> None:
                             expected = 0xFFFF if bits & (1 << row) else 0
                             assert pixels[(96 + row) * 128 + column + 1] == expected
                     bench.link.type("1")
-                    await receive(socket, "start")
-                    await socket.send(
-                        json.dumps({"type": "turn", "turn_id": "fixture"})
-                    )
+                    fixture = (await receive(socket, "start"))["turn_id"]
+                    await socket.send(json.dumps({"type": "turn", "turn_id": fixture}))
                     bench.feed(mic_slot_pcm(tone(440, 12000, 1.0, 16000), bench.slot))
                     frames = []
                     async with asyncio.timeout(20):
@@ -143,7 +142,7 @@ async def offline(realtime: bool) -> None:
                         json.dumps(
                             {
                                 "type": "transcript",
-                                "turn_id": "fixture",
+                                "turn_id": fixture,
                                 "text": "Tone captured",
                                 "final": True,
                             }
@@ -154,7 +153,7 @@ async def offline(realtime: bool) -> None:
                         json.dumps(
                             {
                                 "type": "reply",
-                                "turn_id": "fixture",
+                                "turn_id": fixture,
                                 "text": "Hello Slate",
                                 "final": False,
                             }
@@ -168,7 +167,7 @@ async def offline(realtime: bool) -> None:
                         json.dumps(
                             {
                                 "type": "reply",
-                                "turn_id": "fixture",
+                                "turn_id": fixture,
                                 "text": "Hello Slate",
                                 "final": True,
                             }
