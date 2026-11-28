@@ -6,6 +6,7 @@ from contextlib import aclosing
 
 import modal
 
+from slate.stack import STT_APP, TTS_APP
 from slate.voice import scribe
 from slate.voice.audio import read_wav
 
@@ -74,7 +75,7 @@ async def moshi_stream(
     audio: AsyncIterable[bytes], *, timings: dict | None = None
 ) -> AsyncIterator[str]:
     marks = {"requested": time.monotonic_ns()} if timings is not None else None
-    model = modal.Cls.from_name("slate-stt", "SpeechToText")()
+    model = modal.Cls.from_name(STT_APP, "SpeechToText")()
     async with modal.Queue.ephemeral() as incoming, modal.Queue.ephemeral() as outgoing:
         if marks is not None:
             marks["queues_ready"] = time.monotonic_ns()
@@ -119,7 +120,7 @@ async def speak(
     text: str, max_seconds: int = 15, *, timings: dict | None = None
 ) -> bytes:
     marks = {"requested": time.monotonic_ns()} if timings is not None else None
-    model = modal.Cls.from_name("slate-tts", "TextToSpeech")()
+    model = modal.Cls.from_name(TTS_APP, "TextToSpeech")()
     result = await model.speak.remote.aio(text, max_seconds, timings is not None)
     audio = result["audio"]
     read_wav(audio)
@@ -133,7 +134,7 @@ async def speak_stream(
     text: str, max_seconds: int = 15, *, timings: dict | None = None
 ) -> AsyncIterator[bytes]:
     marks = {"requested": time.monotonic_ns()} if timings is not None else None
-    model = modal.Cls.from_name("slate-tts", "TextToSpeech")()
+    model = modal.Cls.from_name(TTS_APP, "TextToSpeech")()
     async with modal.Queue.ephemeral() as outgoing:
         if marks is not None:
             marks["queues_ready"] = time.monotonic_ns()

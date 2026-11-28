@@ -2,7 +2,8 @@
 
 FIRMWARE_ENV ?= slate-s3-voice-test
 MODAL_PROFILE ?= sudarshan-1
-MODAL := env -u MODAL_TOKEN_ID -u MODAL_TOKEN_SECRET -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u http_proxy -u https_proxy -u all_proxy MODAL_PROFILE=$(MODAL_PROFILE)
+APP ?= slate
+MODAL := env -u MODAL_TOKEN_ID -u MODAL_TOKEN_SECRET -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u http_proxy -u https_proxy -u all_proxy MODAL_PROFILE=$(MODAL_PROFILE) SLATE_APP=$(APP)
 INPUT ?= .local/voice-check.wav
 ESP32_PORTS := $(wildcard /dev/cu.usbserial* /dev/cu.wchusbserial* /dev/cu.usbmodem* /dev/cu.SLAB_USBtoUART* /dev/ttyUSB* /dev/ttyACM*)
 PORT ?= $(if $(filter 1,$(words $(ESP32_PORTS))),$(firstword $(ESP32_PORTS)))
@@ -37,7 +38,7 @@ cloud-deploy:
 	$(MODAL) uv run python -m slate.cloud deploy
 
 cloud-logs:
-	$(MODAL) uv run modal app logs slate
+	$(MODAL) uv run modal app logs $(APP)
 
 voice-deploy:
 	$(MODAL) SLATE_DEMO=$(DEMO) uv run modal deploy -m slate.voice.stt

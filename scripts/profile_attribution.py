@@ -8,12 +8,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from slate.board import ROOT
+from slate.stack import STT_APP, TTS_APP
 from slate.voice.audio import SAMPLE_BYTES, SAMPLE_RATE
 from slate.voice.device import simulate
 
 LOG = ROOT / "experiments/progress.jsonl"
 RAW = ROOT / ".local/agent-runs/output-latency"
-SPEECH_APPS = ("slate-tts", "slate-stt")
+SPEECH_APPS = (TTS_APP, STT_APP)
 BOARD_PREBUFFER_MS = 160
 COLD_WAIT_SECONDS = 900
 COLD_POLL_SECONDS = 15

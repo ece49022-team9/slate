@@ -12,11 +12,11 @@ import numpy as np
 import soxr
 import websockets
 
-from slate.board import ROOT
+from slate.stack import SETTINGS
 from slate.voice.audio import SAMPLE_BYTES, SAMPLE_RATE, read_wav, write_wav
 from slate.voice.timing import Timeline
 
-CLOUD = ROOT / ".local/cloud.json"
+CLOUD = SETTINGS
 DEVICE_RATE = 16_000
 
 

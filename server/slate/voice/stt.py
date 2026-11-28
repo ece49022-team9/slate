@@ -6,6 +6,7 @@ from pathlib import Path
 
 import modal
 
+from slate.stack import STT_APP
 from slate.voice.audio import (
     IDLE_SECONDS,
     MAX_AUDIO_SECONDS,
@@ -14,7 +15,7 @@ from slate.voice.audio import (
 )
 from slate.voice.queues import QueueSender
 
-app = modal.App("slate-stt")
+app = modal.App(STT_APP)
 cache = modal.Volume.from_name("slate-stt-models", create_if_missing=True)
 image = (
     modal.Image.debian_slim(python_version="3.12")
