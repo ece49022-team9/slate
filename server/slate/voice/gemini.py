@@ -23,6 +23,7 @@ CONNECT_SECONDS = 5
 READ_SECONDS = 10
 FIRST_AUDIO_SECONDS = 4
 ATTEMPTS = 2
+MAX_SECONDS = 60
 http: httpx.AsyncClient | None = None
 
 
@@ -135,7 +136,7 @@ def retry_reason(error: Exception) -> str | None:
 
 
 async def speak_stream(
-    text: str, max_seconds: int = 15, *, timings: dict | None = None
+    text: str, max_seconds: int = MAX_SECONDS, *, timings: dict | None = None
 ) -> AsyncIterator[bytes]:
     marks = {"requested": time.monotonic_ns()}
     limit = max_seconds * SAMPLE_RATE * SAMPLE_BYTES

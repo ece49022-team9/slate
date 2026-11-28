@@ -99,7 +99,7 @@ def main() -> None:
     tts = commands.add_parser("tts", help="Generate a spoken WAV")
     tts.add_argument("text")
     tts.add_argument("--output", type=Path, default=Path(".local/speech.wav"))
-    tts.add_argument("--max-seconds", type=int, default=15)
+    tts.add_argument("--max-seconds", type=int)
     check = commands.add_parser("check", help="Generate speech and transcribe it")
     check.add_argument("--output", type=Path, default=Path(".local/voice-check.wav"))
     device = commands.add_parser(
