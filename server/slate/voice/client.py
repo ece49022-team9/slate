@@ -36,7 +36,7 @@ async def keep_warm(name: str, backend: modal.Cls) -> None:
     ready = False
     while True:
         try:
-            await asyncio.shield(backend.warm.remote.aio())
+            await backend.warm.remote.aio()
             if not ready:
                 ready = True
                 logger.info(
