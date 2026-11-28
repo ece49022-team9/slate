@@ -21,6 +21,12 @@ from starlette.websockets import WebSocketDisconnect
 TOKEN = "device-token-for-tests"
 
 
+def setUpModule():
+    backends = patch("slate.voice.session.speech_backends", return_value={})
+    backends.start()
+    unittest.addModuleCleanup(backends.stop)
+
+
 AUTH = {"Authorization": f"Bearer {TOKEN}"}
 
 

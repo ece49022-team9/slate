@@ -28,6 +28,12 @@ RATE = 16_000
 FILLER = b"\x00\x10" * (RATE // 25)
 
 
+def setUpModule():
+    backends = patch("slate.voice.session.speech_backends", return_value={})
+    backends.start()
+    unittest.addModuleCleanup(backends.stop)
+
+
 def event(kind: str, **fields) -> SimpleNamespace:
     return SimpleNamespace(type=kind, **fields)
 
