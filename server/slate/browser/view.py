@@ -471,6 +471,7 @@ async def main() -> None:
         uvicorn.Server(config).serve(),
         viewer.follow(),
         board.follow(),
+        board.watch_health(),
         viewer.watch_speech(),
     )
 

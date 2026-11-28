@@ -38,6 +38,7 @@ NET_DOWN_RE = re.compile(r"reason=([0-9]+)")
 PROBE_SECONDS = 1.5
 MAX_MESSAGES = 80
 JOIN_SECONDS = 30
+HEALTH_SECONDS = 30
 WRONG_PASSWORD = {15, 202, 204}
 NO_NETWORK = {201}
 
@@ -476,6 +477,21 @@ class BoardBridge:
         if self.link is None:
             return
         self.link.type(f"@{uuid4().hex} status\n")
+
+    async def watch_health(self) -> None:
+        while True:
+            await asyncio.sleep(HEALTH_SECONDS)
+            joining = self.setup is not None and self.setup["stage"] in (
+                "joining",
+                "cloud",
+            )
+            if (
+                self.connected
+                and self.state == "idle"
+                and not self.live
+                and not joining
+            ):
+                self.probe()
 
     def device(self, purpose: str, command: str) -> None:
         link = self.require_board()
