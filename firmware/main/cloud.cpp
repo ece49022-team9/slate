@@ -407,6 +407,7 @@ static void provision(char* line) {
     return;
   }
   if (!strcmp(line, "net eth")) {
+    join_deadline = 0;
     net_saved = false;
     mode = "eth";
     if (!save_preference("mode", mode)) return;
