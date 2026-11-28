@@ -63,24 +63,16 @@ NUMBER = re.compile(r"(\s*)(\d{1,3})[.)]\s+")
 TABLE_SEPARATOR = re.compile(r":?-{2,}:?")
 SPOKEN_ENDING = re.compile(r"[\w)\]\"'’”%]$")
 SPACE_BEFORE_PUNCTUATION = re.compile(r" +([.,;:!?])(?=\s|$|[.,;:!?)\]])")
-SCREEN_ASCII = {
-    "‘": "'",
-    "’": "'",
-    "‚": "'",
-    "‛": "'",
-    "“": '"',
-    "”": '"',
-    "„": '"',
-    "–": "-",
-    "—": "-",
-    "‒": "-",
-    "―": "-",
-    "…": "...",
-    " ": " ",
-    " ": " ",
-    " ": " ",
-}
-SCREEN_FOLD = re.compile("|".join(SCREEN_ASCII))
+SCREEN_ASCII = str.maketrans(
+    {
+        **dict.fromkeys("‘’‚‛", "'"),
+        **dict.fromkeys("“”„", '"'),
+        **dict.fromkeys("–—‒―", "-"),
+        **dict.fromkeys("\u00a0\u2009\u202f", " "),
+        "…": "...",
+    }
+)
+MARKERS = str.maketrans("", "", "\x00\x01\x02\x03")
 
 
 def site(url: str) -> str:
@@ -104,10 +96,6 @@ def unwrap_emphasis(text: str) -> str:
     text = STRIKE.sub(r"\1", text)
     text = STRONG.sub(r"\2", text)
     return UNDER.sub(underline, text)
-
-
-def without_markers(text: str) -> str:
-    return text.replace("\x00", "").replace("\x01", "").replace("\x02", "")
 
 
 def closes(segment: str, start: int) -> bool:
@@ -171,7 +159,7 @@ class PlainStream:
 
     def feed(self, text: str, *, final: bool = False) -> str:
         before = len(self.sent)
-        self.raw += without_markers(text)
+        self.raw += text.translate(MARKERS)
         while True:
             region = self.raw[self.position :]
             newline = region.find("\n")
@@ -367,11 +355,11 @@ def screen_link(match: re.Match) -> str:
 
 
 def for_screen(text: str) -> str:
-    shown = LINK.sub(screen_link, without_markers(text))
+    shown = LINK.sub(screen_link, text.translate(MARKERS))
     shown = GROUP.sub("\x00", shown)
     shown = MARKED.sub(r"\1", shown.replace("\x00", " "))
     shown = CODE_SPAN.sub(r"\1", unwrap_emphasis(shown))
-    shown = SCREEN_FOLD.sub(lambda mark: SCREEN_ASCII[mark.group(0)], shown)
+    shown = shown.translate(SCREEN_ASCII)
     shown = re.sub(r"[ \t]+", " ", shown)
     shown = SPACE_BEFORE_PUNCTUATION.sub(r"\1", shown).strip()
     if not re.search(r"\w", shown) and text:
