@@ -333,17 +333,19 @@ class VoiceSession:
         spoken = ""
         speaking = True
         complete = False
+        shown = None
 
-        async def speak(text: str, final: bool) -> None:
+        async def speak(text: str, final: bool) -> int:
             nonlocal spoken, speaking
             if not speaking:
-                return
+                return 0
             visible, ended = spoken_part(text.lstrip(), final)
             pieces = sentences.feed(visible[len(spoken) :], final=final or ended)
             spoken = visible
             speaking = not ended
             for piece in pieces:
                 await queue.put(piece)
+            return len(pieces)
 
         def restart() -> None:
             nonlocal sentences, streamed, spoken, speaking
@@ -353,7 +355,7 @@ class VoiceSession:
             speaking = True
 
         async def progress(event: dict) -> None:
-            nonlocal streamed, complete
+            nonlocal streamed, complete, shown
             if self.turn is not turn:
                 return
             await self.agent_progress(turn, event)
@@ -362,9 +364,10 @@ class VoiceSession:
                 if not isinstance(event.get("delta"), str) or not event["delta"]:
                     return
                 streamed += event["delta"]
-                await self.publish(turn, "reply", text=streamed, final=False)
-                turn.timing.mark("reply_text_published")
-                await speak(streamed, final=False)
+                if await speak(streamed, final=False) or shown is None:
+                    shown = streamed
+                    await self.publish(turn, "reply", text=streamed, final=False)
+                    turn.timing.mark("reply_text_published")
             elif kind in ("tool.started", "message.interim") and streamed.strip():
                 logger.info(
                     "Turn %s streamed %d characters before %s; they are not the answer",
@@ -384,7 +387,9 @@ class VoiceSession:
                     restart()
                 if streamed.strip() != answer:
                     streamed = answer
-                    await self.publish(turn, "reply", text=answer, final=False)
+                if shown != streamed:
+                    shown = streamed
+                    await self.publish(turn, "reply", text=streamed, final=False)
                     turn.timing.mark("reply_text_published")
                 await speak(streamed, final=True)
                 complete = True
