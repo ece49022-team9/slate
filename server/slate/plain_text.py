@@ -127,6 +127,7 @@ def link_open(segment: str, start: int) -> bool:
 
 
 def hold_from(segment: str) -> int | None:
+    spans = [match.span() for links in (LINK, URL) for match in links.finditer(segment)]
     holds = [
         match.start()
         for match in LINK_START.finditer(segment)
@@ -138,6 +139,7 @@ def hold_from(segment: str) -> int | None:
         for match in OPENER.finditer(segment)
         if len(segment) - match.start() <= HOLD_LIMIT
         and not closes(segment, match.start())
+        and not any(start < match.start() < end for start, end in spans)
     ]
     return min(holds) if holds else None
 
