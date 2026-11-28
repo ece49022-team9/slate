@@ -4,6 +4,7 @@ FIRMWARE_ENV ?= slate-s3-voice-test
 MODAL_PROFILE ?= sudarshan-1
 APP ?= slate
 MODAL := env -u MODAL_TOKEN_ID -u MODAL_TOKEN_SECRET -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u http_proxy -u https_proxy -u all_proxy MODAL_PROFILE=$(MODAL_PROFILE) SLATE_APP=$(APP)
+CLOUD_KEYS := doppler run --only-secrets OPENAI_API_KEY --only-secrets GEMINI_API_KEY --
 INPUT ?= .local/voice-check.wav
 ESP32_PORTS := $(wildcard /dev/cu.usbserial* /dev/cu.wchusbserial* /dev/cu.usbmodem* /dev/cu.SLAB_USBtoUART* /dev/ttyUSB* /dev/ttyACM*)
 PORT ?= $(if $(filter 1,$(words $(ESP32_PORTS))),$(firstword $(ESP32_PORTS)))
@@ -31,11 +32,11 @@ web:
 	npm --prefix web run dev
 
 cloud-setup:
-	doppler run --only-secrets OPENAI_API_KEY --only-secrets GEMINI_API_KEY -- $(MODAL) uv run python -m slate.cloud setup
-	$(MODAL) uv run python -m slate.cloud deploy
+	$(CLOUD_KEYS) $(MODAL) uv run python -m slate.cloud setup
+	$(CLOUD_KEYS) $(MODAL) uv run python -m slate.cloud deploy
 
 cloud-deploy:
-	$(MODAL) uv run python -m slate.cloud deploy
+	$(CLOUD_KEYS) $(MODAL) uv run python -m slate.cloud deploy
 
 cloud-logs:
 	$(MODAL) uv run modal app logs $(APP)
