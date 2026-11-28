@@ -19,6 +19,14 @@ from slate.voice.turn import Turn
 from starlette.websockets import WebSocketDisconnect
 
 TOKEN = "device-token-for-tests"
+
+
+def setUpModule():
+    backends = patch("slate.voice.session.speech_backends", return_value={})
+    backends.start()
+    unittest.addModuleCleanup(backends.stop)
+
+
 AUTH = {"Authorization": f"Bearer {TOKEN}"}
 
 
@@ -561,36 +569,34 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
             await device.get_status()
         await responder
 
-    async def test_final_answer_mismatch_closes_active_tts_consumer(self):
+    async def test_final_answer_mismatch_speaks_the_final_answer(self):
         session = self.session()
-        synthesis_started = asyncio.Event()
-        stream_closed = asyncio.Event()
+        spoken = []
 
         async def generate(message, progress, *, device_context):
             await progress(
                 {
-                    "type": "reply.delta",
+                    "type": "message.delta",
                     "delta": "This sentence will already be spoken. ",
                 }
             )
-            await synthesis_started.wait()
             await progress({"type": "answer.complete", "text": "A different answer."})
             return "A different answer."
 
         async def speak(text, *, timings):
-            try:
-                synthesis_started.set()
-                await asyncio.Event().wait()
-                yield b""
-            finally:
-                stream_closed.set()
+            spoken.append(text)
+            yield b"\x01\x00" * (SAMPLE_RATE // 50)
 
         session.agent.run = generate
         with patch("slate.voice.session.speak_stream", speak):
-            with self.assertRaises(ExceptionGroup) as caught:
-                await session.respond(session.turn, "request", [])
-        self.assertRegex(str(caught.exception.exceptions[0]), "differs from spoken")
-        self.assertTrue(stream_closed.is_set())
+            with self.assertLogs("slate.voice.session", "WARNING") as logs:
+                answer = await session.respond(session.turn, "request", [])
+        self.assertEqual(answer, "A different answer.")
+        self.assertEqual(
+            spoken, ["This sentence will already be spoken.", "A different answer."]
+        )
+        self.assertIn("differs from its streamed text", logs.output[0])
+        self.assertEqual(self.events(session)[-1]["text"], "A different answer.")
 
 
 if __name__ == "__main__":

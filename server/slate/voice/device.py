@@ -12,11 +12,11 @@ import numpy as np
 import soxr
 import websockets
 
-from slate.board import ROOT
+from slate.stack import SETTINGS
 from slate.voice.audio import SAMPLE_BYTES, SAMPLE_RATE, read_wav, write_wav
 from slate.voice.timing import Timeline
 
-CLOUD = ROOT / ".local/cloud.json"
+CLOUD = SETTINGS
 DEVICE_RATE = 16_000
 
 
@@ -105,6 +105,7 @@ async def converse(
     token: str,
     *,
     profile: bool = False,
+    pause: float = 0,
 ) -> VoiceResult:
     timing = Timeline()
     display = Display()
@@ -124,6 +125,7 @@ async def converse(
         await socket.send(
             json.dumps({"type": "hello", "rate": DEVICE_RATE, "profile": profile})
         )
+        await asyncio.sleep(pause)
         timing.mark("turn_requested")
         await socket.send(json.dumps({"type": "start"}))
         turn = json.loads(await socket.recv())
@@ -211,7 +213,9 @@ def device_pcm(path: Path) -> bytes:
     return np.concatenate([padding, resampled.astype("<i2"), padding]).tobytes()
 
 
-async def simulate(input_file: Path, *, profile: bool = False) -> VoiceResult:
+async def simulate(
+    input_file: Path, *, profile: bool = False, pause: float = 0
+) -> VoiceResult:
     pcm = device_pcm(input_file)
     frame = DEVICE_RATE * SAMPLE_BYTES // 50
 
@@ -220,4 +224,4 @@ async def simulate(input_file: Path, *, profile: bool = False) -> VoiceResult:
             yield pcm[offset : offset + frame]
 
     url, token = cloud()
-    return await converse(chunks(), url, token, profile=profile)
+    return await converse(chunks(), url, token, profile=profile, pause=pause)
