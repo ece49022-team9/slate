@@ -324,6 +324,7 @@ class VoiceSession:
                 command=event.get("command", "Tool permission requested"),
             )
         elif event["type"] == "tool.started":
+            turn.timing.mark("tool_started")
             await self.publish(turn, "tool", tool=event.get("tool", "tool"))
 
     async def publish(self, turn: Turn, kind: str, **fields: Any) -> None:

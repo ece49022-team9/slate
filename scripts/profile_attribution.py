@@ -121,6 +121,12 @@ def attribute(timings: dict) -> dict:
         "server_end_to_first_pcm_ms": span(
             server.get("end_requested"), server.get("tts_first_audio")
         ),
+        "server_end_to_acknowledgment_pcm_ms": span(
+            server.get("end_requested"), server.get("acknowledgment_first_audio")
+        ),
+        "server_end_to_first_tool_ms": span(
+            server.get("end_requested"), server.get("tool_started")
+        ),
         "device_end_to_transcript_ms": span(
             device.get("end_requested"), device.get("transcript_received")
         ),
