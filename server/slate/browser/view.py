@@ -2,6 +2,7 @@ import argparse
 import asyncio
 import json
 import logging
+import sys
 import webbrowser
 from contextlib import suppress
 from dataclasses import dataclass
@@ -14,14 +15,18 @@ import websockets
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
-from slate.browser.board import BoardBridge
+from slate.browser.board import BoardBridge, now_ms
 from slate.browser.modal import live
+from slate.voice.device import cloud
 
 logger = logging.getLogger("slate.browser.view")
 HERE = Path(__file__).parent
 PORT = 9224
 POLL_SECONDS = 0.5
+SPEECH_APPS = {"stt": "slate-stt", "tts": "slate-tts"}
+SPEECH_SECONDS = 20
 
 
 @dataclass
@@ -36,6 +41,52 @@ class Machine:
         url = self.base.replace("https://", "wss://").replace("http://", "ws://") + path
         joiner = "&" if "?" in path else "?"
         return url + f"{joiner}_modal_connect_token={self.token}" if self.token else url
+
+
+class Wifi(BaseModel):
+    ssid: str
+    password: str
+
+
+def span(marks: dict, start: str, end: str) -> int | None:
+    begin, finish = marks.get(start), marks.get(end)
+    if begin is None or finish is None:
+        return None
+    return round((finish - begin) / 1_000_000)
+
+
+def server_timing(report: dict) -> dict | None:
+    marks = (report.get("timing") or {}).get("server", {}).get("marks_ns", {})
+    if "end_requested" not in marks:
+        return None
+    return {
+        "transcript_ms": span(marks, "end_requested", "transcript_published"),
+        "reply_text_ms": span(marks, "end_requested", "reply_text_published"),
+        "first_audio_ms": span(marks, "end_requested", "tts_first_audio"),
+        "playout_done_ms": span(marks, "end_requested", "reply_playout_done"),
+    }
+
+
+async def speech_containers() -> dict[str, int]:
+    process = await asyncio.create_subprocess_exec(
+        sys.executable,
+        "-m",
+        "modal",
+        "container",
+        "list",
+        "--json",
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    async with asyncio.timeout(SPEECH_SECONDS):
+        stdout, stderr = await process.communicate()
+    if process.returncode != 0:
+        raise RuntimeError(stderr.decode(errors="replace").strip()[-200:])
+    containers = json.loads(stdout)
+    return {
+        name: sum(1 for each in containers if each.get("app_name") == app)
+        for name, app in SPEECH_APPS.items()
+    }
 
 
 async def find(url: str | None) -> Machine:
@@ -54,6 +105,8 @@ class Viewer:
         self.url = url
         self.board = board or BoardBridge()
         self.board.on_change = self.broadcast
+        self.board.on_turn_done = self.report_turn
+        self.speech: dict | None = None
         self.machine: Machine | None = None
         self.viewers: set[WebSocket] = set()
         self.state = {
@@ -67,7 +120,64 @@ class Viewer:
         self.stills: dict[int, bytes] = {}
 
     def payload(self) -> dict:
-        return {**self.state, "board": self.board.snapshot()}
+        return {**self.state, "board": self.board.snapshot(), "speech": self.speech}
+
+    async def watch_speech(self) -> None:
+        warned = False
+        while True:
+            try:
+                counts = await speech_containers()
+                self.speech = {
+                    name: "warm" if count else "cold" for name, count in counts.items()
+                }
+                self.speech["checked_at"] = now_ms()
+                warned = False
+            except Exception as error:
+                if not warned:
+                    logger.warning(
+                        "slate.browser.view: could not list speech containers: %s",
+                        error,
+                    )
+                    warned = True
+                self.speech = None
+            await self.broadcast()
+            await asyncio.sleep(SPEECH_SECONDS)
+
+    async def fetch_reports(self) -> dict:
+        url, token = cloud()
+        async with httpx.AsyncClient(timeout=10) as client:
+            response = await client.get(
+                url.rstrip("/") + "/api/voice/reports",
+                headers={"Authorization": f"Bearer {token}"},
+            )
+        response.raise_for_status()
+        return response.json()
+
+    async def report_turn(self, turn: dict) -> None:
+        try:
+            reports = await self.fetch_reports()
+        except Exception as error:
+            logger.warning(
+                "slate.browser.view: could not read voice reports: %s", error
+            )
+            return
+        matching = [
+            report
+            for report in reports.values()
+            if isinstance(report, dict)
+            and "timing" in report
+            and report.get("transcript", "").strip() == (turn["transcript"] or "")
+        ]
+        if not matching:
+            logger.warning(
+                "slate.browser.view: no voice report matched turn %s", turn["number"]
+            )
+            return
+        timing = server_timing(matching[-1])
+        if timing is None or self.board.turn is not turn:
+            return
+        turn["server"] = timing
+        await self.broadcast()
 
     async def broadcast(self) -> None:
         text = json.dumps(self.payload())
@@ -229,6 +339,23 @@ def create(viewer: Viewer) -> FastAPI:
     async def clear() -> dict:
         return viewer.board.clear_messages()
 
+    @app.post("/board/display/clear")
+    async def clear_display() -> dict:
+        return board_action(viewer.board.clear_display)
+
+    @app.post("/board/speaker/test")
+    async def speaker_test() -> dict:
+        return board_action(viewer.board.speaker_test)
+
+    @app.post("/board/wifi")
+    async def wifi(settings: Wifi) -> dict:
+        try:
+            return board_action(
+                lambda: viewer.board.join_wifi(settings.ssid, settings.password)
+            )
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from error
+
     @app.websocket("/state")
     async def state(socket: WebSocket) -> None:
         await socket.accept()
@@ -284,7 +411,10 @@ async def main() -> None:
     if not args.no_open:
         webbrowser.open(url)
     await asyncio.gather(
-        uvicorn.Server(config).serve(), viewer.follow(), board.follow()
+        uvicorn.Server(config).serve(),
+        viewer.follow(),
+        board.follow(),
+        viewer.watch_speech(),
     )
 
 
