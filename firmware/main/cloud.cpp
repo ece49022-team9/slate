@@ -72,7 +72,7 @@ static unsigned long join_deadline;
 static constexpr unsigned long JOIN_MS = 20000;
 static std::atomic<uint32_t> wifi_heard_at{0};
 static constexpr unsigned long REJOIN_FIRST_MS = 15000;
-static constexpr unsigned long REJOIN_LONGEST_MS = 60000;
+static constexpr unsigned long REJOIN_LONGEST_MS = 30000;
 static unsigned long rejoin_wait = REJOIN_FIRST_MS;
 #ifdef SLATE_MULTI_WIFI
 static constexpr int KNOWN_NETWORKS = 4;
