@@ -11,10 +11,11 @@ from urllib.parse import parse_qs, quote, urlsplit
 import httpx
 import uvicorn
 import websockets
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+from slate.browser.board import BoardBridge
 from slate.browser.modal import live
 
 logger = logging.getLogger("slate.browser.view")
@@ -47,8 +48,12 @@ async def find(url: str | None) -> Machine:
 
 
 class Viewer:
-    def __init__(self, url: str | None) -> None:
+    def __init__(
+        self, url: str | None = None, board: BoardBridge | None = None
+    ) -> None:
         self.url = url
+        self.board = board or BoardBridge()
+        self.board.on_change = self.broadcast
         self.machine: Machine | None = None
         self.viewers: set[WebSocket] = set()
         self.state = {
@@ -60,6 +65,17 @@ class Viewer:
         }
         self.version: int | None = None
         self.stills: dict[int, bytes] = {}
+
+    def payload(self) -> dict:
+        return {**self.state, "board": self.board.snapshot()}
+
+    async def broadcast(self) -> None:
+        text = json.dumps(self.payload())
+        for viewer in list(self.viewers):
+            try:
+                await viewer.send_text(text)
+            except Exception:
+                self.viewers.discard(viewer)
 
     async def follow(self) -> None:
         while True:
@@ -93,12 +109,7 @@ class Viewer:
 
     async def publish(self, update: dict) -> None:
         self.state |= update
-        text = json.dumps(self.state)
-        for viewer in list(self.viewers):
-            try:
-                await viewer.send_text(text)
-            except Exception:
-                self.viewers.discard(viewer)
+        await self.broadcast()
 
     async def still(self, number: int) -> bytes | None:
         if number in self.stills:
@@ -172,6 +183,13 @@ async def until_closed(socket: WebSocket) -> None:
         pass
 
 
+def board_action(action) -> dict:
+    try:
+        return action()
+    except RuntimeError as error:
+        raise HTTPException(409, str(error)) from error
+
+
 def create(viewer: Viewer) -> FastAPI:
     app = FastAPI()
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
@@ -187,11 +205,35 @@ def create(viewer: Viewer) -> FastAPI:
             return Response(status_code=404)
         return Response(picture, media_type="image/jpeg")
 
+    @app.post("/board/ptt/start")
+    async def ptt_start() -> dict:
+        return board_action(viewer.board.ptt_start)
+
+    @app.post("/board/ptt/stop")
+    async def ptt_stop() -> dict:
+        return board_action(viewer.board.ptt_stop)
+
+    @app.post("/board/ptt/cancel")
+    async def ptt_cancel() -> dict:
+        return board_action(viewer.board.ptt_cancel)
+
+    @app.post("/board/live/start")
+    async def live_start() -> dict:
+        return board_action(viewer.board.live_start)
+
+    @app.post("/board/live/stop")
+    async def live_stop() -> dict:
+        return board_action(viewer.board.live_stop)
+
+    @app.post("/board/clear")
+    async def clear() -> dict:
+        return viewer.board.clear_messages()
+
     @app.websocket("/state")
     async def state(socket: WebSocket) -> None:
         await socket.accept()
         viewer.viewers.add(socket)
-        await socket.send_text(json.dumps(viewer.state))
+        await socket.send_text(json.dumps(viewer.payload()))
         try:
             while True:
                 await socket.receive_text()
@@ -227,17 +269,23 @@ async def main() -> None:
         "--url", help="a browser machine's proxy, such as http://127.0.0.1:9222"
     )
     parser.add_argument("--port", type=int, default=PORT)
+    parser.add_argument("--serial-port", help="ESP32 USB serial port")
+    parser.add_argument("--no-open", action="store_true")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
     logging.getLogger("httpx").setLevel(logging.WARNING)
-    viewer = Viewer(args.url)
+    board = BoardBridge(port=args.serial_port)
+    viewer = Viewer(args.url, board)
     config = uvicorn.Config(
         create(viewer), host="127.0.0.1", port=args.port, log_level="warning"
     )
     url = f"http://127.0.0.1:{args.port}"
-    print(f"slate.browser.view: watching the agent's browser at {url}")
-    webbrowser.open(url)
-    await asyncio.gather(uvicorn.Server(config).serve(), viewer.follow())
+    print(f"slate.browser.view: Slate UI running at {url}")
+    if not args.no_open:
+        webbrowser.open(url)
+    await asyncio.gather(
+        uvicorn.Server(config).serve(), viewer.follow(), board.follow()
+    )
 
 
 if __name__ == "__main__":

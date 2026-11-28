@@ -10,6 +10,7 @@
 #include "esp_eth.h"
 #include "esp_event.h"
 #include "esp_netif.h"
+#include "lwip/dns.h"
 #include "nvs.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/idf_additions.h"
@@ -484,6 +485,11 @@ static void cloud_task(void* starter) {
   WiFi.onEvent([](arduino_event_id_t event, arduino_event_info_t info) {
     if (use_ethernet.load()) return;
     if (event == ARDUINO_EVENT_WIFI_STA_GOT_IP) {
+      ip_addr_t primary, backup;
+      IP_ADDR4(&primary, 1, 1, 1, 1);
+      IP_ADDR4(&backup, 8, 8, 8, 8);
+      dns_setserver(0, &primary);
+      dns_setserver(1, &backup);
       network_up.store(true);
       Serial.printf("slate.net: up %s rssi=%d dBm\n", WiFi.localIP().toString().c_str(), WiFi.RSSI());
       String status = "net up " + WiFi.localIP().toString();

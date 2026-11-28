@@ -2,22 +2,206 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Slate · agent browser</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slate</title>
 <style>
-  :root { color-scheme: dark; }
-  body { margin: 0; height: 100vh; display: flex; flex-direction: column; background: #0e0f12; color: #d8dbe2; font: 13px/1.4 ui-sans-serif, system-ui, sans-serif; }
-  header { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-bottom: 1px solid #23262d; }
-  #dot { width: 8px; height: 8px; border-radius: 50%; background: #555; flex: none; }
-  #dot.on { background: #3ddc84; box-shadow: 0 0 8px #3ddc84; }
-  #page { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  #title { color: #fff; margin-right: 8px; }
-  #url { color: #8a90a0; }
-  main { flex: 1; display: flex; min-height: 0; }
-  #stage { flex: 1; position: relative; min-width: 0; padding: 14px; }
-  #screen { position: absolute; inset: 14px; }
-  #over { position: absolute; inset: 14px; pointer-events: none; }
+  :root {
+    color-scheme: dark;
+    --bg: #0a0b0e;
+    --surface: #101216;
+    --elevated: #161920;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --text: #eef0f4;
+    --text-2: #8d94a3;
+    --text-3: #5b6272;
+    --emerald: #34d399;
+    --blue: #3b82f6;
+    --blue-soft: rgba(59, 130, 246, 0.16);
+    --blue-border: rgba(96, 165, 250, 0.34);
+    --red: #f87171;
+    --red-soft: rgba(239, 68, 68, 0.15);
+    --red-border: rgba(248, 113, 113, 0.42);
+    --amber: #f5a524;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    height: 52px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 18px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    flex: none;
+  }
+  #orb-mark {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--text-3);
+    transition: background-color 200ms ease, box-shadow 200ms ease;
+  }
+  #orb-mark.on {
+    background: var(--orb, var(--emerald));
+    box-shadow: 0 0 10px var(--orb, var(--emerald));
+  }
+  .sep {
+    width: 1px;
+    height: 18px;
+    background: var(--border);
+    flex: none;
+  }
+  .browser-bar {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  #dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--text-3);
+    flex: none;
+    transition: background-color 200ms ease, box-shadow 200ms ease;
+  }
+  #dot.on {
+    background: var(--emerald);
+    box-shadow: 0 0 8px rgba(52, 211, 153, 0.7);
+  }
+  #page {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  #title {
+    color: var(--text);
+    font-weight: 500;
+    margin-right: 8px;
+  }
+  #url {
+    color: var(--text-3);
+    font-size: 12px;
+  }
+  #board-chip {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 28px;
+    padding: 0 11px;
+    border-radius: 9999px;
+    background: var(--elevated);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  #board-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--text-3);
+    flex: none;
+  }
+  #board-chip.ready { color: var(--text); }
+  #board-chip.ready #board-dot { background: var(--emerald); box-shadow: 0 0 7px rgba(52, 211, 153, 0.65); }
+  #board-chip.listening { color: #bfdbfe; border-color: var(--blue-border); background: var(--blue-soft); }
+  #board-chip.listening #board-dot { background: var(--blue); animation: pulse 1.2s ease-in-out infinite; }
+  #board-chip.busy { color: #fde68a; border-color: rgba(245, 165, 36, 0.35); background: rgba(245, 165, 36, 0.12); }
+  #board-chip.busy #board-dot { background: var(--amber); animation: pulse 1.2s ease-in-out infinite; }
+  #board-chip.live { color: #fecaca; border-color: var(--red-border); background: var(--red-soft); }
+  #board-chip.live #board-dot { background: var(--red); animation: pulse 1.1s ease-in-out infinite; }
+  #board-chip.error { color: #fecaca; border-color: var(--red-border); background: var(--red-soft); }
+  #board-chip.error #board-dot { background: var(--red); }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.82); }
+  }
+
+  main {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+  }
+  #stage {
+    flex: 1;
+    position: relative;
+    min-width: 0;
+    padding: 16px;
+    background: var(--bg);
+  }
+  #stage-frame {
+    position: absolute;
+    inset: 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #0d0f13;
+    overflow: hidden;
+  }
+  #screen {
+    position: absolute;
+    inset: 0;
+  }
+  #over {
+    position: absolute;
+    inset: 16px;
+    pointer-events: none;
+  }
   #still:not([hidden]) ~ #over { display: none; }
-  .pill { position: absolute; z-index: 20; pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid oklch(1 0 0 / 6%); border-radius: 9999px; background: rgb(17 17 17); color: oklch(0.985 0 0); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, Arial, sans-serif; font-size: 0.8125rem; line-height: 1.125rem; font-weight: 500; white-space: nowrap; cursor: pointer; outline: none; transition: color 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out, opacity 150ms ease-out; }
+
+  .pill {
+    position: absolute;
+    z-index: 20;
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid oklch(1 0 0 / 6%);
+    border-radius: 9999px;
+    background: rgb(17 17 17);
+    color: oklch(0.985 0 0);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    outline: none;
+    transition: color 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out, opacity 150ms ease-out;
+  }
   .pill:has(> svg) { padding: 0 10px; }
   .pill:hover { background: linear-gradient(rgb(255 255 255 / 6%), rgb(255 255 255 / 6%)), rgb(17 17 17); }
   .pill:active { background: linear-gradient(rgb(255 255 255 / 9%), rgb(255 255 255 / 9%)), rgb(17 17 17); }
@@ -27,39 +211,425 @@
   .pill svg { width: 14px; height: 14px; flex: none; pointer-events: none; }
   #take { left: 50%; top: 50%; transform: translate(-50%, -50%); }
   #release { left: 12px; bottom: 12px; font-size: 0.75rem; }
-  #empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #6b7080; pointer-events: none; }
+
+  #empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--text-3);
+    pointer-events: none;
+    text-align: center;
+    padding: 24px;
+  }
   #empty[hidden] { display: none; }
-  #still { position: absolute; inset: 0; display: flex; flex-direction: column; background: #0e0f12f0; padding: 14px; gap: 10px; }
+  #empty svg { width: 28px; height: 28px; opacity: 0.45; margin-bottom: 4px; }
+  #empty strong { color: var(--text-2); font-size: 13px; font-weight: 500; }
+  #empty span { max-width: 300px; font-size: 12px; color: var(--text-3); }
+
+  #still {
+    position: absolute;
+    inset: 16px;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    background: #0d0f13f5;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    gap: 10px;
+  }
   #still[hidden] { display: none; }
   #still .bar { display: flex; align-items: center; gap: 12px; }
-  #still .bar span { flex: 1; color: #fff; }
-  #still button { background: #23262d; color: #d8dbe2; border: 0; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  #still .bar span { flex: 1; color: var(--text); font-weight: 500; }
+  #still button {
+    background: var(--elevated);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    padding: 5px 11px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  #still button:hover { background: #1e222b; }
   #picture { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
   #frame { position: relative; max-width: 100%; max-height: 100%; }
-  #frame img { display: block; max-width: 100%; max-height: calc(100vh - 140px); border-radius: 6px; box-shadow: 0 6px 30px #0008; }
-  #box { position: absolute; border: 2px solid #f5a524; border-radius: 3px; pointer-events: none; }
-  #point { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #f5a52499; border: 2px solid #f5a524; pointer-events: none; }
-  aside { width: 340px; flex: none; border-left: 1px solid #23262d; display: flex; flex-direction: column; min-height: 0; }
-  aside h2 { margin: 0; padding: 10px 14px; font-size: 12px; font-weight: 600; color: #8a90a0; text-transform: uppercase; letter-spacing: 0.06em; }
-  ol { list-style: none; margin: 0; padding: 0 8px 12px; overflow-y: auto; flex: 1; }
-  li { padding: 7px 8px; border-radius: 6px; cursor: pointer; }
-  li:hover, li.shown { background: #1a1c22; }
-  li time { color: #6b7080; margin-right: 8px; font-variant-numeric: tabular-nums; }
-  li .error { color: #ff7b72; font-size: 12px; margin-top: 3px; word-break: break-all; }
-  li.nostill { cursor: default; }
+  #frame img { display: block; max-width: 100%; max-height: calc(100vh - 150px); border-radius: 6px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55); }
+  #box { position: absolute; border: 2px solid var(--amber); border-radius: 3px; pointer-events: none; }
+  #point { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: rgba(245, 165, 36, 0.55); border: 2px solid var(--amber); pointer-events: none; }
+
+  aside {
+    width: 380px;
+    flex: none;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .panel-head {
+    height: 44px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+  }
+  .tab {
+    border: 0;
+    background: transparent;
+    color: var(--text-2);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    background: var(--elevated);
+    color: var(--text);
+  }
+  #clear-btn {
+    border: 0;
+    background: transparent;
+    color: var(--text-3);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 6px;
+  }
+  #clear-btn:hover { color: var(--text-2); background: rgba(255, 255, 255, 0.04); }
+  #clear-btn[hidden] { display: none; }
+
+  #feed-wrap {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  #feed {
+    list-style: none;
+    margin: 0;
+    padding: 12px 14px;
+    overflow-y: auto;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  #feed-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 28px;
+    text-align: center;
+    color: var(--text-3);
+    pointer-events: none;
+  }
+  #feed-empty[hidden] { display: none; }
+  #feed-empty strong { color: var(--text-2); font-size: 13px; font-weight: 500; }
+  #feed-empty span { font-size: 12px; max-width: 240px; }
+
+  .msg {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    max-width: 92%;
+  }
+  .msg.user {
+    align-self: flex-end;
+    align-items: flex-end;
+  }
+  .msg.assistant {
+    align-self: flex-start;
+    align-items: flex-start;
+  }
+  .msg-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-3);
+    padding: 0 2px;
+  }
+  .msg-meta time { font-variant-numeric: tabular-nums; }
+  .msg-bubble {
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .msg.user .msg-bubble {
+    background: var(--blue-soft);
+    border: 1px solid var(--blue-border);
+    color: #e2eeff;
+    border-bottom-right-radius: 4px;
+  }
+  .msg.assistant .msg-bubble {
+    background: var(--elevated);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-bottom-left-radius: 4px;
+  }
+  .msg-tool {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 10px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+    font-size: 12px;
+  }
+  .msg-error {
+    padding: 8px 11px;
+    border-radius: 8px;
+    background: var(--red-soft);
+    border: 1px solid var(--red-border);
+    color: #fecaca;
+    font-size: 12px;
+    word-break: break-word;
+  }
+  .act {
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease;
+  }
+  .act:hover { background: var(--elevated); border-color: var(--border); }
+  .act.shown { background: var(--elevated); border-color: var(--border-strong); }
+  .act.nostill { cursor: default; }
+  .act.nostill:hover { background: rgba(255, 255, 255, 0.02); border-color: transparent; }
+  .act-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    color: var(--text-2);
+    font-size: 12.5px;
+  }
+  .act-row time {
+    color: var(--text-3);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    flex: none;
+  }
+  .act-text { flex: 1; min-width: 0; color: var(--text); }
+  .act-still {
+    font-size: 11px;
+    color: var(--text-3);
+    flex: none;
+  }
+  .act .error {
+    color: var(--red);
+    font-size: 11.5px;
+    margin-top: 4px;
+    word-break: break-all;
+  }
+
+  .dock {
+    flex: none;
+    padding: 14px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  #dock-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 20px;
+    font-size: 12px;
+    color: var(--text-2);
+  }
+  #dock-status[hidden] { display: none; }
+  .dock-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+  #meter {
+    display: inline-flex;
+    align-items: center;
+    gap: 2.5px;
+    height: 16px;
+  }
+  #meter[hidden] { display: none; }
+  #meter span {
+    width: 2.5px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--blue);
+    transition: height 90ms ease-out;
+  }
+  #meter.live span { background: var(--red); }
+  #dock-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #cancel-btn {
+    border: 0;
+    background: transparent;
+    color: var(--text-3);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 5px;
+    flex: none;
+  }
+  #cancel-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
+  #cancel-btn[hidden] { display: none; }
+
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .voice-btn {
+    height: 48px;
+    border-radius: 10px;
+    border: 1px solid var(--border-strong);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 14px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 550;
+    letter-spacing: -0.005em;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    outline: none;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease, transform 80ms ease, opacity 140ms ease;
+  }
+  .voice-btn svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+  .voice-btn:focus-visible {
+    outline: 2px solid rgba(255, 255, 255, 0.35);
+    outline-offset: 2px;
+  }
+  .voice-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+  }
+  #ptt-btn {
+    background: #f1f3f7;
+    color: #0b0c0e;
+    border-color: transparent;
+  }
+  #ptt-btn:hover:not(:disabled) {
+    background: #ffffff;
+  }
+  #ptt-btn:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+  #ptt-btn.listening {
+    background: var(--blue);
+    color: #ffffff;
+    border-color: rgba(147, 197, 253, 0.5);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
+  }
+  #ptt-btn.listening:hover:not(:disabled) {
+    background: #2563eb;
+  }
+  #ptt-btn.busy {
+    background: var(--elevated);
+    color: var(--text-2);
+    border-color: var(--border-strong);
+  }
+  #live-btn {
+    background: var(--elevated);
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+  #live-btn:hover:not(:disabled) {
+    background: #1d212a;
+    border-color: rgba(255, 255, 255, 0.22);
+  }
+  #live-btn:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+  #live-btn.active {
+    background: var(--red-soft);
+    color: #fecaca;
+    border-color: var(--red-border);
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.14);
+  }
+  #live-btn.active:hover:not(:disabled) {
+    background: rgba(239, 68, 68, 0.24);
+  }
 </style>
 </head>
 <body>
 <header>
-  <div id="dot"></div>
-  <div id="page"><span id="title">Connecting to the agent's browser…</span><span id="url"></span></div>
+  <div class="brand">
+    <div id="orb-mark"></div>
+    <span>Slate</span>
+  </div>
+  <div class="sep"></div>
+  <div class="browser-bar">
+    <div id="dot"></div>
+    <div id="page"><span id="title">Connecting to agent browser...</span><span id="url"></span></div>
+  </div>
+  <div id="board-chip">
+    <span id="board-dot"></span>
+    <span id="board-label">Board disconnected</span>
+  </div>
 </header>
 <main>
   <div id="stage">
-    <div id="screen"></div>
-    <div id="empty">Waiting for the browser…</div>
+    <div id="stage-frame">
+      <div id="screen"></div>
+      <div id="empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M8 6.5h.01"/><path d="M11 6.5h.01"/></svg>
+        <strong id="empty-title">Waiting for agent browser</strong>
+        <span>When Slate browses the web, you can watch live or take over here.</span>
+      </div>
+    </div>
     <div id="still" hidden>
-      <div class="bar"><span id="caption"></span><button id="back">Back to live</button></div>
+      <div class="bar"><span id="caption"></span><button id="back" type="button">Back to live</button></div>
       <div id="picture"><div id="frame"><img id="image" alt=""><div id="box" hidden></div><div id="point" hidden></div></div></div>
     </div>
     <div id="over">
@@ -67,7 +637,42 @@
       <button id="release" class="pill" type="button" hidden>Release control</button>
     </div>
   </div>
-  <aside><h2>Actions</h2><ol id="actions"></ol></aside>
+  <aside>
+    <div class="panel-head">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-filter="all" type="button">All</button>
+        <button class="tab" data-filter="voice" type="button">Voice</button>
+        <button class="tab" data-filter="browser" type="button">Browser</button>
+      </div>
+      <button id="clear-btn" type="button" hidden>Clear</button>
+    </div>
+    <div id="feed-wrap">
+      <ol id="feed"></ol>
+      <div id="feed-empty">
+        <strong>Ready when you are</strong>
+        <span>Hold to speak or start a live call below.</span>
+      </div>
+    </div>
+    <div class="dock">
+      <div id="dock-status">
+        <div class="dock-left">
+          <div id="meter" hidden><span></span><span></span><span></span><span></span><span></span></div>
+          <span id="dock-text">Connect the Slate board over USB to speak</span>
+        </div>
+        <button id="cancel-btn" type="button" hidden>Cancel</button>
+      </div>
+      <div class="controls">
+        <button id="ptt-btn" class="voice-btn" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+          <span id="ptt-label">Hold to speak</span>
+        </button>
+        <button id="live-btn" class="voice-btn" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg>
+          <span id="live-label">Live call</span>
+        </button>
+      </div>
+    </div>
+  </aside>
 </main>
 <script type="module">
 import { VoxlClient } from "/static/voxl.js";
@@ -76,14 +681,53 @@ const screen = document.getElementById("screen");
 const take = document.getElementById("take");
 const release = document.getElementById("release");
 const over = document.getElementById("over");
-const list = document.getElementById("actions");
+const feed = document.getElementById("feed");
+const feedEmpty = document.getElementById("feed-empty");
+const clearBtn = document.getElementById("clear-btn");
+const orbMark = document.getElementById("orb-mark");
+const boardChip = document.getElementById("board-chip");
+const boardLabel = document.getElementById("board-label");
+const dockStatus = document.getElementById("dock-status");
+const dockText = document.getElementById("dock-text");
+const meter = document.getElementById("meter");
+const meterBars = Array.from(meter.querySelectorAll("span"));
+const cancelBtn = document.getElementById("cancel-btn");
+const pttBtn = document.getElementById("ptt-btn");
+const pttLabel = document.getElementById("ptt-label");
+const liveBtn = document.getElementById("live-btn");
+const liveLabel = document.getElementById("live-label");
+const tabs = Array.from(document.querySelectorAll(".tab"));
+
 let client = null;
 let live = false;
 let shown = null;
-let actions = [];
 let holdSocket = null;
 let holding = false;
 let heldElsewhere = false;
+let filter = "all";
+let current = {
+  page: null,
+  actions: [],
+  errors: [],
+  held: false,
+  online: false,
+  board: {
+    connected: false,
+    port: null,
+    state: "idle",
+    live: false,
+    live_status: "off",
+    live_started_at: null,
+    cloud: "unknown",
+    mic_rms: 0,
+    orb: { color: "#34d399", radius: 24, text: "" },
+    error: null,
+    messages: [],
+  },
+};
+let pttDownAt = 0;
+let pttLatched = false;
+let spaceHeld = false;
 
 function connectScreen() {
   client = new VoxlClient(screen, `ws://${location.host}/screen`);
@@ -165,6 +809,231 @@ release.addEventListener("click", handBack);
 window.addEventListener("blur", () => holdSocket && handBack());
 document.addEventListener("visibilitychange", () => document.hidden && holdSocket && handBack());
 
+async function postBoard(path) {
+  try {
+    const response = await fetch(path, { method: "POST" });
+    if (response.ok) {
+      current.board = await response.json();
+      renderBoard();
+      renderFeed();
+    }
+  } catch {}
+}
+
+function startPtt() {
+  const board = current.board;
+  if (!board.connected) return;
+  if (board.state === "listening" && !board.live && pttLatched) {
+    pttLatched = false;
+    postBoard("/board/ptt/stop");
+    return;
+  }
+  pttDownAt = performance.now();
+  pttLatched = false;
+  postBoard("/board/ptt/start");
+}
+
+function releasePtt() {
+  if (!pttDownAt) return;
+  const heldMs = performance.now() - pttDownAt;
+  pttDownAt = 0;
+  if (heldMs < 300) {
+    pttLatched = true;
+    renderBoard();
+    return;
+  }
+  pttLatched = false;
+  if (current.board.state === "listening" && !current.board.live) {
+    postBoard("/board/ptt/stop");
+  }
+}
+
+pttBtn.addEventListener("pointerdown", (event) => {
+  if (event.button !== 0 || pttBtn.disabled) return;
+  event.preventDefault();
+  pttBtn.setPointerCapture(event.pointerId);
+  startPtt();
+});
+pttBtn.addEventListener("pointerup", () => releasePtt());
+pttBtn.addEventListener("pointercancel", () => releasePtt());
+
+liveBtn.addEventListener("click", () => {
+  if (liveBtn.disabled) return;
+  pttLatched = false;
+  if (current.board.live) postBoard("/board/live/stop");
+  else postBoard("/board/live/start");
+});
+
+cancelBtn.addEventListener("click", () => {
+  pttLatched = false;
+  postBoard("/board/ptt/cancel");
+});
+
+clearBtn.addEventListener("click", () => postBoard("/board/clear"));
+
+for (const tab of tabs) {
+  tab.addEventListener("click", () => {
+    filter = tab.dataset.filter;
+    for (const each of tabs) each.classList.toggle("active", each === tab);
+    renderFeed();
+  });
+}
+
+window.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    if (shown !== null && !holding) {
+      hideStill();
+      return;
+    }
+    if (current.board.connected && (current.board.state === "listening" || current.board.state === "transcribing")) {
+      pttLatched = false;
+      postBoard("/board/ptt/cancel");
+    }
+    return;
+  }
+  if (event.code === "Space" && !event.repeat && !holding && shown === null) {
+    const tag = document.activeElement?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "BUTTON") return;
+    if (!current.board.connected || current.board.live) return;
+    event.preventDefault();
+    spaceHeld = true;
+    pttLatched = false;
+    postBoard("/board/ptt/start");
+  }
+});
+
+window.addEventListener("keyup", (event) => {
+  if (event.code === "Space" && spaceHeld) {
+    event.preventDefault();
+    spaceHeld = false;
+    if (current.board.state === "listening" && !current.board.live) {
+      postBoard("/board/ptt/stop");
+    }
+  }
+});
+
+function formatDuration(startedAt) {
+  if (!startedAt) return "0:00";
+  const seconds = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
+  const mins = Math.floor(seconds / 60);
+  const secs = String(seconds % 60).padStart(2, "0");
+  return `${mins}:${secs}`;
+}
+
+function updateMeter(rms, isLive) {
+  const level = Math.min(1, Math.max(0, rms / 600));
+  const weights = [0.45, 0.8, 1.0, 0.75, 0.5];
+  const tick = performance.now() / 180;
+  meter.classList.toggle("live", isLive);
+  meterBars.forEach((bar, index) => {
+    const wave = 0.2 + 0.18 * Math.abs(Math.sin(tick + index * 0.9));
+    const height = Math.round(4 + 12 * Math.max(wave, level * weights[index]));
+    bar.style.height = `${height}px`;
+  });
+}
+
+function renderBoard() {
+  const board = current.board;
+  const connected = Boolean(board.connected);
+  const isLive = Boolean(board.live);
+  const isListening = connected && board.state === "listening" && !isLive;
+  const isBusy = connected && (board.state === "transcribing" || board.state === "responding") && !isLive;
+  if (!isListening) pttLatched = false;
+
+  orbMark.classList.toggle("on", connected);
+  orbMark.style.setProperty("--orb", board.orb?.color || "#34d399");
+
+  boardChip.className = "";
+  if (!connected) {
+    boardLabel.textContent = "Board disconnected";
+  } else if (isLive) {
+    boardChip.classList.add("live");
+    boardLabel.textContent =
+      board.live_status === "connecting"
+        ? "Connecting live..."
+        : `Live call ${formatDuration(board.live_started_at)}`;
+  } else if (isListening) {
+    boardChip.classList.add("listening");
+    boardLabel.textContent = "Listening";
+  } else if (board.state === "transcribing") {
+    boardChip.classList.add("busy");
+    boardLabel.textContent = "Thinking";
+  } else if (board.state === "responding") {
+    boardChip.classList.add("ready");
+    boardLabel.textContent = "Speaking";
+  } else if (board.state === "error") {
+    boardChip.classList.add("error");
+    boardLabel.textContent = "Board error";
+  } else {
+    boardChip.classList.add("ready");
+    boardLabel.textContent = "Board ready";
+  }
+
+  pttBtn.disabled = !connected || isLive;
+  pttBtn.classList.toggle("listening", isListening);
+  pttBtn.classList.toggle("busy", isBusy);
+  if (isListening) {
+    pttLabel.textContent = pttLatched ? "Stop and send" : "Release to send";
+  } else if (board.state === "transcribing" && !isLive) {
+    pttLabel.textContent = "Thinking...";
+  } else if (board.state === "responding" && !isLive) {
+    pttLabel.textContent = "Speaking...";
+  } else {
+    pttLabel.textContent = "Hold to speak";
+  }
+
+  liveBtn.disabled = !connected || isListening || isBusy;
+  liveBtn.classList.toggle("active", isLive);
+  if (isLive) {
+    liveLabel.textContent =
+      board.live_status === "connecting"
+        ? "Connecting..."
+        : `End live ${formatDuration(board.live_started_at)}`;
+  } else {
+    liveLabel.textContent = "Live call";
+  }
+
+  const showMeter = isListening || isLive;
+  meter.hidden = !showMeter;
+  if (showMeter) updateMeter(board.mic_rms || 0, isLive);
+
+  cancelBtn.hidden = !(isListening || (connected && board.state === "transcribing" && !isLive));
+
+  if (!connected) {
+    dockStatus.hidden = false;
+    dockText.textContent = "Connect the Slate board over USB to speak";
+  } else if (isLive) {
+    dockStatus.hidden = false;
+    dockText.textContent =
+      board.live_status === "connecting"
+        ? "Starting GPT-Live session..."
+        : "GPT-Live is listening";
+  } else if (isListening) {
+    dockStatus.hidden = false;
+    dockText.textContent = pttLatched ? "Listening on board mic" : "Listening, release to send";
+  } else if (board.state === "transcribing") {
+    dockStatus.hidden = false;
+    dockText.textContent = "Transcribing and working...";
+  } else if (board.state === "responding") {
+    dockStatus.hidden = false;
+    dockText.textContent = "Playing reply on Slate";
+  } else if (board.error) {
+    dockStatus.hidden = false;
+    dockText.textContent = board.error;
+  } else {
+    dockStatus.hidden = true;
+  }
+
+  clearBtn.hidden = !(board.messages && board.messages.length > 0);
+}
+
+setInterval(() => {
+  if (current.board.live) renderBoard();
+  if (current.board.live || (current.board.state === "listening" && current.board.connected)) {
+    updateMeter(current.board.mic_rms || 0, Boolean(current.board.live));
+  }
+}, 250);
+
 function quoted(text) {
   return text ? `“${text}”` : "";
 }
@@ -188,7 +1057,7 @@ function sentence(action) {
 }
 
 function problem(error) {
-  if (error.kind === "response") return `${error.method} ${error.url} → ${error.status}`;
+  if (error.kind === "response") return `${error.method} ${error.url} -> ${error.status}`;
   if (error.kind === "request") return `${error.method} ${error.url} failed: ${error.reason}`;
   if (error.kind === "crash") return "The page crashed";
   return error.message;
@@ -198,29 +1067,89 @@ function clock(at) {
   return new Date(at).toLocaleTimeString([], { hour12: false });
 }
 
-function render(state) {
-  const atBottom = list.scrollTop + list.clientHeight >= list.scrollHeight - 4;
-  actions = state.actions;
-  list.replaceChildren(
-    ...actions.map((action) => {
-      const item = document.createElement("li");
-      item.dataset.id = action.id;
-      item.classList.toggle("shown", action.id === shown);
-      item.classList.toggle("nostill", !action.still);
-      const time = document.createElement("time");
-      time.textContent = clock(action.at);
-      item.append(time, sentence(action));
-      for (const error of state.errors.filter((each) => each.after === action.id)) {
-        const line = document.createElement("div");
-        line.className = "error";
-        line.textContent = problem(error);
-        item.append(line);
-      }
-      if (action.still) item.addEventListener("click", () => showStill(action));
-      return item;
-    }),
+function buildMessageItem(message) {
+  if (message.role === "tool") {
+    const item = document.createElement("li");
+    item.className = "msg-tool";
+    item.textContent = `Used ${message.text}`;
+    return item;
+  }
+  if (message.role === "error") {
+    const item = document.createElement("li");
+    item.className = "msg-error";
+    item.textContent = message.text;
+    return item;
+  }
+  const item = document.createElement("li");
+  item.className = `msg ${message.role}`;
+  const meta = document.createElement("div");
+  meta.className = "msg-meta";
+  const who = document.createElement("span");
+  who.textContent = message.role === "user" ? "You" : "Slate";
+  const time = document.createElement("time");
+  time.textContent = clock(message.at);
+  meta.append(who, time);
+  const bubble = document.createElement("div");
+  bubble.className = "msg-bubble";
+  bubble.textContent = message.text;
+  item.append(meta, bubble);
+  return item;
+}
+
+function buildActionItem(action) {
+  const item = document.createElement("li");
+  item.className = "act";
+  item.dataset.id = action.id;
+  item.classList.toggle("shown", action.id === shown);
+  item.classList.toggle("nostill", !action.still);
+  const row = document.createElement("div");
+  row.className = "act-row";
+  const time = document.createElement("time");
+  time.textContent = clock(action.at);
+  const text = document.createElement("span");
+  text.className = "act-text";
+  text.textContent = sentence(action);
+  row.append(time, text);
+  if (action.still) {
+    const badge = document.createElement("span");
+    badge.className = "act-still";
+    badge.textContent = "View";
+    row.append(badge);
+  }
+  item.append(row);
+  for (const error of current.errors.filter((each) => each.after === action.id)) {
+    const line = document.createElement("div");
+    line.className = "error";
+    line.textContent = problem(error);
+    item.append(line);
+  }
+  if (action.still) item.addEventListener("click", () => showStill(action));
+  return item;
+}
+
+function renderFeed() {
+  const atBottom = feed.scrollTop + feed.clientHeight >= feed.scrollHeight - 8;
+  const items = [];
+  if (filter === "all" || filter === "voice") {
+    for (const message of current.board.messages || []) {
+      items.push({ at: message.at || 0, kind: "message", data: message });
+    }
+  }
+  if (filter === "all" || filter === "browser") {
+    for (const action of current.actions || []) {
+      items.push({ at: action.at || 0, kind: "action", data: action });
+    }
+  }
+  items.sort((a, b) => a.at - b.at);
+  feedEmpty.hidden = items.length > 0;
+  feed.replaceChildren(
+    ...items.map((entry) =>
+      entry.kind === "message"
+        ? buildMessageItem(entry.data)
+        : buildActionItem(entry.data),
+    ),
   );
-  if (atBottom) list.scrollTop = list.scrollHeight;
+  if (atBottom) feed.scrollTop = feed.scrollHeight;
 }
 
 function place(element, rect, image) {
@@ -248,30 +1177,39 @@ function showStill(action) {
   image.src = `/stills/${action.id}`;
   document.getElementById("caption").textContent = `${clock(action.at)}  ${sentence(action)}`;
   document.getElementById("still").hidden = false;
-  for (const item of list.children) item.classList.toggle("shown", Number(item.dataset.id) === shown);
+  for (const item of feed.querySelectorAll(".act")) {
+    item.classList.toggle("shown", Number(item.dataset.id) === shown);
+  }
 }
 
 function hideStill() {
   shown = null;
   document.getElementById("still").hidden = true;
-  for (const item of list.children) item.classList.remove("shown");
+  for (const item of feed.querySelectorAll(".act")) {
+    item.classList.remove("shown");
+  }
 }
 
 document.getElementById("back").addEventListener("click", hideStill);
-window.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && shown !== null && !holding) hideStill();
-});
 
 function connectState() {
   const socket = new WebSocket(`ws://${location.host}/state`);
   socket.onmessage = ({ data }) => {
-    const state = JSON.parse(data);
-    document.getElementById("dot").classList.toggle("on", state.online);
-    document.getElementById("title").textContent = state.page ? state.page.title || "Untitled" : state.online ? "No open tab" : "The browser is offline";
-    document.getElementById("url").textContent = state.page ? state.page.url : "";
-    render(state);
-    heldElsewhere = state.held && !holding && holdSocket === null;
+    current = JSON.parse(data);
+    document.getElementById("dot").classList.toggle("on", current.online);
+    document.getElementById("title").textContent = current.page
+      ? current.page.title || "Untitled"
+      : current.online
+        ? "No open tab"
+        : "Browser offline";
+    document.getElementById("url").textContent = current.page ? current.page.url : "";
+    document.getElementById("empty-title").textContent = current.online
+      ? "Waiting for a browser page"
+      : "Waiting for agent browser";
+    heldElsewhere = current.held && !holding && holdSocket === null;
     showHold();
+    renderBoard();
+    renderFeed();
   };
   socket.onclose = () => {
     document.getElementById("dot").classList.remove("on");
@@ -279,6 +1217,8 @@ function connectState() {
   };
 }
 
+renderBoard();
+renderFeed();
 connectState();
 connectScreen();
 </script>
