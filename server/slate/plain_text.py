@@ -1,81 +1,94 @@
-import html
-import logging
-import os
 import re
 from typing import Literal
 
-logger = logging.getLogger("slate.plain_text")
-
 Mode = Literal["speech", "display"]
-
-TARGET = r"\((?:[^()\s]|\([^()\s]*\))*(?:\s+\"[^\"]*\")?\)"
-LINK = r"\[([^\[\]]*)\]" + TARGET
-URL = r"(?:https?://|www\.)[^\s<>()\[\]]*(?:\([^\s()]*\)[^\s<>()\[\]]*)*"
-CITATION_LEAD = r"(?:(?:sources?|see|via|from|cf\.?)\s*:?\s*)?"
-CITATION = re.compile(
-    r"\s*(?<!\])\(\s*"
-    + CITATION_LEAD
-    + rf"(?:{LINK}|{URL})(?:\s*(?:[,;]|and)?\s*(?:{LINK}|{URL}))*"
-    + r"\s*\)",
-    re.IGNORECASE,
+HOLD_LIMIT = 300
+TARGET = r"(?:[^()\s]*(?:\([^()\s]*\)[^()\s]*)*)(?:\s+\"[^\"\n]*\")?"
+LINK = re.compile(r"\[([^\[\]\n]{0,300})\]\((" + TARGET + r")\)")
+IMAGE = re.compile(r"!\[[^\[\]\n]{0,300}\]\(" + TARGET + r"\)")
+URL = re.compile(
+    r"(?:https?://|www\.)[^\s<>()\[\]]*(?:\([^\s()]*\)[^\s<>()\[\]]*)*", re.IGNORECASE
 )
-IMAGE = re.compile(r"!" + LINK)
-LINK_PATTERN = re.compile(LINK)
-URL_PATTERN = re.compile(URL, re.IGNORECASE)
 URL_TAIL = ".,;:!?'\"”’"
 DOMAIN = re.compile(
     r"(?:https?://)?(?:www\.)?((?:[\w-]+\.)+[a-z]{2,})(?:[/?#]\S*)?", re.IGNORECASE
 )
-FOOTNOTE = re.compile(r"\[\^?\d{1,3}\]|【[^】]*】|\[\d{1,3}(?:[,\s]+\d{1,3})*\](?!\()")
-TAG = re.compile(r"</?[a-zA-Z][^<>]*>")
-BREAK = re.compile(r"<br\s*/?>", re.IGNORECASE)
+SEPARATOR = r"[\s,;:]|and\b|or\b|via\b|see\b|sources?\b|from\b"
+MARK = r"\x00|\x01[^\x01\x02\n]*\x02"
+GROUP = re.compile(
+    rf" ?[(\[](?:{SEPARATOR})*(?:{MARK})(?:{SEPARATOR}|{MARK})*[)\]]", re.IGNORECASE
+)
+MARKED = re.compile(r"\x01([^\x01\x02\n]*)\x02")
+FOOTNOTE = re.compile(r"\[\^\d{1,3}\]|【[^】\n]{0,80}】")
+BLOCK_TAGS = "br|p|div|li|tr|td|th|hr|ul|ol|h[1-6]|blockquote|table"
+INLINE_TAGS = "b|i|u|s|em|strong|small|mark|del|ins|sub|sup|code|pre|span"
+TAG = re.compile(
+    rf"</?(?:{BLOCK_TAGS}|{INLINE_TAGS})>|<br\s*/>|<a\s+href=\"[^\"<>\n]*\">|</a>",
+    re.IGNORECASE,
+)
+BLOCK_TAG = re.compile(rf"</?(?:{BLOCK_TAGS})>|<br\s*/>", re.IGNORECASE)
+ENTITIES = {
+    "&amp;": "&",
+    "&lt;": "<",
+    "&gt;": ">",
+    "&quot;": '"',
+    "&#39;": "'",
+    "&apos;": "'",
+    "&nbsp;": " ",
+}
+ENTITY = re.compile("|".join(ENTITIES))
 EMOJI = re.compile("[\U0001f000-\U0001faff☀-➿⬀-⯿⌀-⏿︎️‍⃣\U000e0020-\U000e007f]")
+STRONG = re.compile(
+    r"(?<![\w*\\])(\*{1,3})(?=[^\s*])([^\n]{1,300}?)(?<=[^\s*])\1(?![\w*])"
+)
+UNDER = re.compile(r"(?<![\w_])(_{1,2})(?=[^\s_])([^\n]{1,300}?)(?<=[^\s_])\1(?![\w_])")
+STRIKE = re.compile(r"~~(?=\S)([^\n]{1,300}?)(?<=\S)~~")
+CODE_SPAN = re.compile(r"`([^`\n]{1,300})`")
+EMPHASIS = {"*": STRONG, "_": UNDER, "~": STRIKE}
+OPENER = re.compile(
+    r"(?<![\w*\\])\*{1,3}(?=[^\s*])|(?<![\w_])_{1,2}(?=[^\s_])|~~(?=\S)"
+)
+LINK_START = re.compile(
+    r"!?\[|\((?=\s*(?:(?:sources?|see|via|from)\b:?\s*)?(?:\[|https?://|www\.))",
+    re.IGNORECASE,
+)
 FENCE = re.compile(r"\s*(```|~~~)")
 RULE = re.compile(r"\s*([-*_])(?:\s*\1){2,}\s*")
+RULE_START = re.compile(r"\s*([-*_])\s*\1\s*\1")
 HEADING = re.compile(r"\s*#{1,6}\s+")
 QUOTE = re.compile(r"\s*(?:>\s?)+")
-BULLET = re.compile(r"(\s*)([-*+•▪◦‣])\s+(?:\[[ xX]\]\s+)?")
-NUMBER = re.compile(r"(\s*)(\d{1,3})([.)])\s+")
+BULLET = re.compile(r"(\s*)[-*+•]\s+")
+TASK_BOX = re.compile(r"\s*\[[ xX]\](?:\s+|$)")
+NUMBER = re.compile(r"(\s*)(\d{1,3})[.)]\s+")
 TABLE_SEPARATOR = re.compile(r":?-{2,}:?")
 SPOKEN_ENDING = re.compile(r"[\w)\]\"'’”%]$")
-ASCII = {
+SPACE_BEFORE_PUNCTUATION = re.compile(r" +([.,;:!?])(?=\s|$|[.,;:!?)\]])")
+SCREEN_ASCII = {
     "‘": "'",
     "’": "'",
     "‚": "'",
+    "‛": "'",
     "“": '"',
     "”": '"',
     "„": '"',
     "–": "-",
     "—": "-",
     "‒": "-",
-    "−": "-",
+    "―": "-",
     "…": "...",
-    "•": "-",
-    "·": "-",
-    "×": "x",
-    "÷": "/",
-    "°": " deg",
     " ": " ",
     " ": " ",
     " ": " ",
 }
-HOLD_LIMIT = 400
+SCREEN_FOLD = re.compile("|".join(SCREEN_ASCII))
 
 
 def site(url: str) -> str:
     match = DOMAIN.fullmatch(url.strip())
-    if match is None:
-        return ""
-    return match.group(1).lower()
+    return match.group(1).lower() if match else ""
 
 
-def domain_like(label: str) -> bool:
-    label = label.strip().strip("`*_")
-    return bool(DOMAIN.fullmatch(label))
-
-
-def split_url(match: re.Match) -> tuple[str, str]:
-    url = match.group(0)
+def split_url(url: str) -> tuple[str, str]:
     tail = ""
     while url and url[-1] in URL_TAIL:
         tail = url[-1] + tail
@@ -83,206 +96,284 @@ def split_url(match: re.Match) -> tuple[str, str]:
     return url, tail
 
 
-class Cleaner:
-    def __init__(self, mode: Mode) -> None:
+def underline(match: re.Match) -> str:
+    return match.group(2) if " " in match.group(2) else match.group(0)
+
+
+def unwrap_emphasis(text: str) -> str:
+    text = STRIKE.sub(r"\1", text)
+    text = STRONG.sub(r"\2", text)
+    return UNDER.sub(underline, text)
+
+
+def without_markers(text: str) -> str:
+    return text.replace("\x00", "").replace("\x01", "").replace("\x02", "")
+
+
+def closes(segment: str, start: int) -> bool:
+    return bool(EMPHASIS[segment[start]].match(segment, start))
+
+
+def close_paren(segment: str, start: int) -> int | None:
+    depth = 0
+    for index in range(start, min(len(segment), start + HOLD_LIMIT)):
+        if segment[index] == "(":
+            depth += 1
+        elif segment[index] == ")":
+            depth -= 1
+            if depth == 0:
+                return index
+    return None
+
+
+def link_open(segment: str, start: int) -> bool:
+    bracket = start + 1 if segment[start] == "!" else start
+    if segment[bracket] == "(":
+        return close_paren(segment, bracket) is None
+    end = segment.find("]", bracket, bracket + HOLD_LIMIT)
+    if end < 0 or end + 1 == len(segment):
+        return True
+    if segment[end + 1] != "(":
+        return False
+    return not LINK.match(segment, bracket)
+
+
+def hold_from(segment: str) -> int | None:
+    holds = [
+        match.start()
+        for match in LINK_START.finditer(segment)
+        if len(segment) - match.start() <= HOLD_LIMIT
+        and link_open(segment, match.start())
+    ]
+    holds += [
+        match.start()
+        for match in OPENER.finditer(segment)
+        if len(segment) - match.start() <= HOLD_LIMIT
+        and not closes(segment, match.start())
+    ]
+    return min(holds) if holds else None
+
+
+class PlainStream:
+    def __init__(self, mode: Mode = "speech") -> None:
         self.mode = mode
+        self.raw = ""
+        self.position = 0
+        self.sent = ""
         self.sites: list[str] = []
+        self.code = False
+        self.line_start = True
+        self.line_text = False
+        self.line_prefix = ""
+        self.blank = False
+        self.space = False
+        self.bulleted = False
+
+    def feed(self, text: str, *, final: bool = False) -> str:
+        before = len(self.sent)
+        self.raw += without_markers(text)
+        while True:
+            region = self.raw[self.position :]
+            newline = region.find("\n")
+            if newline >= 0:
+                self.consume(region[:newline], complete=True)
+                self.position += newline + 1
+                continue
+            if final:
+                if region or not self.line_start:
+                    self.consume(region, complete=True)
+                self.position = len(self.raw)
+            else:
+                cut = self.safe_cut(region)
+                if cut:
+                    self.consume(region[:cut], complete=False)
+                    self.position += cut
+            break
+        if final and not re.search(r"\w", self.sent) and self.sites:
+            joiner = " and " if self.mode == "speech" else "\n"
+            ending = "." if self.mode == "speech" else ""
+            self.sent += joiner.join(self.sites) + ending
+        return self.sent[before:]
+
+    def safe_cut(self, region: str) -> int:
+        if self.code:
+            return 0
+        if self.line_start:
+            head = region.lstrip(" \t")
+            if (
+                not head
+                or head.startswith(("|", "```", "~~~"))
+                or RULE_START.match(head)
+                or re.fullmatch(r"[-*_]{1,2}", head)
+            ):
+                return 0
+        end = max(region.rfind(" "), region.rfind("\t")) + 1
+        hold = hold_from(region[:end])
+        return end if hold is None else hold
+
+    def consume(self, part: str, *, complete: bool) -> None:
+        if self.line_start:
+            self.start_line(part, complete)
+        else:
+            self.emit(self.inline(self.unboxed(part)))
+        if complete:
+            self.end_line(part)
+
+    def start_line(self, part: str, complete: bool) -> None:
+        if FENCE.match(part):
+            self.code = not self.code
+            self.line_start = False
+            return
+        if self.code:
+            if self.mode == "display" and part.strip():
+                self.emit_raw(part.rstrip())
+            self.line_start = False
+            return
+        if complete and RULE.fullmatch(part):
+            if self.mode == "display":
+                self.emit_raw("---")
+            self.line_start = False
+            return
+        stripped = part.strip()
+        if complete and len(stripped) > 1 and stripped[0] == stripped[-1] == "|":
+            self.table_row(stripped)
+            self.line_start = False
+            return
+        body = part
+        if heading := HEADING.match(body):
+            body = body[heading.end() :]
+        elif quote := QUOTE.match(body):
+            body = body[quote.end() :]
+        if bullet := BULLET.match(body):
+            body = body[bullet.end() :]
+            self.line_prefix = bullet.group(1) + "- "
+            self.bulleted = True
+            body = self.unboxed(body)
+        elif number := NUMBER.match(body):
+            body = body[number.end() :]
+            self.line_prefix = number.group(1) + number.group(2) + ". "
+        if part.strip():
+            self.line_start = False
+        self.emit(self.inline(body))
+
+    def unboxed(self, part: str) -> str:
+        if not self.bulleted or self.line_text:
+            return part
+        if box := TASK_BOX.match(part):
+            part = part[box.end() :]
+        if part.strip():
+            self.bulleted = False
+        return part
+
+    def table_row(self, row: str) -> None:
+        cells = [self.inline(cell).strip() for cell in row.strip("|").split("|")]
+        if all(TABLE_SEPARATOR.fullmatch(cell) or not cell for cell in cells):
+            return
+        joiner = ", " if self.mode == "speech" else " | "
+        self.emit(joiner.join(cell for cell in cells if cell))
+
+    def end_line(self, part: str) -> None:
+        if self.line_text and self.mode == "speech" and SPOKEN_ENDING.search(self.sent):
+            self.sent += "."
+        if not self.line_text and not part.strip() and self.sent:
+            self.blank = True
+        self.line_start = True
+        self.line_text = False
+        self.line_prefix = ""
+        self.space = False
+        self.bulleted = False
+
+    def emit_raw(self, text: str) -> None:
+        if self.sent:
+            self.sent += "\n\n" if self.blank and self.mode == "display" else "\n"
+        self.blank = False
+        self.sent += text
+        self.line_text = True
+
+    def emit(self, text: str) -> None:
+        trimmed = text.strip(" \t")
+        if not trimmed:
+            self.space = self.space or bool(text)
+            return
+        if not self.line_text:
+            prefix = self.line_prefix if self.mode == "display" else ""
+            self.emit_raw(prefix + trimmed)
+        else:
+            if trimmed[0] == "." and self.sent[-1] in ".!?":
+                trimmed = trimmed[1:].lstrip()
+            if (
+                trimmed
+                and (self.space or text[0] in " \t")
+                and trimmed[0] not in ".,;:!?)]"
+            ):
+                self.sent += " "
+            self.sent += trimmed
+        self.space = text[-1] in " \t"
 
     def remember(self, url: str) -> None:
         name = site(url)
         if name and name not in self.sites:
             self.sites.append(name)
 
-    def citation(self, match: re.Match) -> str:
-        for url in re.findall(r"\(([^()\s]+)", match.group(0)):
-            self.remember(url)
-        for url in URL_PATTERN.findall(match.group(0)):
-            self.remember(url)
-        return "\x00"
-
     def link(self, match: re.Match) -> str:
         label = match.group(1).strip()
-        parts = match.group(0)[len(match.group(1)) + 3 : -1].split()
-        target = parts[0] if parts else ""
+        target = (match.group(2).split() or [""])[0]
         self.remember(target)
         if not label or label.isdigit():
-            return ""
-        if domain_like(label):
-            return site(label) or site(target)
+            return "\x00"
+        if DOMAIN.fullmatch(label.strip("`*_")):
+            return "\x01" + (site(label.strip("`*_")) or site(target)) + "\x02"
         return label
 
     def bare_url(self, match: re.Match) -> str:
-        url, tail = split_url(match)
+        url, tail = split_url(match.group(0))
         self.remember(url)
-        return site(url) + tail
+        return "\x01" + site(url) + "\x02" + tail
 
-    def inline(self, line: str) -> str:
-        line = BREAK.sub(" ", line)
-        line = html.unescape(line)
-        line = TAG.sub("", line)
-        line = IMAGE.sub("", line)
-        line = CITATION.sub(self.citation, line)
-        line = LINK_PATTERN.sub(self.link, line)
-        line = URL_PATTERN.sub(self.bare_url, line)
-        line = FOOTNOTE.sub("", line)
-        line = EMOJI.sub("", line)
-        line = line.replace("~~", "").replace("`", "")
-        line = re.sub(r"(?<!\w)_+(?=\S)|(?<=\S)_+(?!\w)", "", line)
-        if self.mode == "speech":
-            line = self.speakable(line)
-        else:
-            line = re.sub(r"(?<!\d)\*+|\*+(?!\d)", "", line)
-        line = re.sub(r"([.!?])\x00[.,;:]", r"\1", line)
-        line = line.replace("\x00", " ")
-        line = re.sub(r"\(\s*\)|\[\s*\]", "", line)
-        line = re.sub(r"[ \t]+", " ", line)
-        line = re.sub(r" +([.,;:!?)\]])", r"\1", line)
-        line = re.sub(r"([(\[]) +", r"\1", line)
-        line = re.sub(r"^[,;:.](?=\s|$)\s*", "", line)
-        return line
-
-    def speakable(self, line: str) -> str:
-        line = re.sub(r"(?<=\d) *\* *(?=\d)", " times ", line)
-        line = line.replace("*", "")
-        line = re.sub(r"(?<=\d) *[–—] *(?=\d)", " to ", line)
-        line = re.sub(r" *(?:→|->|=>|⟶|➔) *", " to ", line)
-        line = re.sub(r"[←⇐]|<-", "", line)
-        line = re.sub(r"~(?=\s*\d)", "about ", line)
-        line = re.sub(r"#(?=\d)", "number ", line)
-        line = re.sub(r"\s*&\s*", " and ", line)
-        line = re.sub(r"\s*[|•·▪◦‣]\s*", ", ", line)
-        line = re.sub(r"[#\\^{}\[\]]", "", line)
-        return line
-
-    def table_row(self, line: str) -> str | None:
-        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-        if all(TABLE_SEPARATOR.fullmatch(cell) or not cell for cell in cells):
-            return None
-        cells = [self.inline(cell) for cell in cells]
-        joined = (", " if self.mode == "speech" else " | ").join(
-            cell for cell in cells if cell
+    def inline(self, text: str) -> str:
+        text = re.sub(r"[ \t]+", " ", text)
+        text = TAG.sub(
+            lambda tag: " " if BLOCK_TAG.fullmatch(tag.group(0)) else "", text
         )
-        return joined
-
-    def line(self, line: str, complete: bool, code: bool) -> str | None:
-        if code:
-            return None if self.mode == "speech" else line.rstrip()
-        if self.mode == "speech" and complete and RULE.fullmatch(line):
-            return None
-        if self.mode == "display" and complete and RULE.fullmatch(line):
-            return "---"
-        if line.lstrip().startswith("|"):
-            text = self.table_row(line)
-        else:
-            prefix = ""
-            body = line
-            if heading := HEADING.match(body):
-                body = body[heading.end() :]
-            elif quote := QUOTE.match(body):
-                body = body[quote.end() :]
-            if bullet := BULLET.match(body):
-                body = body[bullet.end() :]
-                prefix = bullet.group(1) + "- "
-            elif number := NUMBER.match(body):
-                body = body[number.end() :]
-                prefix = number.group(1) + number.group(2) + ". "
-            text = self.inline(body).strip()
-            if text and self.mode == "display":
-                text = prefix.replace("\t", "  ") + text
-        if not text:
-            return None
-        if self.mode == "speech" and complete and SPOKEN_ENDING.search(text):
-            text += "."
-        return text
-
-    def clean(self, text: str, final: bool) -> str:
-        lines = text.split("\n")
-        output: list[str] = []
-        code = False
-        blank = False
-        for index, raw in enumerate(lines):
-            complete = final or index < len(lines) - 1
-            if FENCE.match(raw):
-                code = not code
-                continue
-            cleaned = self.line(raw, complete, code)
-            if cleaned is None:
-                blank = blank or (not raw.strip() and bool(output))
-                continue
-            if blank and self.mode == "display":
-                output.append("")
-            blank = False
-            output.append(cleaned)
-        return "\n".join(output).rstrip()
+        text = ENTITY.sub(lambda entity: ENTITIES[entity.group(0)], text)
+        text = IMAGE.sub("\x00", text)
+        text = LINK.sub(self.link, text)
+        text = URL.sub(self.bare_url, text)
+        text = GROUP.sub("\x00", text)
+        text = re.sub(r"([.!?])\x00[.,;:]", r"\1", text)
+        text = MARKED.sub(r"\1", text.replace("\x00", " "))
+        text = FOOTNOTE.sub("", text)
+        text = EMOJI.sub("", text)
+        text = unwrap_emphasis(text).replace("`", "")
+        text = re.sub(r"[ \t]+", " ", text)
+        return SPACE_BEFORE_PUNCTUATION.sub(r"\1", text)
 
 
-def unmatched_opener(text: str) -> int | None:
-    openers: list[int] = []
-    for index, character in enumerate(text):
-        if character in "([":
-            openers.append(index)
-        elif character in ")]" and openers:
-            openers.pop()
-    recent = [index for index in openers if len(text) - index <= HOLD_LIMIT]
-    return recent[0] if recent else None
-
-
-def settled(text: str, final: bool) -> int:
-    if final:
-        return len(text)
-    end = max(text.rfind(" "), text.rfind("\n"), text.rfind("\t")) + 1
-    line_start = text.rfind("\n") + 1
-    last_line = text[line_start:].lstrip()
-    if end > line_start and (
-        last_line.startswith("|") or re.match(r"[-*_]{3}", last_line)
-    ):
-        end = line_start
-    opener = unmatched_opener(text[:end])
-    if opener is not None:
-        end = opener - 1 if opener and text[opener - 1] == "!" else opener
-    return end
-
-
-def for_speech(text: str, final: bool = True) -> str:
-    cleaner = Cleaner("speech")
-    spoken = cleaner.clean(text[: settled(text, final)], final=final)
-    if final and not re.search(r"\w", spoken) and cleaner.sites:
-        return " and ".join(cleaner.sites) + "."
-    return spoken
+def for_speech(text: str) -> str:
+    return PlainStream("speech").feed(text, final=True)
 
 
 def for_display(text: str, final: bool = True) -> str:
-    cleaner = Cleaner("display")
-    shown = cleaner.clean(text[: settled(text, final)], final=final)
-    if final and not re.search(r"\w", shown) and cleaner.sites:
-        return "\n".join(cleaner.sites)
-    return shown
+    return PlainStream("display").feed(text, final=final)
+
+
+def screen_link(match: re.Match) -> str:
+    label = match.group(1).strip()
+    if not label or label.isdigit():
+        return "\x00"
+    if DOMAIN.fullmatch(label):
+        return "\x01" + label + "\x02"
+    return label
 
 
 def for_screen(text: str) -> str:
-    shown = for_display(text)
+    shown = LINK.sub(screen_link, without_markers(text))
+    shown = GROUP.sub("\x00", shown)
+    shown = MARKED.sub(r"\1", shown.replace("\x00", " "))
+    shown = CODE_SPAN.sub(r"\1", unwrap_emphasis(shown))
+    shown = SCREEN_FOLD.sub(lambda mark: SCREEN_ASCII[mark.group(0)], shown)
+    shown = re.sub(r"[ \t]+", " ", shown)
+    shown = SPACE_BEFORE_PUNCTUATION.sub(r"\1", shown).strip()
     if not re.search(r"\w", shown) and text:
         return text
-    folded = "".join(ASCII.get(character, character) for character in shown)
-    return re.sub(r"[ \t]+", " ", folded).strip()
-
-
-class SpeechStream:
-    def __init__(self) -> None:
-        self.raw = ""
-        self.sent = ""
-
-    def feed(self, text: str, *, final: bool = False) -> str:
-        self.raw += text
-        spoken = for_speech(self.raw, final)
-        if not spoken.startswith(self.sent):
-            shared = len(os.path.commonprefix([self.sent, spoken]))
-            logger.warning(
-                "Spoken text changed after it was sent: sent %r, now %r",
-                self.sent[shared:],
-                spoken[shared:],
-            )
-        fresh = spoken[len(self.sent) :]
-        if len(spoken) > len(self.sent):
-            self.sent = spoken
-        return fresh
+    return shown

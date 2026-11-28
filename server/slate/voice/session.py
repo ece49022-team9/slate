@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 from slate.agent import create_agent
 from slate.agent.agent import BACKGROUND_PROMPT
 from slate.device import DeviceCommand, DeviceSDK, agent_context
-from slate.plain_text import SpeechStream, for_display, for_speech
+from slate.plain_text import PlainStream, for_display, for_speech
 from slate.voice.audio import SAMPLE_BYTES, SAMPLE_RATE
 from slate.voice.client import (
     WARM_IDLE_SECONDS,
@@ -375,7 +375,7 @@ class VoiceSession:
         queue: asyncio.Queue[str | None] = asyncio.Queue(maxsize=4)
         audio: asyncio.Queue[bytes | None] = asyncio.Queue()
         sentences = Sentences()
-        speech = SpeechStream()
+        speech = PlainStream("speech")
         streamed = ""
         spoken = ""
         speaking = True
@@ -400,7 +400,7 @@ class VoiceSession:
         def restart() -> None:
             nonlocal sentences, speech, streamed, spoken, speaking
             sentences = Sentences()
-            speech = SpeechStream()
+            speech = PlainStream("speech")
             streamed = ""
             spoken = ""
             speaking = True
