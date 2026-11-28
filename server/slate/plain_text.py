@@ -132,8 +132,8 @@ class Cleaner:
             line = self.speakable(line)
         else:
             line = re.sub(r"(?<!\d)\*+|\*+(?!\d)", "", line)
-        line = re.sub(r"([.!?])\s*\x00\s*[.,;:]?", r"\1", line)
-        line = line.replace("\x00", "")
+        line = re.sub(r"([.!?])\x00[.,;:]", r"\1", line)
+        line = line.replace("\x00", " ")
         line = re.sub(r"\(\s*\)|\[\s*\]", "", line)
         line = re.sub(r"[ \t]+", " ", line)
         line = re.sub(r" +([.,;:!?)\]])", r"\1", line)
