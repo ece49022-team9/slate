@@ -337,7 +337,8 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(spoken, [first.strip(), second.strip()])
         self.assertEqual(session.socket.send_bytes.await_count, 2)
         self.assertEqual(
-            [event["text"] for event in self.events(session)], [first, first + second]
+            [event["text"] for event in self.events(session)],
+            [first.strip(), (first + second).strip()],
         )
 
     async def reply_with_details(self, streamed: bool) -> tuple[list, list, str]:
