@@ -8,13 +8,13 @@ from contextlib import aclosing
 import modal
 
 from slate.stack import STT_APP, TTS_APP
-from slate.voice import scribe
-from slate.voice.audio import read_wav
+from slate.voice import gemini, scribe
+from slate.voice.audio import read_wav, write_wav
 
 logger = logging.getLogger("slate.voice.client")
 QUEUE_BATCH = 256
 WARM_SECONDS = 20
-TTS = os.getenv("SLATE_TTS", "csm")
+TTS = os.getenv("SLATE_TTS", "gemini")
 if TTS not in ("csm", "gemini"):
     raise ValueError(f"slate.voice: SLATE_TTS must be csm or gemini, not {TTS!r}")
 STT = os.getenv("SLATE_STT", "moshi")
@@ -152,6 +152,15 @@ async def moshi_stream(
 async def speak(
     text: str, max_seconds: int = 15, *, timings: dict | None = None
 ) -> bytes:
+    if TTS == "gemini":
+        stream = gemini.speak_stream(text, max_seconds, timings=timings)
+        return write_wav(b"".join([pcm async for pcm in stream]))
+    return await csm_speak(text, max_seconds, timings=timings)
+
+
+async def csm_speak(
+    text: str, max_seconds: int = 15, *, timings: dict | None = None
+) -> bytes:
     marks = {"requested": time.monotonic_ns()} if timings is not None else None
     model = modal.Cls.from_name(TTS_APP, "TextToSpeech")()
     result = await model.speak.remote.aio(text, max_seconds, timings is not None)
@@ -164,6 +173,15 @@ async def speak(
 
 
 async def speak_stream(
+    text: str, max_seconds: int = 15, *, timings: dict | None = None
+) -> AsyncIterator[bytes]:
+    engine = gemini.speak_stream if TTS == "gemini" else csm_stream
+    async with aclosing(engine(text, max_seconds, timings=timings)) as stream:
+        async for pcm in stream:
+            yield pcm
+
+
+async def csm_stream(
     text: str, max_seconds: int = 15, *, timings: dict | None = None
 ) -> AsyncIterator[bytes]:
     marks = {"requested": time.monotonic_ns()} if timings is not None else None
