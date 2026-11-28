@@ -302,15 +302,8 @@ class BoardBridge:
             return True
         if line.startswith("slate.net: down"):
             match = NET_DOWN_RE.search(line)
-            joining = self.setup is not None and self.setup["stage"] == "joining"
-            self.net = {
-                "state": "joining" if joining else "down",
-                "ip": None,
-                "rssi": None,
-                "reason": int(match.group(1)) if match else None,
-            }
+            reason = int(match.group(1)) if match else None
             self.cloud = "disconnected"
-            reason = self.net["reason"]
             if reason in WRONG_PASSWORD:
                 self.fail_setup(
                     f"Wrong password for {self.ssid}. "
@@ -322,6 +315,13 @@ class BoardBridge:
                     "The board needs 2.4 GHz, so turn on maximize compatibility "
                     "on a phone hotspot"
                 )
+            joining = self.setup is not None and self.setup["stage"] == "joining"
+            self.net = {
+                "state": "joining" if joining else "down",
+                "ip": None,
+                "rssi": None,
+                "reason": reason,
+            }
             return True
         if line.startswith("slate.net: could not join "):
             self.fail_setup(

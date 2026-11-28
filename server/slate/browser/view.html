@@ -654,7 +654,7 @@
     gap: 8px;
   }
   .turn-step { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-  .turn-step small { font-size: 10.5px; color: var(--text-3); white-space: nowrap; }
+  .turn-step small { font-size: 10.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .turn-step strong {
     font-size: 15px;
     font-weight: 550;
@@ -873,7 +873,7 @@
         <div class="turn-steps">
           <div class="turn-step"><small>Transcript</small><strong id="turn-transcript"></strong><em id="server-transcript"></em></div>
           <div class="turn-step"><small>First reply text</small><strong id="turn-reply"></strong><em id="server-reply"></em></div>
-          <div class="turn-step" title="When the first reply audio frame reaches the board. Sound starts about 160 ms later, once the board's buffer fills."><small>First reply audio received</small><strong id="turn-audio"></strong><em id="server-audio"></em></div>
+          <div class="turn-step" title="When the first reply audio frame reaches the board. Sound starts about 160 ms later, once the board's buffer fills."><small>First audio received</small><strong id="turn-audio"></strong><em id="server-audio"></em></div>
         </div>
       </div>
       <div id="dock-status">
