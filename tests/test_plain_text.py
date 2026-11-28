@@ -48,6 +48,13 @@ ROUTINE = (
     "push into pain.\n\n0:00–0:30 — March in place and roll your shoulders.\n\n"
     "0:30–1:00 — Gently tilt your head toward each shoulder."
 )
+ONE_LINE_SEARCH = (
+    "The Eiffel Tower opened in 1889. ([toureiffel.paris](https://www.toureiffel."
+    "paris/en/news/events/eiffel-tower-turns-120?utm_source=openai)) First, I "
+    "searched the web. ([toureiffel.paris](https://www.toureiffel.paris/en/news/"
+    "history-and-culture/133-years-and-1083-feet?utm_source=openai)) I am very "
+    "confident that 1889 is correct."
+)
 CHAT = "Pretty good—glad to hear from you. How’s your day been?"
 MARKDOWN = (
     "## Quick dinners\n\n"
@@ -59,7 +66,16 @@ MARKDOWN = (
     "https://www.budgetbytes.com/fried-rice/. Here is the list: "
     "https://github.com/slate/dinners\nDone \U0001f389! 2*3 = 6 & 5–10 min → easy."
 )
-SHAPES = [EIFFEL, IPO, TOOL_TURN, BROWSER_TURN, ROUTINE, CHAT, MARKDOWN]
+SHAPES = [
+    EIFFEL,
+    ONE_LINE_SEARCH,
+    IPO,
+    TOOL_TURN,
+    BROWSER_TURN,
+    ROUTINE,
+    CHAT,
+    MARKDOWN,
+]
 MARKUP = re.compile(r"https?://|www\.|\]\(|\*|`|^#|^\s*[-+•]\s|\||utm_", re.M)
 
 
@@ -75,6 +91,19 @@ def streamed(text: str, cuts: list[int]) -> str:
 class SpeechTests(unittest.TestCase):
     def test_search_answer_keeps_every_sentence_and_drops_every_citation(self):
         self.assertEqual(for_speech(EIFFEL), EIFFEL_SPOKEN)
+
+    def test_citations_between_sentences_on_one_line_keep_the_spaces(self):
+        expected = (
+            "The Eiffel Tower opened in 1889. First, I searched the web. "
+            "I am very confident that 1889 is correct."
+        )
+        self.assertEqual(for_speech(ONE_LINE_SEARCH), expected)
+        self.assertEqual(for_display(ONE_LINE_SEARCH), expected)
+        self.assertEqual(for_speech("It is 97 ([x.com](https://x.com))."), "It is 97.")
+        self.assertEqual(for_speech("Yes. ([x.com](https://x.com))."), "Yes.")
+        self.assertEqual(
+            for_speech("Paris ([x.com](https://x.com))is big."), "Paris is big."
+        )
 
     def test_several_citations_in_one_parenthesis_disappear(self):
         spoken = for_speech(IPO)
