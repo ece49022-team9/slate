@@ -82,6 +82,7 @@ static unsigned long finish_at, error_at, turn_heard_at, end_at;
 static size_t reply_bytes;
 static constexpr unsigned long TURN_SILENCE_MS = 120000;
 static constexpr unsigned long END_TAIL_MS = 50;
+static constexpr unsigned long DRAIN_LIMIT_MS = 10000;
 
 static void send_json(JsonDocument& document) {
   String json;
@@ -637,7 +638,10 @@ static void cloud_task(void* starter) {
       speaker_flush();
       slate_request_state_from(state, IDLE);
     }
-    if (finish_at && int32_t(millis() - finish_at) >= 0) finish_reply();
+    if (finish_at && int32_t(millis() - finish_at) >= 0 &&
+        (!speaker_playing() || millis() - finish_at >= DRAIN_LIMIT_MS)) {
+      finish_reply();
+    }
     if (error_at && int32_t(millis() - error_at) >= 0) {
       error_at = 0;
       slate_request_state_from(SLATE_ERROR, IDLE);

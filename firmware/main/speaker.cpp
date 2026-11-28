@@ -42,6 +42,10 @@ unsigned speaker_buffer_ms() {
   return REPLY_BUFFER_BYTES * 1000 / (SPEAKER_RATE * sizeof(int16_t));
 }
 
+bool speaker_playing() {
+  return reply_writing.load() || (reply_audio && !xStreamBufferIsEmpty(reply_audio));
+}
+
 static void play_replies(void*) {
   int16_t mono[REPLY_BLOCK_SAMPLES];
   int16_t stereo[REPLY_BLOCK_SAMPLES * 2];
