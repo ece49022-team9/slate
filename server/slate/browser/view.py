@@ -19,13 +19,19 @@ from pydantic import BaseModel
 
 from slate.browser.board import BoardBridge, now_ms
 from slate.browser.modal import live
+from slate.voice.client import STT, TTS
 from slate.voice.device import cloud
 
 logger = logging.getLogger("slate.browser.view")
 HERE = Path(__file__).parent
 PORT = 9224
 POLL_SECONDS = 0.5
-SPEECH_APPS = {"stt": "slate-stt", "tts": "slate-tts"}
+ENGINES = {
+    "moshi": ("Kyutai", "slate-stt"),
+    "scribe": ("Scribe", None),
+    "csm": ("CSM", "slate-tts"),
+    "gemini": ("Gemini", None),
+}
 SPEECH_SECONDS = 20
 
 
@@ -67,7 +73,26 @@ def server_timing(report: dict) -> dict | None:
     }
 
 
-async def speech_containers() -> dict[str, int]:
+def speech_status(counts: dict[str, int] | None) -> dict:
+    status = {}
+    for role, engine in (("stt", STT), ("tts", TTS)):
+        name, app = ENGINES[engine]
+        if app is None:
+            state = "hosted"
+        elif counts is None:
+            state = "unknown"
+        else:
+            state = "warm" if counts.get(app) else "cold"
+        status[role] = {"engine": name, "app": app, "state": state}
+    status["checked_at"] = now_ms()
+    return status
+
+
+def warmable_apps() -> list[str]:
+    return [app for engine in (STT, TTS) if (app := ENGINES[engine][1])]
+
+
+async def speech_containers(apps: list[str]) -> dict[str, int]:
     process = await asyncio.create_subprocess_exec(
         sys.executable,
         "-m",
@@ -89,8 +114,8 @@ async def speech_containers() -> dict[str, int]:
         raise RuntimeError(stderr.decode(errors="replace").strip()[-200:])
     containers = json.loads(stdout)
     return {
-        name: sum(1 for each in containers if each.get("app_name") == app)
-        for name, app in SPEECH_APPS.items()
+        app: sum(1 for each in containers if each.get("app_name") == app)
+        for app in apps
     }
 
 
@@ -111,7 +136,7 @@ class Viewer:
         self.board = board or BoardBridge()
         self.board.on_change = self.broadcast
         self.board.on_turn_done = self.report_turn
-        self.speech: dict | None = None
+        self.speech = speech_status(None)
         self.machine: Machine | None = None
         self.viewers: set[WebSocket] = set()
         self.state = {
@@ -128,14 +153,13 @@ class Viewer:
         return {**self.state, "board": self.board.snapshot(), "speech": self.speech}
 
     async def watch_speech(self) -> None:
+        apps = warmable_apps()
+        if not apps:
+            return
         warned = False
         while True:
             try:
-                counts = await speech_containers()
-                self.speech = {
-                    name: "warm" if count else "cold" for name, count in counts.items()
-                }
-                self.speech["checked_at"] = now_ms()
+                self.speech = speech_status(await speech_containers(apps))
                 warned = False
             except Exception as error:
                 if not warned:
@@ -144,7 +168,7 @@ class Viewer:
                         error,
                     )
                     warned = True
-                self.speech = None
+                self.speech = speech_status(None)
             await self.broadcast()
             await asyncio.sleep(SPEECH_SECONDS)
 

@@ -131,7 +131,7 @@ It reads a mono 24 kHz, 16-bit WAV, streams it at 16 kHz in real time, prints th
 
 `make demo` opens the board console at http://127.0.0.1:9224. Plug the board in over USB and it connects by itself. Besides Hold to speak and Live call, it shows:
 
-- a health row: USB serial, Wi-Fi with signal strength, the cloud connection, and whether `slate-stt` and `slate-tts` have a warm container on Modal, checked every 20 seconds
+- a health row: USB serial, Wi-Fi with signal strength, the cloud connection, whether `slate-stt` has a warm container on Modal, checked every 20 seconds, and the reply voice from `SLATE_TTS`: Gemini needs no warming, and CSM shows `slate-tts` warm or cold
 - the last turn's timing from the end of speech to the transcript, the first reply text, and the first reply audio at the board, measured from the board's serial lines, with the service's own timing from `GET /api/voice/reports` under each
 - Clear display, Speaker test (a 440 Hz tone), and Wi-Fi, which sends the same provisioning commands as `make provision` so the board can move between networks and phone hotspots
 - Test plan, the five-minute breadboard checklist with what to look for at each step
