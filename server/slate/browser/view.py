@@ -145,6 +145,7 @@ class Viewer:
         self.board.on_change = self.broadcast
         self.board.on_turn_done = self.report_turn
         self.speech = speech_status(None, None)
+        self.seen_reports: set[str] | None = None
         self.machine: Machine | None = None
         self.viewers: set[WebSocket] = set()
         self.state = {
@@ -195,12 +196,15 @@ class Viewer:
                     warn("list speech containers", error)
                     counts = None
             self.speech = speech_status(engines, counts)
+            if self.seen_reports is None:
+                try:
+                    self.seen_reports = set(await self.service("/api/voice/reports"))
+                except Exception as error:
+                    warn("read voice reports", error)
             await self.broadcast()
             await asyncio.sleep(SPEECH_SECONDS)
 
     async def report_turn(self, turn: dict) -> None:
-        if not turn["reply_audio_at"]:
-            return
         try:
             reports = await self.service("/api/voice/reports")
         except Exception as error:
@@ -208,19 +212,25 @@ class Viewer:
                 "slate.browser.view: could not read voice reports: %s", error
             )
             return
-        matching = [
+        seen = self.seen_reports or set()
+        fresh = [
             report
-            for report in reports.values()
-            if isinstance(report, dict)
+            for key, report in reports.items()
+            if key not in seen
+            and isinstance(report, dict)
             and "timing" in report
             and report.get("transcript", "").strip() == (turn["transcript"] or "")
         ]
-        if not matching:
+        self.seen_reports = seen | set(reports)
+        if not turn["reply_audio_at"]:
+            return
+        if not fresh:
             logger.warning(
-                "slate.browser.view: no voice report matched turn %s", turn["number"]
+                "slate.browser.view: no new voice report matched turn %s",
+                turn["number"],
             )
             return
-        timing = server_timing(matching[-1])
+        timing = server_timing(fresh[-1])
         if timing is None or self.board.turn is not turn:
             return
         turn["server"] = timing
