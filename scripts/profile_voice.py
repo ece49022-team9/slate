@@ -194,9 +194,11 @@ async def run(args: argparse.Namespace) -> None:
         try:
             result = await simulate(args.input, profile=True)
             if not result.audio or not any(
-                value in result.reply.casefold() for value in ("12", "twelve")
+                value in result.reply.casefold() for value in args.expect
             ):
-                raise ValueError("Spoken fixture did not return twelve and audio")
+                raise ValueError(
+                    f"Spoken fixture did not return {args.expect} and audio"
+                )
             runtime = result.timings["agent_runtime"]
             if runtime["model"] != CONFIG["hermes"]["model"]:
                 raise ValueError("Profile model differs from the pinned comparison")
@@ -251,6 +253,11 @@ def main() -> None:
         "--input", type=Path, default=ROOT / ".local/agent-runs/spoken-input.wav"
     )
     parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument(
+        "--expect",
+        type=lambda text: [word.strip().casefold() for word in text.split(",")],
+        default=["12", "twelve"],
+    )
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error("repeats must be positive")
