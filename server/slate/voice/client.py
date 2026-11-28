@@ -2,7 +2,7 @@ import asyncio
 import logging
 import os
 import time
-from collections.abc import AsyncIterable, AsyncIterator
+from collections.abc import AsyncIterable, AsyncIterator, Callable
 from contextlib import aclosing
 
 import modal
@@ -14,6 +14,7 @@ from slate.voice.audio import read_wav, write_wav
 logger = logging.getLogger("slate.voice.client")
 QUEUE_BATCH = 256
 WARM_SECONDS = 20
+WARM_IDLE_SECONDS = 600
 TTS = os.getenv("SLATE_TTS", "gemini")
 if TTS not in ("csm", "gemini"):
     raise ValueError(f"slate.voice: SLATE_TTS must be csm or gemini, not {TTS!r}")
@@ -31,21 +32,37 @@ def speech_backends() -> dict[str, modal.Cls]:
     return backends
 
 
-async def keep_warm(name: str, backend: modal.Cls) -> None:
+async def keep_warm(name: str, backend: modal.Cls, wanted: Callable[[], bool]) -> None:
     started = time.monotonic()
     ready = False
+    warming = True
     while True:
-        try:
-            await backend.warm.remote.aio()
-            if not ready:
-                ready = True
-                logger.info(
-                    "slate.voice.warm: %s ready after %.1f s",
-                    name,
-                    time.monotonic() - started,
+        if wanted():
+            if not warming:
+                warming = True
+                ready = False
+                started = time.monotonic()
+                logger.info("slate.voice.warm: keeping %s warm again", name)
+            try:
+                await backend.warm.remote.aio()
+                if not ready:
+                    ready = True
+                    logger.info(
+                        "slate.voice.warm: %s ready after %.1f s",
+                        name,
+                        time.monotonic() - started,
+                    )
+            except Exception:
+                logger.warning(
+                    "slate.voice.warm: ping to %s failed", name, exc_info=True
                 )
-        except Exception:
-            logger.warning("slate.voice.warm: ping to %s failed", name, exc_info=True)
+        elif warming:
+            warming = False
+            logger.info(
+                "slate.voice.warm: stopped keeping %s warm after %d s without a turn",
+                name,
+                WARM_IDLE_SECONDS,
+            )
         await asyncio.sleep(WARM_SECONDS)
 
 

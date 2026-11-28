@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 import os
+import time
 from collections.abc import Callable, Coroutine
 from contextlib import aclosing
 from typing import Any, Literal
@@ -19,6 +20,7 @@ from slate.agent.agent import BACKGROUND_PROMPT
 from slate.device import DeviceCommand, DeviceSDK, agent_context
 from slate.voice.audio import SAMPLE_BYTES, SAMPLE_RATE
 from slate.voice.client import (
+    WARM_IDLE_SECONDS,
     keep_warm,
     speak_stream,
     speech_backends,
@@ -104,6 +106,10 @@ class VoiceSession:
         self.call_input: soxr.ResampleStream | None = None
         self.call_output: soxr.ResampleStream | None = None
         self.playhead = 0.0
+        self.last_turn = time.monotonic()
+
+    def speech_wanted(self) -> bool:
+        return time.monotonic() - self.last_turn < WARM_IDLE_SECONDS
 
     def spawn(self, work: Coroutine[Any, Any, None]) -> asyncio.Task:
         task = asyncio.create_task(work)
@@ -118,7 +124,7 @@ class VoiceSession:
 
     async def serve(self) -> None:
         for name, backend in speech_backends().items():
-            self.spawn(keep_warm(name, backend))
+            self.spawn(keep_warm(name, backend, self.speech_wanted))
         try:
             while True:
                 message = await self.socket.receive()
@@ -222,6 +228,7 @@ class VoiceSession:
         return out.tobytes()
 
     async def start_turn(self) -> None:
+        self.last_turn = time.monotonic()
         async with self.turn_lock:
             if self.call is not None:
                 logger.warning("Device %s asked to talk during a live call", self.id)
