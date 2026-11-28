@@ -33,7 +33,9 @@ STATE_NAMES = {
     5: "error",
 }
 MIC_RE = re.compile(r"rms=([0-9]+(?:\.[0-9]+)?)")
-NET_UP_RE = re.compile(r"slate\.net: up (\S+)(?: rssi=(-?[0-9]+))?")
+NET_UP_RE = re.compile(
+    r"slate\.net: up (\S+)(?: rssi=(-?[0-9]+))?(?: dBm)?(?: ssid=(.+))?"
+)
 NET_DOWN_RE = re.compile(r"reason=([0-9]+)")
 PROBE_SECONDS = 1.5
 MAX_MESSAGES = 80
@@ -300,6 +302,8 @@ class BoardBridge:
                 "ip": match.group(1) if match else None,
                 "rssi": int(match.group(2)) if match and match.group(2) else None,
             }
+            if match and match.group(3):
+                self.ssid = self.joined_ssid = match.group(3)
             return True
         if line.startswith("slate.net: down"):
             match = NET_DOWN_RE.search(line)

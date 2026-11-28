@@ -647,6 +647,26 @@ index 0000000..5b07acb
 +}
 +
 +type_init(slate_board_register_types)
+diff --git a/hw/net/opencores_eth.c b/hw/net/opencores_eth.c
+index 574dff8..0265cc1 100644
+--- a/hw/net/opencores_eth.c
++++ b/hw/net/opencores_eth.c
+@@ -611,7 +611,6 @@ static void open_eth_moder_host_write(OpenEthState *s, uint32_t val)
+     s->regs[MODER] = val;
+ 
+     if (set & MODER_RXEN) {
+-        s->rx_desc = s->regs[TX_BD_NUM];
+         open_eth_notify_can_receive(s);
+     }
+     if (set & MODER_TXEN) {
+@@ -644,6 +643,7 @@ static void open_eth_tx_bd_num_host_write(OpenEthState *s, uint32_t val)
+         bool enable = s->regs[TX_BD_NUM] == 0x80;
+ 
+         s->regs[TX_BD_NUM] = val;
++        s->rx_desc = val;
+         if (enable) {
+             open_eth_notify_can_receive(s);
+         }
 diff --git a/hw/ssi/esp32_spi.c b/hw/ssi/esp32_spi.c
 index f47bfca..883d2bb 100644
 --- a/hw/ssi/esp32_spi.c
