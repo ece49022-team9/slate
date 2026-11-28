@@ -412,6 +412,7 @@ class VoiceSession:
         shown = None
         voiced = False
         acknowledged = False
+        approving = False
 
         async def speak(text: str, final: bool) -> int:
             nonlocal spoken, speaking, voiced
@@ -430,6 +431,7 @@ class VoiceSession:
             return (
                 not acknowledged
                 and not voiced
+                and not approving
                 and not complete
                 and not streamed.strip()
                 and self.turn is turn
@@ -449,8 +451,16 @@ class VoiceSession:
 
         async def say_acknowledgment() -> None:
             phrase = next(ACKNOWLEDGMENTS)
-            pcm = await acknowledgment_pcm(phrase)
+            pcm = acknowledgment_audio.get(phrase)
             if self.turn is not turn:
+                return
+            if pcm is None:
+                logger.warning(
+                    "Turn %s acknowledgment %r is not prepared yet; skipped it",
+                    turn.id,
+                    phrase,
+                )
+                self.spawn(prepare_acknowledgments())
                 return
             if not pcm or voiced or complete or streamed.strip() or not queue.empty():
                 logger.info(
@@ -474,11 +484,13 @@ class VoiceSession:
             speaking = True
 
         async def progress(event: dict) -> None:
-            nonlocal streamed, complete, shown
+            nonlocal streamed, complete, shown, approving
             if self.turn is not turn:
                 return
             await self.agent_progress(turn, event)
             kind = event["type"]
+            if kind == "approval.request":
+                approving = True
             if kind in ("message.delta", "reply.delta"):
                 if not isinstance(event.get("delta"), str) or not event["delta"]:
                     return
