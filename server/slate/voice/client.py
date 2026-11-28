@@ -15,7 +15,7 @@ logger = logging.getLogger("slate.voice.client")
 QUEUE_BATCH = 256
 WARM_SECONDS = 20
 WARM_IDLE_SECONDS = 600
-CSM_MAX_SECONDS = 15
+CSM_MAX_SECONDS = 30
 TTS = os.getenv("SLATE_TTS", "gemini")
 if TTS not in ("csm", "gemini"):
     raise ValueError(f"slate.voice: SLATE_TTS must be csm or gemini, not {TTS!r}")

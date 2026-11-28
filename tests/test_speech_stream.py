@@ -109,7 +109,7 @@ class SpeechStreamTests(unittest.IsolatedAsyncioTestCase):
         self.assertLessEqual(
             timings["client"]["first_pcm"], timings["client"]["completed"]
         )
-        self.spawn.assert_awaited_once_with("hello", self.remote_queue, 15, True)
+        self.spawn.assert_awaited_once_with("hello", self.remote_queue, 30, True)
         self.call.cancel.aio.assert_not_awaited()
 
     async def test_remote_failure_propagates_after_already_emitted_audio(self):

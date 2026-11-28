@@ -44,14 +44,14 @@ class SpeechLimitDefaultTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(calls, [gemini.MAX_SECONDS])
         self.assertGreaterEqual(gemini.MAX_SECONDS, 45)
 
-    async def test_csm_stream_keeps_fifteen_seconds(self):
+    async def test_csm_stream_uses_the_csm_server_cap(self):
         calls = []
         with (
             patch.object(client, "TTS", "csm"),
             patch.object(client, "csm_stream", recording_engine(calls)),
         ):
             await self.collect()
-        self.assertEqual(calls, [15])
+        self.assertEqual(calls, [30])
 
     async def test_explicit_limit_reaches_either_engine(self):
         calls = []
