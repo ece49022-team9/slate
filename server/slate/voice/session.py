@@ -338,28 +338,51 @@ class VoiceSession:
             nonlocal spoken, speaking
             if not speaking:
                 return
-            visible, ended = spoken_part(text, final)
+            visible, ended = spoken_part(text.lstrip(), final)
             pieces = sentences.feed(visible[len(spoken) :], final=final or ended)
             spoken = visible
             speaking = not ended
             for piece in pieces:
                 await queue.put(piece)
 
+        def restart() -> None:
+            nonlocal sentences, streamed, spoken, speaking
+            sentences = Sentences()
+            streamed = ""
+            spoken = ""
+            speaking = True
+
         async def progress(event: dict) -> None:
             nonlocal streamed, complete
             if self.turn is not turn:
                 return
             await self.agent_progress(turn, event)
-            if event["type"] == "reply.delta":
+            kind = event["type"]
+            if kind in ("message.delta", "reply.delta"):
+                if not isinstance(event.get("delta"), str) or not event["delta"]:
+                    return
                 streamed += event["delta"]
                 await self.publish(turn, "reply", text=streamed, final=False)
                 turn.timing.mark("reply_text_published")
                 await speak(streamed, final=False)
-            elif event["type"] == "answer.complete":
-                answer = event["text"]
-                if streamed and streamed.strip() != answer.strip():
-                    raise RuntimeError("Final agent answer differs from spoken deltas")
-                if not streamed:
+            elif kind in ("tool.started", "message.interim") and streamed.strip():
+                logger.info(
+                    "Turn %s streamed %d characters before %s; they are not the answer",
+                    turn.id,
+                    len(streamed),
+                    kind,
+                )
+                restart()
+            elif kind == "answer.complete":
+                answer = event["text"].strip()
+                if not answer.startswith(streamed.strip()):
+                    logger.warning(
+                        "Turn %s final answer differs from its streamed text; "
+                        "speaking the final answer",
+                        turn.id,
+                    )
+                    restart()
+                if streamed.strip() != answer:
                     streamed = answer
                     await self.publish(turn, "reply", text=answer, final=False)
                     turn.timing.mark("reply_text_published")
