@@ -341,6 +341,45 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
             [first.strip(), (first + second).strip()],
         )
 
+    async def test_streamed_search_citations_are_never_spoken_or_shown(self):
+        session = self.session()
+        spoken = []
+        answer = (
+            "The Eiffel Tower opened in 1889. ([toureiffel.paris](https://www."
+            "toureiffel.paris/en/news?utm_source=openai))\nI am very sure because "
+            "its own website confirms it. ([toureiffel.paris](https://www."
+            "toureiffel.paris/en/news?utm_source=openai))"
+        )
+
+        async def generate(message, progress, *, device_context):
+            for start in range(0, len(answer), 9):
+                delta = answer[start : start + 9]
+                await progress({"type": "reply.delta", "delta": delta})
+            await progress({"type": "answer.complete", "text": answer})
+            return answer
+
+        async def speak(text, *, timings):
+            spoken.append(text)
+            yield b"\x01\x00" * (SAMPLE_RATE // 50)
+
+        session.agent.run = generate
+        with patch("slate.voice.session.speak_stream", speak):
+            await session.respond(session.turn, "request", [])
+        self.assertEqual(
+            spoken,
+            [
+                "The Eiffel Tower opened in 1889.",
+                "I am very sure because its own website confirms it.",
+            ],
+        )
+        shown = [event["text"] for event in self.events(session)]
+        self.assertTrue(all("](" not in text and "http" not in text for text in shown))
+        self.assertEqual(
+            shown[-1],
+            "The Eiffel Tower opened in 1889.\n"
+            "I am very sure because its own website confirms it.",
+        )
+
     async def reply_with_details(self, streamed: bool) -> tuple[list, list, str]:
         session = self.session()
         spoken = []
