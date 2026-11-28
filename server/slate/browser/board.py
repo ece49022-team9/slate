@@ -272,6 +272,15 @@ class BoardBridge:
             self.orb["radius"] = float(receipt["radius"])
         if isinstance(receipt.get("custom"), bool):
             self.orb["custom"] = receipt["custom"]
+        if isinstance(receipt.get("network"), bool):
+            rssi = receipt.get("rssi")
+            self.net = {
+                **self.net,
+                "state": "up" if receipt["network"] else "down",
+                "rssi": rssi if isinstance(rssi, int) else None,
+            }
+        if isinstance(receipt.get("cloud"), bool):
+            self.cloud = "connected" if receipt["cloud"] else "disconnected"
         text_hex = receipt.get("text_hex")
         if isinstance(text_hex, str):
             try:
@@ -301,13 +310,22 @@ class BoardBridge:
             self.cloud = "disconnected"
             reason = self.net["reason"]
             if reason in WRONG_PASSWORD:
-                self.fail_setup(f"Wrong password for {self.ssid}")
+                self.fail_setup(
+                    f"Wrong password for {self.ssid}. "
+                    "The board goes back to its previous network"
+                )
             elif reason in NO_NETWORK:
                 self.fail_setup(
                     f"No network named {self.ssid} in range. "
                     "The board needs 2.4 GHz, so turn on maximize compatibility "
                     "on a phone hotspot"
                 )
+            return True
+        if line.startswith("slate.net: could not join "):
+            self.fail_setup(
+                f"Could not join {self.ssid}. "
+                "The board went back to its previous network"
+            )
             return True
         if line.startswith("slate.net: invalid wifi provisioning"):
             self.fail_setup("The board rejected that Wi-Fi name or password")
