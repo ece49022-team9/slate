@@ -302,8 +302,9 @@ class BoardBridge:
             return True
         if line.startswith("slate.net: down"):
             match = NET_DOWN_RE.search(line)
+            joining = self.setup is not None and self.setup["stage"] == "joining"
             self.net = {
-                "state": "down",
+                "state": "joining" if joining else "down",
                 "ip": None,
                 "rssi": None,
                 "reason": int(match.group(1)) if match else None,
