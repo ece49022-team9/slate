@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 from slate.agent import create_agent
 from slate.agent.agent import BACKGROUND_PROMPT
 from slate.device import DeviceCommand, DeviceSDK, agent_context
+from slate.plain_text import PlainStream, for_display, for_speech
 from slate.voice.audio import SAMPLE_BYTES, SAMPLE_RATE
 from slate.voice.client import (
     WARM_IDLE_SECONDS,
@@ -374,6 +375,7 @@ class VoiceSession:
         queue: asyncio.Queue[str | None] = asyncio.Queue(maxsize=4)
         audio: asyncio.Queue[bytes | None] = asyncio.Queue()
         sentences = Sentences()
+        speech = PlainStream("speech")
         streamed = ""
         spoken = ""
         speaking = True
@@ -385,7 +387,10 @@ class VoiceSession:
             if not speaking:
                 return 0
             visible, ended = spoken_part(text.lstrip(), final)
-            pieces = sentences.feed(visible[len(spoken) :], final=final or ended)
+            done = final or ended
+            pieces = sentences.feed(
+                speech.feed(visible[len(spoken) :], final=done), final=done
+            )
             spoken = visible
             speaking = not ended
             for piece in pieces:
@@ -393,8 +398,9 @@ class VoiceSession:
             return len(pieces)
 
         def restart() -> None:
-            nonlocal sentences, streamed, spoken, speaking
+            nonlocal sentences, speech, streamed, spoken, speaking
             sentences = Sentences()
+            speech = PlainStream("speech")
             streamed = ""
             spoken = ""
             speaking = True
@@ -411,7 +417,12 @@ class VoiceSession:
                 streamed += event["delta"]
                 if await speak(streamed, final=False) or shown is None:
                     shown = streamed
-                    await self.publish(turn, "reply", text=streamed, final=False)
+                    await self.publish(
+                        turn,
+                        "reply",
+                        text=for_display(streamed, final=False),
+                        final=False,
+                    )
                     turn.timing.mark("reply_text_published")
             elif kind in ("tool.started", "message.interim") and streamed.strip():
                 logger.info(
@@ -434,7 +445,9 @@ class VoiceSession:
                     streamed = answer
                 if shown != streamed:
                     shown = streamed
-                    await self.publish(turn, "reply", text=streamed, final=False)
+                    await self.publish(
+                        turn, "reply", text=for_display(streamed), final=False
+                    )
                     turn.timing.mark("reply_text_published")
                 await speak(streamed, final=True)
                 complete = True
@@ -520,7 +533,9 @@ class VoiceSession:
                     {"transcript": text.strip(), "reply": reply, "timing": timing},
                 )
                 fields = {"timing": timing} if self.send_timing else {}
-                await self.publish(turn, "reply", text=reply, final=True, **fields)
+                await self.publish(
+                    turn, "reply", text=for_display(reply), final=True, **fields
+                )
                 self.watch_background()
         except asyncio.CancelledError:
             raise
@@ -716,7 +731,7 @@ class VoiceSession:
             "runtime": self.agent.last_run.get("runtime"),
         }
         self.watch_background()
-        return spoken_part(reply, final=True)[0].strip(), details
+        return for_speech(spoken_part(reply, final=True)[0]), details
 
     def watch_background(self) -> None:
         if self.agent.pending and (self.watcher is None or self.watcher.done()):
@@ -747,7 +762,7 @@ class VoiceSession:
     async def announce(self, turn: Turn) -> None:
         try:
             reply = await self.respond(turn, BACKGROUND_PROMPT, [])
-            await self.publish(turn, "reply", text=reply, final=True)
+            await self.publish(turn, "reply", text=for_display(reply), final=True)
             self.watch_background()
         except asyncio.CancelledError:
             raise
