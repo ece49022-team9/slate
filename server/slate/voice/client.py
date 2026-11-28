@@ -7,6 +7,7 @@ from contextlib import aclosing
 
 import modal
 
+from slate.plain_text import for_speech
 from slate.stack import STT_APP, TTS_APP
 from slate.voice import gemini, scribe
 from slate.voice.audio import read_wav, write_wav
@@ -170,6 +171,9 @@ async def moshi_stream(
 async def speak(
     text: str, max_seconds: int | None = None, *, timings: dict | None = None
 ) -> bytes:
+    text = for_speech(text)
+    if not text:
+        raise ValueError("slate.tts: nothing to say once markup and links are removed")
     if TTS == "gemini":
         stream = gemini.speak_stream(
             text, max_seconds or gemini.MAX_SECONDS, timings=timings
@@ -197,6 +201,10 @@ async def csm_speak(
 async def speak_stream(
     text: str, max_seconds: int | None = None, *, timings: dict | None = None
 ) -> AsyncIterator[bytes]:
+    text = for_speech(text)
+    if not text:
+        logger.warning("slate.tts: skipped a piece with nothing to say")
+        return
     if TTS == "gemini":
         engine, limit = gemini.speak_stream, max_seconds or gemini.MAX_SECONDS
     else:
