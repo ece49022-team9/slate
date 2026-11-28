@@ -74,6 +74,7 @@ image = (
             "HERMES_ALLOW_ROOT_GATEWAY": "1",
             "SLATE_DEVICE_URL": "http://127.0.0.1:8000",
             "SLATE_DEVICE_MODE": os.environ.get("SLATE_DEVICE_MODE", "monty"),
+            "SLATE_TTS": os.environ.get("SLATE_TTS", "gemini"),
             "HERMES_WEB_DIST": WEB_DIST,
         }
     )
