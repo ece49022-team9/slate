@@ -142,7 +142,7 @@ async def run(args: argparse.Namespace) -> None:
     check = wait_until_cold() if args.cold else speech_containers()
     print(f"slate.profile: speech apps before the turn: {check}", flush=True)
     started = datetime.now(UTC).isoformat()
-    result = await simulate(args.input, profile=True)
+    result = await simulate(args.input, profile=True, pause=args.pause)
     if not result.audio:
         raise RuntimeError("slate.profile: the turn returned no reply audio")
     if args.expect and not any(word in result.reply.casefold() for word in args.expect):
@@ -155,6 +155,7 @@ async def run(args: argparse.Namespace) -> None:
         "at": started,
         "label": args.label,
         "cold_requested": args.cold,
+        "pause_after_hello_seconds": args.pause,
         "speech_apps_before": check,
         "git_revision": subprocess.check_output(
             ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
@@ -182,6 +183,7 @@ def main() -> None:
     )
     parser.add_argument("--label", required=True)
     parser.add_argument("--cold", action="store_true")
+    parser.add_argument("--pause", type=float, default=0)
     parser.add_argument(
         "--expect",
         type=lambda text: [word.strip().casefold() for word in text.split(",")],
