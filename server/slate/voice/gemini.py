@@ -26,6 +26,16 @@ ATTEMPTS = 2
 http: httpx.AsyncClient | None = None
 
 
+class SpeechRefused(RuntimeError):
+    def __init__(self, status: int) -> None:
+        super().__init__(f"slate.voice.gemini: speech {status}")
+        self.status = status
+
+
+class SpeechEmpty(RuntimeError):
+    pass
+
+
 def client() -> httpx.AsyncClient:
     global http
     if http is None:
@@ -63,18 +73,18 @@ def audio_parts(event: dict) -> list[bytes]:
     return parts
 
 
-async def request_audio(text: str) -> AsyncIterator[bytes]:
+async def request_audio(text: str, key: str) -> AsyncIterator[bytes]:
     carry = b""
     async with client().stream(
         "POST",
         SPEECH_URL,
-        headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
+        headers={"x-goog-api-key": key},
         json=speech_request(text),
     ) as response:
         if response.status_code != 200:
             body = (await response.aread())[:500]
             logger.error("Gemini speech refused: %s %r", response.status_code, body)
-            raise RuntimeError(f"slate.voice.gemini: speech {response.status_code}")
+            raise SpeechRefused(response.status_code)
         async for line in response.aiter_lines():
             if not line.startswith("data:"):
                 continue
@@ -90,14 +100,32 @@ async def request_audio(text: str) -> AsyncIterator[bytes]:
                     yield pcm
 
 
-async def first_audio(text: str) -> tuple[AsyncIterator[bytes], bytes]:
-    stream = request_audio(text)
+async def first_audio(text: str, key: str) -> tuple[AsyncIterator[bytes], bytes]:
+    stream = request_audio(text, key)
     try:
         async with asyncio.timeout(FIRST_AUDIO_SECONDS):
-            return stream, await anext(stream)
+            pcm = await anext(stream, None)
     except BaseException:
         await stream.aclose()
         raise
+    if pcm is None:
+        await stream.aclose()
+        raise SpeechEmpty("slate.voice.gemini: speech ended without audio")
+    return stream, pcm
+
+
+def retry_reason(error: Exception) -> str | None:
+    if isinstance(error, TimeoutError):
+        return f"sent no audio within {FIRST_AUDIO_SECONDS}s"
+    if isinstance(error, SpeechRefused) and (
+        error.status == 429 or error.status >= 500
+    ):
+        return f"was refused with {error.status}"
+    if isinstance(error, httpx.TransportError):
+        return f"lost its connection ({type(error).__name__})"
+    if isinstance(error, SpeechEmpty):
+        return "ended without audio"
+    return None
 
 
 async def speak_stream(
@@ -105,20 +133,22 @@ async def speak_stream(
 ) -> AsyncIterator[bytes]:
     marks = {"requested": time.monotonic_ns()}
     limit = max_seconds * SAMPLE_RATE * SAMPLE_BYTES
+    key = os.environ.get("GEMINI_API_KEY")
+    if not key:
+        logger.error("Gemini speech needs GEMINI_API_KEY, which is not set")
+        raise RuntimeError("slate.voice.gemini: GEMINI_API_KEY is not set")
     for attempt in range(1, ATTEMPTS + 1):
         try:
-            stream, pcm = await first_audio(text.strip())
+            stream, pcm = await first_audio(text.strip(), key)
             break
         except Exception as error:
-            logger.warning(
-                "Gemini speech sent no audio within %ss on attempt %d: %r",
-                FIRST_AUDIO_SECONDS,
-                attempt,
-                error,
-            )
+            reason = retry_reason(error)
+            if reason is None:
+                raise
+            logger.warning("Gemini speech %s on attempt %d", reason, attempt)
             if attempt == ATTEMPTS:
                 raise RuntimeError(
-                    "slate.voice.gemini: no speech audio after retrying"
+                    f"slate.voice.gemini: speech {reason} after {ATTEMPTS} attempts"
                 ) from error
     marks["first_pcm"] = time.monotonic_ns()
     sent = 0
