@@ -1,4 +1,5 @@
 import asyncio
+import itertools
 import json
 import logging
 import os
@@ -48,7 +49,7 @@ KEEPALIVE_SECONDS = 30
 TURN_ID = re.compile(r"[0-9A-Za-z-]{1,64}")
 PROFILE = os.getenv("SLATE_PROFILE") == "1"
 ACKNOWLEDGE = os.getenv("SLATE_ACK") == "1"
-ACKNOWLEDGMENTS = ("One sec.", "Just a moment.", "Let me check.")
+ACKNOWLEDGMENTS = itertools.cycle(("One sec.", "Just a moment.", "Let me check."))
 ACKNOWLEDGMENT_GRACE_SECONDS = 0.5
 acknowledgment_audio: dict[str, bytes] = {}
 
@@ -120,7 +121,6 @@ class VoiceSession:
         self.call_output: soxr.ResampleStream | None = None
         self.playhead = 0.0
         self.last_turn = time.monotonic()
-        self.acknowledgments = 0
 
     def speech_wanted(self) -> bool:
         return time.monotonic() - self.last_turn < WARM_IDLE_SECONDS
@@ -415,8 +415,7 @@ class VoiceSession:
 
         async def acknowledge() -> None:
             nonlocal voiced
-            phrase = ACKNOWLEDGMENTS[self.acknowledgments % len(ACKNOWLEDGMENTS)]
-            self.acknowledgments += 1
+            phrase = next(ACKNOWLEDGMENTS)
             prepared = tasks.create_task(acknowledgment_pcm(phrase))
             await asyncio.sleep(ACKNOWLEDGMENT_GRACE_SECONDS)
             if voiced or complete or self.turn is not turn:
