@@ -207,7 +207,9 @@ class VoiceSession:
         if self.closed:
             return
         async with self.send_lock:
-            await self.socket.send_text(fitted(event))
+            await self.socket.send_text(
+                json.dumps(event) if self.send_timing else fitted(event)
+            )
 
     async def send_audio(self, pcm: bytes) -> None:
         if self.closed or not pcm:
@@ -771,12 +773,13 @@ def device_turn(message: dict) -> str | None:
 
 def fitted(event: dict) -> str:
     data = json.dumps(event)
+    if len(data) > DEVICE_FRAME_LIMIT and "timing" in event:
+        event = {key: value for key, value in event.items() if key != "timing"}
+        data = json.dumps(event)
     while len(data) > DEVICE_FRAME_LIMIT and event.get("text"):
         text = event["text"]
-        event = {
-            **event,
-            "text": text[: len(text) * DEVICE_FRAME_LIMIT // len(data) - 1],
-        }
+        keep = max(0, len(text) * DEVICE_FRAME_LIMIT // len(data) - 1)
+        event = {**event, "text": text[:keep]}
         data = json.dumps(event)
     return data
 
