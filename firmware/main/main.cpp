@@ -114,8 +114,17 @@ void loop() {
   static unsigned command_size = 0;
   static bool command_open = false, command_overflow = false;
   static char command_kind;
+  static uint32_t command_heard = 0;
+  if (command_open && millis() - command_heard >= 2000) {
+    Serial.println(command_kind == '@' ? "slate.device.error: command timed out"
+                                        : "slate.net: provisioning command timed out");
+    memset(command, 0, sizeof(command));
+    command_open = command_overflow = false;
+    command_size = 0;
+  }
   while (Serial.available()) {
     char key = Serial.read();
+    command_heard = millis();
     if (command_open) {
       if (key == '\n') {
         if (!command_overflow) {
@@ -162,7 +171,8 @@ void loop() {
     Serial.printf("slate.state: %u\n", static_cast<unsigned>(state));
     reported_state = state;
   }
-  if (cloud_live() || state == SLATE_LISTEN || state == SLATE_TRANSCRIBE) {
+  if (cloud_live() || state == SLATE_LISTEN ||
+      (state == SLATE_TRANSCRIBE && cloud_recording())) {
     int16_t samples[MIC_FRAME_SAMPLES];
     size_t count;
     while ((count = mic_read(samples, MIC_FRAME_SAMPLES)) > 0) {

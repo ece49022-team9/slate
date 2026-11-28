@@ -32,6 +32,7 @@ class DeviceReceipt(TypedDict):
 class ScopedDevice:
     async def set_orb(self, color: str, radius: float = 24) -> DeviceReceipt: ...
     async def show_text(self, text: str) -> DeviceReceipt: ...
+    async def reset_orb(self) -> DeviceReceipt: ...
     async def get_status(self) -> DeviceReceipt: ...
 device: ScopedDevice
 """
@@ -75,6 +76,9 @@ class DeviceClient:
         request = TextRequest(text=text)
         return await self._request(scope, "show_text", request.model_dump(mode="json"))
 
+    async def reset_orb(self, scope: str) -> dict:
+        return await self._request(scope, "reset_orb", {})
+
     async def get_status(self, scope: str) -> dict:
         return await self._request(scope, "status")
 
@@ -107,6 +111,8 @@ class ScopedDevice:
                 operation = self.device.set_orb(self.scope, **arguments)
             elif name == "show_text":
                 operation = self.device.show_text(self.scope, **arguments)
+            elif name == "reset_orb":
+                operation = self.device.reset_orb(self.scope)
             elif name == "get_status":
                 operation = self.device.get_status(self.scope)
             else:
@@ -133,6 +139,9 @@ class ScopedDevice:
 
     async def show_text(self, text: str) -> dict:
         return await self._call("show_text", {"text": text})
+
+    async def reset_orb(self) -> dict:
+        return await self._call("reset_orb", {})
 
     async def get_status(self) -> dict:
         return await self._call("get_status", {})
@@ -288,7 +297,12 @@ class MontyExecutor:
                         self.bound = ScopedDevice(self.device, scope, self.max_calls)
                         self.wrapper = ClassInstance(
                             self.bound,
-                            allowed_methods={"set_orb", "show_text", "get_status"},
+                            allowed_methods={
+                                "set_orb",
+                                "reset_orb",
+                                "show_text",
+                                "get_status",
+                            },
                         )
                     self.bound.calls = calls
                     self.bound.active = True

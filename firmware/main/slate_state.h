@@ -12,4 +12,5 @@ enum SlateState : uint8_t {
 
 void slate_start();
 bool slate_request_state(SlateState state);
+bool slate_request_state_from(SlateState from, SlateState state);
 SlateState slate_get_state();

@@ -32,13 +32,13 @@ class TextRequest(DeviceModel):
 class DeviceCommand(DeviceModel):
     request_id: str = Field(pattern=r"^[0-9a-f]{32}$")
     turn_id: str
-    operation: Literal["set_orb", "show_text", "get_status"]
+    operation: Literal["set_orb", "reset_orb", "show_text", "get_status"]
     arguments: dict
 
 
 class DeviceStatus(DeviceModel):
     request_id: str = Field(pattern=r"^[0-9a-f]{32}$")
-    operation: Literal["set_orb", "show_text", "get_status"]
+    operation: Literal["set_orb", "reset_orb", "show_text", "get_status"]
     revision: int = Field(ge=0)
     state: int = Field(ge=0, le=5)
     color: str = Field(pattern=r"^#[0-9a-fA-F]{6}$")
@@ -54,6 +54,7 @@ def agent_context(scope: str) -> str:
         "Only report device changes after a successful acknowledgment. "
         "Device text is printable ASCII, at most 64 characters. "
         "Orb color is #RRGGBB and radius is 10 through 45 pixels. "
+        "Reset the orb to restore its default look; empty text clears the screen. "
         "The scope expires when this turn ends."
     )
 
@@ -103,6 +104,9 @@ class DeviceSDK:
     async def show_text(self, request: TextRequest) -> DeviceStatus:
         return await self.command("show_text", request.model_dump())
 
+    async def reset_orb(self) -> DeviceStatus:
+        return await self.command("reset_orb", {})
+
     async def get_status(self) -> DeviceStatus:
         return await self.command("get_status", {})
 
@@ -125,8 +129,8 @@ class FirmwareDevice:
                 wire = "text " + request.text.encode("ascii").hex()
             else:
                 if command.arguments:
-                    raise ValueError("Status takes no arguments")
-                wire = "status"
+                    raise ValueError(f"{command.operation} takes no arguments")
+                wire = "orb reset" if command.operation == "reset_orb" else "status"
             prefix = f"slate.device:{command.request_id} "
             waiting = asyncio.create_task(self.link.wait_for(prefix, seconds=5))
             try:
@@ -143,6 +147,8 @@ class FirmwareDevice:
             if "error" in receipt:
                 raise RuntimeError(f"Firmware rejected command: {receipt['error']}")
             receipt["text"] = bytes.fromhex(receipt.pop("text_hex")).decode("ascii")
+            for health in ("network", "cloud", "rssi"):
+                receipt.pop(health, None)
             return DeviceStatus.model_validate(receipt)
 
 
@@ -182,6 +188,11 @@ async def receipt(work: Awaitable[DeviceStatus]) -> DeviceStatus:
 @router.post("/set_orb", response_model=DeviceStatus)
 async def set_orb(body: OrbRequest, device: Scoped):
     return await receipt(device.set_orb(body))
+
+
+@router.post("/reset_orb", response_model=DeviceStatus)
+async def reset_orb(device: Scoped):
+    return await receipt(device.reset_orb())
 
 
 @router.post("/show_text", response_model=DeviceStatus)

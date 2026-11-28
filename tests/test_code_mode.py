@@ -248,7 +248,15 @@ class CodeModeTests(DeviceFixture):
         self,
     ):
         for mode, names in (
-            ("tools", {"device_set_orb", "device_show_text", "device_get_status"}),
+            (
+                "tools",
+                {
+                    "device_set_orb",
+                    "device_show_text",
+                    "device_get_status",
+                    "device_reset_orb",
+                },
+            ),
             ("monty", {"execute_device_code"}),
             ("modal", {"execute_device_code"}),
         ):

@@ -37,6 +37,7 @@ void cloud_provision(const char*) {}
 void cloud_audio(const int16_t*, size_t) {}
 void cloud_toggle_live() {}
 bool cloud_live() { return false; }
+bool cloud_recording() { return false; }
 void device_serial_command(char*) {}
 void perf_stack(PerfTask) {}
 bool pdm_stop() { ++capture_stops; return capture_done; }

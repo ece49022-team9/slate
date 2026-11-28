@@ -3,6 +3,7 @@
 #include <ctype.h>
 #include <string.h>
 #include "device_command.h"
+#include "cloud.h"
 #include "display.h"
 #include "slate_state.h"
 
@@ -23,6 +24,9 @@ void device_command(JsonDocument& receipt, const char* id, const char* operation
     if (valid && sscanf(hex + 1, "%x", &color) == 1) {
       accepted = display_set_orb(color, arguments["radius"].as<float>());
     }
+  } else if (valid && !strcmp(operation, "reset_orb")) {
+    display_reset_orb();
+    accepted = true;
   } else if (valid && !strcmp(operation, "show_text")) {
     const char* text = arguments["text"] | "";
     accepted = arguments["text"].is<const char*>() && strlen(text) <= 64 &&
@@ -59,6 +63,9 @@ void device_serial_command(char* line) {
   const char* name = "invalid";
   if (fields == 2 && !strcmp(operation, "status")) {
     name = "get_status";
+  } else if (fields == 3 && !line[consumed] && !strcmp(operation, "orb") &&
+             !strcmp(argument, "reset")) {
+    name = "reset_orb";
   } else if (fields == 3 && !line[consumed] && !strcmp(operation, "orb")) {
     char hex[7] = {};
     float radius;
@@ -86,6 +93,12 @@ void device_serial_command(char* line) {
     }
   }
   device_command(receipt, id, name, arguments.as<JsonVariantConst>());
+  if (!strcmp(name, "get_status") && !receipt["error"].is<const char*>()) cloud_health(receipt);
+  device_print_receipt(receipt);
+}
+
+void device_print_receipt(const JsonDocument& sent) {
+  JsonDocument receipt = sent;
   if (!receipt["error"].is<const char*>()) {
     const char* text = receipt["text"];
     char hex[129] = {};
@@ -94,7 +107,7 @@ void device_serial_command(char* line) {
     receipt.remove("text");
   }
   receipt.remove("type");
-  Serial.printf("slate.device:%s ", id);
+  Serial.printf("slate.device:%s ", receipt["request_id"] | "");
   serializeJson(receipt, Serial);
   Serial.println();
 }

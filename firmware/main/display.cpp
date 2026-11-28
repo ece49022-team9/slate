@@ -10,7 +10,8 @@ static std::atomic<SlateState> current_state{SLATE_ERROR};
 static std::atomic<unsigned> revision{0};
 static std::atomic<unsigned> audio_level{0};
 static portMUX_TYPE config_lock = portMUX_INITIALIZER_UNLOCKED;
-static DisplayConfig config{false, 0xffffff, 27.0f, "", 0};
+static constexpr DisplayConfig resting{false, 0xffffff, 27.0f, "", 0};
+static DisplayConfig config = resting;
 
 bool display_set_orb(uint32_t color, float radius) {
   if (color > 0xffffff || !std::isfinite(radius) || radius < 10 || radius > 45) return false;
@@ -21,6 +22,15 @@ bool display_set_orb(uint32_t color, float radius) {
   revision.fetch_add(1);
   portEXIT_CRITICAL(&config_lock);
   return true;
+}
+
+void display_reset_orb() {
+  portENTER_CRITICAL(&config_lock);
+  config.custom = resting.custom;
+  config.color = resting.color;
+  config.radius = resting.radius;
+  revision.fetch_add(1);
+  portEXIT_CRITICAL(&config_lock);
 }
 
 void display_set_text(const char* text) {
@@ -41,6 +51,11 @@ void display_snapshot(DisplayConfig& value) {
 void display_set_state(SlateState state) {
   if (current_state.load() == state) return;
   audio_level.store(0);
+  if (state == SLATE_LISTEN) {
+    portENTER_CRITICAL(&config_lock);
+    config = resting;
+    portEXIT_CRITICAL(&config_lock);
+  }
   current_state.store(state);
   revision.fetch_add(1);
 }
