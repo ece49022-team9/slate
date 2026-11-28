@@ -37,6 +37,7 @@ RECEIPT_SECONDS = 5
 HANGUP_SECONDS = 5
 KEPT_REPORTS = 50
 DEVICE_FRAME_LIMIT = 8000
+KEEPALIVE_SECONDS = 30
 TURN_ID = re.compile(r"[0-9A-Za-z-]{1,64}")
 PROFILE = os.getenv("SLATE_PROFILE") == "1"
 
@@ -247,6 +248,14 @@ class VoiceSession:
                 self.speaker.clear()
             await self.send({"type": "turn", "turn_id": turn.id})
             self.turn_task = self.spawn(self.transcribe(turn))
+            self.spawn(self.keep_alive(turn))
+
+    async def keep_alive(self, turn: Turn) -> None:
+        while True:
+            await asyncio.sleep(KEEPALIVE_SECONDS)
+            if self.closed or self.turn is not turn:
+                return
+            await self.publish(turn, "keepalive")
 
     async def end_turn(self, turn_id: str | None = None) -> None:
         turn = self.turn

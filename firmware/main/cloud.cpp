@@ -144,6 +144,7 @@ static void receive_text(uint8_t* payload, size_t length) {
                    document["arguments"].as<JsonVariantConst>());
     send_json(receipt);
     device_print_receipt(receipt);
+    if (active_turn) turn_heard_at = millis();
     return;
   }
   if (!strcmp(type, "live")) {
