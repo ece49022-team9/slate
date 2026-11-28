@@ -71,7 +71,8 @@ static String mode, ssid, password, url, token;
 static String saved_mode, saved_ssid, saved_password;
 static unsigned long join_deadline;
 static constexpr unsigned long JOIN_MS = 20000;
-static bool configured, connected, active_turn, recording;
+static bool configured, connected, active_turn;
+static std::atomic<bool> recording{false};
 static bool net_saved, cloud_saved;
 static String turn_id;
 static std::atomic<bool> live{false};
@@ -759,7 +760,7 @@ void cloud_state(SlateState state) {
 
 void cloud_audio(const int16_t* samples, size_t count) {
   SlateState state = slate_get_state();
-  bool talking = state == SLATE_LISTEN || state == SLATE_TRANSCRIBE;
+  bool talking = state == SLATE_LISTEN || (state == SLATE_TRANSCRIBE && recording.load());
   if (!ready.load() || (!live.load() && !talking) || !count || count > MIC_FRAME_SAMPLES) return;
 #ifdef SLATE_BOARD_S3
   queue_frame(samples, count);
@@ -779,6 +780,8 @@ void cloud_toggle_live() {
 }
 
 bool cloud_live() { return live.load(); }
+
+bool cloud_recording() { return recording.load(); }
 
 void cloud_health(JsonDocument& receipt) {
   receipt["network"] = network_up.load();

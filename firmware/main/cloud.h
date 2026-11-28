@@ -11,4 +11,5 @@ void cloud_audio(const int16_t* samples, size_t count);
 
 void cloud_toggle_live();
 bool cloud_live();
+bool cloud_recording();
 void cloud_health(JsonDocument& receipt);

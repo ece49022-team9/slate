@@ -171,7 +171,8 @@ void loop() {
     Serial.printf("slate.state: %u\n", static_cast<unsigned>(state));
     reported_state = state;
   }
-  if (cloud_live() || state == SLATE_LISTEN || state == SLATE_TRANSCRIBE) {
+  if (cloud_live() || state == SLATE_LISTEN ||
+      (state == SLATE_TRANSCRIBE && cloud_recording())) {
     int16_t samples[MIC_FRAME_SAMPLES];
     size_t count;
     while ((count = mic_read(samples, MIC_FRAME_SAMPLES)) > 0) {
