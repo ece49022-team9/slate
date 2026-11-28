@@ -74,6 +74,10 @@ static std::atomic<uint32_t> wifi_heard_at{0};
 static constexpr unsigned long REJOIN_FIRST_MS = 15000;
 static constexpr unsigned long REJOIN_LONGEST_MS = 60000;
 static unsigned long rejoin_wait = REJOIN_FIRST_MS;
+#ifdef SLATE_MULTI_WIFI
+static constexpr int KNOWN_NETWORKS = 4;
+static String known_ssids[KNOWN_NETWORKS], known_passwords[KNOWN_NETWORKS];
+#endif
 static bool configured, connected, active_turn, replying;
 static std::atomic<bool> recording{false};
 static bool net_saved, cloud_saved;
@@ -505,6 +509,50 @@ static bool configure_socket() {
   return true;
 }
 
+#ifdef SLATE_MULTI_WIFI
+static bool store_preference(const String& key, const String& value) {
+  if (!preferences_open) preferences_open = preferences.begin("slate-cloud", false);
+  if (!preferences_open) return false;
+  bool present = preferences.isKey(key.c_str());
+  if (!value.length()) return !present || preferences.remove(key.c_str());
+  if (present && preferences.getString(key.c_str()) == value) return true;
+  return preferences.putString(key.c_str(), value) == value.length();
+}
+
+static void remember_network() {
+  String old_ssids[KNOWN_NETWORKS], old_passwords[KNOWN_NETWORKS];
+  int slot = KNOWN_NETWORKS - 1;
+  for (int i = 0; i < KNOWN_NETWORKS; ++i) {
+    old_ssids[i] = known_ssids[i];
+    old_passwords[i] = known_passwords[i];
+    if (known_ssids[i] == ssid && slot == KNOWN_NETWORKS - 1) slot = i;
+  }
+  for (int i = slot; i > 0; --i) {
+    known_ssids[i] = known_ssids[i - 1];
+    known_passwords[i] = known_passwords[i - 1];
+  }
+  known_ssids[0] = ssid;
+  known_passwords[0] = password;
+  bool saved = store_preference("mode", mode) && store_preference("ssid", ssid) &&
+               store_preference("password", password);
+  for (int i = 0; saved && i < KNOWN_NETWORKS; ++i) {
+    if (known_ssids[i] == old_ssids[i] && known_passwords[i] == old_passwords[i]) continue;
+    saved = store_preference("known_ssid" + String(i), known_ssids[i]) &&
+            store_preference("known_pass" + String(i), known_passwords[i]);
+  }
+  if (saved) Serial.printf("slate.net: saved %s as the last good network\n", ssid.c_str());
+  else Serial.println("slate.net: could not save the network list");
+}
+
+static void load_known_networks() {
+  for (int i = 0; i < KNOWN_NETWORKS; ++i) {
+    String ssid_key = "known_ssid" + String(i), password_key = "known_pass" + String(i);
+    known_ssids[i] = preferences.isKey(ssid_key.c_str()) ? preferences.getString(ssid_key.c_str()) : "";
+    known_passwords[i] = preferences.isKey(password_key.c_str()) ? preferences.getString(password_key.c_str()) : "";
+  }
+}
+#endif
+
 static void prefer_public_dns() {
   IPAddress primary(1, 1, 1, 1);
   IPAddress offered = WiFi.dnsIP(0);
@@ -529,6 +577,9 @@ static void cloud_task(void* starter) {
       password = preferences.isKey("password") ? preferences.getString("password") : "";
       url = preferences.isKey("url") ? preferences.getString("url") : "";
       token = preferences.isKey("token") ? preferences.getString("token") : "";
+#ifdef SLATE_MULTI_WIFI
+      load_known_networks();
+#endif
     }
   } else if (result != ESP_ERR_NVS_NOT_FOUND) {
     Serial.printf("slate.net: provisioning load failed %s\n", esp_err_to_name(result));
@@ -595,6 +646,12 @@ static void cloud_task(void* starter) {
       WiFi.reconnect();
       rejoin_wait = std::min(rejoin_wait * 2, REJOIN_LONGEST_MS);
     }
+#ifdef SLATE_MULTI_WIFI
+    if (connected && !use_ethernet.load() && mode == "wifi" && ssid.length() &&
+        (ssid != known_ssids[0] || password != known_passwords[0])) {
+      remember_network();
+    }
+#endif
     if (network_up.load() && !ble_setup_active()) {
       if (!clock_started) {
         configTime(0, 0, "pool.ntp.org", "time.cloudflare.com");
