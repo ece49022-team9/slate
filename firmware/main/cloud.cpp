@@ -10,7 +10,6 @@
 #include "esp_eth.h"
 #include "esp_event.h"
 #include "esp_netif.h"
-#include "lwip/dns.h"
 #include "nvs.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/idf_additions.h"
@@ -500,6 +499,13 @@ static bool configure_socket() {
   return true;
 }
 
+static void prefer_public_dns() {
+  IPAddress primary(1, 1, 1, 1);
+  IPAddress offered = WiFi.dnsIP(0);
+  if (offered == primary) return;
+  WiFi.setDNS(primary, offered != IPAddress() ? offered : IPAddress(8, 8, 8, 8));
+}
+
 static void cloud_task(void* starter) {
   if (!Network.begin()) {
     Serial.println("slate.net: stack initialization failed");
@@ -526,11 +532,6 @@ static void cloud_task(void* starter) {
   WiFi.onEvent([](arduino_event_id_t event, arduino_event_info_t info) {
     if (use_ethernet.load()) return;
     if (event == ARDUINO_EVENT_WIFI_STA_GOT_IP) {
-      ip_addr_t primary, backup;
-      IP_ADDR4(&primary, 1, 1, 1, 1);
-      IP_ADDR4(&backup, 8, 8, 8, 8);
-      dns_setserver(0, &primary);
-      dns_setserver(1, &backup);
       network_up.store(true);
       Serial.printf("slate.net: up %s rssi=%d dBm\n", WiFi.localIP().toString().c_str(), WiFi.RSSI());
       String status = "net up " + WiFi.localIP().toString();
@@ -575,6 +576,7 @@ static void cloud_task(void* starter) {
         configTime(0, 0, "pool.ntp.org", "time.cloudflare.com");
         clock_started = true;
       }
+      if (!use_ethernet.load() && !connected) prefer_public_dns();
       if (url.length() && token.length() && !configured) {
         configured = configure_socket();
         if (!configured) Serial.println("slate.cloud: invalid URL");
