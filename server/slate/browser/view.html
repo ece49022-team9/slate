@@ -1515,6 +1515,30 @@ const PLAN = [
     steps: "Unplug USB for five seconds and plug it back in. Then switch the board to your phone hotspot with Wi-Fi and run one push-to-talk turn.",
     look: "USB goes red then green by itself. Wi-Fi shows the new network and signal, Cloud comes back within 30 s, and the turn works.",
   },
+  {
+    image: "multi",
+    title: "Hotspot off and back on",
+    steps: "With the board idle on your phone hotspot, turn the hotspot off for 30 s, then turn it back on. Do not touch the board or USB. Then run one push-to-talk turn.",
+    look: "Wi-Fi turns red, then green again on the same network within about 30 s of the hotspot coming back, Cloud follows a few seconds later, and the turn works. The log shows slate.net: rejoining if the board had to retry on its own, and slate.net: switching to when it moved to another saved network.",
+  },
+  {
+    image: "multi",
+    title: "Walk out of range mid-reply",
+    steps: "Ask a question with a long answer, such as “Tell me a short story about a lighthouse.” While it speaks, walk the phone away until Wi-Fi turns red, wait 20 s, then walk back. Run one push-to-talk turn.",
+    look: "The reply stops and the orb goes back to idle instead of sticking on Thinking or Speaking. Wi-Fi and Cloud turn green again by themselves, and the next turn works without a reset.",
+  },
+  {
+    image: "multi",
+    title: "Two saved networks",
+    steps: "Join network A with Wi-Fi below, then join network B. Turn network B off and wait up to a minute.",
+    look: "The board moves to network A by itself: Wi-Fi shows A's name, Cloud turns green, and a turn works. Turn B back on and A off, and it moves back to B.",
+  },
+  {
+    image: "multi",
+    title: "Wrong password, then the right one",
+    steps: "Use Wi-Fi below with a wrong password for your hotspot. After the console reports it, join again with the right password.",
+    look: "The wrong password is reported and the board returns to its previous network on its own. The right password joins, and a turn works.",
+  },
 ];
 
 function planState() {
@@ -1549,6 +1573,12 @@ function renderPlan() {
       lookLine.innerHTML = "<b>Look for</b> ";
       lookLine.append(step.look);
       item.append(box, title, doLine, lookLine);
+      if (step.image === "multi") {
+        const needsLine = document.createElement("p");
+        needsLine.innerHTML = "<b>Needs</b> ";
+        needsLine.append("the multi-network image. Flash it with make flash FIRMWARE_ENV=slate-s3-voice-test-multiwifi, and flash the default image again afterwards.");
+        item.append(needsLine);
+      }
       return item;
     }),
   );
