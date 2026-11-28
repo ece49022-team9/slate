@@ -61,6 +61,7 @@ BULLET = re.compile(r"(\s*)[-*+•]\s+")
 TASK_BOX = re.compile(r"\s*\[[ xX]\](?:\s+|$)")
 NUMBER = re.compile(r"(\s*)(\d{1,3})[.)]\s+")
 TABLE_SEPARATOR = re.compile(r":?-{2,}:?")
+CLOSING = re.compile(r"$|[,;:!?)\]]|\.(?!\w)")
 SPOKEN_ENDING = re.compile(r"[\w)\]\"'’”%]$")
 SPACE_BEFORE_PUNCTUATION = re.compile(r" +([.,;:!?])(?=\s|$|[.,;:!?)\]])")
 SCREEN_ASCII = str.maketrans(
@@ -296,16 +297,18 @@ class PlainStream:
             self.space = self.space or bool(text)
             return
         if not self.line_text:
+            if trimmed[0] == "\x03":
+                trimmed = trimmed[2:].lstrip()
+            if not trimmed:
+                return
             prefix = self.line_prefix if self.mode == "display" else ""
             self.emit_raw(prefix + trimmed)
         else:
-            if trimmed[0] == "." and self.sent[-1] in ".!?":
-                trimmed = trimmed[1:].lstrip()
-            if (
-                trimmed
-                and (self.space or text[0] in " \t")
-                and trimmed[0] not in ".,;:!?)]"
-            ):
+            if trimmed[0] == "\x03":
+                trimmed = trimmed[1:]
+                if self.sent[-1] in ".!?":
+                    trimmed = trimmed[1:].lstrip()
+            if (self.space or text[0] in " \t") and not CLOSING.match(trimmed):
                 self.sent += " "
             self.sent += trimmed
         self.space = text[-1] in " \t"
@@ -341,6 +344,7 @@ class PlainStream:
         text = URL.sub(self.bare_url, text)
         text = GROUP.sub("\x00", text)
         text = re.sub(r"([.!?])\x00[.,;:]", r"\1", text)
+        text = re.sub(r"^ ?\x00(?=[.,;:])", "\x03", text)
         text = MARKED.sub(r"\1", text.replace("\x00", " "))
         text = FOOTNOTE.sub("", text)
         text = EMOJI.sub("", text)
