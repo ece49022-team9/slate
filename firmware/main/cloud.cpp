@@ -77,6 +77,7 @@ static unsigned long rejoin_wait = REJOIN_FIRST_MS;
 #ifdef SLATE_MULTI_WIFI
 static constexpr int KNOWN_NETWORKS = 4;
 static String known_ssids[KNOWN_NETWORKS], known_passwords[KNOWN_NETWORKS];
+static int last_rejoin = -1;
 #endif
 static bool configured, connected, active_turn, replying;
 static std::atomic<bool> recording{false};
@@ -551,6 +552,57 @@ static void load_known_networks() {
     known_passwords[i] = preferences.isKey(password_key.c_str()) ? preferences.getString(password_key.c_str()) : "";
   }
 }
+
+static bool in_range(int found, int k) {
+  for (int i = 0; i < found; ++i) {
+    if (WiFi.SSID(i) == known_ssids[k]) return true;
+  }
+  return false;
+}
+
+static int strongest_known(int found, int skip) {
+  int choice = -1;
+  int best = -1000;
+  for (int i = 0; i < found; ++i) {
+    for (int k = 0; k < KNOWN_NETWORKS; ++k) {
+      if (k != skip && known_ssids[k].length() && WiFi.SSID(i) == known_ssids[k] &&
+          WiFi.RSSI(i) > best) {
+        best = WiFi.RSSI(i);
+        choice = k;
+      }
+    }
+  }
+  return choice;
+}
+
+static int pick_network(int found) {
+  if (known_ssids[0].length() && last_rejoin != 0 && in_range(found, 0)) return 0;
+  int choice = strongest_known(found, last_rejoin);
+  return choice >= 0 ? choice : strongest_known(found, -1);
+}
+
+static void rejoin_wifi() {
+  int known = 0;
+  for (int i = 0; i < KNOWN_NETWORKS; ++i) known += known_ssids[i].length() > 0;
+  if (known < 2) {
+    WiFi.reconnect();
+    return;
+  }
+  WiFi.disconnect();
+  int found = WiFi.scanNetworks();
+  int choice = pick_network(found);
+  WiFi.scanDelete();
+  wifi_heard_at.store(millis());
+  if (found < 0) Serial.printf("slate.net: scan failed %d\n", found);
+  else if (choice < 0) Serial.printf("slate.net: no saved network in range, scan found %d\n", found);
+  last_rejoin = choice;
+  if (choice >= 0 && (known_ssids[choice] != ssid || known_passwords[choice] != password)) {
+    ssid = known_ssids[choice];
+    password = known_passwords[choice];
+    Serial.printf("slate.net: switching to %s\n", ssid.c_str());
+  }
+  WiFi.begin(ssid.c_str(), password.c_str());
+}
 #endif
 
 static void prefer_public_dns() {
@@ -597,8 +649,12 @@ static void cloud_task(void* starter) {
       String status = "net up " + WiFi.localIP().toString();
       ble_setup_status(status.c_str());
     } else if (event == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) {
+#ifdef SLATE_MULTI_WIFI
+      if (network_up.exchange(false)) wifi_heard_at.store(millis());
+#else
       network_up.store(false);
       wifi_heard_at.store(millis());
+#endif
       Serial.printf("slate.net: down reason=%u\n", info.wifi_sta_disconnected.reason);
       ble_setup_status("net down");
     }
@@ -620,6 +676,9 @@ static void cloud_task(void* starter) {
       retry_ms = 1000;
       socket.setReconnectInterval(retry_ms);
       rejoin_wait = REJOIN_FIRST_MS;
+#ifdef SLATE_MULTI_WIFI
+      last_rejoin = -1;
+#endif
     }
     was_up = up;
     if (join_deadline && up) {
@@ -643,7 +702,11 @@ static void cloud_task(void* starter) {
                millis() - wifi_heard_at.load() >= rejoin_wait) {
       wifi_heard_at.store(millis());
       Serial.printf("slate.net: rejoining %s after %lu s quiet\n", ssid.c_str(), rejoin_wait / 1000);
+#ifdef SLATE_MULTI_WIFI
+      rejoin_wifi();
+#else
       WiFi.reconnect();
+#endif
       rejoin_wait = std::min(rejoin_wait * 2, REJOIN_LONGEST_MS);
     }
 #ifdef SLATE_MULTI_WIFI
