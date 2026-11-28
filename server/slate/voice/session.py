@@ -18,7 +18,12 @@ from slate.agent import create_agent
 from slate.agent.agent import BACKGROUND_PROMPT
 from slate.device import DeviceCommand, DeviceSDK, agent_context
 from slate.voice.audio import SAMPLE_BYTES, SAMPLE_RATE
-from slate.voice.client import speak_stream, transcribe_stream
+from slate.voice.client import (
+    keep_warm,
+    speak_stream,
+    speech_backends,
+    transcribe_stream,
+)
 from slate.voice.live import LiveCall, Progress, outcome
 from slate.voice.reply import Sentences
 from slate.voice.turn import Turn
@@ -112,6 +117,8 @@ class VoiceSession:
             logger.error("Session task failed", exc_info=error)
 
     async def serve(self) -> None:
+        for name, backend in speech_backends().items():
+            self.spawn(keep_warm(name, backend))
         try:
             while True:
                 message = await self.socket.receive()

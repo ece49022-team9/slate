@@ -283,6 +283,10 @@ class TextToSpeech:
         logger.info("Model ready")
 
     @modal.method()
+    def warm(self) -> float:
+        return self.model_load_ms
+
+    @modal.method()
     def speak(self, text: str, max_seconds: int = 15, profile: bool = False) -> dict:
         validate_request(text, max_seconds)
         started = time.monotonic_ns()

@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import os
 import time
 from collections.abc import AsyncIterable, AsyncIterator
@@ -10,10 +11,42 @@ from slate.stack import STT_APP, TTS_APP
 from slate.voice import scribe
 from slate.voice.audio import read_wav
 
+logger = logging.getLogger("slate.voice.client")
 QUEUE_BATCH = 256
+WARM_SECONDS = 20
+TTS = os.getenv("SLATE_TTS", "csm")
+if TTS not in ("csm", "gemini"):
+    raise ValueError(f"slate.voice: SLATE_TTS must be csm or gemini, not {TTS!r}")
 STT = os.getenv("SLATE_STT", "moshi")
 if STT not in ("moshi", "scribe"):
     raise ValueError(f"slate.voice: SLATE_STT must be moshi or scribe, not {STT!r}")
+
+
+def speech_backends() -> dict[str, modal.Cls]:
+    backends = {}
+    if STT == "moshi":
+        backends[STT_APP] = modal.Cls.from_name(STT_APP, "SpeechToText")()
+    if TTS == "csm":
+        backends[TTS_APP] = modal.Cls.from_name(TTS_APP, "TextToSpeech")()
+    return backends
+
+
+async def keep_warm(name: str, backend: modal.Cls) -> None:
+    started = time.monotonic()
+    ready = False
+    while True:
+        try:
+            await asyncio.shield(backend.warm.remote.aio())
+            if not ready:
+                ready = True
+                logger.info(
+                    "slate.voice.warm: %s ready after %.1f s",
+                    name,
+                    time.monotonic() - started,
+                )
+        except Exception:
+            logger.warning("slate.voice.warm: ping to %s failed", name, exc_info=True)
+        await asyncio.sleep(WARM_SECONDS)
 
 
 async def drain(queue: modal.Queue) -> AsyncIterator:

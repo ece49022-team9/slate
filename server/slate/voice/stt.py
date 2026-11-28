@@ -76,6 +76,10 @@ class SpeechToText:
         self.model_load_ms = (self.model_loaded_ns - started) / 1_000_000
         logger.info("Model ready")
 
+    @modal.method()
+    def warm(self) -> float:
+        return self.model_load_ms
+
     def decode_frame(
         self, pcm: bytes, first: bool, timing: dict | None = None, *, tail: bool = False
     ) -> Iterator[str]:
