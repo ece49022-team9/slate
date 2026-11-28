@@ -76,6 +76,7 @@ image = (
             "SLATE_DEVICE_URL": "http://127.0.0.1:8000",
             "SLATE_DEVICE_MODE": os.environ.get("SLATE_DEVICE_MODE", "monty"),
             "SLATE_TTS": os.environ.get("SLATE_TTS", "gemini"),
+            "SLATE_ACK": os.environ.get("SLATE_ACK", "0"),
             "HERMES_WEB_DIST": WEB_DIST,
         }
     )
