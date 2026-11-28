@@ -104,8 +104,12 @@ def summarize(timings: dict) -> dict[str, float | None]:
     result["tts_first_segment_spawn_ms"] = milliseconds(
         tts_client, "requested", "spawned"
     )
-    result["agent_completed_to_tts_request_ms"] = milliseconds(
-        sm, "agent_completed", "tts_requested"
+    tts_waited = (sm.get("tts_requested") or 0) >= (sm.get("agent_completed") or 0)
+    result["agent_completed_to_tts_request_ms"] = (
+        milliseconds(sm, "agent_completed", "tts_requested") if tts_waited else None
+    )
+    result["tts_request_before_agent_completed_ms"] = (
+        None if tts_waited else milliseconds(sm, "tts_requested", "agent_completed")
     )
     result["end_to_stt_ms"] = milliseconds(server, "end", "stt_ready")
     result["end_to_agent_first_text_ms"] = milliseconds(
