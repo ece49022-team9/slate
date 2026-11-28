@@ -30,7 +30,7 @@ web:
 	npm --prefix web run dev
 
 cloud-setup:
-	doppler run --only-secrets OPENAI_API_KEY -- $(MODAL) uv run python -m slate.cloud setup
+	doppler run --only-secrets OPENAI_API_KEY --only-secrets GEMINI_API_KEY -- $(MODAL) uv run python -m slate.cloud setup
 	$(MODAL) uv run python -m slate.cloud deploy
 
 cloud-deploy:
