@@ -127,6 +127,15 @@ uv run python -m slate.voice simulate .local/voice-check.wav
 
 It reads a mono 24 kHz, 16-bit WAV, streams it at 16 kHz in real time, prints the transcript and answer, and saves the returned speech to `.local/reply.wav`.
 
+## Test console
+
+`make demo` opens the board console at http://127.0.0.1:9224. Plug the board in over USB and it connects by itself. Besides Hold to speak and Live call, it shows:
+
+- a health row: USB serial, Wi-Fi with signal strength, the cloud connection, and whether `slate-stt` and `slate-tts` have a warm container on Modal, checked every 20 seconds
+- the last turn's timing from the end of speech to the transcript, the first reply text, and the first reply audio at the board, measured from the board's serial lines, with the service's own timing from `GET /api/voice/reports` under each
+- Clear display, Speaker test (a 440 Hz tone), and Wi-Fi, which sends the same provisioning commands as `make provision` so the board can move between networks and phone hotspots
+- Test plan, the five-minute breadboard checklist with what to look for at each step
+
 ## Speech
 
 [Kyutai STT](https://modal.com/docs/examples/streaming_kyutai_stt) and [Sesame CSM 1B](https://huggingface.co/docs/transformers/model_doc/csm) run in separate Modal apps, `slate-stt` and `slate-tts`. Both cache their weights and shut down after 60 seconds idle, so the first turn after a pause waits about 15–20 seconds for a GPU to start.
