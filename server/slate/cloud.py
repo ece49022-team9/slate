@@ -287,18 +287,16 @@ def setup() -> None:
     LOCAL.write_text(json.dumps(settings, indent=2))
     profile = os.environ["MODAL_PROFILE"]
     modal_login = tomllib.loads((Path.home() / ".modal.toml").read_text())[profile]
+    values = {
+        "SLATE_DEVICE_TOKEN": settings["device_token"],
+        "SLATE_AGENT_KEY": settings["agent_key"],
+        "MODAL_TOKEN_ID": modal_login["token_id"],
+        "MODAL_TOKEN_SECRET": modal_login["token_secret"],
+        "SLATE_PUBLIC_URL": settings.get("url", ""),
+        "OPENAI_API_KEY": os.environ["OPENAI_API_KEY"],
+    }
     modal.Secret.objects.delete(SECRET, allow_missing=True)
-    modal.Secret.objects.create(
-        SECRET,
-        {
-            "SLATE_DEVICE_TOKEN": settings["device_token"],
-            "SLATE_AGENT_KEY": settings["agent_key"],
-            "MODAL_TOKEN_ID": modal_login["token_id"],
-            "MODAL_TOKEN_SECRET": modal_login["token_secret"],
-            "SLATE_PUBLIC_URL": settings.get("url", ""),
-            "OPENAI_API_KEY": os.environ["OPENAI_API_KEY"],
-        },
-    )
+    modal.Secret.objects.create(SECRET, values)
     saved = {entry.path for entry in state.listdir("/", recursive=True)}
     if "hermes/auth.json" in saved:
         print(f"slate.cloud: secret {SECRET} updated; Hermes login already in Modal")
