@@ -95,6 +95,7 @@ class BoardBridge:
         self.next_id = 1
         self.net: dict[str, Any] = {"state": "unknown", "ip": None, "rssi": None}
         self.ssid: str | None = None
+        self.joined_ssid: str | None = None
         self.setup: dict[str, Any] | None = None
         self.notice: dict[str, Any] | None = None
         self.turn: dict[str, Any] | None = None
@@ -603,6 +604,7 @@ class BoardBridge:
         if self.setup is None or self.setup["stage"] in ("done", "failed"):
             return
         self.set_setup("failed", self.setup["ssid"], message)
+        self.ssid = self.joined_ssid
         task = self._setup_task
         if task is not None and task is not asyncio.current_task():
             task.cancel()
@@ -627,6 +629,7 @@ class BoardBridge:
             self.net = {"state": "down", "ip": None, "rssi": None}
             self.schedule_notify()
             return
+        self.joined_ssid = ssid
         try:
             url, token = cloud()
         except (RuntimeError, ValueError) as error:
