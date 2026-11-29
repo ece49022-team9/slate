@@ -103,7 +103,10 @@ class Report:
     results: list[str] = field(default_factory=list)
     failures: list[str] = field(default_factory=list)
 
-    def save(self, name: str, view: np.ndarray, caption: str) -> None:
+    def save(self, name: str, view: np.ndarray | None, caption: str) -> None:
+        if view is None:
+            self.check(False, f"no frame to save for {name}: {caption}")
+            return
         path = self.out / f"{name}.png"
         path.write_bytes(png(rgb888(view)))
         self.gallery.append((path.name, caption))
@@ -1038,25 +1041,38 @@ def main() -> None:
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     report = Report(args.out)
-    build_image(ENVIRONMENT)
-    with tempfile.TemporaryDirectory(prefix="slate-tft-") as directory:
-        reference = Reference(Path(directory))
-        layout = Layout(reference.font)
-        report.save(
-            "00-reference-bars", reference.pattern(CLOCKS[0]), "Reference color bars"
-        )
-        report.save(
-            "00-reference-idle", reference.orb(0)[0], "Reference idle orb, phase 0"
-        )
-        asyncio.run(normal_run(report, reference, layout))
-        asyncio.run(fault_runs(report))
-        has_cloud = os.environ.get("SLATE_DEVICE_TOKEN") or CLOUD.exists()
-        if args.skip_voice or not has_cloud:
-            report.note("voice turn skipped: no cloud settings")
-        else:
-            wav = request_wav(args.voice)
-            asyncio.run(voice_run(report, reference, layout, wav))
-    report.write()
+
+    def run(name: str, work) -> None:
+        try:
+            asyncio.run(work)
+        except Exception as error:
+            report.check(False, f"{name} stopped: {type(error).__name__}: {error}")
+
+    try:
+        build_image(ENVIRONMENT)
+        with tempfile.TemporaryDirectory(prefix="slate-tft-") as directory:
+            reference = Reference(Path(directory))
+            layout = Layout(reference.font)
+            report.save(
+                "00-reference-bars",
+                reference.pattern(CLOCKS[0]),
+                "Reference color bars",
+            )
+            report.save(
+                "00-reference-idle", reference.orb(0)[0], "Reference idle orb, phase 0"
+            )
+            run("the main run", normal_run(report, reference, layout))
+            run("the fault runs", fault_runs(report))
+            has_cloud = os.environ.get("SLATE_DEVICE_TOKEN") or CLOUD.exists()
+            if args.skip_voice or not has_cloud:
+                report.note("voice turn skipped: --skip-voice or no cloud settings")
+            else:
+                wav = request_wav(args.voice)
+                run("the voice turn", voice_run(report, reference, layout, wav))
+    except Exception as error:
+        report.check(False, f"setup stopped: {type(error).__name__}: {error}")
+    finally:
+        report.write()
     print(
         f"slate.tft: {len(report.failures)} failures; frames and report in {args.out}"
     )
