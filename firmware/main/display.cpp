@@ -182,7 +182,7 @@ static void draw_text(uint16_t* pixels, const char* text) {
       unsigned x = left + i * cell_width;
       unsigned y = top + line * cell_height;
       for (unsigned column = 0; column < 5; ++column) {
-        uint8_t bits = font[unsigned(text[starts[line] + i]) * 5 + column];
+        uint8_t bits = font[uint8_t(text[starts[line] + i]) * 5 + column];
         for (unsigned row = 0; row < 8; ++row) {
           if (!(bits & (1 << row))) continue;
           for (unsigned dy = 0; dy < layout.glyph; ++dy) {

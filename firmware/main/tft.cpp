@@ -247,10 +247,11 @@ void oled_step_clock() {
 }
 
 void oled_command(const char* text) {
-  char word[8] = {};
+  char word[9] = {};
+  char extra[2] = {};
   int values[6];
-  int parsed = sscanf(text, " %7s %d %d %d %d %d %d", word, &values[0], &values[1], &values[2],
-                      &values[3], &values[4], &values[5]);
+  int parsed = sscanf(text, " %8s %d %d %d %d %d %d %1s", word, &values[0], &values[1],
+                      &values[2], &values[3], &values[4], &values[5], extra);
   if (parsed <= 0) {
     print_pins(saved ? "slate.display: TFT pins saved over serial:" : "slate.display: TFT pins from board.h:",
                pins);
@@ -322,7 +323,7 @@ void oled_start() {
   display.setRotation(ROTATION);
   display.fillScreen(ST77XX_BLACK);
   panel = &display;
-  BaseType_t created = xTaskCreatePinnedToCore(draw, "OLED", 4096, nullptr, 1, nullptr, 1);
+  BaseType_t created = xTaskCreatePinnedToCore(draw, "OLED", 6144, nullptr, 1, nullptr, 1);
   if (created != pdPASS) {
     SPI.end();
     fail("could not create the display task");
