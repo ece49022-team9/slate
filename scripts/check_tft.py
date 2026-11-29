@@ -21,8 +21,33 @@ LIBS = ROOT / f"firmware/.pio/libdeps/{ENVIRONMENT}"
 FONT = LIBS / "Adafruit GFX Library@1.12.6/glcdfont.c"
 STATES = ["idle", "listen", "mute", "transcribe", "respond", "error"]
 CLOCKS = [26_666_666, 16_000_000, 8_000_000, 40_000_000]
-CENTER_X, CENTER_Y, TEXT_TOP, TEXT_ROWS = 159, 95, 192, 48
+CENTER_X, CENTER_Y, ORB_HALF = 159, 91, 92
+TEXT_TOP, TEXT_ROWS, TEXT_BOTTOM, TEXT_COLUMNS, TEXT_LINES, GLYPH = 184, 56, 4, 26, 3, 2
+STATE_COLORS = [0xFFFF, 0x07E0, 0x0000, 0x001F, 0xFFE0, 0xF81F]
+RESTING_RADIUS = 27.0
+FRAME_NS = 30_000_000
 FRAME_COMMAND_BYTES = 11
+SPI_EFFICIENCY = (0.7, 1.0)
+VOICE_REQUEST = "Please show the note buy milk on the screen, and make the orb red."
+F = np.float32
+SCOPE = [
+    "The firmware is the S3 image's TFT code, tft.cpp, display.cpp and the Adafruit "
+    "ST7789 library, built for the simulator's ESP32 with 4 MB of emulated PSRAM. "
+    "It is not the S3 binary and does not run on the S3's SPI controller.",
+    "The panel link is modeled at the byte level: QEMU hands the model whole bytes "
+    "together with the D/C and CS levels. Wrong SCLK or MOSI routing, clock "
+    "polarity, setup and hold timing, and signal quality on the jumpers are not "
+    "covered. The panel's real wiring is not covered either.",
+    "Frame rates and SPI data rates are emulated time: QEMU charges 4 ns per "
+    "instruction and holds VSPI busy for the bits at the programmed clock. "
+    "33.3 frames per second here is not a measurement of the S3's throughput.",
+    "Pixels are checked two ways at the breathing phase that emulated time "
+    "predicts: bit for bit against display.cpp compiled on the Mac, and bit for bit "
+    "against an independent Python layout of the same design.",
+    "The ST7789 model follows the Sitronix ST7789VW datasheet for the commands the "
+    "Adafruit library sends. It does not model refresh timing, tearing, gamma, "
+    "power registers, partial mode, scrolling or the backlight.",
+]
 RED, GREEN, BLUE, WHITE = 0xF800, 0x07E0, 0x001F, 0xFFFF
 YELLOW, CYAN, BLACK = 0xFFE0, 0x07FF, 0x0000
 INIT = [
@@ -96,7 +121,9 @@ class Report:
         return ok
 
     def write(self) -> None:
-        lines = ["# TFT simulator run", ""]
+        lines = ["# TFT simulator run", "", "## What this run proves", ""]
+        lines += [f"- {item}" for item in SCOPE]
+        lines += ["", "## Results", ""]
         lines += [f"- {item}" for item in self.results]
         lines += ["", "## Failures", ""]
         lines += [f"- {item}" for item in self.failures] or ["- none"]
@@ -209,6 +236,129 @@ class Reference:
         return canvas
 
 
+class Layout:
+    def __init__(self, font: np.ndarray):
+        self.font = font
+        self.cache: dict[tuple, np.ndarray] = {}
+
+    @staticmethod
+    def radius(phase: int, base: float) -> np.float32:
+        tau = F(6.283185307179586)
+        wave = np.sin(tau * F(phase % 120) / F(120.0), dtype=F)
+        return F(F(base) + F(5.0) * wave) + F(11.0) * F(0.0)
+
+    @staticmethod
+    def needed(radius: np.float32) -> int:
+        return min(ORB_HALF, int(np.ceil(F(F(radius + F(12.0)) * F(1.3)))) + 1)
+
+    def half(self, phase: int, base: float) -> int:
+        return self.needed(self.radius(phase, base))
+
+    @staticmethod
+    def wrap(text: str) -> list[str]:
+        lines: list[str] = []
+        i = 0
+        while True:
+            while i < len(text) and text[i] == " ":
+                i += 1
+            if i == len(text):
+                return lines
+            if len(lines) == TEXT_LINES:
+                break
+            end = min(len(text), i + TEXT_COLUMNS)
+            if end < len(text) and text[end] != " ":
+                space = text.rfind(" ", i + 1, end + 1)
+                if space > i:
+                    end = space
+            lines.append(text[i:end].rstrip(" "))
+            i = end
+        return [
+            text[start : start + TEXT_COLUMNS]
+            for start in range(0, len(text), TEXT_COLUMNS)
+        ][:TEXT_LINES]
+
+    def text(self, canvas: np.ndarray, text: str) -> None:
+        lines = self.wrap(text)
+        cell = 8 * GLYPH
+        top = TEXT_TOP + (TEXT_ROWS - TEXT_BOTTOM - len(lines) * cell) // 2
+        for number, line in enumerate(lines):
+            left = (WIDTH - (len(line) * 6 * GLYPH - GLYPH)) // 2 if line else 1
+            for index, character in enumerate(line):
+                x = left + index * 6 * GLYPH
+                y = top + number * cell
+                for column in range(5):
+                    bits = int(self.font[ord(character) * 5 + column])
+                    for row in range(8):
+                        if bits & (1 << row):
+                            canvas[
+                                y + row * GLYPH : y + (row + 1) * GLYPH,
+                                x + column * GLYPH : x + (column + 1) * GLYPH,
+                            ] = WHITE
+
+    def image(
+        self,
+        state: int,
+        phase: int,
+        text: str = "",
+        color: int | None = None,
+        base: float = RESTING_RADIUS,
+    ) -> np.ndarray:
+        key = (state, phase % 120, text, color, base)
+        if key in self.cache:
+            return self.cache[key]
+        canvas = np.zeros((HEIGHT, WIDTH), np.uint16)
+        if state != 2:
+            radius = self.radius(phase, base)
+            tint = STATE_COLORS[state]
+            if color is not None:
+                tint = (
+                    ((color >> 19) << 11)
+                    | (((color >> 10) & 63) << 5)
+                    | ((color >> 3) & 31)
+                )
+            half = self.needed(radius)
+            ys = np.arange(CENTER_Y + 1 - half, CENTER_Y + half + 1)
+            xs = np.arange(CENTER_X + 1 - half, CENTER_X + half + 1)
+            dy = ys.astype(F)[:, None] - F(0.5) * F(2 * CENTER_Y + 1)
+            dx = xs.astype(F)[None, :] - F(0.5) * F(2 * CENTER_X + 1)
+            squared = dx * dx + dy * dy
+            core_radius = F(radius * F(1.3))
+            halo_radius = F(F(radius + F(12.0)) * F(1.3))
+            core = np.maximum(
+                F(0), F(1) - squared * (F(1) / F(core_radius * core_radius))
+            )
+            edge = np.minimum(F(1), core * F(4))
+            halo = np.maximum(
+                F(0), F(1) - squared * (F(1) / F(halo_radius * halo_radius))
+            )
+            intensity = np.minimum(
+                F(1),
+                edge * edge * (F(3) - F(2) * edge) * (F(0.55) + F(0.45) * core)
+                + F(0.18) * halo * halo,
+            )
+            red = (F(tint >> 11) * intensity + F(0.5)).astype(np.uint16)
+            green = (F((tint >> 5) & 63) * intensity + F(0.5)).astype(np.uint16)
+            blue = (F(tint & 31) * intensity + F(0.5)).astype(np.uint16)
+            canvas[ys[0] : ys[-1] + 1, xs[0] : xs[-1] + 1] = (
+                (red << 11) | (green << 5) | blue
+            )
+            if text:
+                self.text(canvas, text)
+        self.cache[key] = canvas
+        return canvas
+
+
+def channel_gap(first: np.ndarray, second: np.ndarray) -> int:
+    a, b = first.astype(np.int32), second.astype(np.int32)
+    return int(
+        max(
+            np.abs((a >> 11) - (b >> 11)).max(),
+            np.abs(((a >> 5) & 63) - ((b >> 5) & 63)).max(),
+            np.abs((a & 31) - (b & 31)).max(),
+        )
+    )
+
+
 def best(view: np.ndarray, candidates: np.ndarray) -> tuple[int, int]:
     differences = (candidates != view).sum(axis=(1, 2))
     index = int(differences.argmin())
@@ -262,6 +412,122 @@ def text_rect(rect: tuple[int, int, int, int]) -> bool:
     return rect == (0, TEXT_TOP, WIDTH, TEXT_ROWS)
 
 
+def orb_box(half: int) -> tuple[int, int, int, int]:
+    return (CENTER_X + 1 - half, CENTER_Y + 1 - half, 2 * half, 2 * half)
+
+
+@dataclass
+class Look:
+    state: int
+    text: str = ""
+    color: int | None = None
+    base: float = RESTING_RADIUS
+
+
+def verify_frames(
+    report: Report,
+    reference: Reference,
+    layout: Layout,
+    model: St7789,
+    since: int,
+    look: Look,
+    label: str,
+) -> np.ndarray | None:
+    writes = [w for w in model.writes if w.ns >= since]
+    orbs = [w for w in writes if orb_rect(w.rect)]
+    strays = [w.rect for w in writes if not orb_rect(w.rect) and not text_rect(w.rect)]
+    report.check(not strays, f"{label}: no push outside the orb box and text strip")
+    frames = list(model.frames)
+    shots = []
+    for index, write in enumerate(orbs):
+        end = orbs[index + 1].ns if index + 1 < len(orbs) else 1 << 62
+        inside = [frame for frame in frames if write.ns <= frame.ns < end]
+        shots.append(inside[-1].view if inside else None)
+    if shots and shots[-1] is None:
+        orbs, shots = orbs[:-1], shots[:-1]
+    if any(shot is None for shot in shots):
+        report.check(
+            False, f"{label}: a frame snapshot fell out of the model's history"
+        )
+        return None
+    if len(orbs) < 2:
+        report.check(False, f"{label}: only {len(orbs)} orb frames to compare")
+        return None
+    renders = reference.orb(look.state, look.text, look.color, look.base)
+    steps = [0]
+    for earlier, later in zip(orbs, orbs[1:], strict=False):
+        steps.append(steps[-1] + round((later.ns - earlier.ns) / FRAME_NS))
+    gaps = [
+        abs((later.ns - earlier.ns) - FRAME_NS * (b - a))
+        for (earlier, later), (a, b) in zip(
+            zip(orbs, orbs[1:], strict=False),
+            zip(steps, steps[1:], strict=False),
+            strict=False,
+        )
+    ]
+    report.check(
+        max(gaps, default=0) < 3_000_000,
+        f"{label}: frames land on the 30 ms grid (worst jitter "
+        f"{max(gaps, default=0) / 1e6:.2f} ms)",
+    )
+    starts = [
+        phase
+        for phase in range(120)
+        if np.array_equal(shots[0], renders[phase])
+        and np.array_equal(shots[1], renders[(phase + steps[1]) % 120])
+    ]
+    if not report.check(bool(starts), f"{label}: the first two frames fix a phase"):
+        return shots[-1]
+    start = starts[0]
+    wrong_render = wrong_layout = worst = boxes = 0
+    for index, (write, shot, step) in enumerate(zip(orbs, shots, steps, strict=True)):
+        phase = (start + step) % 120
+        if not np.array_equal(shot, renders[phase]):
+            wrong_render += 1
+        expected = layout.image(look.state, phase, look.text, look.color, look.base)
+        gap = channel_gap(shot, expected)
+        worst = max(worst, gap)
+        if gap:
+            wrong_layout += 1
+        if index:
+            previous = (start + steps[index - 1]) % 120
+            half = max(layout.half(phase, look.base), layout.half(previous, look.base))
+            if write.rect != orb_box(half):
+                boxes += 1
+    count = len(orbs)
+    report.check(
+        wrong_render == 0,
+        f"{label}: all {count} frames equal display.cpp's render at the phase the "
+        f"emulated clock predicts ({wrong_render} differ)",
+    )
+    report.check(
+        wrong_layout == 0,
+        f"{label}: all {count} frames equal the independent Python layout at that "
+        f"phase bit for bit ({wrong_layout} differ, worst by {worst} color steps)",
+    )
+    report.check(
+        boxes == 0,
+        f"{label}: every frame pushes exactly the box for its phase and the one "
+        f"before ({boxes} wrong)",
+    )
+    return shots[-1]
+
+
+async def observe(
+    report: Report,
+    reference: Reference,
+    layout: Layout,
+    bench: Breadboard,
+    seconds: float,
+    look: Look,
+    label: str,
+) -> np.ndarray | None:
+    await bench.sleep(0.15)
+    since = bench.now
+    await bench.sleep(seconds)
+    return verify_frames(report, reference, layout, bench.panel, since, look, label)
+
+
 async def wait_line(bench: Breadboard, text: str, seconds: float = 10) -> str:
     return await bench.link.wait_for(text, seconds)
 
@@ -276,24 +542,6 @@ async def show_state(bench: Breadboard, state: int) -> None:
     bench.link.type(str(state))
     if bench.link.state() != state:
         await wait_line(bench, f"slate.state: {state}")
-
-
-def match_orb(
-    report: Report,
-    reference: Reference,
-    view: np.ndarray,
-    name: str,
-    state: int,
-    text: str = "",
-    color: int | None = None,
-    radius: float = 0,
-) -> bool:
-    phase, wrong = best(view, reference.orb(state, text, color, radius))
-    return report.check(
-        wrong == 0,
-        f"{name} equals the reference render of display.cpp at breathing phase "
-        f"{phase} ({wrong} pixels differ)",
-    )
 
 
 def check_init(report: Report, model: St7789, since: int, label: str) -> None:
@@ -350,7 +598,12 @@ def firmware_fps(lines: list[str], since: int) -> list[float]:
 
 
 async def measure(
-    report: Report, bench: Breadboard, seconds: float, label: str
+    report: Report,
+    reference: Reference,
+    layout: Layout,
+    bench: Breadboard,
+    seconds: float,
+    label: str,
 ) -> dict:
     model = bench.panel
     await bench.sleep(2.1)
@@ -361,9 +614,10 @@ async def measure(
     writes = list(model.writes)[first:]
     stats = frame_stats(writes, start_ns, bench.now)
     stats["firmware_fps"] = firmware_fps(bench.link.lines, lines)
+    verify_frames(report, reference, layout, model, start_ns, Look(0), label)
     report.note(
-        f"{label}: {stats['fps']:.1f} orb frames/s over {stats['seconds']:.1f} s "
-        f"emulated; firmware reports {stats['firmware_fps']}; "
+        f"{label}: {stats['fps']:.1f} orb frames per emulated second over "
+        f"{stats['seconds']:.1f} s; firmware reports {stats['firmware_fps']}; "
         f"{stats['bytes_mean']:.0f} bytes per "
         f"frame ({stats['bytes_min']} to {stats['bytes_max']}); orb box "
         f"{stats['box_min']} to {stats['box_max']} px; text strip pushes "
@@ -373,7 +627,7 @@ async def measure(
     return stats
 
 
-async def normal_run(report: Report, reference: Reference) -> None:
+async def normal_run(report: Report, reference: Reference, layout: Layout) -> None:
     async with breadboard(connect_cloud=False, panel="tft") as bench:
         model = bench.panel
         lines = "\n".join(bench.link.lines)
@@ -397,11 +651,15 @@ async def normal_run(report: Report, reference: Reference) -> None:
             and first_write > display_on,
             "the first pixels arrive after DISPON",
         )
-        view = await settle(bench, 1.0)
+        await bench.sleep(0.5)
+        view = await observe(
+            report, reference, layout, bench, 0.6, Look(0), "boot idle"
+        )
         report.save("01-boot-idle", view, "Idle orb right after boot")
-        match_orb(report, reference, view, "boot idle frame", 0)
 
-        stats = await measure(report, bench, 6.0, "idle steady state")
+        stats = await measure(
+            report, reference, layout, bench, 6.0, "idle steady state"
+        )
         report.check(
             not stats["other_writes"] and stats["text_writes"] == 0,
             "steady idle pushes only the orb box, never the text strip or full screen",
@@ -412,14 +670,15 @@ async def normal_run(report: Report, reference: Reference) -> None:
             "bytes per frame are the orb box plus 11 command bytes",
         )
         report.check(
-            stats["fps"] >= 32, f"orb holds 33 fps in the sim ({stats['fps']:.1f})"
+            stats["fps"] >= 32,
+            f"orb holds 33 frames per emulated second ({stats['fps']:.1f})",
         )
 
         for state, name in enumerate(STATES):
             await show_state(bench, state)
-            view = await settle(bench, 0.4)
-            report.save(f"02-state-{state}-{name}", view, f"State {state}, {name}")
             if state == 2:
+                view = await settle(bench, 0.4)
+                report.save(f"02-state-{state}-{name}", view, f"State {state}, {name}")
                 report.check(not view.any(), "mute blanks the whole panel")
                 before = len(model.writes)
                 await bench.sleep(1.0)
@@ -428,7 +687,10 @@ async def normal_run(report: Report, reference: Reference) -> None:
                     "mute stops pushing once the orb is cleared",
                 )
             else:
-                match_orb(report, reference, view, f"{name} frame", state)
+                view = await observe(
+                    report, reference, layout, bench, 0.6, Look(state), f"{name} state"
+                )
+                report.save(f"02-state-{state}-{name}", view, f"State {state}, {name}")
         await show_state(bench, 0)
 
         bars_line = len(bench.link.lines)
@@ -459,6 +721,7 @@ async def normal_run(report: Report, reference: Reference) -> None:
         )
         del bars_line
 
+        measured: dict[int, float] = {}
         for step, clock in enumerate(CLOCKS[1:] + CLOCKS[:1], start=1):
             resets = model.resets
             since = bench.now
@@ -484,16 +747,27 @@ async def normal_run(report: Report, reference: Reference) -> None:
                 if w.ns >= since and w.width == 76 and w.height == 112
             ]
             rates = [w.bits_per_second for w in bars if w.bits_per_second]
-            if rates:
-                report.note(
-                    f"k step {step}: bar fills move data at "
-                    f"{max(rates) / 1e6:.1f} Mbit/s with the SPI clock at {mhz} MHz"
-                )
+            rate = max(rates) if rates else 0.0
+            measured[clock] = rate
+            low, high = SPI_EFFICIENCY
+            report.check(
+                len(bars) == 4 and low * clock <= rate <= high * clock,
+                f"k step {step}: the four bar fills move data at {rate / 1e6:.1f} "
+                f"Mbit/s, between {low:.0%} and {high:.0%} of the {mhz} MHz clock",
+            )
+        ordered = [measured[clock] for clock in sorted(measured)]
+        report.check(
+            ordered == sorted(ordered) and len(set(ordered)) == len(ordered),
+            "measured SPI data rate rises with every faster k clock "
+            f"{[round(rate / 1e6, 1) for rate in ordered]} Mbit/s",
+        )
 
         bench.link.type("b")
         await wait_line(bench, "slate.display: color bars off")
-        view = await settle(bench, 0.5)
-        match_orb(report, reference, view, "orb after leaving the bars", 0)
+        await bench.sleep(0.3)
+        await observe(
+            report, reference, layout, bench, 0.6, Look(0), "orb after leaving the bars"
+        )
 
         peer = FirmwareDevice(bench.link, lambda: "check_tft")
 
@@ -502,15 +776,15 @@ async def normal_run(report: Report, reference: Reference) -> None:
 
         sdk = DeviceSDK("check_tft", "check_tft", execute, lambda: True)
         await sdk.set_orb(OrbRequest(color="#ff8000", radius=40))
-        view = await settle(bench, 0.5)
+        orange = Look(0, "", 0xFF8000, 40.0)
+        view = await observe(report, reference, layout, bench, 0.6, orange, "set_orb")
         report.save("05-set-orb-ff8000-r40", view, "set_orb color #ff8000 radius 40")
-        match_orb(report, reference, view, "set_orb frame", 0, "", 0xFF8000, 40.0)
         text = "Turn left on Oak Street then walk two blocks to the cafe"
         first = len(model.writes)
         await sdk.show_text(TextRequest(text=text))
-        view = await settle(bench, 0.5)
+        noted = Look(0, text, 0xFF8000, 40.0)
+        view = await observe(report, reference, layout, bench, 0.6, noted, "show_text")
         report.save("06-show-text-three-lines", view, f"show_text '{text}'")
-        match_orb(report, reference, view, "show_text frame", 0, text, 0xFF8000, 40.0)
         strips = [w for w in list(model.writes)[first:] if text_rect(w.rect)]
         report.check(
             len(strips) == 1, f"show_text pushes the text strip once ({len(strips)})"
@@ -522,18 +796,26 @@ async def normal_run(report: Report, reference: Reference) -> None:
         report.check(
             lines_drawn == 3, f"the text wraps onto three lines ({lines_drawn})"
         )
+        margin = HEIGHT - 1 - rows[-1] if rows else 0
+        report.check(
+            margin >= TEXT_BOTTOM,
+            f"the last text line ends {margin} px above the bottom edge, at least "
+            f"{TEXT_BOTTOM}",
+        )
         await sdk.show_text(TextRequest(text=""))
         await sdk.reset_orb()
-        view = await settle(bench, 0.5)
+        await bench.sleep(0.2)
+        view = await observe(report, reference, layout, bench, 0.6, Look(0), "cleared")
         report.save(
             "07-clear-display", view, "show_text '' and reset_orb: the cleared display"
         )
         report.check(
             not view[TEXT_TOP:].any(), "clearing the text blanks the text strip"
         )
-        match_orb(report, reference, view, "cleared frame", 0)
 
-        stats = await measure(report, bench, 4.0, "idle after the device commands")
+        stats = await measure(
+            report, reference, layout, bench, 4.0, "idle after the device commands"
+        )
 
         bench.link.type("b")
         await wait_line(bench, "slate.display: color bars on")
@@ -632,7 +914,32 @@ async def fault_runs(report: Report) -> None:
     report.check(bench.panel.commands == 0, "no PSRAM: nothing reaches the panel")
 
 
-async def voice_run(report: Report, reference: Reference, wav: Path) -> None:
+def request_wav(path: Path) -> Path:
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        spoken = path.with_suffix(".aiff")
+        subprocess.run(["say", "-o", str(spoken), VOICE_REQUEST], check=True)
+        subprocess.run(
+            [
+                "afconvert",
+                "-f",
+                "WAVE",
+                "-d",
+                "LEI16@16000",
+                "-c",
+                "1",
+                str(spoken),
+                str(path),
+            ],
+            check=True,
+        )
+        spoken.unlink()
+    return path
+
+
+async def voice_run(
+    report: Report, reference: Reference, layout: Layout, wav: Path
+) -> None:
     async with breadboard(panel="tft", realtime=True) as bench:
         model = bench.panel
         await wait_line(bench, "slate.cloud: connected", 120)
@@ -658,7 +965,7 @@ async def voice_run(report: Report, reference: Reference, wav: Path) -> None:
             stop.set()
             await watcher
         report.note(
-            f"voice turn: heard '{turn.transcript}', replied '{turn.reply[:120]}'"
+            f"voice turn: heard '{turn.transcript}', replied '{turn.reply[:160]}'"
         )
         report.check(
             bool(turn.transcript and turn.reply),
@@ -671,31 +978,48 @@ async def voice_run(report: Report, reference: Reference, wav: Path) -> None:
                 view,
                 f"Voice turn, {STATES[state]}",
             )
-        receipts = [
-            line for line in bench.link.lines if line.startswith("slate.device:")
-        ]
-        report.note(f"voice turn: {len(receipts)} device commands from the cloud")
-        final = model.frames[-1].view
-        state = bench.link.state() or 0
-        text = ""
-        color = None
-        radius = 0.0
-        for line in receipts:
-            body = json.loads(line.split(" ", 1)[1])
-            text = bytes.fromhex(body.get("text_hex", "")).decode()
-            if body.get("color") and body.get("custom"):
-                color = int(body["color"].lstrip("#"), 16)
-                radius = float(body.get("radius", 0))
-        if state != 1:
-            match_orb(
-                report,
-                reference,
-                final,
-                "frame after the voice turn",
-                state,
-                text,
-                color,
-                radius,
+        receipts = []
+        for line in bench.link.lines:
+            if line.startswith("slate.device:") and " {" in line:
+                receipts.append(json.loads(line.split(" ", 1)[1]))
+        operations = [body.get("operation") for body in receipts]
+        report.note(f"voice turn: device commands from the cloud {operations}")
+        shown = [body for body in receipts if body.get("operation") == "show_text"]
+        tinted = [body for body in receipts if body.get("operation") == "set_orb"]
+        report.check(
+            bool(shown) and bool(bytes.fromhex(shown[-1].get("text_hex", ""))),
+            "the agent sent show_text with a note "
+            f"{[bytes.fromhex(b.get('text_hex', '')).decode() for b in shown]}",
+        )
+        requested = [(body.get("color"), body.get("radius")) for body in tinted]
+        report.check(bool(tinted), f"the agent sent set_orb {requested}")
+        if not receipts:
+            return
+        final = receipts[-1]
+        text = bytes.fromhex(final.get("text_hex", "")).decode()
+        color = int(final["color"].lstrip("#"), 16) if final.get("custom") else None
+        base = float(final["radius"]) if final.get("custom") else RESTING_RADIUS
+        if bench.link.state() != 0:
+            bench.link.type("0")
+            await wait_line(bench, "slate.state: 0")
+        await asyncio.sleep(0.5)
+        since = bench.now
+        await asyncio.sleep(1.0)
+        look = Look(0, text, color, base)
+        view = verify_frames(
+            report, reference, layout, model, since, look, "panel after the voice turn"
+        )
+        if view is not None:
+            report.save("11-voice-note-and-orb", view, f"After the turn: '{text}'")
+            expected = layout.image(0, 0, text, color, base)
+            report.check(
+                np.array_equal(view[TEXT_TOP:], expected[TEXT_TOP:]) and bool(text),
+                f"the note '{text}' is on the simulated panel",
+            )
+            report.check(
+                color is not None
+                and int(view[CENTER_Y, CENTER_X]) == int(expected[CENTER_Y, CENTER_X]),
+                f"the orb center shows the requested color {final.get('color')}",
             )
         report.check(
             not model.issue_counts,
@@ -707,7 +1031,9 @@ async def voice_run(report: Report, reference: Reference, wav: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, default=ROOT / ".local/tft-sim")
-    parser.add_argument("--voice", type=Path, default=ROOT / ".local/voice-check.wav")
+    parser.add_argument(
+        "--voice", type=Path, default=ROOT / ".local/tft-voice-request.wav"
+    )
     parser.add_argument("--skip-voice", action="store_true")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -715,19 +1041,21 @@ def main() -> None:
     build_image(ENVIRONMENT)
     with tempfile.TemporaryDirectory(prefix="slate-tft-") as directory:
         reference = Reference(Path(directory))
+        layout = Layout(reference.font)
         report.save(
             "00-reference-bars", reference.pattern(CLOCKS[0]), "Reference color bars"
         )
         report.save(
             "00-reference-idle", reference.orb(0)[0], "Reference idle orb, phase 0"
         )
-        asyncio.run(normal_run(report, reference))
+        asyncio.run(normal_run(report, reference, layout))
         asyncio.run(fault_runs(report))
         has_cloud = os.environ.get("SLATE_DEVICE_TOKEN") or CLOUD.exists()
-        if args.skip_voice or not has_cloud or not args.voice.exists():
-            report.note("voice turn skipped: no cloud settings or WAV")
+        if args.skip_voice or not has_cloud:
+            report.note("voice turn skipped: no cloud settings")
         else:
-            asyncio.run(voice_run(report, reference, args.voice))
+            wav = request_wav(args.voice)
+            asyncio.run(voice_run(report, reference, layout, wav))
     report.write()
     print(
         f"slate.tft: {len(report.failures)} failures; frames and report in {args.out}"
