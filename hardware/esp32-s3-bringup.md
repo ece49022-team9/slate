@@ -24,8 +24,8 @@ Simulator board readers explicitly select the prototype map.
 | MP34DT01 PDM CLK / DATA | 4 / 5 |
 | MAX98357A BCLK / DOUT / SD_MODE / LRCLK | 6 / 15 / 16 / 17 |
 | SSD1351 CS / MOSI / CLK / DC / RESET | 10 / 11 / 12 / 14 / 21 |
-| Reserved HAPTICS_EN | 7 |
-| Reserved I2C SDA / SCL | 8 / 9 |
+| DRV2605L haptics EN (app only, not bring-up) | 7 |
+| I2C SDA / SCL (fuel gauge, haptics) | 8 / 9 |
 | Reserved SD MISO / CS / CD | 13 / 47 / 42 |
 | Reserved PWR_HOLD / PWR_SENSE | 1 / 2 |
 | Reserved FG_ALERT / CHG_STAT / PGOOD | 18 / 40 / 41 |

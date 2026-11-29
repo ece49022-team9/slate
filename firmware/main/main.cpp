@@ -13,6 +13,7 @@
 #include "perf.h"
 #include "cloud.h"
 #include "device_command.h"
+#include "haptics.h"
 
 static std::atomic<bool> speaker_test_running{false};
 
@@ -38,6 +39,7 @@ static void finish_shutdown() {
   if (speaker_test_running.load()) return;
 #ifndef SLATE_SPEAKER_TEST
   mic_set_state(IDLE);
+  haptics_stop();
 #endif
   if (!speaker_stop()) {
     Serial.println("power: speaker cleanup failed; power retained");
@@ -76,6 +78,7 @@ void setup() {
   Serial.setTxTimeoutMs(0);
 #endif
   Serial.begin(921600);
+  haptics_start();
   mic_start();
   slate_start();
   pdm_start();
@@ -85,7 +88,7 @@ void setup() {
   oled_start();
   Serial.printf("slate.boot: OLED on CLK=%d MOSI=%d CS=%d DC=%d RESET=%d at %u Hz\n",
                 OLED_CLK, OLED_DATA, OLED_CS, OLED_DC, OLED_RESET, OLED_SPI_HZ);
-  Serial.println("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call");
+  Serial.println("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, h to test haptics, c to toggle a live call");
   Serial.println("slate.state: 0");
 }
 
@@ -153,6 +156,9 @@ void loop() {
         speaker_test_running.store(false);
         Serial.println("slate.speaker: could not start test");
       }
+    } else if (key == 'h') {
+      Serial.printf("slate.haptics: %s\n",
+                    haptics_request(1) ? "queued" : "unavailable (disabled or in a conversation)");
     } else if (key == 'c') {
       cloud_toggle_live();
     }
@@ -191,6 +197,7 @@ void loop() {
     meter_peak = 0;
     last_meter = millis();
   }
+  haptics_update(speaker_test_running.load());
   perf_stack(PerfTask::LOOP);
   delay(20);
 }

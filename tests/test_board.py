@@ -147,11 +147,24 @@ class S3BoardTests(unittest.TestCase):
         )
         self.board["device"]["second_oled"]["pins"].update(cs=38, dc=39, reset=48)
         self.assertEqual(self.errors(), [])
-        self.board["device"]["haptics"] = {
-            "part": "drv2605",
-            "pins": {"sda": 8, "scl": 9},
-            "bus": "i2c0",
-        }
-        self.assertEqual(self.errors(), [])
         self.board["device"]["second_oled"]["pins"]["cs"] = 10
         self.assertTrue(self.errors())
+
+    def test_haptics_share_power_i2c(self):
+        haptics = self.board["device"]["haptics"]
+        self.assertEqual(haptics["pins"], {"sda": 8, "scl": 9, "en": 7})
+        self.assertEqual(self.errors(), [])
+        haptics["bus"] = "i2c1"
+        self.assertTrue(self.errors())
+
+    def test_haptics_enable_pin_cannot_be_shared(self):
+        self.board["device"]["haptics"]["pins"]["en"] = 16
+        self.assertTrue(self.errors())
+
+    def test_haptics_enabled_on_final_board(self):
+        self.assertTrue(self.board["device"]["haptics"]["enabled"])
+        generated = header(self.board)
+        self.assertIn("constexpr int HAPTICS_EN = 7;", generated)
+        self.assertEqual(generated.count("#define HAPTICS_ENABLED 1"), 1)
+        self.board["device"]["haptics"]["enabled"] = False
+        self.assertEqual(header(self.board).count("#define HAPTICS_ENABLED 0"), 1)

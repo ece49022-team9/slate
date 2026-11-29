@@ -23,18 +23,26 @@ constexpr int POWER_CHG_STAT = 40;
 constexpr int POWER_PGOOD = 41;
 constexpr int POWER_SDA = 8;
 constexpr int POWER_SCL = 9;
-constexpr int FUTURE_HAPTICS_EN = 7;
+#ifndef POWER_ENABLED
+#define POWER_ENABLED 0
+#endif
+constexpr int HAPTICS_SDA = 8;
+constexpr int HAPTICS_SCL = 9;
+constexpr int HAPTICS_EN = 7;
+#ifndef HAPTICS_ENABLED
+#define HAPTICS_ENABLED 1
+#endif
 constexpr int FUTURE_MISO_SD = 13;
 constexpr int FUTURE_SDCS = 47;
 constexpr int FUTURE_SDCD = 42;
+#ifndef FUTURE_ENABLED
+#define FUTURE_ENABLED 0
+#endif
 constexpr int CONSOLE_USB_DM = 19;
 constexpr int CONSOLE_USB_DP = 20;
 constexpr int CONSOLE_UART_TX = 43;
 constexpr int CONSOLE_UART_RX = 44;
 constexpr int CONSOLE_BOOT = 0;
-#ifndef POWER_ENABLED
-#define POWER_ENABLED 0
-#endif
 #else
 #pragma once
 constexpr char BOARD_MCU[] = "esp32-wroom-32";

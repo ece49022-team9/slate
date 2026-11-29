@@ -25,10 +25,16 @@ pins = { hold = 1, sense = 2, fg_alrt = 18, chg_stat = 40, pgood = 41 }
 i2c = { sda = 8, scl = 9 }
 bus = "i2c0"
 
+[device.haptics]
+part = "drv2605"
+enabled = true
+pins = { sda = 8, scl = 9, en = 7 }
+bus = "i2c0"
+
 [device.future]
 part = "slate-reserved"
 enabled = false
-pins = { haptics_en = 7, miso_sd = 13, sdcs = 47, sdcd = 42 }
+pins = { miso_sd = 13, sdcs = 47, sdcd = 42 }
 
 [device.console]
 part = "slate-console"

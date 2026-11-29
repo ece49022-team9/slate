@@ -56,7 +56,7 @@ pins = { bclk = "in", lrclk = "in", din = "in" }
 name = "DRV2605L haptic driver"
 inventory = 0
 supply_v = [2.0, 5.2]
-pins = { sda = "io", scl = "in" }
+pins = { sda = "io", scl = "in", en = "in" }
 
 [part.slate-power]
 name = "Prototype power signals"
@@ -78,7 +78,7 @@ pins = { bclk = "in", lrclk = "in", din = "in", sd = "in" }
 [part.slate-reserved]
 name = "Uninitialized future peripherals"
 supply_v = [3.3, 3.3]
-pins = { haptics_en = "in", miso_sd = "out", sdcs = "in", sdcd = "out" }
+pins = { miso_sd = "out", sdcs = "in", sdcd = "out" }
 
 [part.slate-console]
 name = "Dedicated USB, UART0 and boot signals"
