@@ -178,3 +178,18 @@ class S3BoardTests(unittest.TestCase):
         del tft["replaces"]
         tft["pins"]["dc"] = 14
         self.assertTrue(self.errors())
+
+    def test_tft_on_another_bus_cannot_hide_behind_the_oled(self):
+        devices = self.board["device"]
+        second = copy.deepcopy(devices["oled"])
+        second["pins"].update(cs=38, dc=39, reset=48)
+        self.board["device"] = {"second_oled": second} | devices
+        self.assertEqual(self.errors(), [])
+        devices["tft"]["bus"] = "spi3"
+        self.assertEqual(
+            sorted(p.message for p in self.errors()),
+            [
+                "clk on GPIO12: already used by second_oled.clk",
+                "data on GPIO11: already used by second_oled.data",
+            ],
+        )

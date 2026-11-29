@@ -31,8 +31,7 @@ def check(board: dict, parts: dict) -> list[Problem]:
     if mcu is None:
         return [Problem("error", "board", f"unknown MCU {board['mcu']}")]
     problems: list[Problem] = []
-    used: dict[int, str] = {}
-    shared: dict[int, tuple] = {}
+    used: dict[int, list[tuple[str, str, tuple | None]]] = {}
     for name, device in board["device"].items():
 
         def report(level: str, message: str, name: str = name) -> None:
@@ -67,17 +66,15 @@ def check(board: dict, parts: dict) -> list[Problem]:
                 report("warning", f"{where}: boot pin; {reason}")
             bus = device.get("bus")
             share = (bus, pin) if bus and pin in {"clk", "data", "sda", "scl"} else None
-            owner = used.get(gpio, "").split(".")[0]
-            replaced = board["device"].get(owner, {}).get("replaces")
-            alternative = owner == device.get("replaces") or replaced == name
-            if (
-                gpio in used
-                and not (share and shared.get(gpio) == share)
-                and not alternative
-            ):
-                report("error", f"{where}: already used by {used[gpio]}")
-            used[gpio] = f"{name}.{pin}"
-            shared[gpio] = share
+            for owner, owner_pin, owner_share in used.get(gpio, []):
+                replaced = board["device"][owner].get("replaces")
+                if share and owner_share == share:
+                    continue
+                if owner == device.get("replaces") or replaced == name:
+                    continue
+                report("error", f"{where}: already used by {owner}.{owner_pin}")
+                break
+            used.setdefault(gpio, []).append((name, pin, share))
         if device.get("spi_hz", 0) > part.get("spi_max_hz", float("inf")):
             report(
                 "warning",
