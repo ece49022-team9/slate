@@ -47,12 +47,15 @@ def check_silence(pcm: bytes) -> None:
         raise ValueError("Speaker output is not silent after playback")
 
 
-async def check(combined: bool = False) -> None:
+async def check(environment: str) -> None:
     from slate.board import ROOT
     from slate.breadboard import breadboard
 
+    combined = environment == "sim"
     boot = "slate.state: 0" if combined else "slate.speaker: ready"
-    async with breadboard(boot_message=boot, connect_cloud=False) as bench:
+    async with breadboard(
+        boot_message=boot, connect_cloud=False, environment=environment
+    ) as bench:
         if combined:
             bench.link.type("t")
         # Bound capture in emulated time; no firmware debug prints are needed.
@@ -76,7 +79,7 @@ def main() -> None:
 
     for environment in ("speaker-test", "sim"):
         build_image(environment)
-        asyncio.run(check(combined=environment == "sim"))
+        asyncio.run(check(environment))
 
 
 if __name__ == "__main__":

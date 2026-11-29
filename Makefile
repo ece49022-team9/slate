@@ -1,4 +1,4 @@
-.PHONY: setup check web cloud-setup cloud-deploy cloud-logs voice-deploy voice-check dashboard demo browser-view agent-setup agent-login agent agent-check browser browser-stop board firmware flash monitor provision pair bench sim-setup sim sim-check sim-voice device-code-check profile eval
+.PHONY: setup check web cloud-setup cloud-deploy cloud-logs voice-deploy voice-check dashboard demo browser-view agent-setup agent-login agent agent-check browser browser-stop board firmware flash monitor provision pair bench sim-setup sim sim-check sim-tft-check sim-voice device-code-check profile eval
 
 FIRMWARE_ENV ?= slate-s3-voice-test
 MODAL_PROFILE ?= sudarshan-1
@@ -114,10 +114,13 @@ sim-setup:
 	bash scripts/qemu.sh
 
 sim:
-	uv run python -m slate.display
+	uv run python -m slate.display $(if $(PANEL),--panel $(PANEL))
 
 sim-check:
 	@for check in $(SIM_CHECKS); do echo "uv run python scripts/check_$$check.py"; uv run python scripts/check_$$check.py || exit 1; done
+
+sim-tft-check:
+	uv run python scripts/check_tft.py $(ARGS)
 
 sim-voice:
 	$(MODAL) uv run python -m slate.voice firmware "$(INPUT)"

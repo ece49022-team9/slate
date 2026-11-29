@@ -137,7 +137,9 @@ class SpeakerSocketTests(unittest.TestCase):
 
         @asynccontextmanager
         async def lifespan(app):
-            app.state.bench = SimpleNamespace(speaker_listeners=listeners)
+            app.state.simulator = SimpleNamespace(
+                listeners=listeners, bench=SimpleNamespace(speaker_listeners=listeners)
+            )
             yield
 
         with patch.object(app.router, "lifespan_context", lifespan):
@@ -179,7 +181,9 @@ class BufferedSpeakerTestTests(unittest.IsolatedAsyncioTestCase):
             speaker_listeners=listeners, link=SimpleNamespace(type=send)
         )
         request = SimpleNamespace(
-            app=SimpleNamespace(state=SimpleNamespace(bench=bench))
+            app=SimpleNamespace(
+                state=SimpleNamespace(simulator=SimpleNamespace(bench=bench))
+            )
         )
         response = await speaker_test(request)
         self.assertEqual(response.body, tone + bytes(16000))
@@ -199,7 +203,9 @@ class BufferedSpeakerTestTests(unittest.IsolatedAsyncioTestCase):
             speaker_listeners=set(), link=SimpleNamespace(type=lambda text: None)
         )
         request = SimpleNamespace(
-            app=SimpleNamespace(state=SimpleNamespace(bench=bench))
+            app=SimpleNamespace(
+                state=SimpleNamespace(simulator=SimpleNamespace(bench=bench))
+            )
         )
         pending = asyncio.create_task(speaker_test(request))
         await asyncio.sleep(0)

@@ -7,6 +7,13 @@ pins = { clk = 18, data = 23, cs = 5, dc = 16, reset = 17 }
 spi_hz = 8_000_000
 frame_hz = 25
 
+[device.tft]
+part = "st7789-4311"
+replaces = "oled"
+pins = { clk = 18, data = 23, cs = 5, dc = 16, reset = 17 }
+spi_hz = 26_666_666
+frame_hz = 33
+
 [device.mic]
 part = "mp34dt01"
 pins = { clk = 26, data = 36 }
