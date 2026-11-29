@@ -1,7 +1,7 @@
 import struct
 import sys
 import zlib
-from collections import deque
+from collections import Counter, deque
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -72,7 +72,7 @@ def name(command: int) -> str:
 class Faults:
     madctl_xor: int = 0
     invert_xor: bool = False
-    dc_cs_swapped: bool = False
+    swapped: tuple[str, str] | None = None
     cs_connected: bool = True
 
 
@@ -86,6 +86,10 @@ class Write:
     bytes_before: int
     pixels: int = 0
     dropped: int = 0
+    first_ns: int | None = None
+    last_ns: int | None = None
+    data_bytes: int = 0
+    last_batch: int = 0
 
     @property
     def width(self) -> int:
@@ -102,6 +106,18 @@ class Write:
     @property
     def complete(self) -> bool:
         return self.pixels >= self.width * self.height > 0
+
+    @property
+    def bits_per_second(self) -> float | None:
+        if (
+            self.first_ns is None
+            or self.last_ns is None
+            or self.last_ns <= self.first_ns
+        ):
+            return None
+        return (
+            (self.data_bytes - self.last_batch) * 8e9 / (self.last_ns - self.first_ns)
+        )
 
 
 @dataclass
@@ -162,17 +178,17 @@ def png(rgb: np.ndarray) -> bytes:
 
 @dataclass
 class St7789:
-    """Adafruit 4311: an ST7789 driving a 240x320 IPS glass over 4-line SPI.
-    The view is the glass turned to the landscape that Adafruit's rotation 1
-    is written for, so a correct image reads upright and unmirrored."""
-
     pins: dict[str, int]
     faults: Faults = field(default_factory=Faults)
     seed: int = 4311
     levels: dict[int, int] = field(default_factory=dict)
     frames: deque[TftFrame] = field(default_factory=lambda: deque(maxlen=240))
     writes: deque[Write] = field(default_factory=lambda: deque(maxlen=50_000))
-    issues: list[Issue] = field(default_factory=list)
+    issues: deque[Issue] = field(default_factory=lambda: deque(maxlen=2000))
+    issue_counts: Counter[str] = field(default_factory=Counter)
+    log: deque[tuple[int, int, list[int]]] = field(
+        default_factory=lambda: deque(maxlen=20_000)
+    )
     count: int = 0
     bytes_in: int = 0
     bytes_ignored: int = 0
@@ -182,12 +198,7 @@ class St7789:
     height: int = HEIGHT
 
     def __post_init__(self) -> None:
-        wire = {key: self.pins[key] for key in ("cs", "dc", "reset")}
-        if self.faults.dc_cs_swapped:
-            wire["cs"], wire["dc"] = wire["dc"], wire["cs"]
-        if not self.faults.cs_connected:
-            wire["cs"] = None
-        self.wire = wire
+        self.rewire(self.faults)
         rng = np.random.default_rng(self.seed)
         self.gram = rng.integers(0, 1 << 16, (ROWS, COLUMNS), dtype=np.uint16)
         self.reset_fell: int | None = None
@@ -198,6 +209,18 @@ class St7789:
         self.registers(0)
         self.ready_ns = 0
         self.sleep_out_ns = SLEEP_NS
+
+    def rewire(self, faults: Faults) -> None:
+        self.faults = faults
+        wire: dict[str, int | None] = {
+            key: self.pins[key] for key in ("cs", "dc", "reset")
+        }
+        if faults.swapped:
+            first, second = faults.swapped
+            wire[first], wire[second] = wire[second], wire[first]
+        if not faults.cs_connected:
+            wire["cs"] = None
+        self.wire = wire
 
     def registers(self, ns: int) -> None:
         self.sleeping = True
@@ -219,6 +242,7 @@ class St7789:
     def flag(self, ns: int, message: str, key: str | None = None) -> None:
         self.issues.append(Issue(ns, message))
         key = key or message
+        self.issue_counts[key] += 1
         if key not in self.reported:
             self.reported.add(key)
             print(f"slate.st7789: {ns / 1e6:.3f} ms: {message}", file=sys.stderr)
@@ -250,6 +274,7 @@ class St7789:
                 ns,
                 f"reset pulse of {width / 1e3:.1f} us is shorter than 5 us "
                 "and is rejected",
+                "short reset",
             )
             return
         self.resets += 1
@@ -282,12 +307,14 @@ class St7789:
                 f"{name(command)} arrived "
                 f"{(ns - self.ready_ns + READY_NS) / 1e6:.2f} ms "
                 "after reset; the ST7789 ignores commands for 5 ms",
+                f"early {command}",
             )
             self.command = None
             return
         self.commands += 1
         self.command = command
         self.args = []
+        self.log.append((ns, command, self.args))
         if command in READS:
             self.flag(
                 ns,
@@ -465,6 +492,11 @@ class St7789:
         buffer = self.pending + data
         count = len(buffer) // size
         self.pending = buffer[count * size :]
+        if write.first_ns is None:
+            write.first_ns = ns
+        write.last_ns = ns
+        write.data_bytes += len(data)
+        write.last_batch = len(data)
         if not count:
             return
         raw = np.frombuffer(buffer[: count * size], np.uint8).reshape(count, size)
