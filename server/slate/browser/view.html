@@ -1476,6 +1476,53 @@ function showNotice(next) {
 
 const PLAN = [
   {
+    title: "TFT: check the wiring with the power off",
+    steps: "Unplug USB. With a meter on continuity, touch each TFT header pin and the dev board pin it should reach: SCK to 12, MOSI to 11, LCD CS to 10, D/C to 14, RESET to 21, GND to GND, VIN to 3V3 or 5V, 3V to nothing, BACKLIGHT to 39 or nothing. Then check that VIN and GND do not beep together.",
+    look: "Every pair beeps and VIN to GND stays silent. Write down any wire that lands on another GPIO; the next step saves it without a rebuild. The TFT pin printed 3V is an output, so the 3.3 V wire belongs on VIN.",
+  },
+  {
+    image: "tft",
+    title: "TFT: flash and read the boot log",
+    steps: "Quit make demo, since it holds the serial port. Run make flash FIRMWARE_ENV=slate-s3-voice-test-tft, then make monitor FIRMWARE_ENV=slate-s3-voice-test-tft. If the wiring check found other pins, paste !tft pins SCK MOSI CS DC RESET BACKLIGHT with the real GPIOs and press Enter, for example !tft pins 12 11 10 14 21 -1, where -1 means the backlight is not wired; the board restarts on them.",
+    look: "The backlight lights as soon as USB is in, before any firmware runs. The log shows slate.boot: TFT on board.h pins SCK=12 MOSI=11 CS=10 DC=14 RESET=21, then slate.display: ST7789 320x240 ready at 26.67 MHz, then a slate.oled line every 2 s near 33 fps, and a white orb breathes on the screen. A line starting slate.display: ERROR names what failed, and voice keeps working. The backlight on with a black or white screen and no error means no data reaches the panel: recheck SCK, MOSI, LCD CS, D/C and RESET.",
+  },
+  {
+    image: "tft",
+    title: "TFT: color bars",
+    steps: "In make monitor, press b.",
+    look: "Four bars, left to right RED, GREEN, BLUE, WHITE, each label on its own color; TL, TR, BL and BR readable in their corners; a thin white border on all four edges. RED written on a blue bar means red and blue are swapped. A white background or cyan where red should be means the colors are inverted. Backwards text means mirrored, corner labels in the wrong corners mean rotated, a missing border edge means an offset, and speckles or torn rows mean the clock is too fast for the wires.",
+  },
+  {
+    image: "tft",
+    title: "TFT: SPI clock",
+    steps: "With the bars up, press k and watch the log. Each press moves to the next clock: 16 MHz, 8 MHz, 40 MHz, then back to 26.67 MHz. Press b to go back to the orb.",
+    look: "The bars redraw cleanly at every clock. Clean at 40 MHz means spi_hz in hardware/board.toml can go up to 40 MHz later. Noise at 26.67 MHz that clears at 16 MHz means the jumpers are too long, so set spi_hz to 16 MHz there before the demo.",
+  },
+  {
+    image: "tft",
+    title: "TFT: orb through every state",
+    steps: "In make monitor, press 0, 1, 2, 3, 4, 5, then 0.",
+    look: "White for idle, green for listen, black for mute, blue for transcribe, yellow for respond, magenta for error, then white again. The orb is round, centered in the upper part of the screen, breathes smoothly, and leaves no trails or boxes behind as it shrinks. The slate.oled lines stay near 33 fps.",
+  },
+  {
+    image: "tft",
+    title: "TFT: text, orb color and Clear display",
+    steps: "Quit make monitor and start make demo. Hold to speak and say \u201cWrite the quick brown fox jumps over the lazy dog on your screen.\u201d Then ask Slate to set the orb to red, then press Clear display.",
+    look: "The text appears under the orb in up to three centered lines, with no word split across lines, while the orb keeps breathing. The orb turns red. Clear display removes the text and the orb returns to its state colors.",
+  },
+  {
+    image: "tft",
+    title: "TFT: a voice turn",
+    steps: "Hold to speak, ask \u201cWhat is two plus two?\u201d, and release.",
+    look: "The orb is green and swells with your voice, blue while Slate thinks, yellow while it answers, then white. The reply sounds clean with no stutter while the screen animates.",
+  },
+  {
+    image: "tft",
+    title: "TFT: back to the OLED image",
+    steps: "If you saved pins with !tft pins and want them gone, paste !tft default first. Quit make demo and run make flash, which writes the default slate-s3-voice-test image.",
+    look: "The default image boots and prints slate.boot: OLED on CLK=12 MOSI=11 CS=10 DC=14 RESET=21. If the OLED is still wired, its orb comes back. The TFT keeps its last picture or turns white, which is expected.",
+  },
+  {
     title: "Flash the new firmware",
     steps: "Quit make demo, since it holds the serial port. Run make flash with the board on USB, then start make demo again.",
     look: "make flash ends without errors. Wi-Fi signal and Cloud fill in as soon as the console connects, which only the new firmware reports.",
@@ -1538,11 +1585,17 @@ const PLAN = [
   },
 ];
 
+const IMAGES = {
+  multi: "the multi-network image. Flash it with make flash FIRMWARE_ENV=slate-s3-voice-test-multiwifi, and flash the default image again afterwards.",
+  tft: "the TFT image, slate-s3-voice-test-tft, on the board with the 2.0 inch TFT wired in. The last TFT step flashes the default image back.",
+};
+
 function planState() {
   try {
-    return JSON.parse(localStorage.getItem("slate.plan") || "[]");
+    const saved = JSON.parse(localStorage.getItem("slate.plan") || "{}");
+    return Array.isArray(saved) ? {} : saved;
   } catch {
-    return [];
+    return {};
   }
 }
 
@@ -1551,13 +1604,13 @@ function renderPlan() {
   planList.replaceChildren(
     ...PLAN.map((step, index) => {
       const item = document.createElement("li");
-      item.classList.toggle("done", Boolean(done[index]));
+      item.classList.toggle("done", Boolean(done[step.title]));
       const box = document.createElement("input");
       box.type = "checkbox";
-      box.checked = Boolean(done[index]);
+      box.checked = Boolean(done[step.title]);
       box.addEventListener("change", () => {
         const next = planState();
-        next[index] = box.checked;
+        next[step.title] = box.checked;
         localStorage.setItem("slate.plan", JSON.stringify(next));
         renderPlan();
       });
@@ -1570,16 +1623,16 @@ function renderPlan() {
       lookLine.innerHTML = "<b>Look for</b> ";
       lookLine.append(step.look);
       item.append(box, title, doLine, lookLine);
-      if (step.image === "multi") {
+      if (step.image) {
         const needsLine = document.createElement("p");
         needsLine.innerHTML = "<b>Needs</b> ";
-        needsLine.append("the multi-network image. Flash it with make flash FIRMWARE_ENV=slate-s3-voice-test-multiwifi, and flash the default image again afterwards.");
+        needsLine.append(IMAGES[step.image]);
         item.append(needsLine);
       }
       return item;
     }),
   );
-  const count = PLAN.filter((_, index) => done[index]).length;
+  const count = PLAN.filter((step) => done[step.title]).length;
   planProgress.textContent = count === PLAN.length
     ? "All steps passed"
     : `About 5 minutes after flashing. ${count} of ${PLAN.length} passed.`;
