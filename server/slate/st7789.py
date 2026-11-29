@@ -12,7 +12,7 @@ WIDTH = 320
 HEIGHT = 240
 READY_NS = 5_000_000
 SLEEP_NS = 120_000_000
-RESET_REJECT_NS = 5_000
+RESET_MIN_NS = 10_000
 MADCTL_MY = 0x80
 MADCTL_MX = 0x40
 MADCTL_MV = 0x20
@@ -269,11 +269,11 @@ class St7789:
         fell = self.reset_fell if self.reset_fell is not None else ns
         width = ns - fell
         self.reset_fell = None
-        if width < RESET_REJECT_NS:
+        if width < RESET_MIN_NS:
             self.flag(
                 ns,
-                f"reset pulse of {width / 1e3:.1f} us is shorter than 5 us "
-                "and is rejected",
+                f"reset pulse of {width / 1e3:.1f} us is shorter than the datasheet's "
+                "10 us minimum; the model does not reset",
                 "short reset",
             )
             return
@@ -409,8 +409,9 @@ class St7789:
                 self.flag(
                     ns,
                     f"SLPIN {(ns - self.slept_out_ns) / 1e6:.1f} ms after SLPOUT; "
-                    "the datasheet needs 120 ms",
+                    "the datasheet needs 120 ms, so the model ignores it",
                 )
+                return
             self.sleeping = True
             self.ready_ns = ns + READY_NS
         elif command == 0x11:
@@ -418,8 +419,10 @@ class St7789:
                 self.flag(
                     ns,
                     f"SLPOUT {(SLEEP_NS - (self.sleep_out_ns - ns)) / 1e6:.1f} ms "
-                    "after reset; the datasheet needs 120 ms",
+                    "after reset; the datasheet needs 120 ms, so the model ignores "
+                    "it and the panel stays asleep",
                 )
+                return
             self.sleeping = False
             self.slept_out_ns = ns
             self.ready_ns = ns + READY_NS
@@ -471,11 +474,10 @@ class St7789:
         self.write = None
         if write is None:
             return
-        if (
-            write.pixels
-            and not write.complete
-            and write.pixels % (write.width * write.height)
-        ):
+        size = write.width * write.height
+        if write.width <= 0 or write.height <= 0:
+            return
+        if write.pixels and not write.complete and write.pixels % size:
             self.flag(
                 ns,
                 f"RAMWR stopped after {write.pixels} of "
