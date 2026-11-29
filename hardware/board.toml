@@ -8,6 +8,14 @@ spi_hz = 16_000_000
 frame_hz = 33
 bus = "spi2"
 
+[device.tft]
+part = "st7789-4311"
+replaces = "oled"
+pins = { clk = 12, data = 11, cs = 10, dc = 14, reset = 21 }
+spi_hz = 40_000_000
+frame_hz = 33
+bus = "spi2"
+
 [device.mic]
 part = "mp34dt01"
 pins = { clk = 4, data = 5 }
