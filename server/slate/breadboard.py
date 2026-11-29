@@ -10,7 +10,7 @@ import time
 from array import array
 from collections import Counter, deque
 from collections.abc import AsyncIterator, Callable
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -37,6 +37,7 @@ WIDTH = HEIGHT = 128
 TICK_NS = 1_000_000
 LEAD_MS = 200
 SETTLE = 5
+STALL_SECONDS = 30
 
 
 @dataclass
@@ -143,6 +144,9 @@ class Breadboard:
         self.speaker_listeners: set[asyncio.Queue[bytes]] = set()
         self.speaker_pcm = bytearray()
         self.speaker_blocks: list[tuple[int, int]] = []
+        self.last_tick = time.monotonic()
+        self.failure: RuntimeError | None = None
+        self.closing = False
 
     @property
     def oled(self) -> Ssd1351 | St7789:
@@ -189,7 +193,21 @@ class Breadboard:
                     queue.get_nowait()
             queue.put_nowait(payload)
 
+    def fail(self, message: str) -> None:
+        if self.failure is not None or self.closing:
+            return
+        self.failure = RuntimeError(message)
+        print(message, file=sys.stderr, flush=True)
+        alarms, self.alarms = self.alarms, []
+        for _, callback in alarms:
+            callback()
+        for future in self.played:
+            if not future.done():
+                future.set_exception(self.failure)
+        self.played.clear()
+
     async def tick(self, ns: int) -> None:
+        self.last_tick = time.monotonic()
         self.now = ns
         self.link.feed(bytes(self.output))
         self.output.clear()
@@ -230,6 +248,9 @@ class Breadboard:
 
     def alarm(self, seconds: float, callback: Callable[[], None]) -> tuple:
         entry = (self.now + round(seconds * 1e9), callback)
+        if self.failure is not None:
+            asyncio.get_running_loop().call_soon(callback)
+            return entry
         self.alarms.append(entry)
         return entry
 
@@ -237,6 +258,8 @@ class Breadboard:
         future = asyncio.get_running_loop().create_future()
         self.alarm(seconds, lambda: future.done() or future.set_result(None))
         await future
+        if self.failure is not None:
+            raise self.failure
 
     @asynccontextmanager
     async def timeout(self, seconds: float) -> AsyncIterator[None]:
@@ -246,6 +269,8 @@ class Breadboard:
         try:
             yield
         except asyncio.CancelledError:
+            if expired and self.failure is not None:
+                raise self.failure from None
             if expired:
                 raise TimeoutError(f"slate.breadboard: waited {seconds}s") from None
             raise
@@ -259,6 +284,8 @@ class Breadboard:
         await self.play(struct.pack(f"<{len(stereo)}h", *stereo))
 
     async def play(self, stereo: bytes) -> None:
+        if self.failure is not None:
+            raise self.failure
         self.feed(stereo)
         future = asyncio.get_running_loop().create_future()
         self.played.append(future)
@@ -378,13 +405,33 @@ async def breadboard(
             try:
                 await bench.wires(reader, writer)
             except (asyncio.IncompleteReadError, ConnectionError):
-                return
+                bench.fail(
+                    "slate.breadboard: QEMU closed the wire connection at "
+                    f"{bench.now / 1e9:.3f}s emulated; see {QEMU_LOG}"
+                )
             finally:
                 writer.close()
+
+        async def watchdog() -> None:
+            while bench.failure is None:
+                await asyncio.sleep(1)
+                if process is not None and process.returncode is not None:
+                    bench.fail(
+                        f"slate.breadboard: QEMU exited with code {process.returncode} "
+                        f"at {bench.now / 1e9:.3f}s emulated; see {QEMU_LOG}"
+                    )
+                stalled = time.monotonic() - bench.last_tick
+                if stalled > STALL_SECONDS:
+                    bench.fail(
+                        f"slate.breadboard: QEMU sent no emulated tick for "
+                        f"{stalled:.0f}s of wall time at {bench.now / 1e9:.3f}s "
+                        f"emulated; see {QEMU_LOG}"
+                    )
 
         server = await asyncio.start_unix_server(connection, path)
         booted = asyncio.create_task(bench.link.wait_for(boot_message, 30))
         process = None
+        guard = asyncio.create_task(watchdog())
         try:
             with QEMU_LOG.open("w") as qemu_log:
                 process = await asyncio.create_subprocess_exec(
@@ -441,10 +488,20 @@ async def breadboard(
                 bench.link.type(f"!cloud {socket_url(cloud_url)} {device_token}\n")
             yield bench
         finally:
+            bench.closing = True
+            guard.cancel()
             if process is not None and process.returncode is None:
-                os.killpg(process.pid, signal.SIGTERM)
-                await process.wait()
+                with suppress(ProcessLookupError):
+                    os.killpg(process.pid, signal.SIGTERM)
+                try:
+                    async with asyncio.timeout(5):
+                        await process.wait()
+                except TimeoutError:
+                    with suppress(ProcessLookupError):
+                        os.killpg(process.pid, signal.SIGKILL)
+                    await process.wait()
             booted.cancel()
+            await asyncio.gather(guard, return_exceptions=True)
             await asyncio.gather(booted, return_exceptions=True)
             for task in tasks:
                 task.cancel()
