@@ -28,6 +28,8 @@ class BoardTests(unittest.TestCase):
             self.errors(),
             [
                 "dc on GPIO16: reserved for PSRAM",
+                "dc on GPIO16: reserved for PSRAM",
+                "reset on GPIO17: reserved for PSRAM",
                 "reset on GPIO17: reserved for PSRAM",
             ],
         )
@@ -39,6 +41,7 @@ class BoardTests(unittest.TestCase):
             [
                 "chg_stat on GPIO34: ESP32-S3-DevKitC-1 has no GPIO34",
                 "clk on GPIO26: ESP32-S3-DevKitC-1 has no GPIO26",
+                "data on GPIO23: ESP32-S3-DevKitC-1 has no GPIO23",
                 "data on GPIO23: ESP32-S3-DevKitC-1 has no GPIO23",
                 "din on GPIO27: ESP32-S3-DevKitC-1 has no GPIO27",
                 "lrclk on GPIO25: ESP32-S3-DevKitC-1 has no GPIO25",
