@@ -17,6 +17,7 @@ from pathlib import Path
 from slate.bluetooth import Bluetooth
 from slate.board import BOARD, ROOT, load
 from slate.link import BAUD, Link
+from slate.st7789 import Faults, St7789
 from slate.voice.device import CLOUD, cloud, socket_url
 
 QEMU = Path(
@@ -115,8 +116,8 @@ class Breadboard:
     moves between ticks, and every input is sent in reply to a tick, so the same
     inputs give the same run."""
 
-    def __init__(self, oled: Ssd1351, slot: int, rate: int, realtime: bool):
-        self.oled = oled
+    def __init__(self, panel: Ssd1351 | St7789, slot: int, rate: int, realtime: bool):
+        self.panel = panel
         self.slot = slot
         self.realtime = realtime
         self.now = 0
@@ -141,6 +142,10 @@ class Breadboard:
         self.speaker_pcm = bytearray()
         self.speaker_blocks: list[tuple[int, int]] = []
 
+    @property
+    def oled(self) -> Ssd1351 | St7789:
+        return self.panel
+
     async def wires(
         self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter
     ) -> None:
@@ -151,10 +156,10 @@ class Breadboard:
             if kind == b"G":
                 self.levels[payload[0]] = payload[1]
                 self.toggles[payload[0]] += 1
-                self.oled.pin(ns, payload[0], payload[1])
+                self.panel.pin(ns, payload[0], payload[1])
             elif kind == b"S":
                 self.spi_bytes += size
-                self.oled.spi(ns, payload)
+                self.panel.spi(ns, payload)
             elif kind == b"P":
                 self.capture_speaker(ns, payload)
             elif kind == b"H":
@@ -330,13 +335,20 @@ async def breadboard(
     boot_message: str = "slate.state: 0",
     connect_cloud: bool = True,
     provision_cloud: bool = True,
+    panel: str = "oled",
+    faults: Faults | None = None,
+    psram: bool | None = None,
 ) -> AsyncIterator[Breadboard]:
     if not QEMU.exists():
         raise RuntimeError(f"slate.breadboard: {QEMU} is missing; run make sim-setup")
     board, _ = load(BOARD.with_name("board-prototype.toml"))
     mic = board["device"]["mic"]
+    pins = board["device"][panel]["pins"]
+    model = St7789(pins, faults or Faults()) if panel == "tft" else Ssd1351(pins)
+    if psram is None:
+        psram = panel == "tft"
     bench = Breadboard(
-        Ssd1351(board["device"]["oled"]["pins"]),
+        model,
         ["left", "right"].index(mic["slot"]),
         mic["sample_hz"],
         realtime,
@@ -363,6 +375,7 @@ async def breadboard(
                     str(QEMU),
                     "-machine",
                     "esp32",
+                    *(["-m", "4M"] if psram else []),
                     "-nographic",
                     "-monitor",
                     "none",
