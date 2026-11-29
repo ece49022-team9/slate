@@ -58,18 +58,6 @@ static void draw(void*) {
   vTaskDelete(nullptr);
 }
 
-void oled_test_pattern() {
-  Serial.println("slate.display: color bars need the TFT image, slate-s3-voice-test-tft");
-}
-
-void oled_step_clock() {
-  Serial.println("slate.display: the SPI clock step needs the TFT image, slate-s3-voice-test-tft");
-}
-
-void oled_command(const char*) {
-  Serial.println("slate.display: !tft needs the TFT image, slate-s3-voice-test-tft");
-}
-
 bool oled_stop() {
   if (!oled) return true;
   stop_requested.store(true);

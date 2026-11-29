@@ -42,9 +42,6 @@ void device_serial_command(char*) {}
 void perf_stack(PerfTask) {}
 bool pdm_stop() { ++capture_stops; return capture_done; }
 bool oled_stop() { ++display_stops; return display_done; }
-void oled_test_pattern() {}
-void oled_step_clock() {}
-void oled_command(const char*) {}
 bool speaker_stop() {
   if (expect_producer) assert(producer_done);
   ++speaker_stops;

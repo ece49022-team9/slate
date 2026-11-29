@@ -134,8 +134,6 @@ void loop() {
         if (!command_overflow) {
           command[command_size] = 0;
           if (command_kind == '@') device_serial_command(command);
-          else if (!strncmp(command, "tft", 3) && (!command[3] || isspace(command[3])))
-            oled_command(command + 3);
           else cloud_provision(command);
           memset(command, 0, sizeof(command));
         } else {
@@ -170,10 +168,12 @@ void loop() {
       }
     } else if (key == 'c') {
       cloud_toggle_live();
+#ifdef SLATE_TFT
     } else if (key == 'b') {
       oled_test_pattern();
     } else if (key == 'k') {
       oled_step_clock();
+#endif
     }
   }
   SlateState state = slate_get_state();
