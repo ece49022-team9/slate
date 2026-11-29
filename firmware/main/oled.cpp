@@ -26,10 +26,11 @@ static void draw(void*) {
   TickType_t next_frame = xTaskGetTickCount();
   uint32_t report_started = millis();
   uint32_t frames = 0;
+  DisplayRect changed[2];
   while (!stop_requested.load()) {
     uint32_t frame = xTaskGetTickCount() / frame_ticks;
     int64_t started = esp_timer_get_time();
-    display_render(display_get_state(), frame, pixels);
+    display_render(display_get_state(), frame, pixels, true, changed);
     int64_t rendered = esp_timer_get_time();
     oled->drawRGBBitmap(0, 0, pixels, DISPLAY_WIDTH, DISPLAY_HEIGHT);
     perf_time(PerfTimer::RENDER, uint32_t(rendered - started));
