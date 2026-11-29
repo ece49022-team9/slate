@@ -61,6 +61,8 @@ class Ssd1351:
     ram: bytearray = field(default_factory=lambda: bytearray(WIDTH * HEIGHT * 2))
     frames: deque[Frame] = field(default_factory=lambda: deque(maxlen=300))
     count: int = 0
+    width: int = WIDTH
+    height: int = HEIGHT
 
     def level(self, name: str) -> int:
         return self.levels.get(self.pins[name], 0)
