@@ -138,7 +138,7 @@ class SpeakerSocketTests(unittest.TestCase):
         @asynccontextmanager
         async def lifespan(app):
             app.state.simulator = SimpleNamespace(
-                bench=SimpleNamespace(speaker_listeners=listeners)
+                listeners=listeners, bench=SimpleNamespace(speaker_listeners=listeners)
             )
             yield
 

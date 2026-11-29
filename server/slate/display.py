@@ -34,6 +34,7 @@ class Simulator:
         self.status = "starting"
         self.error = ""
         self.task: asyncio.Task | None = None
+        self.listeners: set[asyncio.Queue[bytes]] = set()
 
     async def start(self, panel: str, build: bool = True) -> None:
         async with self.lock:
@@ -49,6 +50,7 @@ class Simulator:
                 self.bench = await stack.enter_async_context(
                     breadboard(realtime=True, panel=panel)
                 )
+                self.bench.speaker_listeners = self.listeners
                 self.stack = stack
                 self.status = "running"
             except Exception as error:
@@ -306,12 +308,9 @@ async def speaker_worklet():
 @app.websocket("/speaker")
 async def speaker(socket: WebSocket):
     await socket.accept()
-    bench = socket.app.state.simulator.bench
-    if bench is None:
-        await socket.close()
-        return
+    listeners = socket.app.state.simulator.listeners
     queue: asyncio.Queue[bytes] = asyncio.Queue(maxsize=8)
-    bench.speaker_listeners.add(queue)
+    listeners.add(queue)
 
     async def send():
         while True:
@@ -331,7 +330,7 @@ async def speaker(socket: WebSocket):
     except (WebSocketDisconnect, ConnectionError, TimeoutError):
         pass
     finally:
-        bench.speaker_listeners.discard(queue)
+        listeners.discard(queue)
         for task in tasks:
             task.cancel()
         with anyio.CancelScope(shield=True):
