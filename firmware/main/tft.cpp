@@ -1,7 +1,6 @@
 #include <Arduino.h>
 #include <atomic>
 #include <Adafruit_ST7789.h>
-#include <Preferences.h>
 #include <SPI.h>
 #include "board.h"
 #include "esp_heap_caps.h"
@@ -13,36 +12,18 @@
 #include "perf.h"
 
 namespace {
-struct Pins {
-  int8_t clk;
-  int8_t data;
-  int8_t cs;
-  int8_t dc;
-  int8_t reset;
-  int8_t backlight;
-  bool operator==(const Pins&) const = default;
-};
-
-struct SavedPins {
-  Pins built_in;
-  Pins chosen;
-};
+constexpr uint32_t SETUP_HZ = 8000000;
+constexpr uint8_t ROTATION = 1;
+constexpr uint32_t CLOCKS[] = {TFT_SPI_HZ, 16000000, 8000000, 40000000};
 
 class Panel : public Adafruit_ST7789 {
  public:
   using Adafruit_ST7789::Adafruit_ST7789;
-  void begin(uint32_t) override { Adafruit_ST77xx::begin(TFT_SPI_HZ); }
+  void begin(uint32_t) override { Adafruit_ST77xx::begin(SETUP_HZ); }
 };
-
-constexpr Pins built_in{TFT_CLK, TFT_DATA, TFT_CS, TFT_DC, TFT_RESET, TFT_BACKLIGHT};
-constexpr uint8_t ROTATION = 1;
-constexpr uint32_t CLOCKS[] = {TFT_SPI_HZ, 16000000, 8000000, 40000000};
-constexpr char STORE[] = "slate-tft";
 }
 
 static Panel* panel;
-static Pins pins = built_in;
-static bool saved = false;
 static uint16_t* pixels;
 static uint16_t line[DISPLAY_WIDTH];
 static std::atomic<bool> stop_requested{false};
@@ -50,58 +31,11 @@ static std::atomic<bool> stopped{false};
 static std::atomic<bool> pattern_toggled{false};
 static std::atomic<bool> clock_stepped{false};
 
-static bool usable(int pin) {
-  constexpr int taken[] = {MIC_CLK,        MIC_DATA,        SPEAKER_BCLK,    SPEAKER_LRCLK,
-                           SPEAKER_DIN,    SPEAKER_SD,      POWER_HOLD,      POWER_SENSE,
-                           POWER_FG_ALRT,  POWER_CHG_STAT,  POWER_PGOOD,     POWER_SDA,
-                           POWER_SCL,      CONSOLE_USB_DM,  CONSOLE_USB_DP,  CONSOLE_UART_TX,
-                           CONSOLE_UART_RX, CONSOLE_BOOT,   3,               45,
-                           46};
-  if (pin < 1 || pin > 48 || (pin > 21 && pin < 38)) return false;
-  for (int used : taken) {
-    if (pin == used) return false;
-  }
-  return true;
-}
-
-static bool valid(const Pins& candidate) {
-  const int8_t list[] = {candidate.clk, candidate.data, candidate.cs,
-                         candidate.dc,  candidate.reset, candidate.backlight};
-  for (unsigned i = 0; i < 6; ++i) {
-    if (i == 5 && list[i] == -1) continue;
-    if (!usable(list[i])) return false;
-    for (unsigned j = 0; j < i; ++j) {
-      if (list[i] == list[j]) return false;
-    }
-  }
-  return true;
-}
-
-static void print_pins(const char* prefix, const Pins& shown) {
-  Serial.printf("%s SCK=%d MOSI=%d CS=%d DC=%d RESET=%d BACKLIGHT=", prefix, shown.clk,
-                shown.data, shown.cs, shown.dc, shown.reset);
-  if (shown.backlight < 0) Serial.println("not wired");
-  else Serial.println(shown.backlight);
-}
-
-static void load_pins() {
-  Preferences store;
-  if (!store.begin(STORE, false)) return;
-  SavedPins stored;
-  bool found = store.getBytesLength("pins") == sizeof(stored) &&
-               store.getBytes("pins", &stored, sizeof(stored)) == sizeof(stored);
-  store.end();
-  if (!found) return;
-  if (!(stored.built_in == built_in)) {
-    Serial.println("slate.display: ignoring saved TFT pins made for an older board.h");
-    return;
-  }
-  if (!valid(stored.chosen)) {
-    Serial.println("slate.display: ERROR saved TFT pins are invalid; using board.h");
-    return;
-  }
-  pins = stored.chosen;
-  saved = true;
+static void setup_panel(uint32_t clock) {
+  panel->init(240, 320);
+  panel->setRotation(ROTATION);
+  panel->setSPISpeed(clock);
+  panel->fillScreen(ST77XX_BLACK);
 }
 
 static void push(const DisplayRect& area) {
@@ -161,7 +95,7 @@ static void draw(void*) {
   constexpr TickType_t period_ticks =
       pdMS_TO_TICKS(1000 / TFT_FRAME_HZ) > 0 ? pdMS_TO_TICKS(1000 / TFT_FRAME_HZ) : 1;
   static_assert(DISPLAY_ORB_PIXELS * 16ull * TFT_FRAME_HZ * 100 <= TFT_SPI_HZ * 85ull,
-                "TFT_FRAME_HZ needs more than 85% of the SPI bandwidth for the orb at TFT_SPI_HZ");
+                "TFT_FRAME_HZ needs more than 85% of the SPI bandwidth for the orb at TFT_SPI_HZ; at 16 MHz use frame_hz 23");
   TickType_t next_frame = xTaskGetTickCount();
   uint32_t report_started = millis();
   uint32_t frames = 0;
@@ -179,7 +113,7 @@ static void draw(void*) {
     }
     if (clock_stepped.exchange(false)) {
       clock_index = (clock_index + 1) % (sizeof(CLOCKS) / sizeof(CLOCKS[0]));
-      panel->setSPISpeed(CLOCKS[clock_index]);
+      setup_panel(CLOCKS[clock_index]);
       report_clock(CLOCKS[clock_index]);
       if (pattern) draw_pattern(CLOCKS[clock_index]);
       else full = true;
@@ -212,7 +146,7 @@ static void draw(void*) {
     vTaskDelay(next_frame - now);
   }
   panel->fillScreen(0);
-  if (pins.backlight >= 0) digitalWrite(pins.backlight, LOW);
+  if (TFT_BACKLIGHT >= 0) digitalWrite(TFT_BACKLIGHT, LOW);
   SPI.end();
   stopped.store(true);
   vTaskDelete(nullptr);
@@ -246,58 +180,11 @@ void oled_step_clock() {
   clock_stepped.store(true);
 }
 
-void oled_command(const char* text) {
-  char word[9] = {};
-  char extra[2] = {};
-  int values[6];
-  int parsed = sscanf(text, " %8s %d %d %d %d %d %d %1s", word, &values[0], &values[1],
-                      &values[2], &values[3], &values[4], &values[5], extra);
-  if (parsed <= 0) {
-    print_pins(saved ? "slate.display: TFT pins saved over serial:" : "slate.display: TFT pins from board.h:",
-               pins);
-    return;
-  }
-  Preferences store;
-  if (parsed == 1 && !strcmp(word, "default")) {
-    if (store.begin(STORE, false)) {
-      store.remove("pins");
-      store.end();
-    }
-    Serial.println("slate.display: cleared saved TFT pins; restarting with board.h pins");
-  } else if (parsed == 7 && !strcmp(word, "pins")) {
-    bool in_range = true;
-    for (int value : values) in_range &= value >= -1 && value <= 48;
-    Pins chosen{int8_t(values[0]), int8_t(values[1]), int8_t(values[2]),
-                int8_t(values[3]), int8_t(values[4]), int8_t(values[5])};
-    if (!in_range || !valid(chosen)) {
-      Serial.println("slate.display: ERROR pins must be distinct free GPIOs, such as 7, 10-14, "
-                     "21, 38, 39, 42, 47 or 48; backlight may be -1 for not wired");
-      return;
-    }
-    SavedPins stored{built_in, chosen};
-    if (!store.begin(STORE, false) || store.putBytes("pins", &stored, sizeof(stored)) != sizeof(stored)) {
-      store.end();
-      Serial.println("slate.display: ERROR could not save TFT pins");
-      return;
-    }
-    store.end();
-    print_pins("slate.display: saved TFT pins", chosen);
-    Serial.println("slate.display: restarting to use them");
-  } else {
-    Serial.println("slate.display: use !tft | !tft pins SCK MOSI CS DC RESET BACKLIGHT | "
-                   "!tft default");
-    return;
-  }
-  Serial.flush();
-  delay(100);
-  ESP.restart();
-}
-
 void oled_start() {
   stop_requested.store(false);
   stopped.store(false);
-  load_pins();
-  print_pins(saved ? "slate.boot: TFT on saved pins" : "slate.boot: TFT on board.h pins", pins);
+  Serial.printf("slate.boot: TFT on SCK=%d MOSI=%d CS=%d DC=%d RESET=%d BACKLIGHT=%d\n", TFT_CLK,
+                TFT_DATA, TFT_CS, TFT_DC, TFT_RESET, TFT_BACKLIGHT);
   if (!pixels) {
     pixels = static_cast<uint16_t*>(
         heap_caps_malloc(DISPLAY_PIXELS * sizeof(uint16_t), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
@@ -310,27 +197,25 @@ void oled_start() {
     fail(reason);
     return;
   }
-  if (pins.backlight >= 0) {
-    pinMode(pins.backlight, OUTPUT);
-    digitalWrite(pins.backlight, HIGH);
+  if (TFT_BACKLIGHT >= 0) {
+    pinMode(TFT_BACKLIGHT, OUTPUT);
+    digitalWrite(TFT_BACKLIGHT, HIGH);
   }
-  if (!SPI.begin(pins.clk, -1, pins.data, pins.cs)) {
+  if (!SPI.begin(TFT_CLK, -1, TFT_DATA, TFT_CS)) {
     fail("could not start SPI on the TFT pins");
     return;
   }
-  static Panel display(&SPI, pins.cs, pins.dc, pins.reset);
-  display.init(240, 320);
-  display.setRotation(ROTATION);
-  display.fillScreen(ST77XX_BLACK);
+  static Panel display(&SPI, TFT_CS, TFT_DC, TFT_RESET);
   panel = &display;
+  setup_panel(TFT_SPI_HZ);
   BaseType_t created = xTaskCreatePinnedToCore(draw, "OLED", 6144, nullptr, 1, nullptr, 1);
   if (created != pdPASS) {
     SPI.end();
     fail("could not create the display task");
     return;
   }
-  Serial.printf("slate.display: ST7789 %ux%u ready at %.2f MHz, rotation %u. The panel cannot "
-                "answer back, so a black or white screen now means wiring. Press b for color "
-                "bars.\n",
-                DISPLAY_WIDTH, DISPLAY_HEIGHT, TFT_SPI_HZ / 1e6f, ROTATION);
+  Serial.printf("slate.display: ST7789 %ux%u set up at %.0f MHz, drawing at %.2f MHz, rotation "
+                "%u. The panel cannot answer back. Press b for color bars; if the screen stays "
+                "black or white, press k to set it up again and draw at the next clock.\n",
+                DISPLAY_WIDTH, DISPLAY_HEIGHT, SETUP_HZ / 1e6f, TFT_SPI_HZ / 1e6f, ROTATION);
 }
