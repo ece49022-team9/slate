@@ -12,9 +12,10 @@ external bias, including GPIO34/35/39, which have no internal pull-ups.
 
 `power_start()` runs first in setup and asserts HOLD before other startup work.
 It initializes Wire once on GPIO21/22 with a 20 ms transaction timeout. MAX17048
-uses address 0x36. The unchanged haptics driver uses the same bus at 0x5A;
-Arduino's already-initialized Wire.begin() preserves these pins. The current
-application does not start haptics. Bus initialization failure leaves battery
+uses address 0x36. The haptics driver uses the same bus at 0x5A;
+Arduino's already-initialized Wire.begin() preserves these pins. Haptics are
+enabled on the S3 board (`[device.haptics].enabled`) and do their I2C from the
+application task in `haptics_update()`. Bus initialization failure leaves battery
 status invalid until reset; missing-gauge read failures are retried every five
 seconds. Bus callers must stay in the application task.
 
