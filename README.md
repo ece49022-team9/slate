@@ -197,6 +197,16 @@ The mic schematic has two MP34DT01-M parts that share PDM clock and data: MK1 ha
 
 Current wiring: OLED clock GPIO18, MOSI GPIO23, CS GPIO5, D/C GPIO16, reset GPIO17 at 16 MHz; PDM clock GPIO26 and data GPIO36; speaker BCLK GPIO14, LRCLK GPIO25, and DIN GPIO27. The amplifier’s BCLK wire must use GPIO14 so it does not share the mic clock. GPIO39 is input-only on the ESP32 and cannot drive the PDM clock. The SSD1351 datasheet lists 4.5 MHz as its SPI limit; the panel works at 16 MHz on the bench, so the checker only warns.
 
+### 2.0 inch TFT
+
+The Adafruit 4311 2.0 inch 320x240 IPS TFT, an ST7789, runs from its own image: `make flash FIRMWARE_ENV=slate-s3-voice-test-tft`, and `make monitor FIRMWARE_ENV=slate-s3-voice-test-tft` so crash traces decode against the right build. `[device.tft]` in [hardware/board.toml](hardware/board.toml) puts it on the OLED's pins, SCK 12, MOSI 11, CS 10, D/C 14 and reset 21, with the backlight unwired, which leaves it fully on. That is the one place to change its pins. `replaces = "oled"` lets the checker accept the shared pins. A wired backlight goes in as `backlight = <GPIO>`, and the firmware drives it high.
+
+The firmware sets the panel up at 8 MHz, then draws at `spi_hz`, 26.67 MHz by default, which is the 80 MHz SPI clock divided by 3. It runs in landscape. The orb sits in the top 192 rows at 1.3 times the OLED's scale, and `show_text` gets up to three centered lines of 26 characters below it, wrapped at spaces. Each frame sends only the orb's bounding box, and the text strip when the text changes, from a frame buffer in PSRAM, so the orb holds 33 fps where full frames would manage about 18. Each frame is still reported on the `slate.oled:` line that `make bench` reads. The build refuses a `frame_hz` the clock cannot carry for the largest orb, so 16 MHz needs `frame_hz = 23`. If the frame buffer, SPI or the display task fails, the log says `slate.display: ERROR`, and voice and serial keep working. The panel is write-only, so a dead or miswired panel shows up only on the screen.
+
+Over serial in that image, `b` shows labeled color bars and corner labels until pressed again. Wrong colors, a mirrored or rotated picture, an offset, and noise from too fast a clock each look different. `k` sets the panel up again and draws at the next clock, 16, 8 and 40 MHz, then back to 26.67 MHz, without a rebuild. A blank screen that comes alive at a slower clock means the jumpers are too fast; blank at every clock points at the wiring or the panel.
+
+To go back with `make flash`, select the OLED by hand first, since both panels listen on the same pins: move the jumpers back to the OLED, or take the TFT's CS off GPIO 10 so its pull-up deselects it.
+
 ### Simulator
 
 `make sim-setup` builds Espressif's QEMU with [sim/qemu.patch](sim/qemu.patch). The patch adds working GPIO output registers, an I2S0 receiver with DMA for the PDM mic, an I2S1 transmitter with DMA for the speaker, and a bridge to Python. It also fixes a QEMU bug that sent a stray command byte before every SPI transfer, which byte-swapped the OLED's pixels, and holds each SPI transfer busy for the bits it clocks out at the programmed rate, so a full OLED frame takes about 18 ms at 16 MHz as it does on the bus.

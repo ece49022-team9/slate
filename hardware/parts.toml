@@ -39,6 +39,13 @@ supply_v = [3.0, 5.0]
 pins = { clk = "in", data = "in", cs = "in", dc = "in", reset = "in" }
 spi_max_hz = 4_500_000
 
+[part.st7789-4311]
+name = "Adafruit 4311 2.0 in 320x240 ST7789 IPS TFT"
+supply_v = [3.0, 5.0]
+pins = { clk = "in", data = "in", cs = "in", dc = "in", reset = "in", backlight = "in" }
+optional = ["backlight"]
+spi_max_hz = 62_500_000
+
 [part.mp34dt01]
 name = "MP34DT01-M PDM microphone"
 inventory = 2

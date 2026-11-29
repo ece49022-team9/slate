@@ -83,9 +83,13 @@ void setup() {
   Serial.printf("slate.boot: %s PDM mic on CLK=%d DATA=%d\n", BOARD_MCU, MIC_CLK, MIC_DATA);
   cloud_start();
   oled_start();
+#ifdef SLATE_TFT
+  Serial.println("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, b for TFT color bars, k for the next TFT SPI clock");
+#else
   Serial.printf("slate.boot: OLED on CLK=%d MOSI=%d CS=%d DC=%d RESET=%d at %u Hz\n",
                 OLED_CLK, OLED_DATA, OLED_CS, OLED_DC, OLED_RESET, OLED_SPI_HZ);
   Serial.println("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call");
+#endif
   Serial.println("slate.state: 0");
 }
 
@@ -164,6 +168,12 @@ void loop() {
       }
     } else if (key == 'c') {
       cloud_toggle_live();
+#ifdef SLATE_TFT
+    } else if (key == 'b') {
+      oled_test_pattern();
+    } else if (key == 'k') {
+      oled_step_clock();
+#endif
     }
   }
   SlateState state = slate_get_state();

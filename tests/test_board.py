@@ -98,9 +98,13 @@ class BoardTests(unittest.TestCase):
 
     def test_power_disabled_by_default(self):
         self.assertFalse(self.board["device"]["power"]["enabled"])
-        self.assertEqual(header(self.board).count("#define POWER_ENABLED 0"), 1)
+        self.assertEqual(
+            header(self.board, self.parts).count("#define POWER_ENABLED 0"), 1
+        )
         self.board["device"]["power"]["enabled"] = True
-        self.assertEqual(header(self.board).count("#define POWER_ENABLED 1"), 1)
+        self.assertEqual(
+            header(self.board, self.parts).count("#define POWER_ENABLED 1"), 1
+        )
 
     def test_power_conflict_is_rejected_when_disabled(self):
         self.board["device"]["power"]["pins"]["sense"] = 14
@@ -109,7 +113,7 @@ class BoardTests(unittest.TestCase):
         )
 
     def test_generated_header_matches_prototype_pins(self):
-        generated = header(self.board)
+        generated = header(self.board, self.parts)
         power = self.board["device"]["power"]
         for pin, gpio in (power["pins"] | power["i2c"]).items():
             self.assertIn(f"constexpr int POWER_{pin.upper()} = {gpio};", generated)
@@ -155,3 +159,37 @@ class S3BoardTests(unittest.TestCase):
         self.assertEqual(self.errors(), [])
         self.board["device"]["second_oled"]["pins"]["cs"] = 10
         self.assertTrue(self.errors())
+
+    def test_tft_replaces_oled_on_the_same_pins(self):
+        tft = self.board["device"]["tft"]
+        self.assertEqual(tft["pins"], self.board["device"]["oled"]["pins"])
+        self.assertEqual(self.errors(), [])
+        self.assertIn(
+            "constexpr int TFT_BACKLIGHT = -1;", header(self.board, self.parts)
+        )
+        tft["pins"]["backlight"] = 38
+        self.assertIn(
+            "constexpr int TFT_BACKLIGHT = 38;", header(self.board, self.parts)
+        )
+        tft["pins"]["dc"] = 4
+        self.assertEqual(
+            [p.message for p in self.errors()], ["clk on GPIO4: already used by tft.dc"]
+        )
+        del tft["replaces"]
+        tft["pins"]["dc"] = 14
+        self.assertTrue(self.errors())
+
+    def test_tft_on_another_bus_cannot_hide_behind_the_oled(self):
+        devices = self.board["device"]
+        second = copy.deepcopy(devices["oled"])
+        second["pins"].update(cs=38, dc=39, reset=48)
+        self.board["device"] = {"second_oled": second} | devices
+        self.assertEqual(self.errors(), [])
+        devices["tft"]["bus"] = "spi3"
+        self.assertEqual(
+            sorted(p.message for p in self.errors()),
+            [
+                "clk on GPIO12: already used by second_oled.clk",
+                "data on GPIO11: already used by second_oled.data",
+            ],
+        )

@@ -31,8 +31,7 @@ def check(board: dict, parts: dict) -> list[Problem]:
     if mcu is None:
         return [Problem("error", "board", f"unknown MCU {board['mcu']}")]
     problems: list[Problem] = []
-    used: dict[int, str] = {}
-    shared: dict[int, tuple] = {}
+    used: dict[int, list[tuple[str, str, tuple | None]]] = {}
     for name, device in board["device"].items():
 
         def report(level: str, message: str, name: str = name) -> None:
@@ -46,7 +45,8 @@ def check(board: dict, parts: dict) -> list[Problem]:
         supply = board["supply_v"]
         if not low <= supply <= high:
             report("error", f"needs {low}-{high} V; board supplies {supply} V")
-        if set(device["pins"]) != set(part["pins"]):
+        optional = set(part.get("optional", []))
+        if not set(part["pins"]) - optional <= set(device["pins"]) <= set(part["pins"]):
             report("error", f"pins must be {sorted(part['pins'])}")
         for pin, gpio in (device["pins"] | device.get("i2c", {})).items():
             where = f"{pin} on GPIO{gpio}"
@@ -66,10 +66,15 @@ def check(board: dict, parts: dict) -> list[Problem]:
                 report("warning", f"{where}: boot pin; {reason}")
             bus = device.get("bus")
             share = (bus, pin) if bus and pin in {"clk", "data", "sda", "scl"} else None
-            if gpio in used and not (share and shared.get(gpio) == share):
-                report("error", f"{where}: already used by {used[gpio]}")
-            used[gpio] = f"{name}.{pin}"
-            shared[gpio] = share
+            for owner, owner_pin, owner_share in used.get(gpio, []):
+                replaced = board["device"][owner].get("replaces")
+                if share and owner_share == share:
+                    continue
+                if owner == device.get("replaces") or replaced == name:
+                    continue
+                report("error", f"{where}: already used by {owner}.{owner_pin}")
+                break
+            used.setdefault(gpio, []).append((name, pin, share))
         if device.get("spi_hz", 0) > part.get("spi_max_hz", float("inf")):
             report(
                 "warning",
@@ -94,14 +99,17 @@ def check(board: dict, parts: dict) -> list[Problem]:
     return problems
 
 
-def header(board: dict) -> str:
+def header(board: dict, parts: dict) -> str:
     lines = [
         "#pragma once",
         f'constexpr char BOARD_MCU[] = "{board["mcu"]}";',
     ]
     for name, device in board["device"].items():
         prefix = name.upper()
-        for pin, gpio in (device["pins"] | device.get("i2c", {})).items():
+        pins = device["pins"] | device.get("i2c", {})
+        for pin in parts["part"][device["part"]].get("optional", []):
+            pins.setdefault(pin, -1)
+        for pin, gpio in pins.items():
             lines.append(f"constexpr int {prefix}_{pin.upper()} = {gpio};")
         for key, value in device.items():
             if key.endswith("_hz"):
@@ -114,13 +122,13 @@ def header(board: dict) -> str:
 
 
 def generated_header() -> str:
-    final, _ = load()
+    final, parts = load()
     prototype, _ = load(BOARD.with_name("board-prototype.toml"))
     return (
         "#pragma once\n#ifdef SLATE_BOARD_S3\n"
-        + header(final)
+        + header(final, parts)
         + "#else\n"
-        + header(prototype)
+        + header(prototype, parts)
         + "#endif\n"
     )
 
