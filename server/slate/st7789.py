@@ -276,6 +276,7 @@ class St7789:
                 "10 us minimum; the model does not reset",
                 "short reset",
             )
+            self.snapshot(ns)
             return
         self.resets += 1
         self.end_write(ns)
