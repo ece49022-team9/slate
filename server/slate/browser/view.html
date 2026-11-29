@@ -1478,13 +1478,13 @@ const PLAN = [
   {
     title: "TFT: check the wiring with the power off",
     steps: "Unplug USB. With a meter on continuity, touch each TFT header pin and the dev board pin it should reach: SCK to 12, MOSI to 11, LCD CS to 10, D/C to 14, RESET to 21, GND to GND, VIN to 3V3 or 5V, 3V to nothing, BACKLIGHT to 39 or nothing. Then check that VIN and GND do not beep together.",
-    look: "Every pair beeps and VIN to GND stays silent. Write down any wire that lands on another GPIO; the next step saves it without a rebuild. The TFT pin printed 3V is an output, so the 3.3 V wire belongs on VIN.",
+    look: "Every pair beeps and VIN to GND stays silent. If a wire lands on another GPIO, put that GPIO in the pins of [device.tft] in hardware/board.toml before flashing. The TFT pin printed 3V is an output, so the 3.3 V wire belongs on VIN.",
   },
   {
     image: "tft",
     title: "TFT: flash and read the boot log",
-    steps: "Quit make demo, since it holds the serial port. Run make flash FIRMWARE_ENV=slate-s3-voice-test-tft, then make monitor FIRMWARE_ENV=slate-s3-voice-test-tft. If the wiring check found other pins, paste !tft pins SCK MOSI CS DC RESET BACKLIGHT with the real GPIOs and press Enter, for example !tft pins 12 11 10 14 21 -1, where -1 means the backlight is not wired; the board restarts on them.",
-    look: "The backlight lights as soon as USB is in, before any firmware runs. The log shows slate.boot: TFT on board.h pins SCK=12 MOSI=11 CS=10 DC=14 RESET=21, then slate.display: ST7789 320x240 ready at 26.67 MHz, then a slate.oled line every 2 s near 33 fps, and a white orb breathes on the screen. A line starting slate.display: ERROR names what failed, and voice keeps working. The backlight on with a black or white screen and no error means no data reaches the panel: recheck SCK, MOSI, LCD CS, D/C and RESET.",
+    steps: "Quit make demo, since it holds the serial port. Run make flash FIRMWARE_ENV=slate-s3-voice-test-tft, then make monitor FIRMWARE_ENV=slate-s3-voice-test-tft.",
+    look: "The backlight lights as soon as USB is in, before any firmware runs. The log shows slate.boot: TFT on SCK=12 MOSI=11 CS=10 DC=14 RESET=21 BACKLIGHT=-1, then slate.display: ST7789 320x240 set up at 8 MHz, drawing at 26.67 MHz, then a slate.oled line every 2 s near 33 fps, and a white orb breathes on the screen. A line starting slate.display: ERROR names what failed, and voice keeps working. If the screen stays black or white with no error, press k a few times: each press sets the panel up again and draws at the next clock, 16, 8, then 40 MHz. A picture at a slower clock means the jumpers are too fast for 26.67 MHz. Blank at every clock points at the wiring or the panel: recheck SCK, MOSI, LCD CS, D/C, RESET and power.",
   },
   {
     image: "tft",
@@ -1495,8 +1495,8 @@ const PLAN = [
   {
     image: "tft",
     title: "TFT: SPI clock",
-    steps: "With the bars up, press k and watch the log. Each press moves to the next clock: 16 MHz, 8 MHz, 40 MHz, then back to 26.67 MHz. Press b to go back to the orb.",
-    look: "The bars redraw cleanly at every clock. Clean at 40 MHz means spi_hz in hardware/board.toml can go up to 40 MHz later. Noise at 26.67 MHz that clears at 16 MHz means the jumpers are too long, so set spi_hz to 16 MHz there before the demo.",
+    steps: "With the bars up, press k and watch the log. Each press sets the panel up again and moves to the next clock: 16 MHz, 8 MHz, 40 MHz, then back to 26.67 MHz. Press b to go back to the orb.",
+    look: "The bars redraw cleanly at every clock. Clean at 40 MHz means spi_hz in hardware/board.toml can go up to 40 MHz later. Noise at 26.67 MHz that clears at 16 MHz means the jumpers are too long: set spi_hz = 16_000_000 and frame_hz = 23 there before the demo, since 16 MHz cannot carry the largest orb at 33 fps and the build refuses that pairing.",
   },
   {
     image: "tft",
@@ -1507,8 +1507,8 @@ const PLAN = [
   {
     image: "tft",
     title: "TFT: text, orb color and Clear display",
-    steps: "Quit make monitor and start make demo. Hold to speak and say \u201cWrite the quick brown fox jumps over the lazy dog on your screen.\u201d Then ask Slate to set the orb to red, then press Clear display.",
-    look: "The text appears under the orb in up to three centered lines, with no word split across lines, while the orb keeps breathing. The orb turns red. Clear display removes the text and the orb returns to its state colors.",
+    steps: "Quit make monitor and start make demo. In one turn, hold to speak and say \u201cTurn your orb red and write the quick brown fox jumps over the lazy dog on your screen.\u201d When both show, press Clear display without starting another turn, since a new turn clears them by itself.",
+    look: "The orb is red and the text sits under it in up to three centered lines, with no word split across lines, while the orb keeps breathing. Clear display removes the text and the orb goes back to its state colors.",
   },
   {
     image: "tft",
@@ -1519,8 +1519,8 @@ const PLAN = [
   {
     image: "tft",
     title: "TFT: back to the OLED image",
-    steps: "If you saved pins with !tft pins and want them gone, paste !tft default first. Quit make demo and run make flash, which writes the default slate-s3-voice-test image.",
-    look: "The default image boots and prints slate.boot: OLED on CLK=12 MOSI=11 CS=10 DC=14 RESET=21. If the OLED is still wired, its orb comes back. The TFT keeps its last picture or turns white, which is expected.",
+    steps: "Unplug USB and select the OLED by hand, since both panels listen on the same pins. Either move the SCK, MOSI, CS, D/C, RESET, VIN and GND jumpers from the TFT back to the OLED, or, if both stay wired, take the TFT's LCD CS jumper off GPIO 10 so its pull-up keeps it deselected and the OLED's CS is the only one on GPIO 10. Plug USB back in, quit make demo, and run make flash, which writes the default slate-s3-voice-test image.",
+    look: "The default image boots and prints slate.boot: OLED on CLK=12 MOSI=11 CS=10 DC=14 RESET=21, and the OLED's orb comes back. A TFT left powered keeps its last picture or turns white, which is expected.",
   },
   {
     title: "Flash the new firmware",
