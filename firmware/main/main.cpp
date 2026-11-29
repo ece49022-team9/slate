@@ -1,7 +1,6 @@
 #ifndef SLATE_BRINGUP
 #include <Arduino.h>
 #include <atomic>
-#include <ctype.h>
 #include <math.h>
 #include <string.h>
 #include "board.h"
@@ -120,27 +119,22 @@ void loop() {
   static bool command_open = false, command_overflow = false;
   static char command_kind;
   static uint32_t command_heard = 0;
-  static bool command_dropped = false;
   if (command_open && millis() - command_heard >= 2000) {
     Serial.println(command_kind == '@' ? "slate.device.error: command timed out"
-                                        : "slate.serial: command timed out; ignoring the rest of the line");
+                                        : "slate.net: provisioning command timed out");
     memset(command, 0, sizeof(command));
     command_open = command_overflow = false;
     command_size = 0;
-    command_dropped = true;
   }
-  if (command_dropped && millis() - command_heard >= 10000) command_dropped = false;
   while (Serial.available()) {
     char key = Serial.read();
     command_heard = millis();
-    if (command_dropped) {
-      command_dropped = key != '\n';
-    } else if (command_open) {
+    if (command_open) {
       if (key == '\n') {
         if (!command_overflow) {
           command[command_size] = 0;
           if (command_kind == '@') device_serial_command(command);
-          else if (!strncmp(command, "tft", 3) && (!command[3] || isspace(static_cast<unsigned char>(command[3]))))
+          else if (!strncmp(command, "tft", 3) && (!command[3] || isspace(command[3])))
             oled_command(command + 3);
           else cloud_provision(command);
           memset(command, 0, sizeof(command));
