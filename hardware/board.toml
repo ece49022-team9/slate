@@ -12,7 +12,7 @@ bus = "spi2"
 part = "st7789-4311"
 replaces = "oled"
 pins = { clk = 12, data = 11, cs = 10, dc = 14, reset = 21 }
-spi_hz = 40_000_000
+spi_hz = 26_666_666
 frame_hz = 33
 bus = "spi2"
 
