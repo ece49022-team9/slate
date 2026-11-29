@@ -642,7 +642,7 @@ async def voice_run(report: Report, reference: Reference, wav: Path) -> None:
         async def watch() -> None:
             while not stop.is_set():
                 state = bench.link.state()
-                view = model.glass()
+                view = model.frames[-1].view if model.frames else model.glass()
                 key = f"{state}-{hash(view[TEXT_TOP:].tobytes()) & 0xFFFF:04x}"
                 if state is not None and key not in seen:
                     seen[key] = view
@@ -675,7 +675,7 @@ async def voice_run(report: Report, reference: Reference, wav: Path) -> None:
             line for line in bench.link.lines if line.startswith("slate.device:")
         ]
         report.note(f"voice turn: {len(receipts)} device commands from the cloud")
-        final = model.glass()
+        final = model.frames[-1].view
         state = bench.link.state() or 0
         text = ""
         color = None
