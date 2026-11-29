@@ -5,7 +5,7 @@
 #ifdef SLATE_TFT
 constexpr unsigned DISPLAY_WIDTH = 320;
 constexpr unsigned DISPLAY_HEIGHT = 240;
-constexpr unsigned DISPLAY_ORB_SPAN = 192;
+constexpr unsigned DISPLAY_ORB_SPAN = 184;
 #else
 constexpr unsigned DISPLAY_WIDTH = 128;
 constexpr unsigned DISPLAY_HEIGHT = 128;

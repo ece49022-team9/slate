@@ -81,15 +81,17 @@ struct Layout {
   unsigned columns;
   unsigned lines;
   unsigned glyph;
+  unsigned bottom;
   bool incremental;
 };
 #ifdef SLATE_TFT
-constexpr Layout layout{159, 95, DISPLAY_ORB_SPAN / 2, 1.3f, 192, 48, 26, 3, 2, true};
+constexpr Layout layout{159, 91, DISPLAY_ORB_SPAN / 2, 1.3f, 184, 56, 26, 3, 2, 4, true};
 #else
-constexpr Layout layout{63, 63, DISPLAY_ORB_SPAN / 2, 1.0f, 96, 32, 21, 4, 1, false};
+constexpr Layout layout{63, 63, DISPLAY_ORB_SPAN / 2, 1.0f, 96, 32, 21, 4, 1, 0, false};
 #endif
 static_assert(layout.columns * layout.lines >= sizeof(DisplayConfig::text) - 1);
-static_assert(layout.lines * 8 * layout.glyph <= layout.text_rows);
+static_assert(layout.lines * 8 * layout.glyph + layout.bottom <= layout.text_rows);
+static_assert(layout.center_y + 1 >= layout.orb_half);
 static_assert(layout.text_top + layout.text_rows <= DISPLAY_HEIGHT);
 static_assert(layout.columns * 6 * layout.glyph <= DISPLAY_WIDTH);
 static_assert(!layout.incremental || layout.center_y + layout.orb_half < layout.text_top);
@@ -172,7 +174,7 @@ static void draw_text(uint16_t* pixels, const char* text) {
   const unsigned cell_width = 6 * layout.glyph;
   const unsigned cell_height = 8 * layout.glyph;
   unsigned top = layout.text_top;
-  if (layout.incremental) top += (layout.text_rows - count * cell_height) / 2;
+  if (layout.incremental) top += (layout.text_rows - layout.bottom - count * cell_height) / 2;
   for (unsigned line = 0; line < count; ++line) {
     unsigned left = 1;
     if (layout.incremental && lengths[line]) {
