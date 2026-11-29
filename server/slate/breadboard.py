@@ -298,8 +298,15 @@ def tone(hz: float, amplitude: int, seconds: float, rate: int) -> list[int]:
     ]
 
 
+def image_path(environment: str) -> Path:
+    if environment == "sim":
+        return IMAGE
+    return IMAGE.with_name(f"board-flash-{environment}.bin")
+
+
 def build_image(environment: str = "sim") -> Path:
     build = BUILD.parent / environment
+    image = image_path(environment)
     subprocess.run(
         ["make", "firmware", f"FIRMWARE_ENV={environment}"], cwd=ROOT, check=True
     )
@@ -315,7 +322,7 @@ def build_image(environment: str = "sim") -> Path:
             "--pad-to-size",
             "4MB",
             "-o",
-            str(IMAGE),
+            str(image),
             "0x1000",
             str(build / "bootloader.bin"),
             "0x8000",
@@ -328,7 +335,7 @@ def build_image(environment: str = "sim") -> Path:
         check=True,
         stdout=subprocess.DEVNULL,
     )
-    return IMAGE
+    return image
 
 
 @asynccontextmanager
@@ -340,9 +347,16 @@ async def breadboard(
     panel: str = "oled",
     faults: Faults | None = None,
     psram: bool | None = None,
+    environment: str | None = None,
 ) -> AsyncIterator[Breadboard]:
     if not QEMU.exists():
         raise RuntimeError(f"slate.breadboard: {QEMU} is missing; run make sim-setup")
+    environment = environment or ("sim-tft" if panel == "tft" else "sim")
+    image = image_path(environment)
+    if not image.exists():
+        raise RuntimeError(
+            f"slate.breadboard: {image} is missing; run build_image({environment!r})"
+        )
     board, _ = load(BOARD.with_name("board-prototype.toml"))
     mic = board["device"]["mic"]
     pins = board["device"][panel]["pins"]
@@ -388,7 +402,7 @@ async def breadboard(
                     "-nic",
                     "user,model=open_eth" if connect_cloud else "none",
                     "-drive",
-                    f"file={IMAGE},if=mtd,format=raw",
+                    f"file={image},if=mtd,format=raw",
                     "-chardev",
                     f"socket,id=slate,path={path}",
                     "-serial",
