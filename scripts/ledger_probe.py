@@ -309,18 +309,24 @@ async def restart(probe: Probe) -> None:
         "tasks before restart",
         tasks=[(t["id"], t["read_only"], t["state"]) for t in tasks],
     )
+    old_boot = (await probe.ledger())["boot"]
     await device.drop()
     container = restart_container()
-    probe.write("container stopped", container=container)
-    for _ in range(60):
+    probe.write("container stopped", container=container, old_boot=old_boot)
+    state = {"boot": old_boot}
+    for _ in range(90):
         try:
             state = await probe.ledger()
-            if state["boot"]:
+            if state["boot"] != old_boot:
                 break
         except httpx.HTTPError:
             pass
         await asyncio.sleep(5)
-    probe.write("new boot", boot=state["boot"])
+    probe.check(state["boot"] != old_boot, "a new boot took over", boot=state["boot"])
+    action = next(t for t in tasks if not t["read_only"])
+    interrupted = await probe.until(
+        action["id"], lambda t: t["state"] != "running", 180
+    )
     for task in tasks:
         current = await probe.task(task["id"])
         probe.write(
@@ -331,8 +337,6 @@ async def restart(probe: Probe) -> None:
             attempts=current["attempts"],
             outcome=current["outcome"],
         )
-    action = next(t for t in tasks if not t["read_only"])
-    interrupted = await probe.task(action["id"])
     probe.check(
         interrupted["state"] == "interrupted",
         "action task marked interrupted",
