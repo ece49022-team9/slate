@@ -14,6 +14,10 @@ REASONS = {
     "no_answer": "it finished without a result",
     "refused_step": "it tried a step that a read-only task may not take",
     "no_report": "it never reported a checked result",
+    "action_unpaired": (
+        "other steps ran at the same time, so Slate could not tell which result "
+        "was the action's"
+    ),
     "acted_then_failed": (
         "it stopped with an error after it was allowed to act, so part of it may "
         "already have happened. Check before trying again"

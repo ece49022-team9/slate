@@ -46,6 +46,8 @@ class Decision:
     command: str
     state: str
     completion: int | None = None
+    tool: str | None = None
+    crowded: bool = False
 
 
 @dataclass
@@ -65,9 +67,18 @@ class RunTrace:
     accepted: list[str] = field(default_factory=list)
     scheduled: list[str] = field(default_factory=list)
     started: list[str] = field(default_factory=list)
+    running: int = 0
 
     def tool_started(self, tool: str = "") -> None:
         self.started.append(tool)
+        self.running += 1
+        if self.running > 1:
+            for decision in self.decisions:
+                if decision.completion is None and decision.state in (
+                    "pending",
+                    "approved",
+                ):
+                    decision.crowded = True
 
     def tried(self, name: str) -> bool:
         return any(tool.endswith(name) for tool in self.started)
@@ -75,15 +86,28 @@ class RunTrace:
     def tool_completed(self, tool: str, preview: str, error: bool) -> None:
         index = len(self.completions)
         self.completions.append(Completion(tool, preview or "", error))
+        self.running = max(0, self.running - 1)
         for decision in self.decisions:
             if decision.state == "approved" and decision.completion is None:
                 if not own(tool):
                     decision.completion = index
+                    if decision.tool and decision.tool != tool:
+                        decision.crowded = True
                 break
 
-    def approval_opened(self, request_id: str, command: str) -> None:
+    def approval_opened(
+        self, request_id: str, command: str, tool: str | None = None
+    ) -> None:
         if not any(each.request_id == request_id for each in self.decisions):
-            self.decisions.append(Decision(request_id, command, "pending"))
+            self.decisions.append(
+                Decision(
+                    request_id,
+                    command,
+                    "pending",
+                    tool=tool,
+                    crowded=self.running > 1,
+                )
+            )
 
     def approval_closed(self, request_id: str, state: str) -> None:
         for decision in self.decisions:
@@ -138,18 +162,21 @@ def supported(
     needle = normal(evidence)
     if not specific(needle):
         return False
-    if executed:
-        action = executed[-1].completion or 0
-        if found(trace.completions[action], needle):
-            return True
-        later = trace.completions[action + 1 : before]
-        return any(
-            found(each, needle)
-            for each in later
-            if not own(each.tool) and not authored(each.tool)
-        )
+    if executed or not trace.read_only:
+        return supported_for_action(trace, needle, executed, before)
     return any(
         found(each, needle) for each in trace.completions[:before] if not own(each.tool)
+    )
+
+
+def supported_for_action(
+    trace: RunTrace, needle: str, executed: list[Decision], before: int
+) -> bool:
+    start = (executed[-1].completion or 0) if executed else 0
+    return any(
+        found(each, needle)
+        for each in trace.completions[start:before]
+        if not own(each.tool) and not authored(each.tool)
     )
 
 
@@ -181,6 +208,8 @@ def judge(
         )
     executed = [each for each in trace.decisions if each.state == "approved"]
     for decision in executed:
+        if decision.crowded:
+            return Outcome(kind="unverified", reason="action_unpaired")
         if decision.completion is None:
             return Outcome(kind="unverified", reason="action_unobserved")
         if trace.completions[decision.completion].error:

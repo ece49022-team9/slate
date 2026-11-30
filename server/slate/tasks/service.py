@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import re
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -14,6 +15,7 @@ from slate.tasks.records import Approval, Job, Outcome, Task
 from slate.tasks.store import MemoryStore, Store
 
 logger = logging.getLogger("slate.tasks")
+GATED_TOOL = re.compile(r"<([\w.-]+)>")
 TICK_SECONDS = 1.0
 RETRY_SECONDS = 30.0
 CONNECTION_TRIES = 1
@@ -102,6 +104,11 @@ class Live:
 class Connection:
     listener: Listener
     tries: dict[str, int] = field(default_factory=dict)
+
+
+def gated_tool(event: dict) -> str | None:
+    match = GATED_TOOL.match(str(event.get("command") or ""))
+    return match.group(1) if match else None
 
 
 def described(event: dict) -> str:
@@ -457,7 +464,7 @@ class Tasks:
             task_id=task_id,
             turn_id=turn_id,
         )
-        trace.approval_opened(request_id, approval.command)
+        trace.approval_opened(request_id, approval.command, gated_tool(event))
         if trace.read_only:
             await self.ledger.close_approval(request_id, "denied", "read_only")
             trace.approval_closed(request_id, "denied")
