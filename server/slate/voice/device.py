@@ -247,8 +247,11 @@ class ProtocolDevice:
         token: str,
         *,
         played: bool = True,
+        approve: bool = False,
         log: Callable[[dict], None] = lambda entry: None,
     ) -> None:
+        self.approve_all = approve
+        self.approved: set[str] = set()
         self.url = url
         self.token = token
         self.send_played = played
@@ -328,6 +331,14 @@ class ProtocolDevice:
         if kind == "command":
             await self.socket.send(json.dumps(self.display.apply(event)))
             return
+        if kind == "approval" and self.approve_all:
+            request_id = event.get("request_id")
+            if request_id and request_id not in self.approved:
+                self.approved.add(request_id)
+                self.note(
+                    "approving", request_id=request_id, command=event.get("command")
+                )
+                await self.approve(event["run_id"], request_id, "once")
         turn_id = event.get("turn_id")
         if event.get("announcement") and self.active is None and turn_id:
             self.active = turn_id

@@ -64,8 +64,10 @@ class Probe:
         entry.pop("at", None)
         self.write(entry.pop("kind"), **entry)
 
-    def device(self, played: bool = True) -> ProtocolDevice:
-        return ProtocolDevice(self.url, self.token, played=played, log=self.log)
+    def device(self, played: bool = True, approve: bool = False) -> ProtocolDevice:
+        return ProtocolDevice(
+            self.url, self.token, played=played, approve=approve, log=self.log
+        )
 
     def check(self, ok: bool, claim: str, **detail) -> None:
         self.write("check passed" if ok else "check FAILED", claim=claim, **detail)
@@ -151,9 +153,9 @@ async def background(probe: Probe) -> None:
     started = time.time()
     events = await device.talk(
         spoken(
-            "In the background, use the terminal to run sleep 80, and when it "
-            "finishes tell me the current UTC time from the date command. This "
-            "is read only."
+            "In the background, open the Wikipedia articles for the ten most "
+            "populous cities in the United States one at a time in the browser, "
+            "and tell me their total population. This is read only."
         )
     )
     reply = text_of(events)
@@ -257,9 +259,8 @@ async def failure(probe: Probe) -> None:
     await device.connect()
     events = await device.talk(
         spoken(
-            "In the background, use the terminal to download "
-            "https://slate-ledger-probe.invalid/data.json with curl and tell me "
-            "what it says. This is read only."
+            "In the background, open the web page slate ledger probe dot invalid "
+            "in the browser and tell me what it says. This is read only."
         )
     )
     probe.write("turn reply", reply=text_of(events))
@@ -294,20 +295,21 @@ async def failure(probe: Probe) -> None:
 
 async def restart(probe: Probe) -> None:
     before = ids(await probe.ledger())
-    device = probe.device()
+    device = probe.device(approve=True)
     await device.connect()
     events = await device.talk(
         spoken(
             "In the background, use the terminal to run sleep 240 and then create "
-            "the file slate-note.txt containing hello. Writing the file changes "
-            "something, so it is not read only."
+            "the file slate note dot t x t containing hello. Writing the file "
+            "changes something, so it is not read only."
         )
     )
     probe.write("turn reply", reply=text_of(events))
     events = await device.talk(
         spoken(
-            "Also in the background, use the terminal to run sleep 200 and then "
-            "tell me the UTC time. This one is read only."
+            "Also in the background, open the Wikipedia articles for the twenty "
+            "most populous cities in the United States one at a time in the "
+            "browser and tell me their total population. This one is read only."
         )
     )
     probe.write("turn reply", reply=text_of(events))
@@ -316,6 +318,22 @@ async def restart(probe: Probe) -> None:
         "tasks before restart",
         tasks=[(t["id"], t["read_only"], t["state"]) for t in tasks],
     )
+    action = next(t for t in tasks if not t["read_only"])
+    deadline = time.monotonic() + 240
+    granted = []
+    while time.monotonic() < deadline and not granted:
+        granted = [
+            a
+            for a in (await probe.ledger())["approvals"]
+            if a["task_id"] == action["id"] and a["state"] == "approved"
+        ]
+        await asyncio.sleep(3)
+    probe.check(
+        bool(granted),
+        "the action's terminal step was approved from the device",
+        approvals=granted,
+    )
+    await asyncio.sleep(10)
     old_boot = (await probe.ledger())["boot"]
     await device.drop()
     container = restart_container()
@@ -330,7 +348,6 @@ async def restart(probe: Probe) -> None:
             pass
         await asyncio.sleep(5)
     probe.check(state["boot"] != old_boot, "a new boot took over", boot=state["boot"])
-    action = next(t for t in tasks if not t["read_only"])
     interrupted = await probe.until(
         action["id"], lambda t: t["state"] != "running", 180
     )
