@@ -21,7 +21,7 @@ void console_write(const void* data, size_t size) {
 }
 
 static void write_formatted(const char* format, va_list args) {
-  char local[64];
+  char local[256];
   va_list copy;
   va_copy(copy, args);
   int size = vsnprintf(local, sizeof(local), format, args);
