@@ -560,7 +560,15 @@ def render_header() -> str:
     lines.append(f"constexpr uint8_t TFT_WEATHER_KINDS = {len(WEATHER)};")
     lines.append(f"constexpr uint8_t TFT_WEATHER_CUT_ROLE = {WEATHER_ROLES['cut']};")
     lines.append("extern const uint16_t TFT_ATAN16[257];")
+    lines.append("extern const float TFT_BREATH[120];")
     return "\n".join(lines) + "\n"
+
+
+@functools.cache
+def breath_table() -> list[float]:
+    tau = np.float32(6.283185307179586)
+    steps = np.arange(120, dtype=np.float32)
+    return [float(v) for v in np.sin(tau * steps / np.float32(120.0), dtype=np.float32)]
 
 
 def atan_table() -> list[int]:
@@ -618,6 +626,11 @@ def render_source() -> str:
         lines.append(
             f"const TftIcon* const TFT_WEATHER_{size}[{len(WEATHER)}] = {{{items}}};"
         )
+    breath = [f"{value.hex()}f" for value in breath_table()]
+    lines.append("const float TFT_BREATH[120] = {")
+    for start in range(0, len(breath), 4):
+        lines.append("    " + ", ".join(breath[start : start + 4]) + ",")
+    lines.append("};")
     table = atan_table()
     lines.append("const uint16_t TFT_ATAN16[257] = {")
     for start in range(0, len(table), 16):

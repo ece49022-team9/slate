@@ -8,6 +8,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "display.h"
+#include "display_tft.h"
 #include "oled.h"
 #include "perf.h"
 
@@ -123,6 +124,12 @@ static void draw(void*) {
       int64_t started = esp_timer_get_time();
       unsigned count = display_render(display_get_state(), frame, pixels, full, changed);
       full = false;
+      static unsigned overflows_seen = 0;
+      if (display_tft_overflows() != overflows_seen) {
+        overflows_seen = display_tft_overflows();
+        Serial.printf("slate.display: ERROR the screen needs more than the display list holds "
+                      "(%u times); some items were left out\n", overflows_seen);
+      }
       int64_t rendered = esp_timer_get_time();
       for (unsigned i = 0; i < count; ++i) push(changed[i]);
       perf_time(PerfTimer::RENDER, uint32_t(rendered - started));

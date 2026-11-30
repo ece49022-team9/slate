@@ -103,7 +103,7 @@ SCENES = {
     "04-mic-off": replace(BASE, state=MUTE),
     "05-thinking": replace(BASE, state=TRANSCRIBE, live="Checking the forecast"),
     "06-speaking": replace(
-        BASE, state=RESPOND, level=400, live='You asked: "what\'s on my calendar"'
+        BASE, state=RESPOND, level=400, asked="what's on my calendar"
     ),
     "07-note": replace(BASE, state=RESPOND, level=300, content="note", note=NOTE),
     "08-card-weather": replace(
@@ -165,6 +165,10 @@ SCENES = {
         BASE, content="outcome", outcome=Outcome("completed")
     ),
     "27-listening-empty": replace(BASE, state=LISTEN, mic_live=True),
+    "21-approval": replace(
+        BASE, approval=True, note="Send Mom: Running 10 minutes late"
+    ),
+    "22-pairing": replace(BASE, link="no_wifi", pairing=482913),
     "28-set-orb": replace(BASE, color=0xFF8000, radius=45.0),
     "29-idle-no-status": Scene(),
     "30-timer-pill-speaking": replace(BASE, state=RESPOND, timer=TIMER),

@@ -1,8 +1,6 @@
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
-import numpy as np
-
 from slate.screen import assets
 from slate.screen.draw import Canvas, F, H, W, from24, hex565, scale565
 
@@ -59,6 +57,7 @@ LOOKS = {
     "cloud": ("CAN'T REACH SLATE", "stuck", None),
     "muted": ("MIC OFF", "text2", None),
     "confirm": ("CONFIRM?", "listen", None),
+    "pairing": ("PAIRING", "listen", None),
 }
 WORD_COLORS = {"offline": "fail"}
 STATE_LOOKS = {
@@ -80,10 +79,10 @@ OUTCOME_TEXT = {
     "unsuccessful": ("DIDN'T WORK", "That didn't work", "", 'Say "try again" to retry'),
     "unable_to_continue": ("NEEDS YOU", "I can't continue", "", "Check the Slate app"),
     "interrupted": (
-        "WI-FI DROPPED",
+        "CONNECTION DROPPED",
         "Request stopped",
-        "Wi-Fi dropped before this finished. Nothing was done.",
-        "Ask again once Wi-Fi is back",
+        "The connection dropped before this finished, so it may not be done.",
+        "Check the Slate app before asking again",
     ),
 }
 TONES = {"info": "think", "ok": "done", "warn": "stuck"}
@@ -113,6 +112,9 @@ class Scene:
     battery: int = -1
     charging: bool = False
     live: str = ""
+    asked: str = ""
+    pairing: int | None = None
+    approval: bool = False
     content: str = ""
     note: str = ""
     outcome: Outcome = field(default_factory=Outcome)
@@ -221,8 +223,7 @@ def right(cv, font, edge, top, text, color):
 
 
 def breathing_radius(base: float, frame: int, level: int):
-    tau = F(6.283185307179586)
-    wave = np.sin(tau * F(frame % 120) / F(120.0), dtype=F)
+    wave = F(assets.breath_table()[frame % 120])
     return F(F(F(base) + F(5.0) * wave) + F(11.0) * F(F(level) / F(1000.0)))
 
 
@@ -439,6 +440,15 @@ def card_frame(cv, label: str, height: int, accent=None, reserve: int = 0):
     return x, y + 20, width, y0 + height - PAD - 14
 
 
+def asked_line(asked: str, width: int) -> str:
+    if not asked:
+        return ""
+    body = fonts()["body"]
+    prefix = 'You asked: "'
+    room = width - body.width(prefix) - body.width('"')
+    return prefix + fit(body, asked, room) + '"'
+
+
 def live_quote(text: str) -> str:
     return f'"{text}"'
 
@@ -490,7 +500,7 @@ def stage_screen(cv, scene: Scene):
             ring=thinking_ring(scene.frame),
         )
     elif scene.state == RESPOND:
-        stage(cv, scene, "speak", fit(fs["body"], scene.live, width))
+        stage(cv, scene, "speak", asked_line(scene.asked, width))
     elif scene.state == ERROR:
         stage(
             cv, scene, "error", "Something went wrong", "Press the button to try again"
@@ -513,6 +523,15 @@ def note_card(cv, scene: Scene, height: int):
     bottom = CARD["y"] + height - PAD
     lines = max(1, (bottom - (y + 6)) // line_step(fs["title"], 4))
     paragraph(cv, fs["title"], x, y + 6, scene.note, w, C["text"], lines, gap=4)
+
+
+def approval_card(cv, scene: Scene, height: int):
+    fs = fonts()
+    x, y, w, fy = card_frame(cv, "APPROVE THIS?", height, accent=C["speak"])
+    lines = max(1, (fy - 6 - (y + 2)) // line_step(fs["title"], 4))
+    body = scene.note or "Waiting for your OK"
+    paragraph(cv, fs["title"], x, y + 2, body, w, C["text"], lines, gap=4)
+    cv.text(fs["small"], x, fy, "Hold to approve, tap to decline", C["text3"])
 
 
 def outcome_card(cv, scene: Scene, height: int):
@@ -768,6 +787,20 @@ def glance_screen(cv, scene: Scene):
         )
 
 
+def pairing_card(cv, scene: Scene, height: int):
+    fs = fonts()
+    x, y, w, fy = card_frame(cv, "BLUETOOTH PAIRING", height)
+    code = f"{scene.pairing // 1000:03d} {scene.pairing % 1000:03d}"
+    if fs["big"].width(code) > w:
+        code = f"{scene.pairing:06d}"
+    cv.text(fs["body"], x, y + 4, "Type this code in", C["text2"])
+    cv.text(fs["big"], x - 1, y + 34, code, C["text"])
+    cv.text(fs["body"], x, y + 94, "Slate Console.", C["text2"])
+    if fy - (y + 94 + 20) >= 0:
+        cv.icon(x, fy - 3, icons()["bluetooth"], {0: C["listen"]})
+        cv.text(fs["small"], x + 18, fy, "Waiting for your laptop", C["text3"])
+
+
 def offline_strip(cv, scene: Scene):
     y = H - STRIP_H
     cv.fill(0, y, W, STRIP_H, C["danger_bg"])
@@ -794,7 +827,7 @@ def mic_ring(cv):
 
 
 def has_rail(scene: Scene) -> bool:
-    return bool(scene.content)
+    return bool(scene.content) or scene.pairing is not None or scene.approval
 
 
 def render(scene: Scene) -> Canvas:
@@ -802,13 +835,19 @@ def render(scene: Scene) -> Canvas:
     strip = scene.link != "online" and has_rail(scene)
     height = STRIP_CARD_H if strip else CARD["h"]
     glance = (
-        not scene.content
+        not has_rail(scene)
         and scene.state == IDLE
         and scene.link == "online"
         and scene.glance is not None
         and scene.epoch is not None
     )
-    if scene.content:
+    if scene.pairing is not None:
+        rail(cv, scene, "pairing")
+        pairing_card(cv, scene, height)
+    elif scene.approval:
+        rail(cv, scene, "confirm")
+        approval_card(cv, scene, height)
+    elif scene.content:
         name = content_look(scene)
         ring = None
         word = None

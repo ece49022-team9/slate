@@ -84,3 +84,4 @@ extern const TftIcon* const TFT_WEATHER_32[8];
 constexpr uint8_t TFT_WEATHER_KINDS = 8;
 constexpr uint8_t TFT_WEATHER_CUT_ROLE = 7;
 extern const uint16_t TFT_ATAN16[257];
+extern const float TFT_BREATH[120];
