@@ -38,9 +38,13 @@ USB-UART chip, so use images that talk over native USB: `slate-s3-bringup`,
   | 9 | OLED_DC | 14 | 3 DC |
   | 10 | SPI_CLK | 12 | 8 SCK |
   | 11 | SPI_MOSI | 11 | 6 MOSI |
-  | 5, 6 | MISO_SD, SDCS | 13, 47 | 7 MISO, 2 SDCS, only for the SD card |
+  | 5, 6 | MISO_SD, SDCS | 13, 47 | leave unwired during bring-up |
 
-  Leave J2 pin 3, J2 pin 4 and the TFT's BL and 3Vo pins open. BL is pulled up
+  Leave J2 pins 5 and 6 unwired during bring-up. No firmware sets up GPIO47,
+  so a wired SD CS would float and could let the SD card answer on the
+  display's SPI bus. Wire them to the TFT's 7 MISO and 2 SDCS only once
+  firmware drives SDCS high and uses the card. Leave J2 pin 3, J2 pin 4 and
+  the TFT's BL and 3Vo pins open. BL is pulled up
   on the TFT, so the backlight is on whenever it has power. There is no
   backlight net, which is why the firmware's `TFT_BACKLIGHT` is -1.
 - **One mic goes in J4.** J3 and J4 share the PDM clock and data. J4 ties the
@@ -49,8 +53,11 @@ USB-UART chip, so use images that talk over native USB: `slate-s3-bringup`,
   Adafruit MP34DT01 breakout's order.
 - **The amp only turns on when GPIO16 drives SD_MODE high.** GPIO16 reaches
   SD_MODE through R10, 680 kΩ, with no other bias. Against the amp's internal
-  pulldown, a high pin gives about 0.4 V, which plays the average of left and
-  right, and a low or floating pin shuts the amp down. The PCB image drives it
+  pulldown, a high pin gives about 0.42 V, which plays the average of left
+  and right, and a low or floating pin shuts the amp down. That is only a
+  little above the amp's shutdown threshold, about 0.355 V, so a weak pulldown
+  or a low GPIO voltage can leave the amp off or cutting in and out. The fix
+  is in step 8. The PCB image drives it
   high after I2S starts and low on stop. With R8 and R9 both empty the gain is
   9 dB.
 - **The power button input needs the ESP32's pull-up.** SW3 reaches GPIO2
@@ -112,8 +119,13 @@ gerbers in `gerber/` match the current `.kicad_pcb` copper.
 8. **Speaker.** Unplug USB, connect a 4 to 8 Ω speaker to LS1 and run
    `make pcb-check STEPS=pcb`. The `amp` check passes when I2S runs and SD_MODE
    is driven high. In `make monitor FIRMWARE_ENV=slate-s3-pcb` press `t` for a
-   half-second 440 Hz tone. At this point a plain `make pcb-check` should pass
-   every step. It marks the display, mic and amp passes "confirm by hand",
+   half-second 440 Hz tone. If the speaker stays silent or crackles, measure
+   SD_MODE, U3 pin 4, to ground while the tone plays. Near or below 0.36 V
+   means the 680 kΩ R10 leaves too little margin: swap R10 for about 100 kΩ.
+   That puts SD_MODE near 1.65 V, which plays the left channel only. That is
+   safe because the firmware writes the same samples to both channels, so
+   left alone is the whole signal. At this point a plain `make pcb-check`
+   should pass every step. It marks the display, mic and amp passes "confirm by hand",
    since the panel and the amp cannot answer back: the looks and listens in
    steps 6 to 8 are the real check.
 9. **Power circuit.** Follow `hardware/power-testing.md` with the
