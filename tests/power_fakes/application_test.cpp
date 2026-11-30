@@ -38,6 +38,7 @@ void cloud_audio(const int16_t*, size_t) {}
 void cloud_toggle_live() {}
 void display_clear() {}
 void cloud_answer_approval(bool) {}
+bool cloud_approval_pending() { return false; }
 bool cloud_live() { return false; }
 bool cloud_recording() { return false; }
 void device_serial_command(char*) {}

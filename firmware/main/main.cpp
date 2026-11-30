@@ -92,6 +92,9 @@ void setup() {
   Serial.printf("slate.boot: %s PDM mic on CLK=%d DATA=%d\n", BOARD_MCU, MIC_CLK, MIC_DATA);
   cloud_start();
   oled_start();
+#ifdef SLATE_BOARD_S3
+  pinMode(CONSOLE_BOOT, INPUT_PULLUP);
+#endif
 #ifdef SLATE_TFT
   Serial.println("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, y or n to answer an approval, z to clear the display, b for TFT color bars, k for the next TFT SPI clock");
 #else
@@ -102,6 +105,40 @@ void setup() {
   Serial.println("slate.state: 0");
 }
 
+#ifdef SLATE_BOARD_S3
+static void read_boot_button() {
+  static bool armed = false, pressed = false, raw = false, answered = false, pending = false;
+  static uint32_t changed_at = 0, pressed_at = 0;
+  uint32_t now = millis();
+  bool level = digitalRead(CONSOLE_BOOT) == LOW;
+  if (level != raw) {
+    raw = level;
+    changed_at = now;
+  }
+  if (now - changed_at < 30) return;
+  if (!armed) {
+    armed = !raw;
+    pressed = raw;
+    return;
+  }
+  if (raw != pressed) {
+    pressed = raw;
+    if (pressed) {
+      pressed_at = now;
+      answered = false;
+      pending = cloud_approval_pending();
+    } else if (pending && !answered && cloud_approval_pending()) {
+      cloud_answer_approval(false);
+    }
+  }
+  if (pressed && pending && !answered && now - pressed_at >= 1000 &&
+      cloud_approval_pending()) {
+    answered = true;
+    cloud_answer_approval(true);
+  }
+}
+#endif
+
 static void send_audio(const int16_t* samples, size_t count) {
   uint16_t bytes = count * sizeof(int16_t);
   uint8_t header[] = {0, uint8_t(bytes), uint8_t(bytes >> 8)};
@@ -110,6 +147,7 @@ static void send_audio(const int16_t* samples, size_t count) {
 }
 
 void loop() {
+  power_set_approval(cloud_approval_pending());
   bool shutting_down = power_update();
   static SlateState reported_state = IDLE;
   static bool streaming = false;
@@ -191,7 +229,12 @@ void loop() {
     }
   }
   PowerPress press = power_take_press();
-  if (press != PowerPress::NONE) cloud_answer_approval(press == PowerPress::HOLD);
+  if (press != PowerPress::NONE && cloud_approval_pending()) {
+    cloud_answer_approval(press == PowerPress::HOLD);
+  }
+#ifdef SLATE_BOARD_S3
+  read_boot_button();
+#endif
   SlateState state = slate_get_state();
   if (state != reported_state) {
     Serial.printf("slate.state: %u\n", static_cast<unsigned>(state));

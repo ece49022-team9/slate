@@ -127,6 +127,7 @@ struct Approval {
 };
 
 static Approval approval;
+static std::atomic<bool> approval_open{false};
 static constexpr uint32_t MIC_LIVE_MS = 250;
 
 static void send_json(JsonDocument& document) {
@@ -359,6 +360,7 @@ static void close_approval(const char* why) {
   if (!approval.pending) return;
   Serial.printf("slate.approval: %s %s\n", why, approval.request_id);
   approval.pending = false;
+  approval_open.store(false);
   display_set_approval(false);
 }
 
@@ -379,6 +381,7 @@ static void open_approval(JsonDocument& document) {
   next.pending = true;
   close_approval("replaced");
   approval = next;
+  approval_open.store(true);
   display_set_approval(true);
   char shown[SCREEN_TEXT_MAX + 1] = {};
   device_screen_detail(document["command"] | "", shown, sizeof(shown));
@@ -1262,6 +1265,8 @@ void cloud_audio(const int16_t* samples, size_t count) {
   send_audio(reinterpret_cast<const uint8_t*>(samples), count * sizeof(int16_t));
 #endif
 }
+
+bool cloud_approval_pending() { return approval_open.load(); }
 
 void cloud_answer_approval(bool approve) {
   if (!events) return;

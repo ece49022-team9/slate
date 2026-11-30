@@ -131,6 +131,18 @@ int main(int argc, char** argv) {
         fake_levels[POWER_SENSE] = HIGH;
         assert(!tick(release)); assert(!tick(release + 30));
       }
+    } else if (test == "approval-long" || test == "approval-short" || test == "hold") {
+      power_set_approval(test != "hold");
+      tick(30);
+      fake_levels[POWER_SENSE] = LOW; tick(100); tick(130);
+      uint32_t release = test == "approval-long" ? 6000 : test == "hold" ? 1500 : 400;
+      assert(!tick(release - 1));
+      fake_levels[POWER_SENSE] = HIGH;
+      assert(!tick(release)); assert(!tick(release + 30));
+      PowerPress expected = test == "approval-short" ? PowerPress::SHORT : PowerPress::HOLD;
+      assert(power_take_press() == expected);
+      assert(power_take_press() == PowerPress::NONE);
+      power_set_approval(false);
     } else if (test == "long" || test == "button-wrap" || test == "release") {
       request_shutdown();
       assert(power_update());
