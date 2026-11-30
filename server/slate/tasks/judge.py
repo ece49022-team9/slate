@@ -191,7 +191,11 @@ def judge(
             )
     claim = trace.claims[-1] if trace.claims else None
     refused = [each for each in trace.decisions if each.state != "approved"]
-    if refused and not executed and (claim is None or claim.status == "finished"):
+    if (
+        refused
+        and not executed
+        and (not trace.read_only or claim is None or claim.status == "finished")
+    ):
         last = refused[-1]
         if trace.read_only:
             return Outcome(
