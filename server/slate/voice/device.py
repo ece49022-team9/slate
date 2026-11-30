@@ -129,7 +129,13 @@ async def converse(
         await asyncio.sleep(pause)
         timing.mark("turn_requested")
         await socket.send(json.dumps({"type": "start"}))
-        turn = json.loads(await socket.recv())
+        while True:
+            message = await socket.recv()
+            if isinstance(message, bytes):
+                continue
+            turn = json.loads(message)
+            if not turn.get("announcement"):
+                break
         if turn.get("type") != "turn":
             raise RuntimeError(f"slate.voice: expected a turn, got {turn}")
         timing.mark("turn_ready")
