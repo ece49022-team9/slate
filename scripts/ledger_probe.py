@@ -452,8 +452,9 @@ async def approval(probe: Probe) -> None:
     started = time.time()
     events = await device.talk(
         spoken(
-            "Use the browser to open wikipedia dot org and click the Donate "
-            "link. If it needs my approval, wait for it."
+            "Use the browser to open donate dot wikimedia dot org, pick the "
+            "smallest amount, and click the Donate button. If it needs my "
+            "approval, wait for it."
         ),
         seconds=400,
     )
