@@ -13,7 +13,8 @@ import serial_asyncio_fast
 
 from slate.board import ROOT
 from slate.link import BAUD, Link
-from slate.voice.device import cloud, socket_url, wifi_command
+from slate.voice.device import cloud, socket_url
+from slate.wifi import wifi_command
 
 logger = logging.getLogger("slate.browser.board")
 PORT_PATTERNS = (

@@ -3,7 +3,8 @@ import asyncio
 
 from slate.board import ROOT
 from slate.link import open_board
-from slate.voice.device import cloud, socket_url, wifi_command
+from slate.voice.device import cloud, socket_url
+from slate.wifi import wifi_command
 
 
 async def provision(port: str, ssid: str, password: str) -> None:

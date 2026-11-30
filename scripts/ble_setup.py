@@ -4,7 +4,8 @@ import asyncio
 from bleak import BleakClient, BleakScanner
 from bleak.backends.device import BLEDevice
 from bleak.backends.scanner import AdvertisementData
-from slate.voice.device import cloud, socket_url, wifi_command
+from slate.voice.device import cloud, socket_url
+from slate.wifi import wifi_command
 
 SERVICE = "5a7e0001-6a1b-4c3e-9f5d-8b2c1e0d4a10"
 COMMAND = "5a7e0002-6a1b-4c3e-9f5d-8b2c1e0d4a10"
