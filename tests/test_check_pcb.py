@@ -101,9 +101,20 @@ def good_log() -> list[str]:
 
 
 class FakePort:
-    def __init__(self, chunks: list[bytes | None], written: list[bytes]):
+    def __init__(
+        self,
+        chunks: list[bytes | None],
+        written: list[bytes],
+        lines: list[tuple[str, bool]] | None = None,
+    ):
         self.chunks = chunks
         self.written = written
+        self.lines = lines if lines is not None else []
+
+    def __setattr__(self, name, value):
+        if name in ("dtr", "rts"):
+            self.lines.append((name, value))
+        object.__setattr__(self, name, value)
 
     def __enter__(self):
         return self
@@ -246,7 +257,11 @@ class BootLogTests(unittest.TestCase):
         self.assertIn("no mic answered", detail)
         ok, detail = report(live, live)
         self.assertTrue(ok)
-        self.assertIn("Speak near the mic", detail)
+        self.assertIn("cannot tell J3 from J4", detail)
+        rails = describe % ("left", -32768, 32767, 20000.0, "moving")
+        ok, detail = report(rails, flat)
+        self.assertFalse(ok)
+        self.assertIn("rail to rail", detail)
         ok, detail = report(live, flat)
         self.assertTrue(ok)
         self.assertIn("J4", detail)
@@ -319,6 +334,24 @@ class ReaderTests(unittest.TestCase):
         self.assertGreaterEqual(len(written), 2)
         self.assertEqual(set(written), {b"!mcu status\n"})
 
+    def test_resets_once_into_the_app_even_across_reconnects(self):
+        clock = Clock()
+        toggles: list[tuple[str, bool]] = []
+        payload = "".join(line + "\n" for line in good_log()).encode()
+        sessions = iter([[payload[:50], None], [payload[50:]]])
+        lines = check_pcb.read_lines(
+            "p",
+            30,
+            check_pcb.boot_complete,
+            None,
+            True,
+            opener=lambda port: FakePort(next(sessions), [], toggles),
+            clock=clock,
+            sleep=clock.sleep,
+        )
+        self.assertEqual(lines, good_log())
+        self.assertEqual(toggles, [("dtr", False), ("rts", True), ("rts", False)])
+
     def test_gives_up_at_the_deadline_when_the_port_never_appears(self):
         clock = Clock()
 
@@ -364,8 +397,8 @@ class FlowTests(unittest.TestCase):
         reads = [[mcu_line], good_log()]
         sends = []
 
-        def read(port, seconds, done, send):
-            sends.append(send)
+        def read(port, seconds, done, send, reset):
+            sends.append((send, reset))
             lines = reads.pop(0)
             self.assertTrue(done(lines))
             return lines
@@ -411,7 +444,11 @@ class FlowTests(unittest.TestCase):
                 ],
             ],
         )
-        self.assertEqual(sends, [b"!mcu status\n", None])
+        self.assertEqual(sends, [(b"!mcu status\n", False), (None, True)])
+        self.assertEqual(
+            [result.name for result in report.results if result.confirm],
+            ["display", "mic", "amp"],
+        )
         self.assertIn("== slate-s3-pcb", check_pcb.LOG.read_text())
 
     def test_bad_chip_stops_before_flashing(self):
@@ -436,6 +473,20 @@ class FlowTests(unittest.TestCase):
         )
         self.assertTrue(report.ok, report.results)
         self.assertEqual(reads, [])
+
+    def test_download_mode_is_named(self):
+        report = check_pcb.check(
+            "p",
+            ["pcb"],
+            check_pcb.Report(),
+            run=self.runner([(0, "")]),
+            read=lambda *args: [
+                "rst:0x15 (USB_UART_CHIP_RESET),boot:0x0 (DOWNLOAD(USB/UART0))",
+                "waiting for download",
+            ],
+        )
+        self.assertFalse(report.ok)
+        self.assertIn("download mode", report.results[-1].detail)
 
     def test_failed_flash_stops(self):
         report = check_pcb.check(

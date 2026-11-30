@@ -28,15 +28,18 @@ class Result:
     name: str
     ok: bool
     detail: str
+    confirm: str = ""
 
 
 @dataclass
 class Report:
     results: list[Result] = field(default_factory=list)
 
-    def add(self, name: str, ok: bool, detail: str) -> bool:
-        self.results.append(Result(name, ok, detail))
+    def add(self, name: str, ok: bool, detail: str, confirm: str = "") -> bool:
+        self.results.append(Result(name, ok, detail, confirm if ok else ""))
         print(f"{'PASS' if ok else 'FAIL'} {name}: {detail}", flush=True)
+        if ok and confirm:
+            print(f"     confirm by hand: {confirm}", flush=True)
         return ok
 
     @property
@@ -171,15 +174,25 @@ def judge_mic(lines: list[str], slot: str) -> tuple[bool, str]:
     report = has(lines, wanted["levels"])
     if not report:
         return False, "no slate.mic.check line; the PDM task read no samples"
-    levels = {side: state for side, *_, state in LEVEL.findall(report)}
+    found = {
+        side: (int(low), int(high), state)
+        for side, low, high, _, state in LEVEL.findall(report)
+    }
+    levels = {side: state for side, (_, _, state) in found.items()}
     other = "right" if slot == "left" else "left"
     connector = {"left": "J4", "right": "J3"}
+    low, high, _ = found.get(slot, (0, 0, "flat"))
+    if levels.get(slot) == "moving" and low <= -32000 and high >= 32000:
+        return False, (
+            f"the {slot} slot swings rail to rail, which is noise on an undriven data "
+            f"line rather than a mic in a quiet room: {report}"
+        )
     if levels.get(slot) == "moving" and levels.get(other) == "flat":
         return True, f"mic answers on the {slot} slot ({connector[slot]}): {report}"
     if levels.get(slot) == "moving":
         return True, (
-            f"the {slot} slot moves; the {other} slot also moves, which a shared "
-            f"PDM data line can show. Speak near the mic to confirm: {report}"
+            f"both slots move. On the shared PDM data line an empty slot can repeat "
+            f"the other one, so this cannot tell J3 from J4: {report}"
         )
     if levels.get(other) == "moving":
         return False, (
@@ -214,7 +227,9 @@ def judge_amp(lines: list[str]) -> tuple[bool, str]:
 
 
 Runner = Callable[[list[str]], tuple[int, str]]
-Reader = Callable[[str, float, Callable[[list[str]], bool], bytes | None], list[str]]
+Reader = Callable[
+    [str, float, Callable[[list[str]], bool], bytes | None, bool], list[str]
+]
 
 
 def run_command(command: list[str]) -> tuple[int, str]:
@@ -234,6 +249,9 @@ def run_command(command: list[str]) -> tuple[int, str]:
     return process.wait(), "".join(output)
 
 
+DOWNLOAD_MODE = ("waiting for download", "boot:0x0 (DOWNLOAD")
+
+
 def open_port(port: str) -> serial.Serial:
     link = serial.Serial()
     link.port = port
@@ -250,6 +268,7 @@ def read_lines(
     seconds: float,
     done: Callable[[list[str]], bool],
     send: bytes | None = None,
+    reset: bool = False,
     opener: Callable[[str], serial.Serial] = open_port,
     clock: Callable[[], float] = time.monotonic,
     sleep: Callable[[float], None] = time.sleep,
@@ -260,6 +279,12 @@ def read_lines(
     while clock() < deadline:
         try:
             with opener(port) as link:
+                if reset:
+                    reset = False
+                    link.dtr = False
+                    link.rts = True
+                    sleep(0.1)
+                    link.rts = False
                 sent_at = None
                 while clock() < deadline:
                     if send and (sent_at is None or clock() - sent_at >= 2):
@@ -306,7 +331,7 @@ def check(
         code, _ = run(["make", "flash", f"FIRMWARE_ENV={BRINGUP_ENV}", f"PORT={port}"])
         if not report.add("bringup flash", code == 0, f"make flash exited {code}"):
             return report
-        lines = read(port, 20, lambda seen: mcu(seen)[0], b"!mcu status\n")
+        lines = read(port, 20, lambda seen: mcu(seen)[0], b"!mcu status\n", False)
         save(BRINGUP_ENV, lines)
         if not report.add("bringup report", *mcu(lines)):
             return report
@@ -315,22 +340,43 @@ def check(
         code, _ = run(["make", "flash", f"FIRMWARE_ENV={PCB_ENV}", f"PORT={port}"])
         if not report.add("pcb flash", code == 0, f"make flash exited {code}"):
             return report
-        lines = read(port, boot_seconds, boot_complete, None)
+        lines = read(port, boot_seconds, boot_complete, None, True)
+        if any(mark in line for line in lines for mark in DOWNLOAD_MODE):
+            report.add(
+                "pcb image",
+                False,
+                "the chip rebooted into the ROM download mode instead of the image; "
+                "unplug and replug USB without holding BOOT, then run STEPS=pcb again",
+            )
+            return report
         if not has(lines, expected_lines()["image"]):
             print(
                 "  The boot log was missed. Press the board's RST button (SW1) now; "
                 "waiting for it to boot again",
                 flush=True,
             )
-            lines += read(port, boot_seconds, boot_complete, None)
+            lines += read(port, boot_seconds, boot_complete, None, False)
         save(PCB_ENV, lines)
         booted = has(lines, expected_lines()["image"])
         report.add(
             "pcb image", bool(booted), booted or "never saw slate.boot: PCB image"
         )
-        report.add("display", *judge_display(lines, board["device"]["tft"]["frame_hz"]))
-        report.add("mic", *judge_mic(lines, board["device"]["mic"]["slot"]))
-        report.add("amp", *judge_amp(lines))
+        report.add(
+            "display",
+            *judge_display(lines, board["device"]["tft"]["frame_hz"]),
+            "the white orb breathes in the middle of the screen",
+        )
+        report.add(
+            "mic",
+            *judge_mic(lines, board["device"]["mic"]["slot"]),
+            "the mic sits in J4; in make monitor FIRMWARE_ENV=slate-s3-pcb send 1 "
+            "and the slate.mic rms rises when you speak, then send 0",
+        )
+        report.add(
+            "amp",
+            *judge_amp(lines),
+            "in make monitor FIRMWARE_ENV=slate-s3-pcb press t and hear a 440 Hz tone",
+        )
     return report
 
 
@@ -353,8 +399,23 @@ def main() -> None:
     report = check(port, args.only or STEPS, Report())
     print()
     for result in report.results:
-        print(f"{'PASS' if result.ok else 'FAIL'}  {result.name}")
-    print("check_pcb: all steps passed" if report.ok else "check_pcb: FAILED")
+        mark = (
+            "FAIL"
+            if not result.ok
+            else "PASS, confirm by hand"
+            if result.confirm
+            else "PASS"
+        )
+        print(f"{mark}  {result.name}")
+    if not report.ok:
+        print("check_pcb: FAILED")
+    elif any(result.confirm for result in report.results):
+        print(
+            "check_pcb: automatic checks passed. The panel, mic slot and amp cannot "
+            "answer back, so confirm the lines marked confirm by hand"
+        )
+    else:
+        print("check_pcb: all steps passed")
     sys.exit(0 if report.ok else 1)
 
 
