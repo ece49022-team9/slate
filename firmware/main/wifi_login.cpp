@@ -1,0 +1,85 @@
+#include "wifi_login.h"
+#include <string.h>
+
+char* provision_field(char*& cursor, bool& unclosed) {
+  unclosed = false;
+  while (*cursor == ' ') ++cursor;
+  if (!*cursor) return nullptr;
+  char quote = *cursor == '\"' || *cursor == '\'' ? *cursor++ : 0;
+  char* field = cursor;
+  if (quote) {
+    char* end = strchr(cursor, quote);
+    if (!end) {
+      cursor += strlen(cursor);
+      unclosed = true;
+      return nullptr;
+    }
+    cursor = end;
+  } else {
+    cursor = strchr(cursor, ' ');
+    if (!cursor) {
+      cursor = field + strlen(field);
+      return field;
+    }
+  }
+  *cursor++ = 0;
+  return field;
+}
+
+static bool printable(const char* value) {
+  for (const unsigned char* byte = reinterpret_cast<const unsigned char*>(value); *byte; ++byte) {
+    if (*byte < 0x20 || *byte == 0x7f) return false;
+  }
+  return true;
+}
+
+const char* parse_wifi_fields(char* arguments, WifiFields& fields) {
+  fields = {};
+  char* cursor = arguments;
+  bool unclosed = false;
+  char* values[6] = {};
+  int count = 0;
+  while (count < 6) {
+    values[count] = provision_field(cursor, unclosed);
+    if (unclosed) return "unclosed quote";
+    if (!values[count]) break;
+    ++count;
+  }
+  if (count > 5) return "too many fields";
+  if (!count || !*values[0]) return "missing network name";
+  if (strlen(values[0]) > WIFI_SSID_MAX) return "network name over 32 bytes";
+  if (count < 2) return "missing password";
+  fields.ssid = values[0];
+  fields.password = values[1];
+  if (count == 2) {
+    if (strlen(fields.password) > WIFI_PASSWORD_MAX) return "password over 64 bytes";
+    return nullptr;
+  }
+  fields.identity = values[2];
+  fields.anonymous = count > 3 ? values[3] : "";
+  fields.domain = count > 4 ? values[4] : "";
+  if (!*fields.identity) return "identity empty";
+  if (strlen(fields.identity) > WIFI_IDENTITY_MAX) return "identity over 127 bytes";
+  if (!printable(fields.identity)) return "identity has a control character";
+  if (!*fields.password) return "enterprise password empty";
+  if (strlen(fields.password) > WIFI_EAP_PASSWORD_MAX) return "enterprise password over 127 bytes";
+  if (!printable(fields.password)) return "enterprise password has a control character";
+  if (strlen(fields.anonymous) > WIFI_IDENTITY_MAX) return "anonymous identity over 127 bytes";
+  if (!printable(fields.anonymous)) return "anonymous identity has a control character";
+  if (strlen(fields.domain) > WIFI_DOMAIN_MAX) return "server domain over 253 bytes";
+  for (const char* c = fields.domain; *c; ++c) {
+    if (*c <= ' ' || *c >= 0x7f) return "server domain must be printable ASCII";
+  }
+  return nullptr;
+}
+
+const char* check_ca_line(const char* line, size_t staged) {
+  size_t length = strlen(line);
+  if (!length) return "empty line";
+  if (length > WIFI_CA_LINE_MAX) return "line over 76 bytes";
+  for (const char* c = line; *c; ++c) {
+    if (*c < ' ' || *c >= 0x7f) return "line must be printable ASCII";
+  }
+  if (staged + length + 1 > WIFI_CA_MAX) return "certificate over 3000 bytes";
+  return nullptr;
+}
