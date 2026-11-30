@@ -77,6 +77,13 @@ void setup() {
   Serial.setTxTimeoutMs(0);
 #endif
   Serial.begin(921600);
+#ifdef SLATE_PCB
+  pinMode(FUTURE_HAPTICS_EN, OUTPUT);
+  digitalWrite(FUTURE_HAPTICS_EN, LOW);
+  pinMode(LED_STATUS, OUTPUT);
+  Serial.printf("slate.boot: PCB image, status LED on GPIO%d blinks while the main loop runs; "
+                "power latch %s, haptics off\n", LED_STATUS, POWER_ENABLED ? "on" : "off");
+#endif
   mic_start();
   slate_start();
   pdm_start();
@@ -213,6 +220,9 @@ void loop() {
     last_meter = millis();
   }
   perf_stack(PerfTask::LOOP);
+#ifdef SLATE_PCB
+  digitalWrite(LED_STATUS, (millis() / 500) % 2 ? HIGH : LOW);
+#endif
   delay(20);
 }
 #endif

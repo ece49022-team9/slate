@@ -1,4 +1,4 @@
-.PHONY: setup check web cloud-setup cloud-deploy cloud-logs voice-deploy voice-check dashboard demo browser-view agent-setup agent-login agent agent-check browser browser-stop board firmware flash monitor provision pair bench sim-setup sim sim-check sim-tft-check sim-voice device-code-check profile eval
+.PHONY: setup check web cloud-setup cloud-deploy cloud-logs voice-deploy voice-check dashboard demo browser-view agent-setup agent-login agent agent-check browser browser-stop board firmware flash monitor pcb-check provision pair bench sim-setup sim sim-check sim-tft-check sim-voice device-code-check profile eval
 
 FIRMWARE_ENV ?= slate-s3-voice-test
 MODAL_PROFILE ?= sudarshan-1
@@ -7,7 +7,7 @@ MODAL := env -u MODAL_TOKEN_ID -u MODAL_TOKEN_SECRET -u HTTP_PROXY -u HTTPS_PROX
 CLOUD_KEYS := doppler run --only-secrets OPENAI_API_KEY --only-secrets GEMINI_API_KEY --
 INPUT ?= .local/voice-check.wav
 ESP32_PORTS := $(wildcard /dev/cu.usbserial* /dev/cu.wchusbserial* /dev/cu.usbmodem* /dev/cu.SLAB_USBtoUART* /dev/ttyUSB* /dev/ttyACM*)
-NATIVE_USB_ENVS := slate-s3 slate-s3-bringup slate-s3-voice-test-tft
+NATIVE_USB_ENVS := slate-s3 slate-s3-bringup slate-s3-voice-test-tft slate-s3-pcb slate-s3-pcb-power
 NATIVE_PORTS := $(filter /dev/cu.usbmodem% /dev/ttyACM%,$(ESP32_PORTS))
 NATIVE_CONSOLE := $(filter $(FIRMWARE_ENV),$(NATIVE_USB_ENVS))
 CONSOLE_PORTS := $(if $(NATIVE_CONSOLE),$(NATIVE_PORTS),$(filter-out $(NATIVE_PORTS),$(ESP32_PORTS)))
@@ -99,6 +99,9 @@ monitor:
 	$(NEED_PORT)
 	@$(if $(WRONG_CONSOLE),printf '%s talks on the %s USB port; %s shows only the boot ROM banner. Plug in that port or pass PORT=<port>\n' "$(FIRMWARE_ENV)" "$(if $(NATIVE_CONSOLE),native,UART)" "$(PORT)" >&2,true)
 	$(PIO) device monitor -d firmware -e $(FIRMWARE_ENV) -p "$(PORT)" -b 921600
+
+pcb-check:
+	uv run python scripts/check_pcb.py $(if $(filter command line environment,$(origin PORT)),--port "$(PORT)") $(foreach step,$(STEPS),--only $(step))
 
 provision:
 	$(NEED_PORT)

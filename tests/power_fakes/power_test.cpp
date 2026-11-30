@@ -49,7 +49,7 @@ int main(int argc, char** argv) {
   assert(!power_status().battery_valid && power_status().charger == PowerChargerState::Unknown);
   return 0;
 #else
-  assert(fake_modes[POWER_SENSE] == INPUT);
+  assert(fake_modes[POWER_SENSE] == INPUT_PULLUP);
   assert(fake_modes[POWER_FG_ALRT] == INPUT);
   assert(fake_modes[POWER_CHG_STAT] == INPUT);
   assert(fake_modes[POWER_PGOOD] == INPUT);

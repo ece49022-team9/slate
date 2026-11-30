@@ -81,7 +81,7 @@ void power_start() {
   pinMode(POWER_HOLD, OUTPUT);
   digitalWrite(POWER_HOLD, HIGH);
   started = true;
-  pinMode(POWER_SENSE, INPUT);
+  pinMode(POWER_SENSE, INPUT_PULLUP);
   pinMode(POWER_FG_ALRT, INPUT);
   pinMode(POWER_CHG_STAT, INPUT);
   pinMode(POWER_PGOOD, INPUT);

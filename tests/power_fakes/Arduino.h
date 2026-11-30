@@ -7,6 +7,7 @@
 #include <vector>
 #define INPUT 1
 #define OUTPUT 2
+#define INPUT_PULLUP 5
 #define LOW 0
 #define HIGH 1
 extern uint32_t fake_now;
