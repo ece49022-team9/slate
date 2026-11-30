@@ -44,6 +44,91 @@ def build_server(*, mode: str | None = None) -> MCPServer:
     server = MCPServer("Slate device", lifespan=lifespan)
     python = PythonExecutor()
 
+    async def ask_slate(path: str, scope: str, body: dict) -> dict[str, Any]:
+        response = await client.post(
+            path, json=body, headers={"Authorization": f"Bearer {scope}"}, timeout=15
+        )
+        if response.is_success:
+            return response.json()
+        try:
+            detail = response.json().get("detail")
+        except ValueError:
+            detail = response.text
+        return {"error": str(detail)[:500], "status": response.status_code}
+
+    @server.tool(
+        name="start_background_task",
+        description=(
+            "Start work that takes over a minute so it keeps running after this "
+            "turn. Pass the turn's opaque scope, a short title, the full request "
+            "with everything the worker needs, and read_only true unless the work "
+            "sends messages, spends money, books, posts or changes something. "
+            "Slate saves it, tells the user it started and reports the result."
+        ),
+        structured_output=True,
+    )
+    async def start_background_task(
+        scope: str, title: str, request: str, read_only: bool
+    ) -> dict[str, Any]:
+        return await ask_slate(
+            "/api/tasks",
+            scope,
+            {"title": title, "request": request, "read_only": read_only},
+        )
+
+    @server.tool(
+        name="schedule_task",
+        description=(
+            "Schedule work to start later without a voice request. Pass the turn's "
+            "opaque scope, a short title, the full request, read_only as for "
+            "start_background_task, and either at (ISO 8601 with its time zone) or "
+            "in_seconds; add every_seconds (at least 60) to repeat it."
+        ),
+        structured_output=True,
+    )
+    async def schedule_task(
+        scope: str,
+        title: str,
+        request: str,
+        read_only: bool,
+        at: str | None = None,
+        in_seconds: int | None = None,
+        every_seconds: int | None = None,
+    ) -> dict[str, Any]:
+        body: dict[str, Any] = {
+            "title": title,
+            "request": request,
+            "read_only": read_only,
+        }
+        for name, value in (
+            ("at", at),
+            ("in_seconds", in_seconds),
+            ("every_seconds", every_seconds),
+        ):
+            if value is not None:
+                body[name] = value
+        return await ask_slate("/api/schedules", scope, body)
+
+    @server.tool(
+        name="report_outcome",
+        description=(
+            "Report how an action or background task ended. Pass the opaque scope, "
+            "status finished or failed, a one or two sentence summary to read "
+            "aloud, and evidence: a short exact quote copied from a tool result "
+            "that confirms it. Slate says it is done only when the quote matches "
+            "a tool result from after the action."
+        ),
+        structured_output=True,
+    )
+    async def report_outcome(
+        scope: str, status: str, summary: str, evidence: str = ""
+    ) -> dict[str, Any]:
+        return await ask_slate(
+            "/api/outcome",
+            scope,
+            {"status": status, "summary": summary, "evidence": evidence},
+        )
+
     @server.tool(
         name="run_python",
         description=(

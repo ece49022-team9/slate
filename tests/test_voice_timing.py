@@ -405,8 +405,13 @@ class VoiceProfileTests(unittest.IsolatedAsyncioTestCase):
             self.assertLogs("slate.voice.session", level="ERROR"),
         ):
             await session.transcribe(turn)
-        session.publish.assert_awaited_once()
-        self.assertEqual(session.publish.await_args.args[1], "error")
+        self.assertEqual(
+            [call.args[1] for call in session.publish.await_args_list],
+            ["outcome", "error"],
+        )
+        self.assertEqual(
+            session.publish.await_args_list[0].kwargs, {"kind": "unsuccessful"}
+        )
         final = session.publish.await_args.kwargs
         self.assertEqual(final["stage"], "transcription")
         self.assertNotIn("timing", final)

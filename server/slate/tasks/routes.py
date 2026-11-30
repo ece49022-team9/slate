@@ -1,0 +1,132 @@
+import logging
+from datetime import datetime
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from slate.tasks.ledger import LedgerError
+from slate.tasks.records import REQUEST_LIMIT, SUMMARY_LIMIT, TITLE_LIMIT
+from slate.tasks.service import Tasks
+from slate.voice.routes import require_device
+
+logger = logging.getLogger("slate.tasks.api")
+router = APIRouter(tags=["tasks"])
+bearer = HTTPBearer(auto_error=False)
+
+
+class Body(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class TaskRequest(Body):
+    title: str = Field(min_length=1, max_length=TITLE_LIMIT)
+    request: str = Field(min_length=1, max_length=REQUEST_LIMIT)
+    read_only: bool
+
+
+class ScheduleRequest(TaskRequest):
+    at: datetime | None = None
+    in_seconds: int | None = Field(default=None, ge=0, le=366 * 86400)
+    every_seconds: int | None = Field(default=None, ge=60, le=366 * 86400)
+
+    @model_validator(mode="after")
+    def one_time(self) -> "ScheduleRequest":
+        if (self.at is None) == (self.in_seconds is None):
+            raise ValueError("Give exactly one of at or in_seconds")
+        if self.at is not None and self.at.tzinfo is None:
+            raise ValueError("at needs a time zone, such as 2026-12-01T09:00:00-05:00")
+        return self
+
+
+class OutcomeReport(Body):
+    status: Literal["finished", "failed"]
+    summary: str = Field(min_length=1, max_length=SUMMARY_LIMIT)
+    evidence: str = Field(default="", max_length=1000)
+
+
+class ApprovalChoice(Body):
+    run_id: str = Field(min_length=1, max_length=256)
+    choice: Literal["once", "deny"]
+
+
+def tasks(request: Request) -> Tasks:
+    return request.app.state.tasks
+
+
+def scope(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+) -> str:
+    if credentials is None:
+        raise HTTPException(401, "Send the turn scope as a bearer token")
+    return credentials.credentials
+
+
+Service = Annotated[Tasks, Depends(tasks)]
+Scoped = Annotated[str, Depends(scope)]
+
+
+@router.post("/tasks")
+async def start_task(body: TaskRequest, service: Service, token: Scoped) -> dict:
+    try:
+        task = await service.accept(token, body.title, body.request, body.read_only)
+    except LedgerError as error:
+        raise HTTPException(409, str(error)) from error
+    return {
+        "task_id": task.id,
+        "state": task.state,
+        "note": "Accepted and saved. Slate tells the user it started and reports "
+        "the result when it ends, so do not repeat either.",
+    }
+
+
+@router.post("/schedules")
+async def schedule_task(body: ScheduleRequest, service: Service, token: Scoped) -> dict:
+    now = service.clock()
+    at = body.at.timestamp() if body.at is not None else now + (body.in_seconds or 0)
+    try:
+        job = await service.schedule(
+            token, body.title, body.request, body.read_only, at, body.every_seconds
+        )
+    except LedgerError as error:
+        raise HTTPException(409, str(error)) from error
+    return {
+        "job_id": job.id,
+        "next_at": datetime.fromtimestamp(job.next_at).astimezone().isoformat(),
+        "note": "Scheduled. Slate tells the user, so do not repeat it.",
+    }
+
+
+@router.post("/outcome")
+async def report_outcome(body: OutcomeReport, service: Service, token: Scoped) -> dict:
+    try:
+        service.report(token, body.status, body.summary, body.evidence)
+    except LedgerError as error:
+        raise HTTPException(409, str(error)) from error
+    return {
+        "recorded": True,
+        "note": "Slate checks the evidence against your tool results before "
+        "telling the user.",
+    }
+
+
+@router.get("/tasks")
+async def list_tasks(request: Request, service: Service) -> dict:
+    require_device(request)
+    return await service.snapshot()
+
+
+@router.post("/approvals/{request_id}")
+async def decide(
+    request_id: str, body: ApprovalChoice, request: Request, service: Service
+) -> dict:
+    require_device(request)
+    try:
+        approval = await service.decide(request_id, body.run_id, body.choice, "console")
+    except LedgerError as error:
+        raise HTTPException(409, str(error)) from error
+    except Exception as error:
+        logger.warning("Approval %s did not reach the agent: %r", request_id, error)
+        raise HTTPException(502, "The agent did not take the approval") from error
+    return approval.model_dump(mode="json")

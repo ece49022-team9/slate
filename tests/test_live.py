@@ -9,10 +9,10 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
 from slate.voice.live import (
-    ALLOWED,
     BACK_ON_THE_LINE,
     BACKEND_CONTEXT,
     FAILED,
+    NEEDS_PRESS,
     ON_THE_LINE,
     UNSAID,
     WITHDRAWN,
@@ -258,8 +258,8 @@ class LiveCallTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(call.delegations[0]["error"], "RuntimeError")
 
-    async def test_spoken_yes_answers_the_agents_ok_question(self):
-        approved = asyncio.Event()
+    async def spoken_answer_to_ok(self, said: str):
+        decided = asyncio.Event()
 
         async def delegate(request, progress):
             await progress(
@@ -270,10 +270,10 @@ class LiveCallTests(unittest.IsolatedAsyncioTestCase):
                     "command": "send an email to Sam",
                 }
             )
-            await approved.wait()
-            return "Sent.", {}
+            await decided.wait()
+            return "Not sent.", {}
 
-        approve = AsyncMock(side_effect=lambda *args: approved.set())
+        approve = AsyncMock(side_effect=lambda *args: decided.set())
         live = FakeLive(
             [words("input", 1000, " Email Sam hello"), handoff("first", 1400)]
         )
@@ -283,24 +283,32 @@ class LiveCallTests(unittest.IsolatedAsyncioTestCase):
             while not live.commentary:
                 await asyncio.sleep(0.02)
         await asyncio.sleep(0.5)
-        live.events.put_nowait(words("input", 6000, " Yes."))
+        live.events.put_nowait(words("input", 6000, said))
         live.events.put_nowait(handoff("second", 6400))
-        await asyncio.sleep(0.05)
+        await asyncio.sleep(0.3)
+        decided.set()
         await self.settle(call)
         await live.close()
         await receiving
-        approve.assert_awaited_once_with("run", "ask", "once")
+        return approve, live.commentary
+
+    async def test_a_spoken_yes_never_approves(self):
+        approve, commentary = await self.spoken_answer_to_ok(" Yes, go ahead.")
+        approve.assert_not_awaited()
         self.assertEqual(
-            live.commentary,
+            commentary[:2],
             [
                 {
                     "delegation_id": "first",
                     "content": ok_question("send an email to Sam"),
                 },
-                {"delegation_id": "second", "content": ALLOWED},
-                {"delegation_id": "first", "content": outcome("Sent.")},
+                {"delegation_id": "second", "content": NEEDS_PRESS},
             ],
         )
+
+    async def test_a_spoken_no_declines(self):
+        approve, commentary = await self.spoken_answer_to_ok(" No, don't.")
+        approve.assert_awaited_once_with("run", "ask", "deny")
 
     async def test_updates_wait_for_a_free_line_and_unheard_ones_are_owed_again(self):
         live = FakeLive(voiced=False)

@@ -53,9 +53,12 @@ WITHDRAWN = (
 QUEUED = "Update: that's queued behind the work that's running, and starts after it."
 NOT_HEARD = "Update: nothing was sent, since none of their words came through."
 FAILED = "Update: the work failed before it finished."
-ALLOWED = "Update: allowed, so it carries on."
 DECLINED = "Update: declined, so it won't do that."
-OK_DROPPED = "The OK was declined, since they said something else."
+NEEDS_PRESS = (
+    "Update: a spoken yes can't approve it. Press approve on Slate within two "
+    "minutes, or it won't happen."
+)
+OK_WAITING = "The OK is still waiting for a press on Slate; nothing was approved."
 YES = re.compile(r"\b(yes|yeah|yep|sure|okay|ok|go ahead|do it|allow|fine)\b", re.I)
 NO = re.compile(r"\b(no|nope|don't|do not|stop|cancel|deny|decline)\b", re.I)
 ENDED = {"close_requested", "remote_hangup"}
@@ -134,13 +137,16 @@ def rms(pcm: bytes) -> float:
 
 def outcome(reply: str) -> str:
     if len(reply) <= RESULT_CHARS:
-        return f"Update, finished: {reply}"
+        return f"Update, say this as is: {reply}"
     cut = reply[:RESULT_CHARS].rsplit(" ", 1)[0]
-    return f"Update, finished: {cut} (The details are on screen.)"
+    return f"Update, say this as is: {cut} (The details are on screen.)"
 
 
 def ok_question(command: str) -> str:
-    return f"Update, it asks your OK to run: {command}. Yes or no?"
+    return (
+        f"Update, it needs your OK to run: {command}. Press approve on Slate "
+        "within two minutes, or say no."
+    )
 
 
 def choice(words: str) -> str | None:
@@ -577,20 +583,24 @@ class LiveCall:
             self.say(NOT_HEARD, delegation_id, record)
             return
         if self.ok is not None:
-            run_id, request_id = self.ok
-            self.ok = None
             answer = choice(words)
-            record["approval"] = answer or "deny"
-            try:
-                await self.approve(run_id, request_id, answer or "deny")
-            except ValueError as error:
-                logger.warning("Approval in call %s went nowhere: %s", self.id, error)
-            if answer:
-                self.say(
-                    ALLOWED if answer == "once" else DECLINED, delegation_id, record
-                )
+            if answer == "deny":
+                run_id, request_id = self.ok
+                self.ok = None
+                record["approval"] = "deny"
+                try:
+                    await self.approve(run_id, request_id, "deny")
+                except ValueError as error:
+                    logger.warning(
+                        "Approval in call %s went nowhere: %s", self.id, error
+                    )
+                self.say(DECLINED, delegation_id, record)
                 return
-            self.think(OK_DROPPED, None)
+            if answer == "once":
+                record["approval"] = "spoken yes ignored"
+                self.say(NEEDS_PRESS, delegation_id, record)
+                return
+            self.think(OK_WAITING, None)
         if self.order.locked():
             self.say(QUEUED, delegation_id)
         self.queued.append(words)

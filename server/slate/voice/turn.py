@@ -2,6 +2,7 @@ import asyncio
 from collections.abc import AsyncIterator
 from uuid import uuid4
 
+from slate.tasks.judge import RunTrace
 from slate.voice.audio import MAX_AUDIO_SECONDS, SAMPLE_BYTES, SAMPLE_RATE
 from slate.voice.timing import Timeline
 
@@ -17,6 +18,7 @@ class Turn:
         self.received = 0
         self.timing = Timeline()
         self.timing.mark("turn_started")
+        self.trace = RunTrace()
 
     def push(self, pcm: bytes) -> None:
         if not self.receiving:

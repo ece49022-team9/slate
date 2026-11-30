@@ -3,10 +3,11 @@ import json
 import os
 import struct
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import aclosing
 from dataclasses import dataclass, field
 from pathlib import Path
+from uuid import uuid4
 
 import numpy as np
 import soxr
@@ -128,7 +129,13 @@ async def converse(
         await asyncio.sleep(pause)
         timing.mark("turn_requested")
         await socket.send(json.dumps({"type": "start"}))
-        turn = json.loads(await socket.recv())
+        while True:
+            message = await socket.recv()
+            if isinstance(message, bytes):
+                continue
+            turn = json.loads(message)
+            if turn.get("type") == "turn":
+                break
         if turn.get("type") != "turn":
             raise RuntimeError(f"slate.voice: expected a turn, got {turn}")
         timing.mark("turn_ready")
@@ -225,3 +232,232 @@ async def simulate(
 
     url, token = cloud()
     return await converse(chunks(), url, token, profile=profile, pause=pause)
+
+
+@dataclass
+class Heard:
+    delivery_id: str
+    turn_id: str
+    replay: bool
+    text: str = ""
+    kind: str | None = None
+    audio_bytes: int = 0
+    final_at: float | None = None
+    played_at: float | None = None
+
+
+class ProtocolDevice:
+    def __init__(
+        self,
+        url: str,
+        token: str,
+        *,
+        played: bool = True,
+        approve: bool = False,
+        log: Callable[[dict], None] = lambda entry: None,
+    ) -> None:
+        self.approve_all = approve
+        self.approved: set[str] = set()
+        self.url = url
+        self.token = token
+        self.send_played = played
+        self.log = log
+        self.socket = None
+        self.receiver: asyncio.Task | None = None
+        self.display = Display()
+        self.active: str | None = None
+        self.events: list[dict] = []
+        self.heard: dict[str, Heard] = {}
+        self.audio: dict[str, int] = {}
+        self.changed = asyncio.Event()
+        self.drop_on_audio: str | None = None
+
+    def note(self, kind: str, **fields) -> None:
+        entry = {"at": time.time(), "kind": kind, **fields}
+        self.log(entry)
+
+    async def connect(self) -> None:
+        self.socket = await websockets.connect(
+            socket_url(self.url),
+            additional_headers={"Authorization": f"Bearer {self.token}"},
+            compression=None,
+            max_size=None,
+        )
+        await self.socket.send(json.dumps({"type": "hello", "rate": DEVICE_RATE}))
+        self.active = None
+        self.receiver = asyncio.create_task(self.receive())
+        self.note("connected")
+
+    async def drop(self) -> None:
+        if self.socket is None:
+            return
+        self.socket.transport.abort()
+        if self.receiver is not None:
+            await asyncio.gather(self.receiver, return_exceptions=True)
+        self.socket = None
+        self.active = None
+        self.note("dropped")
+
+    async def close(self) -> None:
+        if self.socket is not None:
+            await self.socket.close()
+        if self.receiver is not None:
+            await asyncio.gather(self.receiver, return_exceptions=True)
+        self.socket = None
+
+    async def receive(self) -> None:
+        try:
+            async for message in self.socket:
+                if isinstance(message, bytes):
+                    self.on_audio(message)
+                    continue
+                event = json.loads(message)
+                event["received_at"] = time.time()
+                self.events.append(event)
+                await self.on_event(event)
+                self.changed.set()
+        except websockets.ConnectionClosed as closed:
+            self.note("socket closed", code=closed.code)
+        self.changed.set()
+
+    def on_audio(self, pcm: bytes) -> None:
+        if self.active is None:
+            return
+        self.audio[self.active] = self.audio.get(self.active, 0) + len(pcm)
+        for heard in self.heard.values():
+            if heard.turn_id == self.active:
+                heard.audio_bytes += len(pcm)
+                if self.drop_on_audio == heard.delivery_id:
+                    self.drop_on_audio = None
+                    self.note("dropping mid-delivery", delivery_id=heard.delivery_id)
+                    asyncio.get_running_loop().create_task(self.drop())
+
+    async def on_event(self, event: dict) -> None:
+        kind = event.get("type")
+        if kind == "command":
+            await self.socket.send(json.dumps(self.display.apply(event)))
+            return
+        if kind == "approval" and self.approve_all:
+            request_id = event.get("request_id")
+            if request_id and request_id not in self.approved:
+                self.approved.add(request_id)
+                self.note(
+                    "approving", request_id=request_id, command=event.get("command")
+                )
+                await self.approve(event["run_id"], request_id, "once")
+        turn_id = event.get("turn_id")
+        if event.get("announcement") and self.active is None and turn_id:
+            self.active = turn_id
+        if turn_id != self.active:
+            self.note("ignored", type=kind, turn_id=turn_id)
+            return
+        delivery_id = event.get("delivery_id")
+        if delivery_id and delivery_id not in self.heard:
+            self.heard[delivery_id] = Heard(
+                delivery_id, turn_id, bool(event.get("replay"))
+            )
+            self.note(
+                "delivery started",
+                delivery_id=delivery_id,
+                turn_id=turn_id,
+                replay=bool(event.get("replay")),
+            )
+        heard = self.heard.get(delivery_id) if delivery_id else None
+        if kind == "outcome" and heard is not None:
+            heard.kind = event.get("kind")
+        if kind == "reply":
+            if heard is not None:
+                heard.text = event.get("text", "")
+            if event.get("final"):
+                self.active = None
+                if heard is not None:
+                    heard.final_at = time.time()
+                    self.note(
+                        "delivery heard",
+                        delivery_id=heard.delivery_id,
+                        text=heard.text,
+                        outcome=heard.kind,
+                        audio_seconds=round(
+                            heard.audio_bytes / (SAMPLE_RATE * SAMPLE_BYTES), 1
+                        ),
+                    )
+                    if self.send_played:
+                        asyncio.get_running_loop().create_task(self.play_out(heard))
+        elif kind in ("error", "cancelled"):
+            self.active = None
+
+    async def play_out(self, heard: Heard) -> None:
+        await asyncio.sleep(1.0)
+        if self.socket is None:
+            return
+        await self.socket.send(
+            json.dumps({"type": "played", "delivery_id": heard.delivery_id})
+        )
+        heard.played_at = time.time()
+        self.note("played sent", delivery_id=heard.delivery_id)
+
+    async def wait(self, check: Callable[[], object], seconds: float) -> object:
+        deadline = time.monotonic() + seconds
+        while not (found := check()):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("slate.device: waited too long")
+            self.changed.clear()
+            try:
+                async with asyncio.timeout(min(remaining, 1.0)):
+                    await self.changed.wait()
+            except TimeoutError:
+                pass
+        return found
+
+    async def talk(self, pcm: bytes, seconds: float = 600) -> list[dict]:
+        turn_id = uuid4().hex[:16]
+        self.active = turn_id
+        start = len(self.events)
+        await self.socket.send(json.dumps({"type": "start", "turn_id": turn_id}))
+        frame = DEVICE_RATE * SAMPLE_BYTES // 50
+        clock = asyncio.get_running_loop().time
+        began = clock()
+        for offset in range(0, len(pcm), frame):
+            await self.socket.send(pcm[offset : offset + frame])
+            await asyncio.sleep(max(0, began + offset / (2 * DEVICE_RATE) - clock()))
+        await self.socket.send(json.dumps({"type": "end", "turn_id": turn_id}))
+        self.note("turn sent", turn_id=turn_id)
+
+        def ended():
+            for event in self.events[start:]:
+                if event.get("turn_id") != turn_id:
+                    continue
+                if event["type"] in ("error", "cancelled"):
+                    return True
+                if event["type"] == "reply" and event.get("final"):
+                    return True
+            return False
+
+        await self.wait(ended, seconds)
+        events = [e for e in self.events[start:] if e.get("turn_id") == turn_id]
+        self.note(
+            "turn ended",
+            turn_id=turn_id,
+            transcript=next(
+                (e["text"] for e in events if e["type"] == "transcript" and e["final"]),
+                "",
+            ),
+            reply=next(
+                (e["text"] for e in reversed(events) if e["type"] == "reply"), ""
+            ),
+            outcome=next((e["kind"] for e in events if e["type"] == "outcome"), None),
+        )
+        return events
+
+    async def approve(self, run_id: str, request_id: str, choice: str) -> None:
+        await self.socket.send(
+            json.dumps(
+                {
+                    "type": "approve",
+                    "run_id": run_id,
+                    "request_id": request_id,
+                    "choice": choice,
+                }
+            )
+        )

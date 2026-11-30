@@ -16,10 +16,13 @@ from openai import APIError
 from opuslib_next import Decoder, OpusError
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 
-from slate.agent import create_agent
-from slate.agent.agent import BACKGROUND_PROMPT
+from slate.agent import create_agent, create_task_agent
 from slate.device import DeviceCommand, DeviceSDK, agent_context
 from slate.plain_text import PlainStream, for_display, for_speech
+from slate.tasks import speech
+from slate.tasks.judge import RunTrace, judge
+from slate.tasks.ledger import APPROVAL_SECONDS, LedgerError
+from slate.tasks.service import Delivery, Scope, Tasks
 from slate.voice.audio import SAMPLE_BYTES, SAMPLE_RATE
 from slate.voice.client import (
     WARM_IDLE_SECONDS,
@@ -28,7 +31,7 @@ from slate.voice.client import (
     speech_backends,
     transcribe_stream,
 )
-from slate.voice.live import LiveCall, Progress, outcome
+from slate.voice.live import LiveCall, Progress
 from slate.voice.reply import Sentences
 from slate.voice.turn import Turn
 
@@ -47,6 +50,33 @@ KEPT_REPORTS = 50
 DEVICE_FRAME_LIMIT = 8000
 KEEPALIVE_SECONDS = 30
 TURN_ID = re.compile(r"[0-9A-Za-z-]{1,64}")
+DELIVERY_ID = re.compile(r"[0-9A-Za-z-]{1,80}")
+PLAYED_GRACE_SECONDS = 15
+READ_TOOLS = (
+    "web_search",
+    "web_extract",
+    "read_file",
+    "search_files",
+    "browser_navigate",
+    "browser_snapshot",
+    "browser_vision",
+    "browser_get_images",
+    "browser_console",
+    "browser_scroll",
+    "browser_back",
+    "vision_analyze",
+    "session_search",
+    "skills_list",
+    "skill_view",
+    "todo_list",
+    "memory",
+    "run_python",
+    "execute_device_code",
+    "device_set_orb",
+    "device_show_text",
+    "device_get_status",
+    "device_reset_orb",
+)
 PROFILE = os.getenv("SLATE_PROFILE") == "1"
 
 
@@ -77,9 +107,21 @@ def spoken_part(text: str, final: bool) -> tuple[str, bool]:
     return text, False
 
 
+def reads_only(tool: str) -> bool:
+    return tool.endswith(READ_TOOLS)
+
+
+def pieces(text: str) -> list[str]:
+    return Sentences().feed(PlainStream("speech").feed(text, final=True), final=True)
+
+
 class VoiceSession:
-    def __init__(self, socket: WebSocket, hello: Hello) -> None:
+    def __init__(
+        self, socket: WebSocket, hello: Hello, tasks: Tasks | None = None
+    ) -> None:
         self.socket = socket
+        self.tasks = tasks or Tasks.in_memory(create_task_agent)
+        self.playouts: dict[str, asyncio.Future] = {}
         self.profile = hello.profile or PROFILE
         self.send_timing = hello.profile
         self.reports: dict[str, dict] = {}
@@ -104,12 +146,11 @@ class VoiceSession:
         self.closed = False
         self.close_done = asyncio.Event()
         self.send_lock = asyncio.Lock()
-        self.tasks: set[asyncio.Task] = set()
+        self.spawned: set[asyncio.Task] = set()
         self.receipts: dict[str, asyncio.Future] = {}
         self.turn: Turn | None = None
         self.turn_task: asyncio.Task | None = None
         self.turn_lock = asyncio.Lock()
-        self.watcher: asyncio.Task | None = None
         self.call: LiveCall | None = None
         self.call_task: asyncio.Task | None = None
         self.hanging_up: LiveCall | None = None
@@ -123,18 +164,19 @@ class VoiceSession:
 
     def spawn(self, work: Coroutine[Any, Any, None]) -> asyncio.Task:
         task = asyncio.create_task(work)
-        self.tasks.add(task)
+        self.spawned.add(task)
         task.add_done_callback(self.task_finished)
         return task
 
     def task_finished(self, task: asyncio.Task) -> None:
-        self.tasks.discard(task)
+        self.spawned.discard(task)
         if not task.cancelled() and (error := task.exception()):
             logger.error("Session task failed", exc_info=error)
 
     async def serve(self) -> None:
         for name, backend in speech_backends().items():
             self.spawn(keep_warm(name, backend, self.speech_wanted))
+        self.tasks.connect(self)
         try:
             while True:
                 message = await self.socket.receive()
@@ -214,6 +256,8 @@ class VoiceSession:
                 waiter.set_result(message)
         elif kind == "approve":
             await self.approve(message)
+        elif kind == "played":
+            self.played(message.get("delivery_id"))
         else:
             logger.warning("Ignored unknown device message type %r", kind)
 
@@ -298,12 +342,13 @@ class VoiceSession:
 
     async def approve(self, message: dict) -> None:
         try:
-            if self.turn is None or message["turn_id"] != self.turn.id:
-                raise ValueError("This recording has ended")
-            await self.agent.approve(
-                message["run_id"], message["request_id"], message["choice"]
-            )
-        except (ValueError, KeyError, TypeError) as error:
+            request_id = message["request_id"]
+            run_id = message["run_id"]
+            choice = message["choice"]
+            if not all(isinstance(each, str) for each in (request_id, run_id, choice)):
+                raise TypeError("Approvals name the run, the request and the choice")
+            await self.tasks.decide(request_id, run_id, choice, "device")
+        except (LedgerError, KeyError, TypeError) as error:
             logger.warning("Approval rejected: %s", error)
             await self.send(
                 {
@@ -312,27 +357,55 @@ class VoiceSession:
                     "message": str(error),
                 }
             )
-
-    async def agent_progress(self, turn: Turn, event: dict) -> None:
-        if self.turn is not turn:
-            return
-        if event["type"] == "approval.request":
-            await self.publish(
-                turn,
-                "approval",
-                run_id=event["run_id"],
-                request_id=event["request_id"],
-                command=event.get("command", "Tool permission requested"),
+        except Exception:
+            logger.exception("Approval %s did not reach the agent", message)
+            await self.send(
+                {
+                    "type": "error",
+                    "turn_id": message.get("turn_id"),
+                    "message": "The agent did not take the approval",
+                }
             )
-        elif event["type"] == "tool.started":
-            await self.publish(turn, "tool", tool=event.get("tool", "tool"))
 
-    async def publish(self, turn: Turn, kind: str, **fields: Any) -> None:
+    def played(self, delivery_id: object) -> None:
+        if not isinstance(delivery_id, str) or not DELIVERY_ID.fullmatch(delivery_id):
+            logger.warning("Ignored a played receipt without a delivery id")
+            return
+        logger.info("Device %s played %s", self.id, delivery_id)
+        waiter = self.playouts.get(delivery_id)
+        if waiter is not None and not waiter.done():
+            waiter.set_result(True)
+            return
+        self.spawn(self.tasks.played(delivery_id))
+
+    def turn_notices(self, turn: Turn, say: Callable[[str], Coroutine]):
+        async def notice(kind: str, detail: dict) -> None:
+            if self.turn is not turn:
+                return
+            if kind in ("accepted", "scheduled"):
+                await say(detail["text"])
+            elif kind == "approval":
+                approval = detail["approval"]
+                await self.publish(
+                    turn,
+                    "approval",
+                    run_id=approval.run_id,
+                    request_id=approval.request_id,
+                    command=approval.command,
+                    expires_in=APPROVAL_SECONDS,
+                )
+                await say(speech.approval_question(approval))
+            elif kind == "expired":
+                await say(speech.approval_expired(detail["approval"]))
+
+        return notice
+
+    async def publish(self, turn: Turn, event_type: str, /, **fields: Any) -> None:
         if self.closed or self.turn is not turn:
             return
         if turn.announcement:
             fields["announcement"] = True
-        await self.send({"type": kind, "turn_id": turn.id, **fields})
+        await self.send({"type": event_type, "turn_id": turn.id, **fields})
 
     def device_sdk(self, turn: Turn) -> DeviceSDK:
         async def execute(command: DeviceCommand) -> dict:
@@ -371,97 +444,13 @@ class VoiceSession:
     async def wait_for_playout(self) -> None:
         await asyncio.sleep(max(0, self.playhead - asyncio.get_running_loop().time()))
 
-    async def respond(self, turn: Turn, text: str, tts_timing: list) -> str:
-        queue: asyncio.Queue[str | None] = asyncio.Queue(maxsize=4)
+    async def voice(
+        self,
+        turn: Turn,
+        queue: asyncio.Queue[str | None],
+        tts_timing: list,
+    ) -> None:
         audio: asyncio.Queue[bytes | None] = asyncio.Queue()
-        sentences = Sentences()
-        speech = PlainStream("speech")
-        streamed = ""
-        spoken = ""
-        speaking = True
-        complete = False
-        shown = None
-
-        async def speak(text: str, final: bool) -> int:
-            nonlocal spoken, speaking
-            if not speaking:
-                return 0
-            visible, ended = spoken_part(text.lstrip(), final)
-            done = final or ended
-            pieces = sentences.feed(
-                speech.feed(visible[len(spoken) :], final=done), final=done
-            )
-            spoken = visible
-            speaking = not ended
-            for piece in pieces:
-                await queue.put(piece)
-            return len(pieces)
-
-        def restart() -> None:
-            nonlocal sentences, speech, streamed, spoken, speaking
-            sentences = Sentences()
-            speech = PlainStream("speech")
-            streamed = ""
-            spoken = ""
-            speaking = True
-
-        async def progress(event: dict) -> None:
-            nonlocal streamed, complete, shown
-            if self.turn is not turn:
-                return
-            await self.agent_progress(turn, event)
-            kind = event["type"]
-            if kind in ("message.delta", "reply.delta"):
-                if not isinstance(event.get("delta"), str) or not event["delta"]:
-                    return
-                streamed += event["delta"]
-                if await speak(streamed, final=False) or shown is None:
-                    shown = streamed
-                    await self.publish(
-                        turn,
-                        "reply",
-                        text=for_display(streamed, final=False),
-                        final=False,
-                    )
-                    turn.timing.mark("reply_text_published")
-            elif kind in ("tool.started", "message.interim") and streamed.strip():
-                logger.info(
-                    "Turn %s streamed %d characters before %s; they are not the answer",
-                    turn.id,
-                    len(streamed),
-                    kind,
-                )
-                restart()
-            elif kind == "answer.complete":
-                answer = event["text"].strip()
-                if not answer.startswith(streamed.strip()):
-                    logger.warning(
-                        "Turn %s final answer differs from its streamed text; "
-                        "speaking the final answer",
-                        turn.id,
-                    )
-                    restart()
-                if streamed.strip() != answer:
-                    streamed = answer
-                if shown != streamed:
-                    shown = streamed
-                    await self.publish(
-                        turn, "reply", text=for_display(streamed), final=False
-                    )
-                    turn.timing.mark("reply_text_published")
-                await speak(streamed, final=True)
-                complete = True
-
-        async def generate() -> str:
-            turn.timing.mark("agent_requested")
-            answer = await self.agent.run(
-                text, progress, device_context=agent_context(turn.scope)
-            )
-            turn.timing.mark("agent_completed")
-            if not complete:
-                await progress({"type": "answer.complete", "text": answer})
-            await queue.put(None)
-            return answer
 
         async def synthesize() -> None:
             while (piece := await queue.get()) is not None:
@@ -487,10 +476,171 @@ class VoiceSession:
             turn.timing.mark("reply_playout_done")
 
         async with asyncio.TaskGroup() as tasks:
-            answer = tasks.create_task(generate())
             tasks.create_task(synthesize())
             tasks.create_task(playback())
-        return answer.result()
+
+    def settle(
+        self, trace: RunTrace, answer: str, told: list[str]
+    ) -> tuple[str, str, str]:
+        prose = spoken_part(answer.lstrip(), final=True)[0].strip()
+        outcome = judge(trace, status="completed", answer=prose)
+        if outcome is not None and (trace.sensitive or trace.claims):
+            said = speech.turn_result(outcome)
+            return said, " ".join([*told, said]), outcome.display
+        missed = (trace.tried("start_background_task") and not trace.accepted) or (
+            trace.tried("schedule_task") and not trace.scheduled
+        )
+        if missed and not told:
+            said = "I couldn't save that task, so it has not started."
+            return said, " ".join([said, answer.strip()]), "unsuccessful"
+        if trace.accepted or trace.scheduled:
+            extra = "" if prose.rstrip(".!").lower() in ("", "ok", "okay") else prose
+            shown = " ".join([*told, answer.strip()]).strip()
+            return extra, shown, "completed"
+        return prose, answer, "completed"
+
+    async def respond(self, turn: Turn, text: str, tts_timing: list) -> tuple[str, str]:
+        queue: asyncio.Queue[str | None] = asyncio.Queue()
+        trace = turn.trace
+        told: list[str] = []
+        sentences = Sentences()
+        speech_text = PlainStream("speech")
+        streamed = ""
+        spoken = ""
+        speaking = True
+        held = False
+        shown: str | None = None
+
+        async def say(sentence: str) -> None:
+            nonlocal held
+            held = True
+            told.append(sentence)
+            await self.publish(
+                turn,
+                "reply",
+                text=for_display(" ".join(told), final=False),
+                final=False,
+            )
+            turn.timing.mark("reply_text_published")
+            for piece in pieces(sentence):
+                await queue.put(piece)
+
+        async def stream(text: str, final: bool) -> int:
+            nonlocal spoken, speaking
+            if not speaking:
+                return 0
+            visible, ended = spoken_part(text.lstrip(), final)
+            done = final or ended
+            found = sentences.feed(
+                speech_text.feed(visible[len(spoken) :], final=done), final=done
+            )
+            spoken = visible
+            speaking = not ended
+            for piece in found:
+                await queue.put(piece)
+            return len(found)
+
+        def restart() -> None:
+            nonlocal sentences, speech_text, streamed, spoken, speaking
+            sentences = Sentences()
+            speech_text = PlainStream("speech")
+            streamed = ""
+            spoken = ""
+            speaking = True
+
+        notice = self.turn_notices(turn, say)
+
+        async def progress(event: dict) -> None:
+            nonlocal streamed, held, shown
+            if self.turn is not turn:
+                return
+            await self.tasks.observe(event, self.agent, trace, notice, None, turn.id)
+            kind = event["type"]
+            if kind == "tool.started":
+                tool = str(event.get("tool") or "tool")
+                await self.publish(turn, "tool", tool=tool)
+                if not reads_only(tool):
+                    if not held:
+                        logger.info(
+                            "Turn %s holds its speech: %s may act", turn.id, tool
+                        )
+                    held = True
+            if trace.decisions or trace.claims or trace.accepted or trace.scheduled:
+                held = True
+            if kind in ("tool.started", "message.interim"):
+                if streamed.strip():
+                    logger.info(
+                        "Turn %s streamed %d characters before %s; they are not "
+                        "the answer",
+                        turn.id,
+                        len(streamed),
+                        kind,
+                    )
+                restart()
+            elif kind in ("message.delta", "reply.delta") and not held:
+                delta = event.get("delta")
+                if not isinstance(delta, str) or not delta:
+                    return
+                streamed += delta
+                if await stream(streamed, final=False) or shown is None:
+                    shown = streamed
+                    await self.publish(
+                        turn,
+                        "reply",
+                        text=for_display(streamed, final=False),
+                        final=False,
+                    )
+                    turn.timing.mark("reply_text_published")
+
+        async def generate() -> tuple[str, str]:
+            nonlocal streamed, shown
+            try:
+                turn.timing.mark("agent_requested")
+                answer = await self.agent.run(
+                    text, progress, device_context=agent_context(turn.scope)
+                )
+                turn.timing.mark("agent_completed")
+                if held:
+                    said, display, kind = self.settle(trace, answer, told)
+                    if said:
+                        await self.publish(
+                            turn, "reply", text=for_display(display), final=False
+                        )
+                        turn.timing.mark("reply_text_published")
+                        for piece in pieces(said):
+                            await queue.put(piece)
+                    return display, kind
+                final = answer.strip()
+                if not final.startswith(streamed.strip()):
+                    logger.warning(
+                        "Turn %s final answer differs from its streamed text; "
+                        "speaking the final answer",
+                        turn.id,
+                    )
+                    restart()
+                streamed = final
+                if (shown or "").strip() != streamed:
+                    shown = streamed
+                    await self.publish(
+                        turn, "reply", text=for_display(streamed), final=False
+                    )
+                    turn.timing.mark("reply_text_published")
+                await stream(streamed, final=True)
+                return answer, "completed"
+            finally:
+                await queue.put(None)
+
+        self.tasks.open_scope(
+            turn.scope, Scope(kind="turn", trace=trace, notice=notice, turn_id=turn.id)
+        )
+        try:
+            async with asyncio.TaskGroup() as tasks:
+                reply = tasks.create_task(generate())
+                tasks.create_task(self.voice(turn, queue, tts_timing))
+        finally:
+            self.tasks.close_scope(turn.scope)
+            await self.tasks.release(trace)
+        return reply.result()
 
     async def transcribe(self, turn: Turn) -> None:
         text = ""
@@ -518,7 +668,7 @@ class VoiceSession:
                 await self.publish(turn, "cancelled", message="Nothing was heard")
             else:
                 stage = "assistant response"
-                reply = await self.respond(turn, text.strip(), tts_timing)
+                reply, kind = await self.respond(turn, text.strip(), tts_timing)
                 logger.info("Speech played for turn %s", turn.id)
                 timing = {
                     "server": turn.timing.snapshot(),
@@ -533,14 +683,15 @@ class VoiceSession:
                     {"transcript": text.strip(), "reply": reply, "timing": timing},
                 )
                 fields = {"timing": timing} if self.send_timing else {}
+                await self.publish(turn, "outcome", kind=kind)
                 await self.publish(
                     turn, "reply", text=for_display(reply), final=True, **fields
                 )
-                self.watch_background()
         except asyncio.CancelledError:
             raise
         except Exception:
             logger.exception("%s failed for turn %s", stage, turn.id)
+            await self.publish(turn, "outcome", kind="unsuccessful")
             await self.publish(
                 turn,
                 "error",
@@ -551,6 +702,7 @@ class VoiceSession:
             turn.finish()
             if self.turn is turn:
                 self.turn = None
+            self.tasks.kick()
 
     async def live(self, offer: object) -> None:
         if offer is not None and (
@@ -583,10 +735,10 @@ class VoiceSession:
             voice: asyncio.Queue[bytes] = asyncio.Queue()
             call = LiveCall(
                 delegate=self.handoff,
-                approve=self.agent.approve,
+                approve=self.live_approve,
                 speak=voice.put_nowait,
                 send=self.send,
-                background=lambda: len(self.agent.pending),
+                background=lambda: self.tasks.active,
                 rate=rate,
             )
             if offer is not None:
@@ -683,6 +835,7 @@ class VoiceSession:
                 ended["report"] = report
             await self.send(ended)
             logger.info("Live call %s ended after %.1fs", call.id, call.seconds)
+            self.tasks.kick()
 
     async def speak_call(self, call: LiveCall, voice: asyncio.Queue[bytes]) -> None:
         clock = asyncio.get_running_loop().time
@@ -708,21 +861,57 @@ class VoiceSession:
         while len(self.reports) > KEPT_REPORTS:
             self.reports.pop(next(iter(self.reports)))
 
+    async def live_approve(self, run_id: str, request_id: str, choice: str) -> None:
+        await self.tasks.decide(request_id, run_id, choice, "live call")
+
     async def handoff(self, request: str, progress: Progress) -> tuple[str, dict]:
         turn = Turn()
         turn.finish()
         self.turn = turn
+        trace = turn.trace
+        told: list[str] = []
+
+        async def say(sentence: str) -> None:
+            told.append(sentence)
+            if (call := self.call) is not None:
+                call.say(sentence)
+
+        spoken_notice = self.turn_notices(turn, say)
+
+        async def notice(kind: str, detail: dict) -> None:
+            if kind != "approval":
+                await spoken_notice(kind, detail)
+                return
+            approval = detail["approval"]
+            await self.publish(
+                turn,
+                "approval",
+                run_id=approval.run_id,
+                request_id=approval.request_id,
+                command=approval.command,
+                expires_in=APPROVAL_SECONDS,
+            )
 
         async def relay(event: dict) -> None:
-            await self.agent_progress(turn, event)
+            if self.turn is turn:
+                await self.tasks.observe(
+                    event, self.agent, trace, notice, None, turn.id
+                )
+                if event["type"] == "tool.started":
+                    await self.publish(turn, "tool", tool=event.get("tool", "tool"))
             await progress(event)
 
+        self.tasks.open_scope(
+            turn.scope, Scope(kind="turn", trace=trace, notice=notice, turn_id=turn.id)
+        )
         try:
             await self.publish(turn, "tool", tool="slate agent")
             reply = await self.agent.run(
                 request, relay, device_context=agent_context(turn.scope)
             )
         finally:
+            self.tasks.close_scope(turn.scope)
+            await self.tasks.release(trace)
             if self.turn is turn:
                 self.turn = None
         details = {
@@ -730,50 +919,94 @@ class VoiceSession:
             "agent": self.agent.timings,
             "runtime": self.agent.last_run.get("runtime"),
         }
-        self.watch_background()
-        return for_speech(spoken_part(reply, final=True)[0]), details
+        said, _, _ = self.settle(trace, reply, told)
+        if not said and told:
+            said = "Done."
+        return for_speech(said), details
 
-    def watch_background(self) -> None:
-        if self.agent.pending and (self.watcher is None or self.watcher.done()):
-            self.watcher = self.spawn(self.report_background())
+    async def deliver(self, item: Delivery) -> str:
+        async with self.turn_lock:
+            if self.closed:
+                return "closed"
+            if self.call is not None and item.approval is not None:
+                self.call.say(item.text)
+                return "said in call"
+            if self.turn is not None or self.call is not None:
+                return "busy"
+            turn = Turn(announcement=True)
+            turn.finish()
+            self.turn = turn
+            work = self.turn_task = self.spawn(self.announce(turn, item))
+        await asyncio.wait({work})
+        if work.cancelled():
+            return "cancelled"
+        if work.exception() is not None:
+            return "failed"
+        return work.result()
 
-    async def report_background(self) -> None:
-        while self.agent.pending:
-            finished = await self.agent.background_finished()
-            logger.info("Announcing background results %s", sorted(finished))
-            if (call := self.call) is not None:
-                reply = await self.agent.run(BACKGROUND_PROMPT)
-                call.refresh()
-                call.say(outcome(spoken_part(reply, final=True)[0].strip()))
-                continue
-            while True:
-                async with self.turn_lock:
-                    if self.closed:
-                        return
-                    if self.turn is None:
-                        turn = Turn(announcement=True)
-                        turn.finish()
-                        self.turn = turn
-                        task = self.turn_task = self.spawn(self.announce(turn))
-                        break
-                await asyncio.sleep(0.2)
-            await asyncio.gather(task, return_exceptions=True)
-
-    async def announce(self, turn: Turn) -> None:
+    async def announce(self, turn: Turn, item: Delivery) -> str:
+        waiter = asyncio.get_running_loop().create_future()
+        self.playouts[item.delivery_id] = waiter
+        queue: asyncio.Queue[str | None] = asyncio.Queue()
         try:
-            reply = await self.respond(turn, BACKGROUND_PROMPT, [])
-            await self.publish(turn, "reply", text=for_display(reply), final=True)
-            self.watch_background()
+            marks = {"delivery_id": item.delivery_id}
+            if item.replay:
+                marks["replay"] = True
+            await self.publish(
+                turn,
+                "reply",
+                text=for_display(item.screen, final=False),
+                final=False,
+                **marks,
+            )
+            if item.approval is not None:
+                await self.publish(turn, "approval", **item.approval)
+            for piece in pieces(item.text):
+                await queue.put(piece)
+            await queue.put(None)
+            await self.voice(turn, queue, [])
+            if item.kind is not None:
+                await self.publish(turn, "outcome", kind=item.kind, **marks)
+            await self.publish(
+                turn,
+                "reply",
+                text=for_display(item.screen),
+                final=True,
+                **marks,
+            )
+            if self.turn is not turn:
+                return "cancelled"
+            wait = PLAYED_GRACE_SECONDS + max(
+                0, self.playhead - asyncio.get_running_loop().time()
+            )
+            try:
+                async with asyncio.timeout(wait):
+                    await waiter
+            except TimeoutError:
+                logger.warning(
+                    "Device %s sent no played receipt for %s within %.0f s",
+                    self.id,
+                    item.delivery_id,
+                    wait,
+                )
+                return "unconfirmed"
+            return "played"
         except asyncio.CancelledError:
             raise
         except Exception:
-            logger.exception("Background announcement failed for turn %s", turn.id)
-            await self.publish(
-                turn, "error", message="The background result could not be read"
+            logger.exception(
+                "Delivery %s failed for device %s", item.delivery_id, self.id
             )
+            await self.publish(
+                turn, "error", message="Slate could not read out a task result"
+            )
+            return "failed"
         finally:
+            if self.playouts.get(item.delivery_id) is waiter:
+                del self.playouts[item.delivery_id]
             if self.turn is turn:
                 self.turn = None
+                self.turn_task = None
 
     async def abort(self, message: str | None = None) -> None:
         async with self.turn_lock:
@@ -804,12 +1037,15 @@ class VoiceSession:
             await self.close_done.wait()
             return
         self.closed = True
+        self.tasks.disconnect(self)
         if self.turn:
             self.turn.finish()
             self.turn = None
+        for waiter in self.playouts.values():
+            waiter.cancel()
         for waiter in self.receipts.values():
             waiter.cancel()
-        tasks = [task for task in self.tasks if task is not asyncio.current_task()]
+        tasks = [task for task in self.spawned if task is not asyncio.current_task()]
         for task in tasks:
             task.cancel()
         try:
@@ -842,13 +1078,17 @@ def fitted(event: dict) -> str:
 
 
 class VoiceSessions:
-    def __init__(self) -> None:
+    def __init__(self, tasks: Tasks | None = None) -> None:
         self.current: VoiceSession | None = None
         self.lock = asyncio.Lock()
+        self.tasks = tasks or Tasks.in_memory(create_task_agent)
 
     async def connect(self, socket: WebSocket, hello: Hello) -> VoiceSession:
         async with self.lock:
-            previous, self.current = self.current, VoiceSession(socket, hello)
+            previous, self.current = (
+                self.current,
+                VoiceSession(socket, hello, self.tasks),
+            )
             if previous is not None and not previous.closed:
                 logger.warning("Device %s replaced by a new connection", previous.id)
                 await previous.close()

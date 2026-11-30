@@ -27,15 +27,23 @@ INSTRUCTIONS = (
     "doesn't say it. Your answer is read aloud and shown on a tiny plain-text "
     "screen, so write plain sentences with no markdown, tables, emoji, links, web "
     "addresses, or source citations. Name a source in words only if it matters. "
-    "Don't say progress updates or your private reasoning. For work "
-    "that will take more than about a minute, like research, browsing several "
-    "pages, or coding, start it with delegate_task so it runs in the background, "
-    "say briefly that you started it, and end your turn. When its result comes "
-    "back, tell the user. Sending messages and spending money stop for the user's "
-    "approval on their own, so go ahead with those requests without asking again. "
+    "Don't say progress updates or your private reasoning. For work that will "
+    "take more than about a minute, like research, browsing several pages, or "
+    "coding, call the slate-device start_background_task tool with the turn's "
+    "scope, a short title, the full request, and read_only true unless the work "
+    "sends messages, spends money, books, posts or changes something. Slate saves "
+    "it, tells the user it started and reports the result itself, so after "
+    "starting it don't describe it; answer anything else they asked, or just say "
+    "OK. For work at a later time or on a schedule, call schedule_task the same "
+    "way with at, an ISO time with its zone, or in_seconds, plus every_seconds to "
+    "repeat it. Sending messages and spending money stop for the user's approval "
+    "on their own, so go ahead with those requests without asking again. After "
+    "you send, spend or change something, call report_outcome with status "
+    "finished or failed, a one sentence summary, and evidence: a short exact "
+    "quote from the tool result that confirms it, such as a receipt or a value "
+    "you read back. Slate only says it is done when that quote matches. "
     "If you're missing something you need, ask one short question."
 )
-BACKGROUND_PROMPT = "A background task you started has finished. Tell me its result."
 
 
 class Agent:
@@ -63,7 +71,6 @@ class Agent:
         self.provider = provider or cfg["provider"]
         self.instructions = instructions
         self.run_id: str | None = None
-        self.pending: set[str] = set()
         self.last_run: dict = {}
         self._timings: dict[str, int] = {}
         self.lock = asyncio.Lock()
@@ -221,12 +228,6 @@ class Agent:
                             ):
                                 self._timings.setdefault("first_text", observed)
                                 self._timings["last_text"] = observed
-                            if (
-                                kind == "subagent.start"
-                                and str(event.get("depth", 0)) == "0"
-                                and event.get("delegation_id")
-                            ):
-                                self.pending.add(event["delegation_id"])
                             if kind in (
                                 "run.completed",
                                 "run.failed",
@@ -252,26 +253,6 @@ class Agent:
             except httpx.TransportError:
                 logger.warning("Run %s status unavailable; retrying", self.run_id)
             await asyncio.sleep(0.5)
-
-    async def background_finished(self) -> set[str]:
-        while True:
-            history = await self.request(
-                "GET",
-                f"/api/sessions/{self.session_id}/messages",
-                params={"inline_images": "false"},
-            )
-            finished = {
-                delegation
-                for delegation in self.pending
-                for row in history["data"]
-                if row.get("display_kind") == "async_delegation_complete"
-                and delegation in str(row.get("content", ""))
-            }
-            if finished:
-                self.pending -= finished
-                logger.info("Background delegations finished: %s", sorted(finished))
-                return finished
-            await asyncio.sleep(2)
 
     async def approve(self, run_id: str, request_id: str, choice: str) -> None:
         if not self.run_id or run_id != self.run_id:
