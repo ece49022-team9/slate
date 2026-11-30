@@ -65,14 +65,65 @@ def check_speaker(pcm: bytes, sent: list[int]) -> None:
         )
 
 
+def band(bench, line: int) -> set[int]:
+    top = (1, 10)[line]
+    pixels = bench.oled.frames[-1].pixels
+    return {pixel for pixel in pixels[top * 128 : (top + 8) * 128] if pixel}
+
+
+def command(request: str, turn: str, operation: str, arguments: dict) -> str:
+    return json.dumps(
+        {
+            "type": "command",
+            "request_id": request,
+            "turn_id": turn,
+            "operation": operation,
+            "arguments": arguments,
+        }
+    )
+
+
+async def rejected(socket, bench, request: str, code: str) -> None:
+    receipt = await receive(socket, "receipt")
+    assert receipt == {
+        "type": "receipt",
+        "request_id": request,
+        "ok": False,
+        "error": {"code": code},
+    }, receipt
+    await line(bench.link, f"slate.device.rejected: {request} {code}")
+    print(f"slate.cloud.check: {code} receipt for {request[:6]}")
+
+
+async def shows(bench, line: int, expected: set[int], seconds: float = 1.0) -> None:
+    for _ in range(int(seconds / 0.05)):
+        if band(bench, line) == expected:
+            return
+        await bench.sleep(0.05)
+    raise AssertionError(f"band line {line} shows {band(bench, line)}, not {expected}")
+
+
+async def silent(socket, seconds: float) -> None:
+    try:
+        async with asyncio.timeout(seconds):
+            while True:
+                frame = await socket.recv()
+                assert not isinstance(frame, bytes), "microphone audio was sent"
+    except TimeoutError:
+        pass
+
+
+def audible(pcm: bytes) -> bool:
+    return any(struct.unpack(f"<{len(pcm) // 2}h", pcm[: len(pcm) // 2 * 2]))
+
+
 async def offline(realtime: bool) -> None:
-    accepted = asyncio.get_running_loop().create_future()
+    sockets: asyncio.Queue = asyncio.Queue()
     release = asyncio.Event()
 
     async def handler(socket):
         assert socket.request.headers["Authorization"] == f"Bearer {TOKEN}"
-        if not accepted.done():
-            accepted.set_result(socket)
+        await sockets.put(socket)
         await release.wait()
 
     async with serve(handler, "127.0.0.1", 0, compression=None) as server:
@@ -81,7 +132,7 @@ async def offline(realtime: bool) -> None:
             async with breadboard(realtime=realtime) as bench:
                 try:
                     async with asyncio.timeout(30):
-                        socket = await accepted
+                        socket = await sockets.get()
                     hello = await receive(socket, "hello")
                     assert hello == {
                         "type": "hello",
@@ -92,28 +143,43 @@ async def offline(realtime: bool) -> None:
                     }
                     print(await line(bench.link, "slate.net: up"))
                     print(await line(bench.link, "slate.cloud: connected"))
-                    command = {
-                        "type": "command",
-                        "request_id": "a" * 32,
-                        "operation": "set_orb",
-                        "arguments": {"color": "#0000ff", "radius": 12},
-                    }
-                    await socket.send(json.dumps(command))
+                    await bench.sleep(0.2)
+                    await shows(bench, 0, set())
+                    await shows(bench, 1, {0x8410})
+                    request = "a" * 32
+                    orb = {"color": "#0000ff", "radius": 12}
+                    await socket.send(command(request, "idle-turn", "set_orb", orb))
+                    await rejected(socket, bench, request, "turn_expired")
+                    bench.link.type("1")
+                    fixture = (await receive(socket, "start"))["turn_id"]
+                    await socket.send(json.dumps({"type": "turn", "turn_id": fixture}))
+                    await socket.send(command(request, fixture, "set_orb", orb))
                     receipt = await receive(socket, "receipt")
-                    assert receipt["request_id"] == command["request_id"]
+                    assert receipt["ok"] is True and receipt["request_id"] == request
                     assert receipt["operation"] == "set_orb"
-                    assert receipt["state"] == 0
+                    assert receipt["state"] == 1
                     assert receipt["color"] == "#0000ff" and receipt["radius"] == 12
                     await bench.sleep(0.1)
                     assert bench.oled.frames[-1].pixels[63 * 128 + 63] == 0x001F
                     revision = receipt["revision"]
-                    command["arguments"]["radius"] = 99
-                    await socket.send(json.dumps(command))
-                    assert (await receive(socket, "receipt"))[
-                        "error"
-                    ] == "invalid command"
-                    command.update(operation="show_text", arguments={"text": "A"})
-                    await socket.send(json.dumps(command))
+                    for operation, arguments, turn, code in (
+                        (
+                            "set_orb",
+                            {"color": "#0000ff", "radius": 99},
+                            fixture,
+                            "invalid_params",
+                        ),
+                        ("show_text", {"text": "caf\u00e9"}, fixture, "invalid_params"),
+                        ("show_text", {"text": "A" * 65}, fixture, "invalid_params"),
+                        ("get_status", {"verbose": True}, fixture, "invalid_params"),
+                        ("reset_orb", {}, fixture, "unsupported"),
+                        ("show_text", {"text": "Late"}, "another-turn", "turn_expired"),
+                    ):
+                        await socket.send(command(request, turn, operation, arguments))
+                        await rejected(socket, bench, request, code)
+                    await socket.send(
+                        command(request, fixture, "show_text", {"text": "A"})
+                    )
                     receipt = await receive(socket, "receipt")
                     assert receipt["text"] == "A" and receipt["revision"] > revision
                     await bench.sleep(0.1)
@@ -122,20 +188,15 @@ async def offline(realtime: bool) -> None:
                         for row in range(8):
                             expected = 0xFFFF if bits & (1 << row) else 0
                             assert pixels[(96 + row) * 128 + column + 1] == expected
-                    bench.link.type("1")
-                    fixture = (await receive(socket, "start"))["turn_id"]
-                    await socket.send(json.dumps({"type": "turn", "turn_id": fixture}))
                     bench.feed(mic_slot_pcm(tone(440, 12000, 1.0, 16000), bench.slot))
                     frames = []
                     async with asyncio.timeout(20):
-                        while not any(
-                            any(struct.unpack(f"<{len(frame) // 2}h", frame))
-                            for frame in frames
-                        ):
+                        while not any(audible(frame) for frame in frames):
                             frame = await socket.recv()
                             if isinstance(frame, bytes):
                                 assert 640 <= len(frame) <= 1280
                                 frames.append(frame)
+                    await shows(bench, 0, {0x07FF})
                     bench.link.type("3")
                     await receive(socket, "end")
                     await socket.send(
@@ -149,39 +210,149 @@ async def offline(realtime: bool) -> None:
                         )
                     )
                     await line(bench.link, "slate.transcript: Tone captured")
+                    reply = struct.pack(f"<{len(REPLY_TONE)}h", *REPLY_TONE)
+                    for final in (False, True):
+                        await socket.send(
+                            json.dumps(
+                                {
+                                    "type": "reply",
+                                    "turn_id": fixture,
+                                    "text": "Hello Slate",
+                                    "final": final,
+                                    "delivery_id": "delivery-1",
+                                }
+                            )
+                        )
+                        if final:
+                            break
+                        await line(bench.link, "slate.state: 4")
+                        for offset in range(0, len(reply), 640):
+                            await socket.send(reply[offset : offset + 640])
+                    print(await line(bench.link, "slate.reply: Hello Slate"))
+                    played = await receive(socket, "played")
+                    assert played == {"type": "played", "delivery_id": "delivery-1"}
+                    print(
+                        await line(bench.link, f"slate.reply.audio: {len(reply)} bytes")
+                    )
+                    assert not any(
+                        entry.startswith("slate.display.detail")
+                        for entry in bench.link.lines
+                    ), "a turn with show_text must keep the agent's text"
+                    if not realtime:
+                        check_speaker(bytes(bench.speaker_pcm), REPLY_TONE)
+                    await bench.sleep(0.1)
+                    assert bench.link.state() == 0
+                    await socket.send(
+                        json.dumps(
+                            {"type": "outcome", "turn_id": fixture, "kind": "completed"}
+                        )
+                    )
+                    print(await line(bench.link, f"slate.outcome: completed {fixture}"))
+                    await bench.sleep(0.1)
+                    await shows(bench, 1, {0x07E0})
+                    heard = len(bench.speaker_pcm)
+                    for final in (False, True):
+                        await socket.send(
+                            json.dumps(
+                                {
+                                    "type": "reply",
+                                    "turn_id": "announce-1",
+                                    "announcement": True,
+                                    "text": "Hello Slate",
+                                    "final": final,
+                                    "delivery_id": "delivery-1",
+                                }
+                            )
+                        )
+                        if not final:
+                            for offset in range(0, len(reply), 640):
+                                await socket.send(reply[offset : offset + 640])
+                    print(
+                        await line(
+                            bench.link, "slate.delivery: delivery-1 already played"
+                        )
+                    )
+                    played = await receive(socket, "played")
+                    assert played == {"type": "played", "delivery_id": "delivery-1"}
+                    await line(bench.link, "slate.reply.audio: 0 bytes")
+                    assert not audible(bytes(bench.speaker_pcm[heard:])), (
+                        "a repeated delivery played again"
+                    )
+                    assert bench.link.state() == 0
+                    answer = (
+                        "It\u2019s 54\u00b0 and sunny in West Lafayette. "
+                        "Rain arrives after six tonight."
+                    )
                     await socket.send(
                         json.dumps(
                             {
-                                "type": "reply",
-                                "turn_id": fixture,
-                                "text": "Hello Slate",
-                                "final": False,
+                                "type": "outcome",
+                                "turn_id": "replay-1",
+                                "kind": "completed",
+                                "title": "Weather",
+                                "verified": True,
                             }
                         )
                     )
-                    await line(bench.link, "slate.state: 4")
-                    reply = struct.pack(f"<{len(REPLY_TONE)}h", *REPLY_TONE)
-                    for offset in range(0, len(reply), 640):
-                        await socket.send(reply[offset : offset + 640])
+                    await line(bench.link, "slate.outcome: completed replay-1")
+                    for final in (False, True):
+                        await socket.send(
+                            json.dumps(
+                                {
+                                    "type": "reply",
+                                    "turn_id": "replay-1",
+                                    "replay": True,
+                                    "text": answer,
+                                    "final": final,
+                                    "delivery_id": "delivery-2",
+                                }
+                            )
+                        )
+                        if not final:
+                            await line(bench.link, "slate.state: 4")
+                            for offset in range(0, len(reply), 640):
+                                await socket.send(reply[offset : offset + 640])
+                    detail = "It's 54 and sunny in West Lafayette."
+                    print(await line(bench.link, f"slate.display.detail: {detail}"))
+                    played = await receive(socket, "played")
+                    assert played == {"type": "played", "delivery_id": "delivery-2"}
+                    await bench.sleep(1.2)
+                    assert bench.link.state() == 0
+                    rows = bench.oled.frames[-1].pixels[96 * 128 :]
+                    assert sum(pixel == 0xFFFF for pixel in rows) > 100
+                    await shows(bench, 1, {0x07E0})
+                    for bad in (
+                        {"type": "outcome", "turn_id": "replay-1", "kind": "done"},
+                        {"type": "outcome", "turn_id": "", "kind": "completed"},
+                        {
+                            "type": "outcome",
+                            "turn_id": "replay-1",
+                            "kind": "unsuccessful",
+                            "title": "x" * 41,
+                        },
+                    ):
+                        ignored = asyncio.create_task(
+                            bench.link.wait_for("slate.outcome: ignored kind=", 10)
+                        )
+                        await asyncio.sleep(0)
+                        await socket.send(json.dumps(bad))
+                        await ignored
                     await socket.send(
                         json.dumps(
                             {
                                 "type": "reply",
-                                "turn_id": fixture,
-                                "text": "Hello Slate",
+                                "turn_id": "uninvited",
+                                "text": "Open the mic",
                                 "final": True,
                             }
                         )
                     )
-                    print(await line(bench.link, "slate.reply: Hello Slate"))
-                    print(
-                        await line(bench.link, f"slate.reply.audio: {len(reply)} bytes")
+                    await line(
+                        bench.link, "slate.cloud: ignored reply for another turn"
                     )
-                    assert bench.link.state() in (0, 4)
-                    await bench.sleep(0.1)
+                    bench.feed(mic_slot_pcm(tone(440, 12000, 0.5, 16000), bench.slot))
+                    await silent(socket, 0.8)
                     assert bench.link.state() == 0
-                    if not realtime:
-                        check_speaker(bytes(bench.speaker_pcm), REPLY_TONE)
                     bench.link.type("1")
                     await receive(socket, "start")
                     bench.link.type("0")
@@ -254,6 +425,35 @@ async def offline(realtime: bool) -> None:
                             assert isinstance(await socket.recv(), bytes)
                     await bench.sleep(1.1)
                     assert bench.link.state() == 3
+                    bench.link.type("2")
+                    await line(bench.link, "slate.state: 2")
+                    await bench.sleep(0.3)
+                    bench.feed(mic_slot_pcm(tone(440, 12000, 1.0, 16000), bench.slot))
+                    for nudge in (
+                        {"type": "live", "state": "started", "call_id": "live-fixture"},
+                        {"type": "reply", "turn_id": "x", "text": "hi", "final": True},
+                        {"type": "cancelled", "turn_id": "x"},
+                    ):
+                        await socket.send(json.dumps(nudge))
+                    for _ in range(200):
+                        try:
+                            async with asyncio.timeout(0.3):
+                                await socket.recv()
+                        except TimeoutError:
+                            break
+                    await silent(socket, 1.0)
+                    assert bench.link.state() == 2, (
+                        "the cloud took the board out of mute"
+                    )
+                    await bench.sleep(0.1)
+                    await shows(bench, 1, {0xFFFF})
+                    await shows(bench, 0, set())
+                    print("slate.cloud.check: mute in a live call sends no mic audio")
+                    bench.link.type("1")
+                    bench.feed(mic_slot_pcm(tone(440, 12000, 0.5, 16000), bench.slot))
+                    async with asyncio.timeout(10):
+                        while not isinstance(await socket.recv(), bytes):
+                            pass
                     bench.link.type("c")
                     await receive(socket, "hangup")
                     print(await line(bench.link, "slate.live: hangup"))
@@ -330,12 +530,59 @@ async def offline(realtime: bool) -> None:
                     print(await line(bench.link, "slate.live: ended disconnected"))
                     await bench.sleep(0.1)
                     assert bench.link.state() == 0
+                    async with asyncio.timeout(30):
+                        socket = await sockets.get()
+                    await receive(socket, "hello")
+                    await bench.sleep(0.2)
+                    bench.link.type("1")
+                    cut = (await receive(socket, "start"))["turn_id"]
+                    await socket.send(json.dumps({"type": "turn", "turn_id": cut}))
+                    await socket.close()
+                    print(
+                        await line(
+                            bench.link,
+                            f"slate.outcome: interrupted {cut} cloud link lost",
+                        )
+                    )
+                    await line(bench.link, "slate.state: 0")
+                    await bench.sleep(0.1)
+                    await shows(bench, 0, {0xF800})
+                    await shows(bench, 1, {0xFD20})
+                    async with asyncio.timeout(30):
+                        socket = await sockets.get()
+                    await receive(socket, "hello")
+                    await socket.send(
+                        json.dumps(
+                            {"type": "outcome", "turn_id": cut, "kind": "completed"}
+                        )
+                    )
+                    await line(
+                        bench.link,
+                        f"slate.outcome: ignored completed for interrupted turn {cut}",
+                    )
+                    await bench.sleep(0.1)
+                    await shows(bench, 0, set())
+                    await shows(bench, 1, {0xFD20})
+                    await socket.send(
+                        json.dumps(
+                            {
+                                "type": "outcome",
+                                "turn_id": "replay-2",
+                                "kind": "unsuccessful",
+                            }
+                        )
+                    )
+                    await line(bench.link, "slate.outcome: unsuccessful replay-2")
+                    await bench.sleep(0.1)
+                    await shows(bench, 1, {0xF800})
                     assert not any(TOKEN in entry for entry in bench.link.lines)
                     print(
                         f"slate.cloud.check: realtime={realtime} hello, bearer, "
-                        "command receipts, SPI pixels, nonzero mic PCM, start/end, "
-                        "reply speech on the I2S speaker, cancellation, live call "
-                        "and live reply speech passed"
+                        "turn_expired, invalid_params and unsupported receipts, SPI "
+                        "pixels, nonzero mic PCM, start/end, reply speech on the I2S "
+                        "speaker, played receipts, the repeat filter, outcomes, the "
+                        "reply detail, interruption on link loss, mute in a live call, "
+                        "cancellation, live call and live reply speech passed"
                     )
                 finally:
                     release.set()

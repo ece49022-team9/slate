@@ -50,7 +50,7 @@ async def verify(bench, voice, device_url):
 
     async def execute(command):
         commands.append(command)
-        return (await peer.execute(command)).model_dump()
+        return await peer.execute(command)
 
     sdk = DeviceSDK(turn.scope, turn.id, execute, lambda: voice.current is session)
     session = SimpleNamespace(turn=turn, device_sdk=lambda current_turn: sdk)

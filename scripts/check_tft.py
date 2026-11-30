@@ -9,23 +9,56 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
+from check_cloud_link import command, provision, receive
 from slate.board import ROOT
 from slate.breadboard import Breadboard, breadboard, build_image
-from slate.device import DeviceSDK, FirmwareDevice, OrbRequest, TextRequest
+from slate.device import (
+    DeviceSDK,
+    FirmwareDevice,
+    OrbRequest,
+    TextRequest,
+    screen_detail,
+)
 from slate.st7789 import HEIGHT, WIDTH, Faults, St7789, png, rgb888
 from slate.voice.device import CLOUD
 from slate.voice.firmware import speak_turn, stereo_pcm
+from websockets.asyncio.server import serve
 
 ENVIRONMENT = "sim-tft"
 LIBS = ROOT / f"firmware/.pio/libdeps/{ENVIRONMENT}"
 FONT = LIBS / "Adafruit GFX Library@1.12.6/glcdfont.c"
 STATES = ["idle", "listen", "mute", "transcribe", "respond", "error"]
 CLOCKS = [26_666_666, 16_000_000, 8_000_000, 40_000_000]
-CENTER_X, CENTER_Y, TEXT_CENTER_Y, ORB_HALF = 159, 119, 91, 92
+CENTER_X, CENTER_Y, TEXT_CENTER_Y, ORB_HALF, TEXT_ORB_HALF = 159, 119, 108, 80, 69
+BAND_ROWS, BAND_TOPS, BAND_GLYPH = 40, (4, 22), 2
 SCREEN_CENTER = ((WIDTH - 1) / 2, (HEIGHT - 1) / 2)
 TEXT_GAP = 8
 TEXT_TOP, TEXT_ROWS, TEXT_BOTTOM, TEXT_COLUMNS, TEXT_LINES, GLYPH = 184, 56, 4, 26, 3, 2
 STATE_COLORS = [0xFFFF, 0x07E0, 0x0000, 0x001F, 0xFFE0, 0xF81F]
+LINKS = {"online": 0, "no_wifi": 1, "no_cloud": 2}
+OUTCOMES = {
+    None: 0,
+    "completed": 1,
+    "unsuccessful": 2,
+    "unable_to_continue": 3,
+    "interrupted": 4,
+}
+LINK_LABELS = {
+    "no_wifi": ("Wi-Fi offline", 0xF800),
+    "no_cloud": ("Cloud offline", 0xF800),
+}
+OUTCOME_LABELS = {
+    "completed": ("Completed", 0x07E0),
+    "unsuccessful": ("Unsuccessful", 0xF800),
+    "unable_to_continue": ("Unable to continue", 0xFD20),
+    "interrupted": ("Interrupted", 0xFD20),
+}
+STATE_LABELS = {
+    1: ("Listening", 0x07E0),
+    3: ("Processing", 0x5D1F),
+    4: ("Responding", 0xFFE0),
+    5: ("Error", 0xF81F),
+}
 RESTING_RADIUS = 27.0
 FRAME_NS = 30_000_000
 FRAME_COMMAND_BYTES = 11
@@ -80,8 +113,11 @@ int main(int argc, char** argv) {
     text[i / 2] = char(strtoul(pair, nullptr, 16));
   }
   display_set_text(text);
+  display_set_link(LinkStatus(atoi(argv[6])));
+  display_set_outcome(TurnOutcome(atoi(argv[7])));
+  display_set_mic_live(atoi(argv[8]) != 0);
   static uint16_t pixels[DISPLAY_PIXELS];
-  DisplayRect changed[2];
+  DisplayRect changed[DISPLAY_RECTS];
   for (unsigned frame = 0; frame < 120; ++frame) {
     display_render(state, frame, pixels, true, changed);
     fwrite(pixels, sizeof(uint16_t), DISPLAY_PIXELS, stdout);
@@ -171,9 +207,16 @@ class Reference:
         )
 
     def orb(
-        self, state: int, text: str = "", color: int | None = None, radius: float = 0
+        self,
+        state: int,
+        text: str = "",
+        color: int | None = None,
+        radius: float = 0,
+        link: str = "no_wifi",
+        outcome: str | None = None,
+        mic: bool = False,
     ) -> np.ndarray:
-        key = (state, text, color, radius)
+        key = (state, text, color, radius, link, outcome, mic)
         if key not in self.cache:
             output = subprocess.run(
                 [
@@ -183,6 +226,9 @@ class Reference:
                     f"{color or 0:06x}",
                     str(radius),
                     text.encode().hex(),
+                    str(LINKS[link]),
+                    str(OUTCOMES[outcome]),
+                    "1" if mic else "0",
                 ],
                 check=True,
                 capture_output=True,
@@ -253,11 +299,51 @@ class Layout:
         return F(F(base) + F(5.0) * wave) + F(11.0) * F(0.0)
 
     @staticmethod
-    def needed(radius: np.float32) -> int:
-        return min(ORB_HALF, int(np.ceil(F(F(radius + F(12.0)) * F(1.3)))) + 1)
+    def needed(radius: np.float32, text: str = "") -> int:
+        limit = TEXT_ORB_HALF if text else ORB_HALF
+        return min(limit, int(np.ceil(F(F(radius + F(12.0)) * F(1.3)))) + 1)
 
-    def half(self, phase: int, base: float) -> int:
-        return self.needed(self.radius(phase, base))
+    def half(self, phase: int, base: float, text: str = "") -> int:
+        return self.needed(self.radius(phase, base), text)
+
+    @staticmethod
+    def status(
+        state: int, link: str, outcome: str | None, mic: bool
+    ) -> tuple[tuple[str, int], tuple[str, int]]:
+        if link in LINK_LABELS:
+            top = LINK_LABELS[link]
+        else:
+            top = ("Mic live", 0x07FF) if mic else ("", 0)
+        if state == 2:
+            label = ("Mic muted", WHITE)
+        elif outcome:
+            label = OUTCOME_LABELS[outcome]
+        elif state in STATE_LABELS:
+            label = STATE_LABELS[state]
+        elif state == 0 and link == "online":
+            label = ("Ready", 0x8410)
+        else:
+            label = ("", 0)
+        return top, label
+
+    def band(
+        self, canvas: np.ndarray, state: int, link: str, outcome: str | None, mic: bool
+    ) -> None:
+        canvas[:BAND_ROWS] = 0
+        for top, (words, color) in zip(
+            BAND_TOPS, self.status(state, link, outcome, mic), strict=True
+        ):
+            left = (WIDTH - (len(words) * 6 * BAND_GLYPH - BAND_GLYPH)) // 2
+            for index, character in enumerate(words):
+                x = left + index * 6 * BAND_GLYPH
+                for column in range(5):
+                    bits = int(self.font[ord(character) * 5 + column])
+                    for row in range(8):
+                        if bits & (1 << row):
+                            canvas[
+                                top + row * BAND_GLYPH : top + (row + 1) * BAND_GLYPH,
+                                x + column * BAND_GLYPH : x + (column + 1) * BAND_GLYPH,
+                            ] = color
 
     @staticmethod
     def center(state: int, text: str) -> int:
@@ -311,8 +397,11 @@ class Layout:
         text: str = "",
         color: int | None = None,
         base: float = RESTING_RADIUS,
+        link: str = "no_wifi",
+        outcome: str | None = None,
+        mic: bool = False,
     ) -> np.ndarray:
-        key = (state, phase % 120, text, color, base)
+        key = (state, phase % 120, text, color, base, link, outcome, mic)
         if key in self.cache:
             return self.cache[key]
         canvas = np.zeros((HEIGHT, WIDTH), np.uint16)
@@ -325,7 +414,7 @@ class Layout:
                     | (((color >> 10) & 63) << 5)
                     | ((color >> 3) & 31)
                 )
-            half = self.needed(radius)
+            half = self.needed(radius, text)
             center_y = self.center(state, text)
             ys = np.arange(center_y + 1 - half, center_y + half + 1)
             xs = np.arange(CENTER_X + 1 - half, CENTER_X + half + 1)
@@ -354,6 +443,7 @@ class Layout:
             )
             if text:
                 self.text(canvas, text)
+        self.band(canvas, state, link, outcome, mic)
         self.cache[key] = canvas
         return canvas
 
@@ -497,6 +587,10 @@ def text_rect(rect: tuple[int, int, int, int]) -> bool:
     return rect == (0, TEXT_TOP, WIDTH, TEXT_ROWS)
 
 
+def band_rect(rect: tuple[int, int, int, int]) -> bool:
+    return rect == (0, 0, WIDTH, BAND_ROWS)
+
+
 def orb_box(half: int, center_y: int) -> tuple[int, int, int, int]:
     return (CENTER_X + 1 - half, center_y + 1 - half, 2 * half, 2 * half)
 
@@ -510,7 +604,9 @@ def ink_box(view: np.ndarray, rows: slice) -> tuple[int, int, int, int] | None:
 
 
 def orb_ink(view: np.ndarray, text: str) -> tuple[int, int, int, int] | None:
-    return ink_box(view, slice(0, TEXT_TOP) if text else slice(0, HEIGHT))
+    return ink_box(
+        view, slice(BAND_ROWS, TEXT_TOP) if text else slice(BAND_ROWS, HEIGHT)
+    )
 
 
 def middle(box: tuple[int, int, int, int]) -> tuple[float, float]:
@@ -531,6 +627,17 @@ class Look:
     text: str = ""
     color: int | None = None
     base: float = RESTING_RADIUS
+    link: str = "no_wifi"
+    outcome: str | None = None
+    mic: bool = False
+
+    @property
+    def band(self) -> tuple[str, str | None, bool]:
+        return self.link, self.outcome, self.mic
+
+    @property
+    def shown(self) -> str:
+        return self.text if self.state != 2 else ""
 
 
 def verify_frames(
@@ -544,8 +651,14 @@ def verify_frames(
 ) -> np.ndarray | None:
     writes = [w for w in model.writes if w.ns >= since]
     orbs = [w for w in writes if orb_rect(w.rect)]
-    strays = [w.rect for w in writes if not orb_rect(w.rect) and not text_rect(w.rect)]
-    report.check(not strays, f"{label}: no push outside the orb box and text strip")
+    strays = [
+        w.rect
+        for w in writes
+        if not orb_rect(w.rect) and not text_rect(w.rect) and not band_rect(w.rect)
+    ]
+    report.check(
+        not strays, f"{label}: no push outside the orb box, text strip and status band"
+    )
     frames = list(model.frames)
     shots = []
     for index, write in enumerate(orbs):
@@ -562,7 +675,7 @@ def verify_frames(
     if len(orbs) < 2:
         report.check(False, f"{label}: only {len(orbs)} orb frames to compare")
         return None
-    renders = reference.orb(look.state, look.text, look.color, look.base)
+    renders = reference.orb(look.state, look.text, look.color, look.base, *look.band)
     steps = [0]
     for earlier, later in zip(orbs, orbs[1:], strict=False):
         steps.append(steps[-1] + round((later.ns - earlier.ns) / FRAME_NS))
@@ -604,14 +717,19 @@ def verify_frames(
         phase = (start + step) % 120
         if not np.array_equal(shot, renders[phase]):
             wrong_render += 1
-        expected = layout.image(look.state, phase, look.text, look.color, look.base)
+        expected = layout.image(
+            look.state, phase, look.text, look.color, look.base, *look.band
+        )
         gap = channel_gap(shot, expected)
         worst = max(worst, gap)
         if gap:
             wrong_layout += 1
         if index:
             previous = (start + steps[index - 1]) % 120
-            half = max(layout.half(phase, look.base), layout.half(previous, look.base))
+            half = max(
+                layout.half(phase, look.base, look.shown),
+                layout.half(previous, look.base, look.shown),
+            )
             if write.rect != orb_box(half, center_y):
                 boxes += 1
     count = len(orbs)
@@ -649,7 +767,10 @@ def move_rect(
     layout: Layout, before: Look, old: int, after: Look, new: int
 ) -> tuple[int, int, int, int]:
     boxes = [
-        orb_box(layout.half(phase, look.base), layout.center(look.state, look.text))
+        orb_box(
+            layout.half(phase, look.base, look.shown),
+            layout.center(look.state, look.text),
+        )
         for look, phase in ((before, old), (after, new))
         if look.state != 2
     ]
@@ -692,7 +813,12 @@ def check_move(
             if np.array_equal(
                 old_view,
                 layout.image(
-                    before.state, phase, before.text, before.color, before.base
+                    before.state,
+                    phase,
+                    before.text,
+                    before.color,
+                    before.base,
+                    *before.band,
                 ),
             )
         ),
@@ -704,7 +830,9 @@ def check_move(
             for phase in range(120)
             if np.array_equal(
                 new_view,
-                layout.image(after.state, phase, after.text, after.color, after.base),
+                layout.image(
+                    after.state, phase, after.text, after.color, after.base, *after.band
+                ),
             )
         ),
         None,
@@ -720,7 +848,9 @@ def check_move(
     )
     if old is None or new is None:
         return new_view
-    renders = reference.orb(after.state, after.text, after.color, after.base)
+    renders = reference.orb(
+        after.state, after.text, after.color, after.base, *after.band
+    )
     report.check(
         np.array_equal(new_view, renders[new]),
         f"{label}: the first frame after the move equals display.cpp's full render",
@@ -797,7 +927,7 @@ def check_text_gap(report: Report, layout: Layout, text: str) -> None:
         gaps = []
         for phase in range(120):
             image = layout.image(0, phase, text, color, base)
-            orb = ink_box(image, slice(0, TEXT_TOP))
+            orb = ink_box(image, slice(BAND_ROWS, TEXT_TOP))
             words = ink_box(image, slice(TEXT_TOP, HEIGHT))
             if orb and words:
                 gaps.append(words[1] - orb[3] - 1)
@@ -829,7 +959,9 @@ def frame_stats(writes: list, start_ns: int, end_ns: int) -> dict:
     others = [
         write
         for write in writes
-        if not orb_rect(write.rect) and not text_rect(write.rect)
+        if not orb_rect(write.rect)
+        and not text_rect(write.rect)
+        and not band_rect(write.rect)
     ]
     seconds = (end_ns - start_ns) / 1e9
     sizes = [
@@ -944,7 +1076,13 @@ async def normal_run(report: Report, reference: Reference, layout: Layout) -> No
             if state == 2:
                 view = await settle(bench, 0.4)
                 report.save(f"02-state-{state}-{name}", view, f"State {state}, {name}")
-                report.check(not view.any(), "mute blanks the whole panel")
+                expected = layout.image(2, 0)
+                report.check(
+                    not view[BAND_ROWS:].any()
+                    and np.array_equal(view[:BAND_ROWS], expected[:BAND_ROWS]),
+                    "mute blanks everything below the status band, which reads "
+                    "Wi-Fi offline and Mic muted",
+                )
                 before = len(model.writes)
                 await bench.sleep(1.0)
                 report.check(
@@ -1038,7 +1176,7 @@ async def normal_run(report: Report, reference: Reference, layout: Layout) -> No
         peer = FirmwareDevice(bench.link, lambda: "check_tft")
 
         async def execute(command):
-            return (await peer.execute(command)).model_dump()
+            return await peer.execute(command)
 
         sdk = DeviceSDK("check_tft", "check_tft", execute, lambda: True)
         await sdk.set_orb(OrbRequest(color="#ff8000", radius=40))
@@ -1072,20 +1210,24 @@ async def normal_run(report: Report, reference: Reference, layout: Layout) -> No
         )
         check_text_lines(report, view, rows, layout.wrap(text), layout.font)
         check_text_gap(report, layout, text)
-        await sdk.reset_orb()
-        await bench.sleep(0.2)
-        plain = Look(0, text)
-        await observe(
-            report, reference, layout, bench, 0.6, plain, "reset_orb under the text"
-        )
         since = bench.now
-        await sdk.show_text(TextRequest(text=""))
+        cleared = asyncio.create_task(wait_line(bench, "slate.display: cleared"))
+        await asyncio.sleep(0)
+        bench.link.type("z")
+        await cleared
         view = await observe(report, reference, layout, bench, 0.6, Look(0), "cleared")
         check_move(
-            report, reference, layout, model, since, plain, Look(0), "clearing the text"
+            report,
+            reference,
+            layout,
+            model,
+            since,
+            noted,
+            Look(0),
+            "clearing the text and the orb with the board's own z key",
         )
         report.save(
-            "07-clear-display", view, "reset_orb then show_text '': the cleared display"
+            "07-clear-display", view, "z on the board: text and orb color cleared"
         )
         report.check(
             not view[TEXT_TOP:].any(), "clearing the text blanks the text strip"
@@ -1123,6 +1265,219 @@ async def normal_run(report: Report, reference: Reference, layout: Layout) -> No
             "the model flagged nothing on the correct wiring "
             f"{dict(model.issue_counts)}",
         )
+
+
+async def logged(bench: Breadboard, text: str, seconds: float = 30) -> str:
+    existing = next((line for line in reversed(bench.link.lines) if text in line), None)
+    return existing or await wait_line(bench, text, seconds)
+
+
+async def answer_turn(
+    bench: Breadboard, socket, delivery: str, reply: str, outcome: str
+) -> str:
+    bench.link.type("1")
+    turn = (await receive(socket, "start"))["turn_id"]
+    await socket.send(json.dumps({"type": "turn", "turn_id": turn}))
+    bench.link.type("3")
+    await receive(socket, "end")
+    await socket.send(
+        json.dumps(
+            {
+                "type": "reply",
+                "turn_id": turn,
+                "text": reply,
+                "final": True,
+                "delivery_id": delivery,
+            }
+        )
+    )
+    played = await receive(socket, "played")
+    assert played == {"type": "played", "delivery_id": delivery}, played
+    if bench.link.state() != 0:
+        await wait_line(bench, "slate.state: 0")
+    waiting = asyncio.create_task(wait_line(bench, f"slate.outcome: {outcome} {turn}"))
+    await asyncio.sleep(0)
+    await socket.send(json.dumps({"type": "outcome", "turn_id": turn, "kind": outcome}))
+    await waiting
+    return turn
+
+
+async def states_run(report: Report, reference: Reference, layout: Layout) -> None:
+    sockets: asyncio.Queue = asyncio.Queue()
+    release = asyncio.Event()
+
+    async def handler(socket):
+        await sockets.put(socket)
+        await release.wait()
+
+    async with serve(handler, "127.0.0.1", 0, compression=None) as server:
+        port = server.sockets[0].getsockname()[1]
+        with provision(f"http://10.0.2.2:{port}"):
+            async with breadboard(panel="tft") as bench:
+                try:
+                    model = bench.panel
+                    async with asyncio.timeout(60):
+                        socket = await sockets.get()
+                    await receive(socket, "hello")
+                    await logged(bench, "slate.cloud: connected")
+                    ready = Look(0, link="online")
+                    view = await observe(
+                        report, reference, layout, bench, 0.6, ready, "online idle"
+                    )
+                    report.save("09-online-ready", view, "Online and idle: Ready")
+                    request = "b" * 32
+                    orb = {"color": "#ff0000", "radius": 40}
+                    await socket.send(command(request, "stale-turn", "set_orb", orb))
+                    receipt = await receive(socket, "receipt")
+                    report.check(
+                        receipt.get("error") == {"code": "turn_expired"},
+                        f"set_orb outside a turn gets turn_expired ({receipt})",
+                    )
+                    await observe(
+                        report,
+                        reference,
+                        layout,
+                        bench,
+                        0.6,
+                        ready,
+                        "idle after the turn_expired command",
+                    )
+                    bench.link.type("1")
+                    turn = (await receive(socket, "start"))["turn_id"]
+                    for operation, arguments, owner, code in (
+                        (
+                            "set_orb",
+                            {"color": "#ff0000", "radius": 46},
+                            turn,
+                            "invalid_params",
+                        ),
+                        ("show_text", {"text": "It’s 54"}, turn, "invalid_params"),
+                        ("reset_orb", {}, turn, "unsupported"),
+                        ("show_text", {"text": "Late"}, "old-turn", "turn_expired"),
+                    ):
+                        await socket.send(command(request, owner, operation, arguments))
+                        receipt = await receive(socket, "receipt")
+                        report.check(
+                            receipt.get("error") == {"code": code}
+                            and receipt.get("ok") is False,
+                            f"{operation} {arguments} in turn {owner} gets {code}",
+                        )
+                    view = await settle(bench, 0.4)
+                    report.save(
+                        "10-listening-after-rejections",
+                        view,
+                        "Listening after four rejected commands: no text, default orb",
+                    )
+                    bands = [
+                        layout.image(1, 0, link="online", mic=mic)[:BAND_ROWS]
+                        for mic in (False, True)
+                    ]
+                    report.check(
+                        any(np.array_equal(view[:BAND_ROWS], band) for band in bands)
+                        and not view[TEXT_TOP:].any(),
+                        "listening shows its label, no rejected text, and Mic live "
+                        "only while audio goes up",
+                    )
+                    bench.link.type("0")
+                    await receive(socket, "cancel")
+                    answer = (
+                        "It’s 54° and sunny in West Lafayette. "
+                        "Rain arrives after six tonight."
+                    )
+                    for delivery, reply, outcome, name in (
+                        ("weather", answer, "completed", "11-completed-detail"),
+                        (
+                            "bill",
+                            "I could not reach your bank, so nothing was paid.",
+                            "unsuccessful",
+                            "12-unsuccessful",
+                        ),
+                        (
+                            "order",
+                            "I need you to sign in to Amazon before I can order that.",
+                            "unable_to_continue",
+                            "13-unable-to-continue",
+                        ),
+                    ):
+                        await answer_turn(bench, socket, delivery, reply, outcome)
+                        detail = screen_detail(reply)
+                        look = Look(0, detail, link="online", outcome=outcome)
+                        view = await observe(
+                            report, reference, layout, bench, 0.6, look, outcome
+                        )
+                        report.save(name, view, f"{outcome}: '{detail}'")
+                    bench.link.type("1")
+                    cut = (await receive(socket, "start"))["turn_id"]
+                    await socket.close()
+                    await wait_line(bench, f"slate.outcome: interrupted {cut}")
+                    if bench.link.state() != 0:
+                        await wait_line(bench, "slate.state: 0")
+                    view = await observe(
+                        report,
+                        reference,
+                        layout,
+                        bench,
+                        0.6,
+                        Look(0, link="no_cloud", outcome="interrupted"),
+                        "interrupted while the cloud is gone",
+                    )
+                    report.save(
+                        "14-interrupted-cloud-offline",
+                        view,
+                        "The link dropped mid-turn: Cloud offline and Interrupted",
+                    )
+                    async with asyncio.timeout(60):
+                        socket = await sockets.get()
+                    await receive(socket, "hello")
+                    interrupted = Look(0, link="online", outcome="interrupted")
+                    view = await observe(
+                        report,
+                        reference,
+                        layout,
+                        bench,
+                        0.6,
+                        interrupted,
+                        "interrupted after reconnecting",
+                    )
+                    report.save(
+                        "15-interrupted-reconnected",
+                        view,
+                        "Back online: the interrupted turn stays Interrupted",
+                    )
+                    waiting = asyncio.create_task(
+                        wait_line(bench, "slate.outcome: ignored completed")
+                    )
+                    await asyncio.sleep(0)
+                    await socket.send(
+                        json.dumps(
+                            {"type": "outcome", "turn_id": cut, "kind": "completed"}
+                        )
+                    )
+                    await waiting
+                    await observe(
+                        report,
+                        reference,
+                        layout,
+                        bench,
+                        0.6,
+                        interrupted,
+                        "a late completed for the interrupted turn changes nothing",
+                    )
+                    bench.link.type("2")
+                    await wait_line(bench, "slate.state: 2")
+                    view = await settle(bench, 0.4)
+                    report.save("16-mic-muted", view, "Mic muted while online")
+                    report.check(
+                        np.array_equal(view, layout.image(2, 0, link="online")),
+                        "mute while online equals the independent layout: no orb, "
+                        "Mic muted",
+                    )
+                    report.check(
+                        not model.issue_counts,
+                        f"the model flagged nothing {dict(model.issue_counts)}",
+                    )
+                finally:
+                    release.set()
 
 
 async def fault_boot(
@@ -1283,13 +1638,13 @@ async def voice_run(
         await asyncio.sleep(0.5)
         since = bench.now
         await asyncio.sleep(1.0)
-        look = Look(0, text, color, base)
+        look = Look(0, text, color, base, "online")
         view = verify_frames(
             report, reference, layout, model, since, look, "panel after the voice turn"
         )
         if view is not None:
             report.save("11-voice-note-and-orb", view, f"After the turn: '{text}'")
-            expected = layout.image(0, 0, text, color, base)
+            expected = layout.image(0, 0, text, color, base, "online")
             report.check(
                 np.array_equal(view[TEXT_TOP:], expected[TEXT_TOP:]) and bool(text),
                 f"the note '{text}' is on the simulated panel",
@@ -1304,13 +1659,13 @@ async def voice_run(
             peer = FirmwareDevice(bench.link, lambda: "check_tft")
 
             async def execute(command):
-                return (await peer.execute(command)).model_dump()
+                return await peer.execute(command)
 
             sdk = DeviceSDK("check_tft", "check_tft", execute, lambda: True)
             since = bench.now
             await sdk.show_text(TextRequest(text=""))
             await asyncio.sleep(0.5)
-            cleared = Look(0, "", color, base)
+            cleared = Look(0, "", color, base, "online")
             check_move(
                 report,
                 reference,
@@ -1376,6 +1731,7 @@ def main() -> None:
             )
             run("the main run", normal_run(report, reference, layout))
             run("the fault runs", fault_runs(report))
+            run("the screen states", states_run(report, reference, layout))
             has_cloud = os.environ.get("SLATE_DEVICE_TOKEN") or CLOUD.exists()
             if args.skip_voice or not has_cloud:
                 report.note("voice turn skipped: --skip-voice or no cloud settings")

@@ -1,4 +1,5 @@
 import asyncio
+import json
 
 from slate.breadboard import breadboard, build_image
 from slate.device import DeviceSDK, FirmwareDevice, OrbRequest, TextRequest
@@ -10,7 +11,7 @@ async def run() -> None:
         peer = FirmwareDevice(bench.link, lambda: "fixture")
 
         async def execute(command):
-            return (await peer.execute(command)).model_dump()
+            return await peer.execute(command)
 
         sdk = DeviceSDK("fixture", "fixture", execute, lambda: active)
         initial = await sdk.get_status()
@@ -39,14 +40,25 @@ async def run() -> None:
         request = "a" * 32
         waiting = asyncio.create_task(bench.link.wait_for(f"slate.device:{request} "))
         await asyncio.sleep(0)
-        bench.link.type(f"@{request} orb ff0000 99\n")
-        rejected = await waiting
-        assert '"error"' in rejected, "Firmware accepted an invalid radius"
-        waiting = asyncio.create_task(bench.link.wait_for(f"slate.device:{request} "))
-        await asyncio.sleep(0)
-        bench.link.type(f"@{request} text " + "41" * 65 + "\n")
-        rejected = await waiting
-        assert '"error"' in rejected, "Firmware silently truncated oversized text"
+        for wire, code in (
+            ("orb ff0000 99", "invalid_params"),
+            ("text " + "41" * 65, "invalid_params"),
+            ("text 7f", "invalid_params"),
+            ("orb reset", "invalid_params"),
+            ("status now", "invalid_params"),
+            ("glow 1", "unsupported"),
+        ):
+            waiting = asyncio.create_task(
+                bench.link.wait_for(f"slate.device:{request} ")
+            )
+            await asyncio.sleep(0)
+            bench.link.type(f"@{request} {wire}\n")
+            rejected = json.loads((await waiting).split(" ", 1)[1])
+            assert rejected == {
+                "request_id": request,
+                "ok": False,
+                "error": {"code": code},
+            }, f"{wire}: {rejected}"
         oversized = asyncio.create_task(
             bench.link.wait_for("slate.device.error: command too long")
         )
@@ -56,6 +68,14 @@ async def run() -> None:
         after = await sdk.get_status()
         assert after.color == status.color and after.revision == status.revision
         assert after.state == status.state, "Malformed command changed device state"
+        cleared = asyncio.create_task(bench.link.wait_for("slate.display: cleared"))
+        await asyncio.sleep(0)
+        bench.link.type("z")
+        await cleared
+        await bench.sleep(0.1)
+        local = await sdk.get_status()
+        assert (local.text, local.custom, local.color) == ("", False, "#ffffff")
+        assert bench.oled.frames[-1].pixels[63 * 128 + 63] == 0xFFFF
         active = False
         try:
             await sdk.show_text(TextRequest(text="Late"))
@@ -65,7 +85,8 @@ async def run() -> None:
             raise AssertionError("Cancelled scope still controls the device")
         print(
             "slate.device: QEMU firmware acknowledged color, size and text; "
-            "SPI pixels matched the glyph; malformed commands and stale scope rejected"
+            "SPI pixels matched the glyph; malformed commands got invalid_params or "
+            "unsupported; z cleared the display locally; stale scope rejected"
         )
 
 
