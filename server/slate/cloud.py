@@ -35,6 +35,7 @@ KEPT_DIRS = ("memories", "sessions", "skills", "cron", "kanban", "pairing", "hoo
 KEPT_DATABASES = ("state.db", "kanban.db", "response_store.db", "shared-state.db")
 LOCAL = SETTINGS
 SECRET = f"{APP}-cloud"
+LEDGER = f"{APP}-ledger"
 DASHBOARD_PORT = 9119
 DASHBOARD_USER = "slate"
 WEB_DIST = "/opt/hermes-web"
@@ -71,6 +72,7 @@ image = (
         {
             "PYTHONPATH": "/opt/slate/server",
             "SLATE_APP": APP,
+            "SLATE_LEDGER": f"modal:{LEDGER}",
             "SLATE_HERMES_HOME": HOME,
             "HERMES_ALLOW_ROOT_GATEWAY": "1",
             "SLATE_DEVICE_URL": "http://127.0.0.1:8000",
