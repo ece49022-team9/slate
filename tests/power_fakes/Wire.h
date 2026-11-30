@@ -2,6 +2,7 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include "board.h"
 struct FakeWire {
   bool bus_ok = true;
   bool initialized = false;
@@ -24,7 +25,7 @@ struct FakeWire {
   int transactions = 0;
   bool begin(int data = -1, int clock = -1) {
     if (initialized) return true; // Arduino Wire.begin() from Adafruit BusIO is idempotent.
-    assert(!fake_writes.empty() && fake_writes.back().first == 13 &&
+    assert(!fake_writes.empty() && fake_writes.back().first == POWER_HOLD &&
            fake_writes.back().second == HIGH); // HOLD precedes bus initialization.
     ++begins; sda = data; scl = clock;
     initialized = bus_ok;
