@@ -14,7 +14,46 @@ CHECKOUT_URL = re.compile(r"(checkout|payment|/pay\b|/cart\b|billing)")
 CARD_NUMBER = re.compile(r"^(?:\d[ -]?){13,19}$")
 OWN_TOOLS = ("mcp__slate_device__", "mcp_slate_device_", "kanban_")
 BROWSER_ACTIONS = ("browser_click", "browser_press")
-SUBMIT_KEYS = ("enter", "return", "space", " ")
+NAVIGATION_KEYS = (
+    "tab",
+    "shift+tab",
+    "arrowup",
+    "arrowdown",
+    "arrowleft",
+    "arrowright",
+    "up",
+    "down",
+    "left",
+    "right",
+    "escape",
+    "esc",
+    "pageup",
+    "pagedown",
+    "home",
+    "end",
+)
+READS = (
+    "web_search",
+    "web_extract",
+    "browser_navigate",
+    "browser_snapshot",
+    "browser_vision",
+    "browser_get_images",
+    "browser_console",
+    "browser_scroll",
+    "browser_back",
+    "browser_wait",
+    "read_file",
+    "search_files",
+    "session_search",
+    "vision_analyze",
+    "skill_view",
+    "skills_list",
+    "todo_list",
+    "memory",
+    "clarify",
+)
+READ_PREFIXES = ("get", "list", "search", "read", "fetch", "query", "describe")
 RUNS_CODE = ("terminal", "process_manage", "execute_code")
 CONNECTION_READS = ("list", "search", "status", "discover", "describe", "help")
 READ_ONLY_PAGES = (
@@ -36,6 +75,13 @@ def read_only_page(netloc: str, path: str) -> bool:
 
 def words(name: str) -> str:
     return " ".join(part for part in re.split(r"[^a-z]+", name.lower()) if part)
+
+
+def reads(name: str) -> bool:
+    if name in READS:
+        return True
+    short = name.rsplit("__", 1)[-1].lower()
+    return short.startswith(READ_PREFIXES)
 
 
 def review(
@@ -67,7 +113,8 @@ def review(
         safe = read_only_page(parts.netloc, parts.path)
         url = parts.netloc + parts.path
         if tool == "browser_press":
-            if str(args.get("key", "")).lower() not in SUBMIT_KEYS or safe:
+            key = "".join(str(args.get("key", "")).lower().split())
+            if key in NAVIGATION_KEYS or safe:
                 return None
             if CHECKOUT_URL.search(url.lower()):
                 return f"Submit a checkout or payment page ({url})"
@@ -79,11 +126,12 @@ def review(
         if safe:
             return None
         return f'Click "{label[:60]}" on {url}'
-    if tool == "browser_select" or tool == "browser_upload":
-        return f"Use {tool.removeprefix('browser_')} on a web page"
-    name = words(args.get("name", "") if tool == "tool_call" else tool)
+    target = str(args.get("name", "")) if tool == "tool_call" else tool
+    if reads(target):
+        return None
+    name = words(target.rsplit("__", 1)[-1]) or tool
     if SPEND.search(name):
         return f"Run {name}, which may spend money"
     if SEND.search(name):
         return f"Run {name}, which may send a message"
-    return None
+    return f"Run {name}, which may change something"
