@@ -1,6 +1,7 @@
 from slate.plain_text import for_speech
 from slate.tasks.records import Approval, Outcome, Task
 
+UNCONFIRMED = "Slate could not confirm it worked. Check before trying again."
 REASONS = {
     "approval_expired": (
         "the OK it needed expired after two minutes, so nothing was done"
@@ -11,6 +12,12 @@ REASONS = {
     "action_unobserved": "Slate could not see the action finish",
     "run_failed": "the agent stopped with an error",
     "no_answer": "it finished without a result",
+    "refused_step": "it tried a step that a read-only task may not take",
+    "no_report": "it never reported a checked result",
+    "acted_then_failed": (
+        "it stopped with an error after it was allowed to act, so part of it may "
+        "already have happened. Check before trying again"
+    ),
     "needs_input": "it needs more information from you",
 }
 
@@ -23,8 +30,11 @@ def sentence(text: str) -> str:
 
 
 def failure(outcome: Outcome) -> str:
+    if outcome.kind == "unverified" and outcome.reason in REASONS:
+        reason = REASONS[outcome.reason]
+        return sentence(reason[0].upper() + reason[1:]) + " " + UNCONFIRMED
     if outcome.kind == "unverified":
-        return "Slate could not confirm it worked, so treat it as not done."
+        return UNCONFIRMED
     if outcome.reason == "reported_failure" and outcome.summary:
         return sentence(outcome.summary)
     reason = REASONS.get(outcome.reason or "", "it failed")
@@ -64,7 +74,11 @@ def turn_result(outcome: Outcome) -> str:
     if outcome.kind == "finished":
         return sentence(outcome.summary) or "Done."
     if outcome.kind == "unverified":
-        return "I couldn't confirm that worked, so treat it as not done."
+        reason = REASONS.get(outcome.reason or "")
+        detail = f": {reason}" if reason else ""
+        return sentence(f"I couldn't confirm that worked{detail}") + (
+            " Check before trying again." if "Check before" not in detail else ""
+        )
     return "That didn't work. " + failure(outcome)
 
 

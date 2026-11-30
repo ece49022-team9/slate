@@ -16,7 +16,11 @@ from slate.tasks.store import MemoryStore, Store
 logger = logging.getLogger("slate.tasks")
 TICK_SECONDS = 1.0
 RETRY_SECONDS = 30.0
-CONNECTION_TRIES = 2
+CONNECTION_TRIES = 1
+HEARTBEAT_SECONDS = 5.0
+RECOVER_SECONDS = 15.0
+TOUCH_SECONDS = 6 * 3600.0
+WRITE_RETRY_SECONDS = 30.0
 SPOKEN_END = "\n---"
 Notice = Callable[[str, dict], Awaitable[None]]
 TASK_INSTRUCTIONS = (
@@ -27,7 +31,8 @@ TASK_INSTRUCTIONS = (
     "sentences that Slate reads aloud, and evidence: a short exact quote copied "
     "from a tool result that shows the result, such as a message receipt or a "
     "value you read back. Slate checks that quote against your tool results and "
-    "tells the user the task is unconfirmed if it does not match. If you could not "
+    "tells the user the task is unconfirmed if it does not match. Read-only work "
+    "that needed no tool may leave evidence empty. If you could not "
     "finish, report failed and say why in the summary. Then end with the same "
     "summary as your final answer. Write plain sentences with no markdown, links "
     "or web addresses."
@@ -49,6 +54,41 @@ class Agent(Protocol):
 
     async def approve(self, run_id: str, request_id: str, choice: str) -> None: ...
 
+    async def recover(self) -> None:
+        alive = await self.ledger.live_boots() | {self.ledger.boot}
+        for approval in await self.ledger.pending_approvals():
+            if approval.boot not in alive:
+                await self.ledger.close_approval(
+                    approval.request_id, "cancelled", "restart"
+                )
+        for task in await self.ledger.recover():
+            self.launch(task)
+        for task in await self.ledger.unfinished():
+            if task.boot == self.ledger.boot and task.id not in self.running:
+                self.launch(task)
+        self.kick()
+
+    async def lease_loop(self) -> None:
+        beat = recovered = touched = asyncio.get_running_loop().time()
+        while True:
+            await asyncio.sleep(HEARTBEAT_SECONDS)
+            now = asyncio.get_running_loop().time()
+            try:
+                await self.ledger.heartbeat()
+                beat = now
+                if now - recovered >= RECOVER_SECONDS:
+                    recovered = now
+                    await self.recover()
+                if now - touched >= TOUCH_SECONDS:
+                    touched = now
+                    count = await self.ledger.touch()
+                    logger.info("slate.tasks: kept %d ledger records fresh", count)
+            except Exception:
+                logger.exception(
+                    "slate.tasks: lease tick failed; last heartbeat %.0f s ago",
+                    now - beat,
+                )
+
     async def close(self) -> None: ...
 
 
@@ -66,6 +106,7 @@ class Delivery:
     kind: str | None
     task_id: str | None = None
     replay: bool = False
+    approval: dict | None = None
 
     @property
     def key(self) -> str:
@@ -149,22 +190,51 @@ class Tasks:
         if self.started:
             return
         self.started = True
+        await self.ledger.heartbeat()
+        await self.recover()
+        self.loops = [
+            asyncio.create_task(self.schedule_loop()),
+            asyncio.create_task(self.expiry_loop()),
+            asyncio.create_task(self.delivery_loop()),
+            asyncio.create_task(self.lease_loop()),
+        ]
+        logger.info("slate.tasks: started on boot %s", self.ledger.boot)
+        self.kick()
+
+    async def recover(self) -> None:
+        alive = await self.ledger.live_boots() | {self.ledger.boot}
         for approval in await self.ledger.pending_approvals():
-            await self.ledger.close_approval(
-                approval.request_id, "cancelled", "restart"
-            )
+            if approval.boot not in alive:
+                await self.ledger.close_approval(
+                    approval.request_id, "cancelled", "restart"
+                )
         for task in await self.ledger.recover():
             self.launch(task)
         for task in await self.ledger.unfinished():
             if task.boot == self.ledger.boot and task.id not in self.running:
                 self.launch(task)
-        self.loops = [
-            asyncio.create_task(self.schedule_loop()),
-            asyncio.create_task(self.expiry_loop()),
-            asyncio.create_task(self.delivery_loop()),
-        ]
-        logger.info("slate.tasks: started on boot %s", self.ledger.boot)
         self.kick()
+
+    async def lease_loop(self) -> None:
+        beat = recovered = touched = asyncio.get_running_loop().time()
+        while True:
+            await asyncio.sleep(HEARTBEAT_SECONDS)
+            now = asyncio.get_running_loop().time()
+            try:
+                await self.ledger.heartbeat()
+                beat = now
+                if now - recovered >= RECOVER_SECONDS:
+                    recovered = now
+                    await self.recover()
+                if now - touched >= TOUCH_SECONDS:
+                    touched = now
+                    count = await self.ledger.touch()
+                    logger.info("slate.tasks: kept %d ledger records fresh", count)
+            except Exception:
+                logger.exception(
+                    "slate.tasks: lease tick failed; last heartbeat %.0f s ago",
+                    now - beat,
+                )
 
     async def close(self) -> None:
         work = [*self.loops, *self.running.values()]
@@ -200,8 +270,14 @@ class Tasks:
     ) -> Task:
         entry = self.require_turn(token)
         task = await self.ledger.accept(
-            title=title, request=request, read_only=read_only, turn_id=entry.turn_id
+            title=title,
+            request=request,
+            read_only=read_only,
+            turn_id=entry.turn_id,
+            key=f"{token}:{title}:{request}",
         )
+        if task.id in entry.trace.accepted:
+            return task
         entry.trace.accepted.append(task.id)
         self.launch(task)
         if entry.notice is not None:
@@ -228,7 +304,10 @@ class Tasks:
             read_only=read_only,
             at=at,
             every_seconds=every_seconds,
+            key=f"{token}:{title}:{request}:{int(at)}:{every_seconds}",
         )
+        if job.id in entry.trace.scheduled:
+            return job
         entry.trace.scheduled.append(job.id)
         self.kick()
         if entry.notice is not None:
@@ -277,7 +356,10 @@ class Tasks:
             nonlocal attached
             if not attached and agent.run_id:
                 attached = True
-                await self.ledger.attach_run(task.id, agent.run_id)
+                try:
+                    await self.ledger.attach_run(task.id, agent.run_id)
+                except Exception:
+                    logger.exception("slate.tasks: could not note run for %s", task.id)
             await self.observe(event, agent, trace, None, task.id)
 
         logger.info(
@@ -296,9 +378,15 @@ class Tasks:
                 logger.exception("slate.tasks: agent run for %s failed", task.id)
                 answer, status, error = "", "failed", str(failure)
             outcome = judge(trace, status=status, answer=spoken(answer), error=error)
+            if outcome is None and not task.read_only:
+                outcome = Outcome(
+                    kind="unverified",
+                    summary=clipped(spoken(answer)),
+                    reason="no_report",
+                )
             if outcome is None:
                 outcome = Outcome(kind="finished", summary=clipped(spoken(answer)))
-            await self.ledger.finish(task.id, outcome)
+            await self.save_outcome(task.id, outcome)
             logger.info(
                 "slate.tasks: %s ended %s (%s)", task.id, outcome.kind, outcome.reason
             )
@@ -312,6 +400,25 @@ class Tasks:
                         request_id, "cancelled", "run ended"
                     )
             await agent.close()
+
+    async def save_outcome(self, task_id: str, outcome: Outcome) -> None:
+        delay = 1.0
+        while True:
+            try:
+                await self.ledger.finish(task_id, outcome)
+                return
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                logger.exception(
+                    "slate.tasks: could not save the %s outcome of %s; "
+                    "retrying in %.0f s",
+                    outcome.kind,
+                    task_id,
+                    delay,
+                )
+                await asyncio.sleep(delay)
+                delay = min(delay * 2, WRITE_RETRY_SECONDS)
 
     def message(self, task: Task, token: str) -> str:
         rules = READ_ONLY if task.read_only else MAY_ACT
@@ -331,7 +438,7 @@ class Tasks:
     ) -> None:
         kind = event.get("type")
         if kind == "tool.started":
-            trace.tool_started()
+            trace.tool_started(str(event.get("tool") or ""))
         elif kind == "tool.completed":
             trace.tool_completed(
                 str(event.get("tool") or ""),
@@ -384,15 +491,20 @@ class Tasks:
             approval = await self.ledger.approval(request_id)
             state = approval.state if approval else "unknown"
             raise LedgerError(f"No approval is waiting for that request ({state})")
-        approval = await self.ledger.decide(request_id, run_id, choice, by)
+        await self.ledger.check(request_id, run_id, choice)
+        state = "approved" if choice == "once" else "denied"
         self.live.pop(request_id, None)
+        live.trace.approval_closed(request_id, state)
         try:
             await live.agent.approve(run_id, request_id, choice)
         except Exception:
             logger.exception("slate.tasks: Hermes refused approval %s", request_id)
-            live.trace.approval_closed(request_id, "cancelled")
+            live.trace.reopen(request_id, "cancelled")
+            await self.ledger.close_approval(request_id, "cancelled", "agent refused")
             raise
-        live.trace.approval_closed(request_id, approval.state)
+        approval = await self.ledger.close_approval(request_id, state, by)
+        if approval is None:
+            approval = await self.ledger.approval(request_id)
         if live.notice is not None:
             await live.notice("decided", {"approval": approval})
         return approval
@@ -477,6 +589,14 @@ class Tasks:
                         text=speech.approval_question(approval, task and task.title),
                         screen="OK needed: " + approval.command,
                         kind=None,
+                        approval={
+                            "run_id": approval.run_id,
+                            "request_id": approval.request_id,
+                            "command": approval.command,
+                            "expires_in": max(
+                                0, round(approval.expires_at - self.clock())
+                            ),
+                        },
                     )
                 )
         for task in await self.ledger.unspoken():
@@ -508,21 +628,27 @@ class Tasks:
             if not items:
                 return
             item = items[0]
-            tries = connection.tries.get(item.key, 0) + 1
-            connection.tries[item.key] = tries if item.task_id else CONNECTION_TRIES
+            connection.tries[item.key] = CONNECTION_TRIES
             logger.info("slate.tasks: delivering %s", item.delivery_id)
             result = await connection.listener.deliver(item)
             logger.info("slate.tasks: delivery %s ended %s", item.delivery_id, result)
-            if result == "busy":
-                connection.tries[item.key] = tries - 1
+            if result in ("busy", "closed"):
+                connection.tries.pop(item.key, None)
                 return
             if item.task_id is None:
                 continue
-            await self.ledger.note_delivery(item.task_id)
+            task = await self.ledger.note_delivery(item.task_id)
             if result == "played":
                 await self.ledger.mark_spoken(item.task_id, item.delivery_id)
-            elif result in ("closed", "cancelled"):
-                connection.tries[item.key] = tries - 1
+            elif task is not None and task.given_up_at is not None:
+                logger.error(
+                    "slate.tasks: gave up speaking %s after %d deliveries without "
+                    "a played receipt; it stays in the ledger unspoken",
+                    item.task_id,
+                    task.delivery_attempts,
+                )
+            if result == "cancelled":
+                connection.tries.pop(item.key, None)
                 return
 
     async def played(self, delivery_id: str) -> None:
