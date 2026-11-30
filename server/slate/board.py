@@ -130,12 +130,16 @@ def check_pcb(board: dict, nets: dict[int, str]) -> list[Problem]:
             net = nets.get(gpio)
             if net is None or net.startswith("unconnected-"):
                 problems.append(
-                    Problem("error", name, f"{pin} on GPIO{gpio}: not routed on the PCB")
+                    Problem(
+                        "error", name, f"{pin} on GPIO{gpio}: not routed on the PCB"
+                    )
                 )
     for gpio, net in sorted(nets.items()):
         if gpio not in assigned and not net.startswith("unconnected-"):
             problems.append(
-                Problem("error", "board", f"GPIO{gpio} is routed to {net} but not mapped")
+                Problem(
+                    "error", "board", f"GPIO{gpio} is routed to {net} but not mapped"
+                )
             )
     return problems
 
@@ -187,7 +191,9 @@ def main() -> None:
     board, parts = load()
     prototype, _ = load(BOARD.with_name("board-prototype.toml"))
     problems = (
-        check(board, parts) + check(prototype, parts) + check_pcb(board, pcb_gpio_nets())
+        check(board, parts)
+        + check(prototype, parts)
+        + check_pcb(board, pcb_gpio_nets())
     )
     for problem in problems:
         print(problem, file=sys.stderr)
