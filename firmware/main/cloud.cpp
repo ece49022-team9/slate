@@ -7,9 +7,11 @@
 #include <algorithm>
 #include <atomic>
 #include <time.h>
+#include "esp_eap_client.h"
 #include "esp_eth.h"
 #include "esp_event.h"
 #include "esp_netif.h"
+#include "mbedtls/x509_crt.h"
 #include "nvs.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/idf_additions.h"
@@ -21,6 +23,7 @@
 #include "mic.h"
 #include "perf.h"
 #include "speaker.h"
+#include "wifi_login.h"
 #ifdef SLATE_BOARD_S3
 #include <opus.h>
 #endif
@@ -34,6 +37,16 @@ struct CloudEvent {
 
 struct Provision {
   char line[768];
+};
+
+struct WifiLogin {
+  String ssid, password, identity, anonymous, domain, ca;
+  bool enterprise() const { return identity.length() > 0; }
+  bool operator==(const WifiLogin& other) const {
+    return ssid == other.ssid && password == other.password && identity == other.identity &&
+           anonymous == other.anonymous && domain == other.domain && ca == other.ca;
+  }
+  bool operator!=(const WifiLogin& other) const { return !(*this == other); }
 };
 
 class CloudSocket : public WebSocketsClient {
@@ -66,17 +79,23 @@ static std::atomic<bool> use_ethernet{false};
 static esp_eth_handle_t ethernet;
 static esp_netif_t* ethernet_netif;
 static bool ethernet_started = false;
-static String mode, ssid, password, url, token;
-static String saved_mode, saved_ssid, saved_password;
+static String mode, url, token;
+static WifiLogin wifi;
+static String saved_mode;
+static WifiLogin saved_wifi;
+static String staged_ca;
+static char* active_ca;
+static bool eap_enabled;
 static unsigned long join_deadline;
 static constexpr unsigned long JOIN_MS = 20000;
+static constexpr unsigned long EAP_JOIN_MS = 30000;
 static std::atomic<uint32_t> wifi_heard_at{0};
 static constexpr unsigned long REJOIN_FIRST_MS = 15000;
 static constexpr unsigned long REJOIN_LONGEST_MS = 30000;
 static unsigned long rejoin_wait = REJOIN_FIRST_MS;
 #ifdef SLATE_MULTI_WIFI
 static constexpr int KNOWN_NETWORKS = 4;
-static String known_ssids[KNOWN_NETWORKS], known_passwords[KNOWN_NETWORKS];
+static WifiLogin known[KNOWN_NETWORKS];
 static int last_rejoin = -1;
 #endif
 static bool configured, connected, active_turn, replying;
@@ -338,6 +357,62 @@ static bool start_ethernet() {
 #endif
 }
 
+static esp_err_t sign_in_enterprise() {
+  if (wifi.ca.length() > WIFI_CA_MAX) return ESP_ERR_INVALID_SIZE;
+  const String& outer = wifi.anonymous.length() ? wifi.anonymous : wifi.identity;
+  esp_err_t result = esp_eap_client_set_identity(
+      reinterpret_cast<const unsigned char*>(outer.c_str()), outer.length());
+  if (result == ESP_OK) {
+    result = esp_eap_client_set_username(
+        reinterpret_cast<const unsigned char*>(wifi.identity.c_str()), wifi.identity.length());
+  }
+  if (result == ESP_OK) {
+    result = esp_eap_client_set_password(
+        reinterpret_cast<const unsigned char*>(wifi.password.c_str()), wifi.password.length());
+  }
+  if (result == ESP_OK) result = esp_eap_client_set_eap_methods(ESP_EAP_TYPE_PEAP);
+  if (result == ESP_OK && wifi.ca.length()) {
+    if (!active_ca) active_ca = static_cast<char*>(malloc(WIFI_CA_MAX + 1));
+    if (!active_ca) return ESP_ERR_NO_MEM;
+    memcpy(active_ca, wifi.ca.c_str(), wifi.ca.length() + 1);
+    result = esp_eap_client_set_ca_cert(reinterpret_cast<const unsigned char*>(active_ca),
+                                        wifi.ca.length() + 1);
+  }
+  if (result == ESP_OK && wifi.domain.length()) {
+    result = esp_eap_client_set_domain_name(wifi.domain.c_str());
+  }
+  if (result == ESP_OK) result = esp_wifi_sta_enterprise_enable();
+  eap_enabled = true;
+  return result;
+}
+
+static void begin_wifi() {
+  if (eap_enabled) {
+    esp_err_t result = esp_wifi_sta_enterprise_disable();
+    if (result != ESP_OK) {
+      Serial.printf("slate.net: enterprise sign-in reset failed %s\n", esp_err_to_name(result));
+    }
+    eap_enabled = false;
+  }
+  if (!wifi.enterprise()) {
+    WiFi.begin(wifi.ssid.c_str(), wifi.password.c_str());
+    return;
+  }
+  esp_err_t result = sign_in_enterprise();
+  if (result != ESP_OK) {
+    Serial.printf("slate.net: enterprise sign-in setup failed %s\n", esp_err_to_name(result));
+    return;
+  }
+  Serial.printf("slate.net: signing in to %s as %s with PEAP and MSCHAPv2\n", wifi.ssid.c_str(),
+                wifi.identity.c_str());
+  if (!wifi.ca.length()) {
+    Serial.printf("slate.net: warning: %s server certificate not checked; provision its CA "
+                  "certificate so a look-alike network cannot take the sign-in\n",
+                  wifi.ssid.c_str());
+  }
+  WiFi.begin(wifi.ssid.c_str());
+}
+
 static void connect_network() {
   use_ethernet.store(mode == "eth");
   socket.disconnect();
@@ -352,36 +427,22 @@ static void connect_network() {
   Serial.println("slate.net: down");
   if (mode == "eth") {
     start_ethernet();
-  } else if (mode == "wifi" && ssid.length()) {
+  } else if (mode == "wifi" && wifi.ssid.length()) {
     WiFi.mode(WIFI_STA);
     WiFi.setTxPower(WIFI_POWER_15dBm);
     WiFi.setAutoReconnect(true);
     wifi_heard_at.store(millis());
-    WiFi.begin(ssid.c_str(), password.c_str());
+    begin_wifi();
   }
 }
 
-static char* provision_field(char*& cursor) {
-  while (*cursor == ' ') ++cursor;
-  if (!*cursor) return nullptr;
-  char quote = *cursor == '\"' || *cursor == '\'' ? *cursor++ : 0;
-  char* field = cursor;
-  if (quote) {
-    char* end = strchr(cursor, quote);
-    if (!end) {
-      cursor += strlen(cursor);
-      return nullptr;
-    }
-    cursor = end;
-  } else {
-    cursor = strchr(cursor, ' ');
-    if (!cursor) {
-      cursor = field + strlen(field);
-      return field;
-    }
-  }
-  *cursor++ = 0;
-  return field;
+static bool ca_parses(const String& pem) {
+  mbedtls_x509_crt chain;
+  mbedtls_x509_crt_init(&chain);
+  int result = mbedtls_x509_crt_parse(&chain, reinterpret_cast<const unsigned char*>(pem.c_str()),
+                                      pem.length() + 1);
+  mbedtls_x509_crt_free(&chain);
+  return result == 0;
 }
 
 static bool save_preference(const char* key, const String& value) {
@@ -395,6 +456,35 @@ static bool save_preference(const char* key, const String& value) {
   Serial.printf("slate.net: provisioning save failed %s\n", key);
   ble_setup_status("error storage");
   return false;
+}
+
+static bool store_preference(const String& key, const String& value) {
+  if (!preferences_open) preferences_open = preferences.begin("slate-cloud", false);
+  if (!preferences_open) return false;
+  bool present = preferences.isKey(key.c_str());
+  if (!value.length()) return !present || preferences.remove(key.c_str());
+  if (present && preferences.getString(key.c_str()) == value) return true;
+  return preferences.putString(key.c_str(), value) == value.length();
+}
+
+static bool save_wifi() {
+  if (!save_preference("mode", mode) || !save_preference("ssid", wifi.ssid) ||
+      !save_preference("password", wifi.password)) {
+    return false;
+  }
+  const char* keys[] = {"eap_identity", "eap_anonymous", "eap_domain", "eap_ca"};
+  const String* values[] = {&wifi.identity, &wifi.anonymous, &wifi.domain, &wifi.ca};
+  for (int i = 0; i < 4; ++i) {
+    if (store_preference(keys[i], *values[i])) continue;
+    Serial.printf("slate.net: provisioning save failed %s\n", keys[i]);
+    ble_setup_status("error storage");
+    return false;
+  }
+  return true;
+}
+
+static String read_preference(const String& key) {
+  return preferences.isKey(key.c_str()) ? preferences.getString(key.c_str()) : "";
 }
 
 static void provision(char* line) {
@@ -415,7 +505,28 @@ static void provision(char* line) {
     }
     WiFi.scanDelete();
     wifi_heard_at.store(millis());
-    if (mode == "wifi" && ssid.length()) WiFi.begin(ssid.c_str(), password.c_str());
+    if (mode == "wifi" && wifi.ssid.length()) begin_wifi();
+    return;
+  }
+  if (!strcmp(line, "net ca clear")) {
+    staged_ca = "";
+    Serial.println("slate.net: ca cleared");
+    ble_setup_status("ca cleared");
+    return;
+  }
+  if (!strncmp(line, "net ca add ", 11)) {
+    const char* problem = check_ca_line(line + 11, staged_ca.length());
+    if (problem) {
+      staged_ca = "";
+      Serial.printf("slate.net: invalid ca line: %s\n", problem);
+      ble_setup_status("error ca");
+      return;
+    }
+    staged_ca += line + 11;
+    staged_ca += '\n';
+    Serial.printf("slate.net: ca staged %u bytes\n", staged_ca.length());
+    String status = "ca staged " + String(staged_ca.length());
+    ble_setup_status(status.c_str());
     return;
   }
   if (!strcmp(line, "net eth")) {
@@ -427,26 +538,33 @@ static void provision(char* line) {
     ble_setup_status("saved net");
     connect_network();
   } else if (!strncmp(line, "net wifi ", 9)) {
-    char* cursor = line + 9;
-    char* network = provision_field(cursor);
-    char* secret = provision_field(cursor);
-    while (*cursor == ' ') ++cursor;
-    if (!network || !*network || !secret || *cursor || strlen(network) > 32 || strlen(secret) > 64) {
-      Serial.println("slate.net: invalid wifi provisioning");
+    WifiFields fields;
+    const char* problem = parse_wifi_fields(line + 9, fields);
+    String ca = staged_ca;
+    staged_ca = "";
+    if (!problem && !fields.identity && ca.length()) {
+      Serial.println("slate.net: dropped the staged CA certificate; only enterprise Wi-Fi uses one");
+      ca = "";
+    }
+    if (!problem && fields.identity && *fields.domain && !ca.length()) {
+      problem = "server domain needs a CA certificate";
+    }
+    if (!problem && ca.length() && !ca_parses(ca)) problem = "CA certificate does not parse";
+    if (problem) {
+      Serial.printf("slate.net: invalid wifi provisioning: %s\n", problem);
       ble_setup_status("error wifi");
       return;
     }
     if (!join_deadline) {
       saved_mode = mode;
-      saved_ssid = ssid;
-      saved_password = password;
+      saved_wifi = wifi;
     }
     net_saved = false;
-    ssid = network;
-    password = secret;
+    wifi = WifiLogin{fields.ssid, fields.password, fields.identity ? fields.identity : "",
+                     fields.identity ? fields.anonymous : "", fields.identity ? fields.domain : "", ca};
     mode = "wifi";
-    join_deadline = (millis() + JOIN_MS) | 1;
-    Serial.printf("slate.net: joining %s\n", ssid.c_str());
+    join_deadline = (millis() + (wifi.enterprise() ? EAP_JOIN_MS : JOIN_MS)) | 1;
+    Serial.printf("slate.net: joining %s\n", wifi.ssid.c_str());
     ble_setup_status("joining wifi");
     connect_network();
     return;
@@ -511,51 +629,52 @@ static bool configure_socket() {
 }
 
 #ifdef SLATE_MULTI_WIFI
-static bool store_preference(const String& key, const String& value) {
-  if (!preferences_open) preferences_open = preferences.begin("slate-cloud", false);
-  if (!preferences_open) return false;
-  bool present = preferences.isKey(key.c_str());
-  if (!value.length()) return !present || preferences.remove(key.c_str());
-  if (present && preferences.getString(key.c_str()) == value) return true;
-  return preferences.putString(key.c_str(), value) == value.length();
+static bool store_known(int i) {
+  String slot(i);
+  return store_preference("known_ssid" + slot, known[i].ssid) &&
+         store_preference("known_pass" + slot, known[i].password) &&
+         store_preference("known_id" + slot, known[i].identity) &&
+         store_preference("known_anon" + slot, known[i].anonymous) &&
+         store_preference("known_dom" + slot, known[i].domain) &&
+         store_preference("known_ca" + slot, known[i].ca);
 }
 
 static void remember_network() {
-  String old_ssids[KNOWN_NETWORKS], old_passwords[KNOWN_NETWORKS];
+  WifiLogin old[KNOWN_NETWORKS];
   int slot = KNOWN_NETWORKS - 1;
   for (int i = 0; i < KNOWN_NETWORKS; ++i) {
-    old_ssids[i] = known_ssids[i];
-    old_passwords[i] = known_passwords[i];
-    if (known_ssids[i] == ssid && slot == KNOWN_NETWORKS - 1) slot = i;
+    old[i] = known[i];
+    if (known[i].ssid == wifi.ssid && slot == KNOWN_NETWORKS - 1) slot = i;
   }
-  for (int i = slot; i > 0; --i) {
-    known_ssids[i] = known_ssids[i - 1];
-    known_passwords[i] = known_passwords[i - 1];
-  }
-  known_ssids[0] = ssid;
-  known_passwords[0] = password;
-  bool saved = store_preference("mode", mode) && store_preference("ssid", ssid) &&
-               store_preference("password", password);
+  for (int i = slot; i > 0; --i) known[i] = known[i - 1];
+  known[0] = wifi;
+  bool saved = store_preference("mode", mode) && store_preference("ssid", wifi.ssid) &&
+               store_preference("password", wifi.password) &&
+               store_preference("eap_identity", wifi.identity) &&
+               store_preference("eap_anonymous", wifi.anonymous) &&
+               store_preference("eap_domain", wifi.domain) && store_preference("eap_ca", wifi.ca);
   for (int i = 0; saved && i < KNOWN_NETWORKS; ++i) {
-    if (known_ssids[i] == old_ssids[i] && known_passwords[i] == old_passwords[i]) continue;
-    saved = store_preference("known_ssid" + String(i), known_ssids[i]) &&
-            store_preference("known_pass" + String(i), known_passwords[i]);
+    if (known[i] != old[i]) saved = store_known(i);
   }
-  if (saved) Serial.printf("slate.net: saved %s as the last good network\n", ssid.c_str());
+  if (saved) Serial.printf("slate.net: saved %s as the last good network\n", wifi.ssid.c_str());
   else Serial.println("slate.net: could not save the network list");
 }
 
 static void load_known_networks() {
   for (int i = 0; i < KNOWN_NETWORKS; ++i) {
-    String ssid_key = "known_ssid" + String(i), password_key = "known_pass" + String(i);
-    known_ssids[i] = preferences.isKey(ssid_key.c_str()) ? preferences.getString(ssid_key.c_str()) : "";
-    known_passwords[i] = preferences.isKey(password_key.c_str()) ? preferences.getString(password_key.c_str()) : "";
+    String slot(i);
+    known[i] = WifiLogin{read_preference("known_ssid" + slot),
+                         read_preference("known_pass" + slot),
+                         read_preference("known_id" + slot),
+                         read_preference("known_anon" + slot),
+                         read_preference("known_dom" + slot),
+                         read_preference("known_ca" + slot)};
   }
 }
 
 static bool in_range(int found, int k) {
   for (int i = 0; i < found; ++i) {
-    if (WiFi.SSID(i) == known_ssids[k]) return true;
+    if (WiFi.SSID(i) == known[k].ssid) return true;
   }
   return false;
 }
@@ -565,7 +684,7 @@ static int strongest_known(int found, int skip) {
   int best = -1000;
   for (int i = 0; i < found; ++i) {
     for (int k = 0; k < KNOWN_NETWORKS; ++k) {
-      if (k != skip && known_ssids[k].length() && WiFi.SSID(i) == known_ssids[k] &&
+      if (k != skip && known[k].ssid.length() && WiFi.SSID(i) == known[k].ssid &&
           WiFi.RSSI(i) > best) {
         best = WiFi.RSSI(i);
         choice = k;
@@ -576,15 +695,15 @@ static int strongest_known(int found, int skip) {
 }
 
 static int pick_network(int found) {
-  if (known_ssids[0].length() && last_rejoin != 0 && in_range(found, 0)) return 0;
+  if (known[0].ssid.length() && last_rejoin != 0 && in_range(found, 0)) return 0;
   int choice = strongest_known(found, last_rejoin);
   return choice >= 0 ? choice : strongest_known(found, -1);
 }
 
 static void rejoin_wifi() {
-  int known = 0;
-  for (int i = 0; i < KNOWN_NETWORKS; ++i) known += known_ssids[i].length() > 0;
-  if (known < 2) {
+  int saved = 0;
+  for (int i = 0; i < KNOWN_NETWORKS; ++i) saved += known[i].ssid.length() > 0;
+  if (saved < 2) {
     WiFi.reconnect();
     return;
   }
@@ -596,12 +715,11 @@ static void rejoin_wifi() {
   if (found < 0) Serial.printf("slate.net: scan failed %d\n", found);
   else if (choice < 0) Serial.printf("slate.net: no saved network in range, scan found %d\n", found);
   last_rejoin = choice;
-  if (choice >= 0 && (known_ssids[choice] != ssid || known_passwords[choice] != password)) {
-    ssid = known_ssids[choice];
-    password = known_passwords[choice];
-    Serial.printf("slate.net: switching to %s\n", ssid.c_str());
+  if (choice >= 0 && known[choice] != wifi) {
+    wifi = known[choice];
+    Serial.printf("slate.net: switching to %s\n", wifi.ssid.c_str());
   }
-  WiFi.begin(ssid.c_str(), password.c_str());
+  begin_wifi();
 }
 #endif
 
@@ -624,11 +742,12 @@ static void cloud_task(void* starter) {
     nvs_close(stored);
     preferences_open = preferences.begin("slate-cloud", false);
     if (preferences_open) {
-      mode = preferences.isKey("mode") ? preferences.getString("mode") : "";
-      ssid = preferences.isKey("ssid") ? preferences.getString("ssid") : "";
-      password = preferences.isKey("password") ? preferences.getString("password") : "";
-      url = preferences.isKey("url") ? preferences.getString("url") : "";
-      token = preferences.isKey("token") ? preferences.getString("token") : "";
+      mode = read_preference("mode");
+      wifi = WifiLogin{read_preference("ssid"), read_preference("password"),
+                       read_preference("eap_identity"), read_preference("eap_anonymous"),
+                       read_preference("eap_domain"), read_preference("eap_ca")};
+      url = read_preference("url");
+      token = read_preference("token");
 #ifdef SLATE_MULTI_WIFI
       load_known_networks();
 #endif
@@ -683,25 +802,23 @@ static void cloud_task(void* starter) {
     was_up = up;
     if (join_deadline && up) {
       join_deadline = 0;
-      if (save_preference("mode", mode) && save_preference("ssid", ssid) &&
-          save_preference("password", password)) {
+      if (save_wifi()) {
         net_saved = true;
-        Serial.printf("slate.net: saved %s\n", ssid.c_str());
+        Serial.printf("slate.net: saved %s\n", wifi.ssid.c_str());
         ble_setup_status("saved net");
         if (cloud_saved) ble_setup_finish();
       }
     } else if (join_deadline && int32_t(millis() - join_deadline) >= 0) {
       join_deadline = 0;
-      Serial.printf("slate.net: could not join %s; kept the previous network\n", ssid.c_str());
+      Serial.printf("slate.net: could not join %s; kept the previous network\n", wifi.ssid.c_str());
       ble_setup_status("error wifi join");
       mode = saved_mode;
-      ssid = saved_ssid;
-      password = saved_password;
+      wifi = saved_wifi;
       connect_network();
-    } else if (!join_deadline && !up && mode == "wifi" && ssid.length() && !ble_setup_active() &&
+    } else if (!join_deadline && !up && mode == "wifi" && wifi.ssid.length() && !ble_setup_active() &&
                millis() - wifi_heard_at.load() >= rejoin_wait) {
       wifi_heard_at.store(millis());
-      Serial.printf("slate.net: rejoining %s after %lu s quiet\n", ssid.c_str(), rejoin_wait / 1000);
+      Serial.printf("slate.net: rejoining %s after %lu s quiet\n", wifi.ssid.c_str(), rejoin_wait / 1000);
 #ifdef SLATE_MULTI_WIFI
       rejoin_wifi();
 #else
@@ -710,8 +827,7 @@ static void cloud_task(void* starter) {
       rejoin_wait = std::min(rejoin_wait * 2, REJOIN_LONGEST_MS);
     }
 #ifdef SLATE_MULTI_WIFI
-    if (connected && !use_ethernet.load() && mode == "wifi" && ssid.length() &&
-        (ssid != known_ssids[0] || password != known_passwords[0])) {
+    if (connected && !use_ethernet.load() && mode == "wifi" && wifi.ssid.length() && wifi != known[0]) {
       remember_network();
     }
 #endif
