@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import time
 import unittest
 from contextlib import contextmanager
 from unittest.mock import AsyncMock, Mock, patch
@@ -10,10 +11,10 @@ import numpy as np
 from fastapi.testclient import TestClient
 from opuslib_next import APPLICATION_VOIP, Encoder
 from pydantic import ValidationError
-from slate.agent.agent import BACKGROUND_PROMPT
 from slate.app import app
 from slate.device import OrbRequest
 from slate.voice.audio import MAX_AUDIO_SECONDS, SAMPLE_BYTES, SAMPLE_RATE
+from slate.tasks.service import Delivery
 from slate.voice.session import Hello, VoiceSession, VoiceSessions
 from slate.voice.turn import Turn
 from starlette.websockets import WebSocketDisconnect
@@ -103,6 +104,22 @@ class FakeAgent:
         pass
 
 
+class StartsTask(FakeAgent):
+    async def run(self, message, progress, *, device_context):
+        self.messages.append(message)
+        scope = device_context.split("opaque scope is ", 1)[1].split(".", 1)[0]
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://slate"
+        ) as client:
+            response = await client.post(
+                "/api/tasks",
+                json={"title": "Fibonacci", "request": "30th", "read_only": True},
+                headers={"Authorization": f"Bearer {scope}"},
+            )
+            response.raise_for_status()
+        return "OK."
+
+
 @contextmanager
 def cloud(agent, heard=None, said=None):
     async def transcribe(audio, *, timings):
@@ -187,6 +204,69 @@ class DeviceSocketTests(unittest.TestCase):
         transcript = [e for e in events if e["type"] == "transcript" and e["final"]]
         self.assertEqual(transcript[0]["text"], "What is seven plus five?")
         self.assertEqual(events[-1], {**events[-1], "text": "Twelve.", "final": True})
+
+    def test_background_result_survives_a_drop_and_is_spoken_once(self):
+        release = asyncio.Event()
+
+        class Worker:
+            run_id = "run-worker"
+
+            async def run(self, message, progress=None, **_):
+                await release.wait()
+                return "The 30th Fibonacci number is 832040."
+
+            async def approve(self, *args):
+                pass
+
+            async def close(self):
+                pass
+
+        agent = StartsTask()
+        with (
+            patch("slate.app.create_task_agent", Worker),
+            cloud(agent) as client,
+        ):
+            with client.websocket_connect("/api/device/socket", headers=AUTH) as socket:
+                socket.send_text(json.dumps({"type": "hello"}))
+                socket.send_text(json.dumps({"type": "start"}))
+                socket.receive_text()
+                socket.send_bytes(b"\x10\x00" * 320)
+                socket.send_text(json.dumps({"type": "end"}))
+                events, _ = receive_until_final(socket)
+                replies = [e["text"] for e in events if e["type"] == "reply"]
+                self.assertTrue(replies[0].startswith("Started in the background"))
+                outcome = [e for e in events if e["type"] == "outcome"]
+                self.assertEqual(outcome[0]["kind"], "completed")
+                client.portal.call(release.set)
+                events, _ = receive_until_final(socket)
+                first = events[-1]
+                self.assertTrue(first["announcement"])
+                self.assertNotIn("replay", first)
+                self.assertIn("832040", first["text"])
+            state = client.get("/api/tasks", headers=AUTH).json()
+            self.assertIsNone(state["tasks"][0]["spoken_at"])
+            with client.websocket_connect("/api/device/socket", headers=AUTH) as socket:
+                socket.send_text(json.dumps({"type": "hello"}))
+                events, _ = receive_until_final(socket)
+                replay = events[-1]
+                self.assertTrue(replay["replay"])
+                self.assertNotEqual(replay["delivery_id"], first["delivery_id"])
+                self.assertNotEqual(replay["turn_id"], first["turn_id"])
+                kinds = [e["kind"] for e in events if e["type"] == "outcome"]
+                self.assertEqual(kinds, ["completed"])
+                socket.send_text(
+                    json.dumps({"type": "played", "delivery_id": replay["delivery_id"]})
+                )
+                for _ in range(100):
+                    state = client.get("/api/tasks", headers=AUTH).json()
+                    if state["tasks"][0]["spoken_at"]:
+                        break
+                    time.sleep(0.02)
+                self.assertIsNotNone(state["tasks"][0]["spoken_at"])
+            with client.websocket_connect("/api/device/socket", headers=AUTH) as socket:
+                socket.send_text(json.dumps({"type": "hello"}))
+                socket.send_text(json.dumps({"type": "start"}))
+                self.assertEqual(json.loads(socket.receive_text())["type"], "turn")
 
     def test_opus_turn_decodes_each_packet_and_drops_a_corrupt_one(self):
         agent, heard = FakeAgent(), []
@@ -306,39 +386,40 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
             for call in session.socket.send_text.await_args_list
         ]
 
-    async def test_streams_speech_before_generation_completes_without_duplicates(
-        self,
-    ):
+    async def test_holds_prose_until_the_answer_ends_then_speaks_it_once(self):
         session = self.session()
         spoken = []
-        synthesis_started = asyncio.Event()
+        released = asyncio.Event()
         first = " \nThis is the first spoken sentence. "
         second = "This is the second spoken sentence.\n "
 
         async def generate(message, progress, *, device_context):
             self.assertIn(session.turn.scope, device_context)
             await progress({"type": "reply.delta", "delta": first})
-            await asyncio.wait_for(synthesis_started.wait(), 1)
+            await asyncio.sleep(0.05)
+            self.assertEqual(spoken, [])
             await progress({"type": "reply.delta", "delta": second})
             await progress(
                 {"type": "answer.complete", "text": (first + second).strip()}
             )
+            released.set()
             return (first + second).strip()
 
         async def speak(text, *, timings):
+            self.assertTrue(released.is_set())
             spoken.append(text)
-            synthesis_started.set()
             yield b"\x01\x00" * (SAMPLE_RATE // 50)
 
         session.agent.run = generate
         with patch("slate.voice.session.speak_stream", speak):
-            answer = await session.respond(session.turn, "request", [])
+            answer, kind = await session.respond(session.turn, "request", [])
         self.assertEqual(answer, (first + second).strip())
+        self.assertEqual(kind, "completed")
         self.assertEqual(spoken, [first.strip(), second.strip()])
         self.assertEqual(session.socket.send_bytes.await_count, 2)
         self.assertEqual(
             [event["text"] for event in self.events(session)],
-            [first.strip(), (first + second).strip()],
+            [(first + second).strip()],
         )
 
     async def reply_with_details(self, streamed: bool) -> tuple[list, list, str]:
@@ -360,7 +441,8 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
 
         session.agent.run = generate
         with patch("slate.voice.session.speak_stream", speak):
-            self.assertEqual(await session.respond(session.turn, "request", []), full)
+            answer, kind = await session.respond(session.turn, "request", [])
+        self.assertEqual((answer, kind), (full, "completed"))
         return spoken, self.events(session), full
 
     async def test_speaks_the_summary_and_shows_the_details(self):
@@ -370,41 +452,61 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(spoken, ["Paris is the capital of France."])
                 self.assertEqual(events[-1]["text"], full)
 
-    async def test_background_result_is_announced_once_the_user_turn_ends(self):
+    async def test_delivery_carries_its_id_and_waits_for_the_played_receipt(self):
         session = self.session()
-        user_turn = session.turn
-        finished = asyncio.Event()
-        session.agent.pending = {"deleg_a"}
-
-        async def background_finished():
-            session.agent.pending.clear()
-            finished.set()
-            return {"deleg_a"}
-
-        session.agent.background_finished = background_finished
-        session.agent.run = AsyncMock(
-            return_value="The 30th Fibonacci number is 832040."
-        )
+        session.turn = None
         spoken = []
 
         async def speak(text, *, timings):
             spoken.append(text)
             yield b"\x01\x00"
 
+        item = Delivery(
+            delivery_id="dt1",
+            text="Background task done: Fib. It is 832040.",
+            screen="Background task done: Fib. It is 832040.",
+            kind="completed",
+            task_id="t1",
+        )
         with patch("slate.voice.session.speak_stream", speak):
-            session.watch_background()
-            await asyncio.wait_for(finished.wait(), 1)
-            await asyncio.sleep(0.3)
-            self.assertIs(session.turn, user_turn)
-            session.agent.run.assert_not_awaited()
-            session.turn = None
-            await asyncio.wait_for(session.watcher, 2)
-        self.assertEqual(session.agent.run.await_args.args[0], BACKGROUND_PROMPT)
-        self.assertEqual(spoken, ["The 30th Fibonacci number is 832040."])
+            delivery = asyncio.create_task(session.deliver(item))
+            while not any(event.get("final") for event in self.events(session)):
+                await asyncio.sleep(0.01)
+            self.assertFalse(delivery.done())
+            session.played("dt1")
+            self.assertEqual(await asyncio.wait_for(delivery, 2), "played")
+        self.assertEqual(spoken, ["Background task done: Fib.", "It is 832040."])
         events = self.events(session)
         self.assertTrue(all(event["announcement"] for event in events))
-        self.assertTrue(events[-1]["final"])
+        self.assertEqual(
+            [event["type"] for event in events], ["reply", "outcome", "reply"]
+        )
+        self.assertEqual(events[1]["kind"], "completed")
+        self.assertEqual(
+            [event.get("delivery_id") for event in events], ["dt1", "dt1", "dt1"]
+        )
         self.assertIsNone(session.turn)
+
+    async def test_delivery_without_a_receipt_is_unconfirmed(self):
+        session = self.session()
+        session.turn = None
+
+        async def speak(text, *, timings):
+            yield b"\x01\x00"
+
+        item = Delivery("dt2", "Done.", "Done.", "completed", "t2")
+        with (
+            patch("slate.voice.session.speak_stream", speak),
+            patch("slate.voice.session.PLAYED_GRACE_SECONDS", 0.05),
+            self.assertLogs("slate.voice.session", "WARNING"),
+        ):
+            self.assertEqual(await session.deliver(item), "unconfirmed")
+
+    async def test_delivery_waits_while_a_turn_is_active(self):
+        session = self.session()
+        item = Delivery("dt3", "Done.", "Done.", "completed", "t3")
+        self.assertEqual(await session.deliver(item), "busy")
+        self.assertEqual(self.events(session), [])
 
     async def test_completion_only_provider_synthesizes_once(self):
         session = self.session()
@@ -417,24 +519,17 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
             yield b"\x01\x00"
 
         with patch("slate.voice.session.speak_stream", speak):
-            self.assertEqual(await session.respond(session.turn, "request", []), answer)
+            self.assertEqual(
+                await session.respond(session.turn, "request", []),
+                (answer, "completed"),
+            )
         self.assertEqual(spoken, [answer])
 
-    async def test_synthesis_failure_cancels_the_agent_producer(self):
+    async def test_synthesis_failure_fails_the_reply(self):
         session = self.session()
-        producer_cancelled = asyncio.Event()
 
         async def generate(message, progress, *, device_context):
-            try:
-                await progress(
-                    {
-                        "type": "reply.delta",
-                        "delta": "A sentence long enough to speak. ",
-                    }
-                )
-                await asyncio.Event().wait()
-            finally:
-                producer_cancelled.set()
+            return "A sentence long enough to speak."
 
         async def speak(text, *, timings):
             raise ConnectionError("TTS stream disconnected")
@@ -444,8 +539,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         with patch("slate.voice.session.speak_stream", speak):
             with self.assertRaises(ExceptionGroup) as caught:
                 await session.respond(session.turn, "request", [])
-        self.assertIsInstance(caught.exception.exceptions[0], ConnectionError)
-        self.assertTrue(producer_cancelled.is_set())
+        self.assertIsNotNone(caught.exception.subgroup(ConnectionError))
 
     async def test_abort_closes_tts_stream_and_stops_sending(self):
         session = self.session()
@@ -456,13 +550,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
 
         async def generate(message, progress, *, device_context):
             try:
-                await progress(
-                    {
-                        "type": "reply.delta",
-                        "delta": "A sentence long enough to speak. ",
-                    }
-                )
-                await asyncio.Event().wait()
+                return "A sentence long enough to speak."
             finally:
                 producer_cancelled.set()
 
@@ -570,7 +658,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
             await device.get_status()
         await responder
 
-    async def test_final_answer_mismatch_speaks_the_final_answer(self):
+    async def test_a_draft_that_differs_from_the_final_answer_is_never_spoken(self):
         session = self.session()
         spoken = []
 
@@ -578,9 +666,10 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
             await progress(
                 {
                     "type": "message.delta",
-                    "delta": "This sentence will already be spoken. ",
+                    "delta": "I sent the message successfully. ",
                 }
             )
+            await progress({"type": "tool.started", "tool": "send_message"})
             await progress({"type": "answer.complete", "text": "A different answer."})
             return "A different answer."
 
@@ -590,13 +679,9 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
 
         session.agent.run = generate
         with patch("slate.voice.session.speak_stream", speak):
-            with self.assertLogs("slate.voice.session", "WARNING") as logs:
-                answer = await session.respond(session.turn, "request", [])
+            answer, kind = await session.respond(session.turn, "request", [])
         self.assertEqual(answer, "A different answer.")
-        self.assertEqual(
-            spoken, ["This sentence will already be spoken.", "A different answer."]
-        )
-        self.assertIn("differs from its streamed text", logs.output[0])
+        self.assertEqual(spoken, ["A different answer."])
         self.assertEqual(self.events(session)[-1]["text"], "A different answer.")
 
 
