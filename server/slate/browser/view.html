@@ -1483,8 +1483,8 @@ const PLAN = [
   {
     image: "tft",
     title: "TFT: flash and read the boot log",
-    steps: "Quit make demo, since it holds the serial port. Run make flash FIRMWARE_ENV=slate-s3-voice-test-tft, then make monitor FIRMWARE_ENV=slate-s3-voice-test-tft.",
-    look: "The backlight lights as soon as USB is in, before any firmware runs. The log shows slate.boot: TFT on SCK=12 MOSI=11 CS=10 DC=14 RESET=21 BACKLIGHT=-1, then slate.display: ST7789 320x240 set up at 8 MHz, drawing at 26.67 MHz, then a slate.oled line every 2 s near 33 fps, and a white orb breathes on the screen. A line starting slate.display: ERROR names what failed, and voice keeps working. If the screen stays black or white with no error, press k a few times: each press sets the panel up again and draws at the next clock, 16, 8, then 40 MHz. A picture at a slower clock means the jumpers are too fast for 26.67 MHz. Blank at every clock points at the wiring or the panel: recheck SCK, MOSI, LCD CS, D/C, RESET and power.",
+    steps: "Plug the board in through the port marked USB, the S3's native port, which this image uses for flashing, its log and serial commands. Quit make demo, since it holds the serial port. Run make flash FIRMWARE_ENV=slate-s3-voice-test-tft, then make monitor FIRMWARE_ENV=slate-s3-voice-test-tft.",
+    look: "The backlight lights as soon as USB is in, before any firmware runs. The monitor opens on /dev/cu.usbmodem, and keys you type reach the board. If it shows only the boot ROM banner, the cable is in the UART port. The log shows slate.boot: TFT on SCK=12 MOSI=11 CS=10 DC=14 RESET=21 BACKLIGHT=-1, then slate.display: ST7789 320x240 set up at 8 MHz, drawing at 26.67 MHz, then a slate.oled line every 2 s near 33 fps, and a white orb breathes on the screen. A line starting slate.display: ERROR names what failed, and voice keeps working. If the screen stays black or white with no error, press k a few times: each press sets the panel up again and draws at the next clock, 16, 8, then 40 MHz. A picture at a slower clock means the jumpers are too fast for 26.67 MHz. Blank at every clock points at the wiring or the panel: recheck SCK, MOSI, LCD CS, D/C, RESET and power.",
   },
   {
     image: "tft",
@@ -1502,13 +1502,13 @@ const PLAN = [
     image: "tft",
     title: "TFT: orb through every state",
     steps: "In make monitor, press 0, 1, 2, 3, 4, 5, then 0.",
-    look: "White for idle, green for listen, black for mute, blue for transcribe, yellow for respond, magenta for error, then white again. The orb is round, centered in the upper part of the screen, breathes smoothly, and leaves no trails or boxes behind as it shrinks. The slate.oled lines stay near 33 fps.",
+    look: "White for idle, green for listen, black for mute, blue for transcribe, yellow for respond, magenta for error, then white again. The orb is round, sits in the middle of the screen with equal black above and below it and on its left and right, breathes smoothly, and leaves no trails or boxes behind as it shrinks. The slate.oled lines stay near 33 fps.",
   },
   {
     image: "tft",
     title: "TFT: text, orb color and Clear display",
     steps: "Quit make monitor and start make demo. In one turn, hold to speak and say \u201cTurn your orb red and write the quick brown fox jumps over the lazy dog on your screen.\u201d When both show, press Clear display without starting another turn, since a new turn clears them by itself.",
-    look: "The orb is red and the text sits under it in up to three centered lines, with no word split across lines, while the orb keeps breathing. Clear display removes the text and the orb goes back to its state colors.",
+    look: "When the text appears, the orb moves up in one step to make room, and the text sits under it in up to three centered lines, with no word split across lines and black between the orb and the text, while the red orb keeps breathing. Clear display removes the text, the orb moves back to the middle of the screen in one step and goes back to its state colors, and nothing of the old orb or the text is left behind.",
   },
   {
     image: "tft",
@@ -1519,7 +1519,7 @@ const PLAN = [
   {
     image: "tft",
     title: "TFT: back to the OLED image",
-    steps: "Unplug USB and select the OLED by hand, since both panels listen on the same pins. Either move the SCK, MOSI, CS, D/C, RESET, VIN and GND jumpers from the TFT back to the OLED, or, if both stay wired, take the TFT's LCD CS jumper off GPIO 10 so its pull-up keeps it deselected and the OLED's CS is the only one on GPIO 10. Plug USB back in, quit make demo, and run make flash, which writes the default slate-s3-voice-test image.",
+    steps: "Unplug USB and select the OLED by hand, since both panels listen on the same pins. Either move the SCK, MOSI, CS, D/C, RESET, VIN and GND jumpers from the TFT back to the OLED, or, if both stay wired, take the TFT's LCD CS jumper off GPIO 10 so its pull-up keeps it deselected and the OLED's CS is the only one on GPIO 10. Plug USB back in through the port marked UART, where the default image prints its log, quit make demo, and run make flash, which writes the default slate-s3-voice-test image.",
     look: "The default image boots and prints slate.boot: OLED on CLK=12 MOSI=11 CS=10 DC=14 RESET=21, and the OLED's orb comes back. A TFT left powered keeps its last picture or turns white, which is expected.",
   },
   {
