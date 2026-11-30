@@ -2,6 +2,7 @@
 #include <atomic>
 #include <Adafruit_SSD1351.h>
 #include <SPI.h>
+#include "console.h"
 #include "board.h"
 #include "driver/gpio.h"
 #include "esp_log.h"
@@ -39,7 +40,7 @@ static void draw(void*) {
     ++frames;
     uint32_t elapsed = millis() - report_started;
     if (elapsed >= 2000) {
-      Serial.printf("slate.oled: %lu frames in %lu ms (%.1f fps)\n",
+      console_printf("slate.oled: %lu frames in %lu ms (%.1f fps)\n",
                     static_cast<unsigned long>(frames),
                     static_cast<unsigned long>(elapsed),
                     frames * 1000.0f / elapsed);

@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include <string.h>
+#include "console.h"
 #include "esp_heap_caps.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -52,7 +53,7 @@ void perf_report() {
   const Window& render = timers[size_t(PerfTimer::RENDER)];
   const Window& spi = timers[size_t(PerfTimer::SPI)];
   const Window& audio = timers[size_t(PerfTimer::AUDIO)];
-  Serial.printf(
+  console_printf(
       "slate.perf: render_us=%lu/%lu spi_us=%lu/%lu audio_us=%lu/%lu "
       "heap_free=%u heap_min=%u heap_block=%u heap_total=%u "
       "stack_loop=%lu stack_control=%lu stack_oled=%lu stack_pdm=%lu stack_cloud=%lu stack_speaker=%lu stack_eth=%lu stack_tcpip=%lu stack_events=%lu stack_sys_event=%lu stack_wifi=%lu stack_ble=%lu stack_ble_uart=%lu "

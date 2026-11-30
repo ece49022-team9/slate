@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <atomic>
 #include <time.h>
+#include "console.h"
 #include "esp_eap_client.h"
 #include "esp_eth.h"
 #include "esp_wifi.h"
@@ -67,7 +68,7 @@ class CloudSocket : public WebSocketsClient {
       runCbEvent(WStype_DISCONNECTED, reason, sizeof(reason) - 1);
     }
     if (_client.isSSL && _client.tcp && _client.tcp->connected() && !tls_reported) {
-      Serial.println("slate.cloud: TLS verified");
+      console_line("slate.cloud: TLS verified");
       tls_reported = true;
     }
     if (!_client.tcp || !_client.tcp->connected()) tls_reported = false;
@@ -163,7 +164,7 @@ static constexpr uint32_t MIC_LIVE_MS = 250;
 static void send_json(JsonDocument& document) {
   String json;
   serializeJson(document, json);
-  if (!socket.sendTXT(json)) Serial.println("slate.cloud: text send failed");
+  if (!socket.sendTXT(json)) console_line("slate.cloud: text send failed");
 }
 
 static void send_type(const char* type) {
@@ -188,14 +189,14 @@ static bool played_before(const char* id) {
 
 static void send_played(const char* id) {
   if (!connected) {
-    Serial.printf("slate.delivery: played %s while offline; the cloud will resend it\n", id);
+    console_printf("slate.delivery: played %s while offline; the cloud will resend it\n", id);
     return;
   }
   JsonDocument document;
   document["type"] = "played";
   document["delivery_id"] = id;
   send_json(document);
-  Serial.printf("slate.delivery: played %s\n", id);
+  console_printf("slate.delivery: played %s\n", id);
 }
 
 static void remember_played(const char* id) {
@@ -224,11 +225,11 @@ static void confirm_deliveries(bool flushing) {
     bool done = reached && (flushing || int32_t(millis() - delivery.reached_at) >=
                                             int32_t(SPEAKER_TAIL_MS));
     if (done && speaker_lost() != delivery.lost_start) {
-      Serial.printf("slate.delivery: %s lost audio on the way to the speaker\n", delivery.id);
+      console_printf("slate.delivery: %s lost audio on the way to the speaker\n", delivery.id);
     } else if (done) {
       remember_played(delivery.id);
     } else if (flushing) {
-      Serial.printf("slate.delivery: %s stopped before it finished playing\n", delivery.id);
+      console_printf("slate.delivery: %s stopped before it finished playing\n", delivery.id);
     } else {
       deliveries[kept++] = delivery;
     }
@@ -246,7 +247,7 @@ static void flush_speech() {
 
 static void abandon_delivery() {
   if (delivery_count && !deliveries[delivery_count - 1].sealed) {
-    Serial.printf("slate.delivery: %s ended before all of its audio arrived\n",
+    console_printf("slate.delivery: %s ended before all of its audio arrived\n",
                   deliveries[delivery_count - 1].id);
     --delivery_count;
   }
@@ -262,7 +263,7 @@ static void begin_delivery(JsonVariantConst value, bool final) {
   }
   const char* id = value.is<const char*>() ? value.as<const char*>() : "";
   if (!*id || strlen(id) > DELIVERY_ID_MAX) {
-    Serial.println("slate.delivery: ignored an invalid delivery id");
+    console_line("slate.delivery: ignored an invalid delivery id");
     return;
   }
   if (delivery_count && !deliveries[delivery_count - 1].sealed &&
@@ -273,12 +274,12 @@ static void begin_delivery(JsonVariantConst value, bool final) {
   seal_delivery();
   repeating = played_before(id);
   if (repeating) {
-    Serial.printf("slate.delivery: %s already played; not playing it again\n", id);
+    console_printf("slate.delivery: %s already played; not playing it again\n", id);
     send_played(id);
     return;
   }
   if (delivery_count == DELIVERIES) {
-    Serial.printf("slate.delivery: too many items in flight; %s will not be confirmed\n",
+    console_printf("slate.delivery: too many items in flight; %s will not be confirmed\n",
                   deliveries[0].id);
     memmove(deliveries, deliveries + 1, sizeof(Delivery) * (DELIVERIES - 1));
     --delivery_count;
@@ -302,7 +303,7 @@ static TurnOutcome parse_outcome(const char* kind) {
 
 static void latch_outcome(TurnOutcome outcome, const char* turn, const char* why) {
   display_set_outcome(outcome);
-  Serial.printf("slate.outcome: %s %s%s%s\n",
+  console_printf("slate.outcome: %s %s%s%s\n",
                 outcome == TurnOutcome::COMPLETED ? "completed"
                 : outcome == TurnOutcome::UNSUCCESSFUL ? "unsuccessful"
                 : outcome == TurnOutcome::UNABLE_TO_CONTINUE ? "unable_to_continue"
@@ -363,13 +364,13 @@ static void receive_outcome(JsonDocument& document) {
                 screen_field(document["detail"], 96) && screen_field(document["footer"], 32) &&
                 (document["verified"].isNull() || document["verified"].is<bool>());
   if (outcome == TurnOutcome::NONE || !*turn || !fields) {
-    Serial.printf("slate.outcome: ignored kind=%s turn=%s\n", kind, turn);
+    console_printf("slate.outcome: ignored kind=%s turn=%s\n", kind, turn);
   } else if ((active_turn && turn_id != turn) || (!active_turn && !known_turn(turn)) ||
              (!active_turn && slate_get_state() == SLATE_LISTEN)) {
-    Serial.printf("slate.outcome: ignored %s for turn %s, which this board did not run\n",
+    console_printf("slate.outcome: ignored %s for turn %s, which this board did not run\n",
                   kind, turn);
   } else if (was_interrupted(turn) && outcome != TurnOutcome::INTERRUPTED) {
-    Serial.printf("slate.outcome: ignored %s for interrupted turn %s\n", kind, turn);
+    console_printf("slate.outcome: ignored %s for interrupted turn %s\n", kind, turn);
   } else {
 #ifdef SLATE_TFT
     DisplayOutcomeText text{};
@@ -396,12 +397,12 @@ static void show_detail(JsonDocument& document) {
       valid = text.c_str()[i] >= 32 && text.c_str()[i] <= 126;
     }
     if (valid) strcpy(detail, text.c_str());
-    else Serial.println("slate.display: ignored an invalid reply detail");
+    else console_line("slate.display: ignored an invalid reply detail");
   }
   if (!valid) device_screen_detail(document["text"] | "", detail, sizeof(detail));
   if (!*detail) return;
   display_set_text(detail);
-  Serial.printf("slate.display.detail: %s\n", detail);
+  console_printf("slate.display.detail: %s\n", detail);
 }
 
 static bool approval_field(JsonVariantConst value, char* out) {
@@ -418,7 +419,7 @@ static bool approval_field(JsonVariantConst value, char* out) {
 
 static void close_approval(const char* why) {
   if (!approval.pending) return;
-  Serial.printf("slate.approval: %s %s\n", why, approval.request_id);
+  console_printf("slate.approval: %s %s\n", why, approval.request_id);
   approval.pending = false;
   approval_open.store(false);
   display_set_approval(false);
@@ -428,7 +429,7 @@ static void open_approval(JsonDocument& document) {
   Approval next = {};
   if (!approval_field(document["run_id"], next.run_id) ||
       !approval_field(document["request_id"], next.request_id)) {
-    Serial.println("slate.approval: ignored a malformed approval request");
+    console_line("slate.approval: ignored a malformed approval request");
     return;
   }
   strncpy(next.turn_id, (document["turn_id"] | ""), APPROVAL_ID_MAX);
@@ -440,7 +441,7 @@ static void open_approval(JsonDocument& document) {
   char shown[SCREEN_TEXT_MAX + 1] = {};
   device_screen_detail(document["command"] | "", shown, sizeof(shown));
   if (*shown) display_set_text(shown);
-  Serial.printf("slate.approval: pending %s until answered or cleared: %s\n",
+  console_printf("slate.approval: pending %s until answered or cleared: %s\n",
                 approval.request_id, shown);
 }
 
@@ -451,13 +452,13 @@ static void receive_approval_moot(JsonDocument& document) {
                        sizeof(note));
   if (approval.pending && !strcmp(request, approval.request_id)) close_approval("moot");
   if (*note) display_set_text(note);
-  Serial.printf("slate.approval: moot %s: %s\n", request, note);
+  console_printf("slate.approval: moot %s: %s\n", request, note);
 }
 
 static void receive_approval_cleared(JsonDocument& document) {
   const char* request = document["request_id"] | "";
   if (!approval.pending || strcmp(request, approval.request_id)) {
-    Serial.printf("slate.approval: ignored a clear for %s\n", request);
+    console_printf("slate.approval: ignored a clear for %s\n", request);
     return;
   }
   close_approval("cleared by the cloud");
@@ -465,11 +466,11 @@ static void receive_approval_cleared(JsonDocument& document) {
 
 static void answer_approval(bool approve) {
   if (!approval.pending) {
-    Serial.println("slate.approval: nothing is waiting for approval");
+    console_line("slate.approval: nothing is waiting for approval");
     return;
   }
   if (!connected) {
-    Serial.println("slate.approval: offline; the answer was not sent");
+    console_line("slate.approval: offline; the answer was not sent");
     return;
   }
   JsonDocument document;
@@ -508,7 +509,7 @@ static void drop_turn() {
 }
 
 static void finish_reply() {
-  Serial.printf("slate.reply.audio: %u bytes\n", unsigned(reply_bytes));
+  console_printf("slate.reply.audio: %u bytes\n", unsigned(reply_bytes));
   seal_delivery();
   repeating = false;
   drop_turn();
@@ -532,7 +533,7 @@ static void receive_glance(JsonDocument& document, size_t length) {
   char why[64] = "frame is over 1 KB";
   if (length > CARD_FRAME_LIMIT || !glance_parse(document.as<JsonVariantConst>(), update, why,
                                                  sizeof(why))) {
-    Serial.printf("slate.display: dropped a glance: %s\n", why);
+    console_printf("slate.display: dropped a glance: %s\n", why);
     return;
   }
   const char* current = getenv("TZ");
@@ -541,12 +542,12 @@ static void receive_glance(JsonDocument& document, size_t length) {
     tzset();
   }
   display_set_glance(update.glance, update.ttl_s);
-  Serial.println("slate.display: glance");
+  console_line("slate.display: glance");
 }
 
 static void receive_card(JsonDocument& document, size_t length, const char* incoming_turn) {
   if (!active_turn || !turn_id.length() || turn_id != incoming_turn) {
-    Serial.printf("slate.display: dropped a card for another turn %s\n", incoming_turn);
+    console_printf("slate.display: dropped a card for another turn %s\n", incoming_turn);
     return;
   }
   DisplayCard card;
@@ -555,14 +556,14 @@ static void receive_card(JsonDocument& document, size_t length, const char* inco
                             ? CardVerdict::REJECT
                             : card_parse(document.as<JsonVariantConst>(), card, why, sizeof(why));
   if (verdict == CardVerdict::REJECT) {
-    Serial.printf("slate.display: dropped a %s card: %s\n", document["kind"] | "?", why);
+    console_printf("slate.display: dropped a %s card: %s\n", document["kind"] | "?", why);
   } else if (verdict == CardVerdict::CANCEL_TIMER) {
     display_cancel_timer();
-    Serial.println("slate.display: timer cancelled");
+    console_line("slate.display: timer cancelled");
   } else {
     display_set_card(card);
     text_shown = true;
-    Serial.printf("slate.display: card %s\n", document["kind"] | "");
+    console_printf("slate.display: card %s\n", document["kind"] | "");
   }
 }
 
@@ -585,12 +586,12 @@ static void show_tool(JsonDocument& document) {
 
 static void receive_text(uint8_t* payload, size_t length) {
   if (length > 8192) {
-    Serial.println("slate.cloud.error: text frame too large");
+    console_line("slate.cloud.error: text frame too large");
     return;
   }
   JsonDocument document;
   if (deserializeJson(document, payload, length)) {
-    Serial.println("slate.cloud.error: invalid JSON");
+    console_line("slate.cloud.error: invalid JSON");
     return;
   }
   const char* type = document["type"] | "";
@@ -622,23 +623,23 @@ static void receive_text(uint8_t* payload, size_t length) {
   if (!strcmp(type, "live")) {
     const char* state = document["state"] | "";
     if (!strcmp(state, "started")) {
-      Serial.printf("slate.live: started %s\n", document["call_id"] | "");
+      console_printf("slate.live: started %s\n", document["call_id"] | "");
     } else if (!strcmp(state, "ended")) {
       String line = "slate.live: ended " + String(document["seconds"] | 0.0) + "s";
       const char* error = document["error"] | "";
       if (*error) line += " error=" + String(error);
-      Serial.println(line);
+      console_line(line);
       if (live.exchange(false)) slate_request_remote_state(IDLE);
     }
     return;
   }
   if (!strcmp(type, "heard") || !strcmp(type, "said")) {
-    Serial.printf("slate.live.%s: %s\n", type, document["text"] | "");
+    console_printf("slate.live.%s: %s\n", type, document["text"] | "");
     return;
   }
   if (live.load()) {
     if (!strcmp(type, "error")) {
-      Serial.printf("slate.cloud.error: %s\n", document["message"] | "unknown error");
+      console_printf("slate.cloud.error: %s\n", document["message"] | "unknown error");
       return;
     }
     if (!strcmp(type, "reply") || !strcmp(type, "transcript") ||
@@ -673,12 +674,12 @@ static void receive_text(uint8_t* payload, size_t length) {
   }
 #endif
   if (!live.load() && !global_error && (!active_turn || turn_id != incoming_turn)) {
-    Serial.printf("slate.cloud: ignored %s for another turn\n", type);
+    console_printf("slate.cloud: ignored %s for another turn\n", type);
     return;
   }
   turn_heard_at = millis();
   if (!strcmp(type, "transcript")) {
-    if (document["final"] | false) Serial.printf("slate.transcript: %s\n", document["text"] | "");
+    if (document["final"] | false) console_printf("slate.transcript: %s\n", document["text"] | "");
 #ifdef SLATE_TFT
     show_transcript(document);
 #endif
@@ -690,20 +691,20 @@ static void receive_text(uint8_t* payload, size_t length) {
       slate_request_remote_state(SLATE_RESPOND);
     }
     if (document["final"] | false) {
-      Serial.printf("slate.reply: %s\n", document["text"] | "");
+      console_printf("slate.reply: %s\n", document["text"] | "");
       if (!repeating) show_detail(document);
       finish_at = millis() + 1000;
     }
   } else if (!strcmp(type, "tool")) {
-    Serial.printf("slate.cloud.tool: %s\n", document["tool"] | "");
+    console_printf("slate.cloud.tool: %s\n", document["tool"] | "");
 #ifdef SLATE_TFT
     show_tool(document);
 #endif
   } else if (!strcmp(type, "approval")) {
-    Serial.println("slate.cloud.approval: requested");
+    console_line("slate.cloud.approval: requested");
     open_approval(document);
   } else if (!strcmp(type, "error")) {
-    Serial.printf("slate.cloud.error: %s\n", document["message"] | "unknown error");
+    console_printf("slate.cloud.error: %s\n", document["message"] | "unknown error");
     if (active_turn && turn_id.length() && turn_id == incoming_turn) {
       latch_outcome(TurnOutcome::UNSUCCESSFUL, turn_id.c_str(), "error");
     }
@@ -712,7 +713,7 @@ static void receive_text(uint8_t* payload, size_t length) {
     error_at = millis() + 1000;
   } else if (!strcmp(type, "cancelled")) {
     const char* message = document["message"] | "";
-    if (*message) Serial.printf("slate.cloud: cancelled %s\n", message);
+    if (*message) console_printf("slate.cloud: cancelled %s\n", message);
     drop_turn();
     flush_speech();
     slate_request_remote_state(IDLE);
@@ -721,7 +722,7 @@ static void receive_text(uint8_t* payload, size_t length) {
 
 static void note_reply_audio() {
   static uint32_t last_audio;
-  if (millis() - last_audio > 700) Serial.println("slate.speaker: reply audio");
+  if (millis() - last_audio > 700) console_line("slate.speaker: reply audio");
   last_audio = millis();
 }
 
@@ -731,7 +732,7 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     ready.store(true);
     retry_ms = 1000;
     socket.setReconnectInterval(retry_ms);
-    Serial.println("slate.cloud: connected");
+    console_line("slate.cloud: connected");
     JsonDocument hello;
     hello["type"] = "hello";
     hello["mcu"] = BOARD_MCU;
@@ -746,12 +747,12 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
   } else if (type == WStype_DISCONNECTED) {
     ready.store(false);
     bool interrupted = active_turn || live.load();
-    if (live.exchange(false)) Serial.println("slate.live: ended disconnected");
+    if (live.exchange(false)) console_line("slate.live: ended disconnected");
     connected = false;
     interrupt_turn("cloud link lost");
     flush_speech();
     drop_turn();
-    Serial.printf("slate.cloud: disconnected %.*s\n", int(length), payload ? reinterpret_cast<char*>(payload) : "");
+    console_printf("slate.cloud: disconnected %.*s\n", int(length), payload ? reinterpret_cast<char*>(payload) : "");
     socket.setReconnectInterval(retry_ms);
     retry_ms = min(retry_ms * 2, 30000UL);
     if (interrupted) slate_request_remote_state(IDLE);
@@ -769,7 +770,7 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
       if (finish_at) finish_at = millis() + 1000;
     }
   } else if (type == WStype_ERROR) {
-    Serial.println("slate.cloud.error: websocket transport error");
+    console_line("slate.cloud.error: websocket transport error");
   }
 }
 
@@ -778,13 +779,13 @@ static void ethernet_event(void*, esp_event_base_t base, int32_t event, void* da
   if (base == IP_EVENT && event == IP_EVENT_ETH_GOT_IP) {
     auto* address = static_cast<ip_event_got_ip_t*>(data);
     network_up.store(true);
-    Serial.printf("slate.net: up " IPSTR "\n", IP2STR(&address->ip_info.ip));
+    console_printf("slate.net: up " IPSTR "\n", IP2STR(&address->ip_info.ip));
     char status[40];
     snprintf(status, sizeof(status), "net up " IPSTR, IP2STR(&address->ip_info.ip));
     ble_setup_status(status);
   } else if (base == ETH_EVENT && (event == ETHERNET_EVENT_DISCONNECTED || event == ETHERNET_EVENT_STOP)) {
     network_up.store(false);
-    Serial.println("slate.net: down");
+    console_line("slate.net: down");
     ble_setup_status("net down");
   }
 }
@@ -802,7 +803,7 @@ static bool start_ethernet() {
     esp_eth_mac_t* mac = esp_eth_mac_new_openeth(&mac_config);
     esp_eth_phy_t* phy = esp_eth_phy_new_dp83848(&phy_config);
     if (!ethernet_netif || !mac || !phy) {
-      Serial.println("slate.net: ethernet allocation failed");
+      console_line("slate.net: ethernet allocation failed");
       if (mac) mac->del(mac);
       if (phy) phy->del(phy);
       if (ethernet_netif) esp_netif_destroy(ethernet_netif);
@@ -812,7 +813,7 @@ static bool start_ethernet() {
     esp_eth_config_t config = ETH_DEFAULT_CONFIG(mac, phy);
     esp_err_t result = esp_eth_driver_install(&config, &ethernet);
     if (result != ESP_OK) {
-      Serial.printf("slate.net: ethernet install failed %s\n", esp_err_to_name(result));
+      console_printf("slate.net: ethernet install failed %s\n", esp_err_to_name(result));
       mac->del(mac);
       phy->del(phy);
       esp_netif_destroy(ethernet_netif);
@@ -825,10 +826,10 @@ static bool start_ethernet() {
   }
   esp_err_t result = esp_eth_start(ethernet);
   ethernet_started = result == ESP_OK;
-  if (!ethernet_started) Serial.printf("slate.net: ethernet start failed %s\n", esp_err_to_name(result));
+  if (!ethernet_started) console_printf("slate.net: ethernet start failed %s\n", esp_err_to_name(result));
   return ethernet_started;
 #else
-  Serial.println("slate.net: simulator Ethernet unavailable; provision Wi-Fi on this board");
+  console_line("slate.net: simulator Ethernet unavailable; provision Wi-Fi on this board");
   return false;
 #endif
 }
@@ -866,7 +867,7 @@ static void begin_wifi() {
   if (eap_enabled) {
     esp_err_t result = esp_wifi_sta_enterprise_disable();
     if (result != ESP_OK) {
-      Serial.printf("slate.net: enterprise sign-in reset failed %s\n", esp_err_to_name(result));
+      console_printf("slate.net: enterprise sign-in reset failed %s\n", esp_err_to_name(result));
     }
     eap_enabled = false;
   }
@@ -876,20 +877,20 @@ static void begin_wifi() {
     return;
   }
   if (wifi.ca_key.length() && !wifi.ca.length()) {
-    Serial.printf("slate.net: the saved CA certificate for %s is missing; provision it again\n",
+    console_printf("slate.net: the saved CA certificate for %s is missing; provision it again\n",
                   wifi.ssid.c_str());
     ble_setup_status("error ca missing");
     return;
   }
   esp_err_t result = sign_in_enterprise();
   if (result != ESP_OK) {
-    Serial.printf("slate.net: enterprise sign-in setup failed %s\n", esp_err_to_name(result));
+    console_printf("slate.net: enterprise sign-in setup failed %s\n", esp_err_to_name(result));
     return;
   }
-  Serial.printf("slate.net: signing in to %s as %s with PEAP and MSCHAPv2\n", wifi.ssid.c_str(),
+  console_printf("slate.net: signing in to %s as %s with PEAP and MSCHAPv2\n", wifi.ssid.c_str(),
                 wifi.identity.c_str());
   if (!wifi.ca.length()) {
-    Serial.printf("slate.net: warning: %s server certificate not checked; provision its CA "
+    console_printf("slate.net: warning: %s server certificate not checked; provision its CA "
                   "certificate so a look-alike network cannot take the sign-in\n",
                   wifi.ssid.c_str());
   }
@@ -902,7 +903,7 @@ static void begin_wifi() {
     result = esp_wifi_set_config(WIFI_IF_STA, &config);
   }
   if (result == ESP_OK) result = esp_wifi_connect();
-  if (result != ESP_OK) Serial.printf("slate.net: enterprise join failed %s\n", esp_err_to_name(result));
+  if (result != ESP_OK) console_printf("slate.net: enterprise join failed %s\n", esp_err_to_name(result));
 }
 
 static void connect_network() {
@@ -916,7 +917,7 @@ static void connect_network() {
     esp_eth_stop(ethernet);
     ethernet_started = false;
   }
-  Serial.println("slate.net: down");
+  console_line("slate.net: down");
   if (mode == "eth") {
     start_ethernet();
   } else if (mode == "wifi" && wifi.ssid.length()) {
@@ -940,12 +941,12 @@ __attribute__((noinline)) static bool ca_parses(const String& pem) {
 static bool save_preference(const char* key, const String& value) {
   if (!preferences_open) preferences_open = preferences.begin("slate-cloud", false);
   if (!preferences_open) {
-    Serial.println("slate.net: provisioning storage unavailable");
+    console_line("slate.net: provisioning storage unavailable");
     ble_setup_status("error storage");
     return false;
   }
   if (preferences.putString(key, value) == value.length()) return true;
-  Serial.printf("slate.net: provisioning save failed %s\n", key);
+  console_printf("slate.net: provisioning save failed %s\n", key);
   ble_setup_status("error storage");
   return false;
 }
@@ -987,7 +988,7 @@ static bool store_ca(const WifiLogin& login) {
   if (!login.ca.length()) return load_ca(login.ca_key).length() > 0;
   if (blob_length(login.ca_key.c_str())) {
     if (load_ca(login.ca_key) == login.ca) return true;
-    Serial.printf("slate.net: CA key %s already holds another certificate\n", login.ca_key.c_str());
+    console_printf("slate.net: CA key %s already holds another certificate\n", login.ca_key.c_str());
     return false;
   }
   return preferences.putBytes(login.ca_key.c_str(), login.ca.c_str(), login.ca.length()) ==
@@ -999,7 +1000,7 @@ static bool store_record(const char* key, const WifiLogin& login) {
                         login.anonymous.c_str(), login.domain.c_str(), login.ca_key.c_str()}};
   unsigned char* bytes = static_cast<unsigned char*>(calloc(1, WIFI_RECORD_MAX));
   if (!bytes) {
-    Serial.printf("slate.net: no memory to save network %s\n", key);
+    console_printf("slate.net: no memory to save network %s\n", key);
     return false;
   }
   size_t size = encode_wifi_record(record, bytes, WIFI_RECORD_MAX);
@@ -1021,7 +1022,7 @@ static bool load_record(const char* key, WifiLogin& login) {
     login = WifiLogin{record.field[0], record.field[1], record.field[2], record.field[3],
                       record.field[4], "", record.field[5]};
   } else {
-    Serial.printf("slate.net: saved network %s unreadable: %s\n", key, problem);
+    console_printf("slate.net: saved network %s unreadable: %s\n", key, problem);
   }
   if (bytes) {
     memset(bytes, 0, WIFI_RECORD_MAX);
@@ -1035,7 +1036,7 @@ static void forget_unused_cas();
 static bool save_wifi() {
   if (!save_preference("mode", mode)) return false;
   if (!store_ca(wifi) || !store_record("wifi", wifi)) {
-    Serial.println("slate.net: provisioning save failed wifi");
+    console_line("slate.net: provisioning save failed wifi");
     ble_setup_status("error storage");
     return false;
   }
@@ -1061,9 +1062,9 @@ static void provision(char* line) {
   if (!strcmp(line, "net scan")) {
     WiFi.disconnect();
     int found = WiFi.scanNetworks();
-    Serial.printf("slate.net: scan found %d networks\n", found);
+    console_printf("slate.net: scan found %d networks\n", found);
     for (int i = 0; i < found; ++i) {
-      Serial.printf("slate.net: ssid=\"%s\" rssi=%d channel=%d\n", WiFi.SSID(i).c_str(),
+      console_printf("slate.net: ssid=\"%s\" rssi=%d channel=%d\n", WiFi.SSID(i).c_str(),
                     WiFi.RSSI(i), WiFi.channel(i));
     }
     WiFi.scanDelete();
@@ -1073,7 +1074,7 @@ static void provision(char* line) {
   }
   if (!strcmp(line, "net ca clear")) {
     staged_ca = "";
-    Serial.println("slate.net: ca cleared");
+    console_line("slate.net: ca cleared");
     ble_setup_status("ca cleared");
     return;
   }
@@ -1081,13 +1082,13 @@ static void provision(char* line) {
     const char* problem = check_ca_line(line + 11, staged_ca.length());
     if (problem) {
       staged_ca = "";
-      Serial.printf("slate.net: invalid ca line: %s\n", problem);
+      console_printf("slate.net: invalid ca line: %s\n", problem);
       ble_setup_status("error ca");
       return;
     }
     staged_ca += line + 11;
     staged_ca += '\n';
-    Serial.printf("slate.net: ca staged %u bytes\n", staged_ca.length());
+    console_printf("slate.net: ca staged %u bytes\n", staged_ca.length());
     String status = "ca staged " + String(staged_ca.length());
     ble_setup_status(status.c_str());
     return;
@@ -1106,7 +1107,7 @@ static void provision(char* line) {
     String ca = staged_ca;
     staged_ca = "";
     if (!problem && !fields.identity && ca.length()) {
-      Serial.println("slate.net: dropped the staged CA certificate; only enterprise Wi-Fi uses one");
+      console_line("slate.net: dropped the staged CA certificate; only enterprise Wi-Fi uses one");
       ca = "";
     }
     if (!problem && fields.identity && *fields.domain && !ca.length()) {
@@ -1114,7 +1115,7 @@ static void provision(char* line) {
     }
     if (!problem && ca.length() && !ca_parses(ca)) problem = "CA certificate does not parse";
     if (problem) {
-      Serial.printf("slate.net: invalid wifi provisioning: %s\n", problem);
+      console_printf("slate.net: invalid wifi provisioning: %s\n", problem);
       ble_setup_status("error wifi");
       return;
     }
@@ -1128,14 +1129,14 @@ static void provision(char* line) {
                      ca.length() ? ca_key_for(ca) : ""};
     mode = "wifi";
     join_deadline = (millis() + (wifi.enterprise() ? EAP_JOIN_MS : JOIN_MS)) | 1;
-    Serial.printf("slate.net: joining %s\n", wifi.ssid.c_str());
+    console_printf("slate.net: joining %s\n", wifi.ssid.c_str());
     ble_setup_status("joining wifi");
     connect_network();
     return;
   } else if (!strncmp(line, "cloud ", 6)) {
     char* secret = strchr(line + 6, ' ');
     if (!secret || !(String(line + 6).startsWith("ws://") || String(line + 6).startsWith("wss://"))) {
-      Serial.println("slate.cloud: invalid provisioning");
+      console_line("slate.cloud: invalid provisioning");
       ble_setup_status("error cloud");
       return;
     }
@@ -1144,7 +1145,7 @@ static void provision(char* line) {
     url = line + 6;
     token = secret;
     if (!url.length() || !token.length() || token.indexOf('\r') >= 0 || token.indexOf('\n') >= 0) {
-      Serial.println("slate.cloud: invalid provisioning");
+      console_line("slate.cloud: invalid provisioning");
       ble_setup_status("error cloud");
       return;
     }
@@ -1155,11 +1156,11 @@ static void provision(char* line) {
     configured = false;
     retry_ms = 1000;
     provisioned.store(true);
-    Serial.println("slate.cloud: provisioned");
+    console_line("slate.cloud: provisioned");
     cloud_saved = true;
     ble_setup_status("saved cloud");
   } else {
-    Serial.println("slate.net: invalid provisioning command");
+    console_line("slate.net: invalid provisioning command");
     ble_setup_status("error command");
     return;
   }
@@ -1223,9 +1224,9 @@ static void remember_network() {
     forget_preference("ssid");
     forget_preference("password");
     forget_unused_cas();
-    Serial.printf("slate.net: saved %s as the last good network\n", wifi.ssid.c_str());
+    console_printf("slate.net: saved %s as the last good network\n", wifi.ssid.c_str());
   } else {
-    Serial.println("slate.net: could not save the network list");
+    console_line("slate.net: could not save the network list");
   }
 }
 
@@ -1278,13 +1279,13 @@ static void rejoin_wifi() {
   int choice = pick_network(found);
   WiFi.scanDelete();
   wifi_heard_at.store(millis());
-  if (found < 0) Serial.printf("slate.net: scan failed %d\n", found);
-  else if (choice < 0) Serial.printf("slate.net: no saved network in range, scan found %d\n", found);
+  if (found < 0) console_printf("slate.net: scan failed %d\n", found);
+  else if (choice < 0) console_printf("slate.net: no saved network in range, scan found %d\n", found);
   last_rejoin = choice;
   if (choice >= 0 && known[choice] != wifi) {
     wifi = known[choice];
     if (wifi.ca_key.length()) wifi.ca = load_ca(wifi.ca_key);
-    Serial.printf("slate.net: switching to %s\n", wifi.ssid.c_str());
+    console_printf("slate.net: switching to %s\n", wifi.ssid.c_str());
   }
   begin_wifi();
 }
@@ -1311,7 +1312,7 @@ static void forget_unused_cas() {
   nvs_release_iterator(entry);
   for (int i = 0; i < count; ++i) {
     preferences.remove(stale[i]);
-    Serial.printf("slate.net: removed unused CA certificate %s\n", stale[i]);
+    console_printf("slate.net: removed unused CA certificate %s\n", stale[i]);
   }
 }
 
@@ -1324,7 +1325,7 @@ static void prefer_public_dns() {
 
 static void cloud_task(void* starter) {
   if (!Network.begin()) {
-    Serial.println("slate.net: stack initialization failed");
+    console_line("slate.net: stack initialization failed");
     xTaskNotifyGive(static_cast<TaskHandle_t>(starter));
     vTaskDelete(nullptr);
   }
@@ -1343,7 +1344,7 @@ static void cloud_task(void* starter) {
 #endif
     }
   } else if (result != ESP_ERR_NVS_NOT_FOUND) {
-    Serial.printf("slate.net: provisioning load failed %s\n", esp_err_to_name(result));
+    console_printf("slate.net: provisioning load failed %s\n", esp_err_to_name(result));
   }
   provisioned.store(url.length() && token.length());
   ble_setup_boot(!url.length() || !token.length());
@@ -1353,7 +1354,7 @@ static void cloud_task(void* starter) {
       wifi_heard_at.store(millis());
     } else if (event == ARDUINO_EVENT_WIFI_STA_GOT_IP) {
       network_up.store(true);
-      Serial.printf("slate.net: up %s rssi=%d dBm ssid=%s\n", WiFi.localIP().toString().c_str(),
+      console_printf("slate.net: up %s rssi=%d dBm ssid=%s\n", WiFi.localIP().toString().c_str(),
                     WiFi.RSSI(), WiFi.SSID().c_str());
       String status = "net up " + WiFi.localIP().toString();
       ble_setup_status(status.c_str());
@@ -1365,7 +1366,7 @@ static void cloud_task(void* starter) {
       wifi_heard_at.store(millis());
 #endif
       if (info.wifi_sta_disconnected.reason == WIFI_REASON_802_1X_AUTH_FAILED) eap_rejected.store(true);
-      Serial.printf("slate.net: down reason=%u\n", info.wifi_sta_disconnected.reason);
+      console_printf("slate.net: down reason=%u\n", info.wifi_sta_disconnected.reason);
       ble_setup_status("net down");
     }
   });
@@ -1396,20 +1397,20 @@ static void cloud_task(void* starter) {
     if (rejected && !join_deadline && mode == "wifi") {
       rejected_wait = rejected_wait ? std::min(rejected_wait * 2, REJECTED_LONGEST_MS) : REJECTED_FIRST_MS;
       wifi_heard_at.store(millis());
-      Serial.printf("slate.net: %s rejected the sign-in; trying again in %lu s\n", wifi.ssid.c_str(),
+      console_printf("slate.net: %s rejected the sign-in; trying again in %lu s\n", wifi.ssid.c_str(),
                     rejected_wait / 1000);
     }
     if (join_deadline && up && WiFi.SSID() == wifi.ssid) {
       join_deadline = 0;
       if (save_wifi()) {
         net_saved = true;
-        Serial.printf("slate.net: saved %s\n", wifi.ssid.c_str());
+        console_printf("slate.net: saved %s\n", wifi.ssid.c_str());
         ble_setup_status("saved net");
         if (cloud_saved) ble_setup_finish();
       }
     } else if (join_deadline && (rejected || int32_t(millis() - join_deadline) >= 0)) {
       join_deadline = 0;
-      Serial.printf("slate.net: could not join %s%s; kept the previous network\n", wifi.ssid.c_str(),
+      console_printf("slate.net: could not join %s%s; kept the previous network\n", wifi.ssid.c_str(),
                     rejected ? ", the network rejected the sign-in" : "");
       ble_setup_status("error wifi join");
       mode = saved_mode;
@@ -1419,7 +1420,7 @@ static void cloud_task(void* starter) {
                (join_deadline ? wifi.enterprise() : !ble_setup_active()) &&
                millis() - wifi_heard_at.load() >= std::max(rejoin_wait, rejected_wait)) {
       wifi_heard_at.store(millis());
-      Serial.printf("slate.net: rejoining %s after %lu s quiet\n", wifi.ssid.c_str(), rejoin_wait / 1000);
+      console_printf("slate.net: rejoining %s after %lu s quiet\n", wifi.ssid.c_str(), rejoin_wait / 1000);
 #ifdef SLATE_MULTI_WIFI
       if (join_deadline) WiFi.reconnect();
       else rejoin_wifi();
@@ -1441,7 +1442,7 @@ static void cloud_task(void* starter) {
       if (!use_ethernet.load() && !connected) prefer_public_dns();
       if (url.length() && token.length() && !configured) {
         configured = configure_socket();
-        if (!configured) Serial.println("slate.cloud: invalid URL");
+        if (!configured) console_line("slate.cloud: invalid URL");
       }
       if (configured) socket.poll();
     } else if (connected) {
@@ -1456,14 +1457,14 @@ static void cloud_task(void* starter) {
         if (live.exchange(!live.load())) {
           send_type("hangup");
           slate_request_state(IDLE);
-          Serial.println("slate.live: hangup");
+          console_line("slate.live: hangup");
         } else {
           if (active_turn) send_turn("cancel");
           drop_turn();
           error_at = 0;
           slate_request_state_unless_muted(SLATE_LISTEN);
           send_type("live");
-          Serial.println("slate.live: requested");
+          console_line("slate.live: requested");
         }
       } else if (live.load() && !event.bytes) {
         if (event.state == IDLE) {
@@ -1471,7 +1472,7 @@ static void cloud_task(void* starter) {
           send_type("hangup");
           live.store(false);
           slate_request_state(IDLE);
-          Serial.println("slate.live: hangup");
+          console_line("slate.live: hangup");
         }
       } else if (event.bytes) {
         if (recording || live.load()) {
@@ -1479,7 +1480,7 @@ static void cloud_task(void* starter) {
             mic_sent_at = millis() | 1;
             display_set_mic_live(true);
           } else {
-            Serial.println("slate.cloud: audio send failed");
+            console_line("slate.cloud: audio send failed");
           }
         }
       } else if (event.state == SLATE_LISTEN) {
@@ -1487,7 +1488,7 @@ static void cloud_task(void* starter) {
       } else if (event.state == SLATE_TRANSCRIBE && recording) {
         end_at = millis() + END_TAIL_MS;
       } else if (event.state == SLATE_TRANSCRIBE && !active_turn) {
-        Serial.println("slate.cloud: no recording to send");
+        console_line("slate.cloud: no recording to send");
         slate_request_state_from(SLATE_TRANSCRIBE, IDLE);
       } else if ((event.state == IDLE || (event.state == SLATE_MUTE && recording)) &&
                  active_turn) {
@@ -1505,7 +1506,7 @@ static void cloud_task(void* starter) {
     if (connected && active_turn && !live.load() &&
         (state == SLATE_TRANSCRIBE || state == SLATE_RESPOND) &&
         millis() - turn_heard_at >= TURN_SILENCE_MS) {
-      Serial.println("slate.cloud.error: the cloud stopped answering this turn");
+      console_line("slate.cloud.error: the cloud stopped answering this turn");
       interrupt_turn("cloud stopped answering");
       send_turn("cancel");
       drop_turn();
@@ -1536,7 +1537,7 @@ static void cloud_task(void* starter) {
 static void backpressure() {
   static uint32_t last_drop;
   if (millis() - last_drop >= 1000) {
-    Serial.println("slate.cloud: microphone backpressure");
+    console_line("slate.cloud: microphone backpressure");
     last_drop = millis();
   }
 }
@@ -1549,7 +1550,7 @@ static void send_audio(const uint8_t* audio, size_t bytes) {
   CloudEvent event = {};
   event.bytes = bytes;
   memcpy(event.audio, audio, bytes);
-  if (xQueueSend(events, &event, 0) != pdTRUE) Serial.println("slate.cloud: audio queue full");
+  if (xQueueSend(events, &event, 0) != pdTRUE) console_line("slate.cloud: audio queue full");
 }
 
 #ifdef SLATE_BOARD_S3
@@ -1564,9 +1565,9 @@ static void encode(void*) {
     xQueueReceive(frames, frame, portMAX_DELAY);
     int bytes = opus_encode(encoder, frame, MIC_FRAME_SAMPLES, packet, sizeof(packet));
     if (bytes > 0) send_audio(packet, bytes);
-    else Serial.printf("slate.cloud: opus encode failed %d\n", bytes);
+    else console_printf("slate.cloud: opus encode failed %d\n", bytes);
     if (++record_bytes == 100) {
-      Serial.printf("slate.cloud: opus %d bytes per 20 ms, stack left %u\n", bytes,
+      console_printf("slate.cloud: opus %d bytes per 20 ms, stack left %u\n", bytes,
                     unsigned(uxTaskGetStackHighWaterMark(nullptr)));
     }
   }
@@ -1619,13 +1620,13 @@ void cloud_start() {
 void cloud_provision(const char* line) {
   Provision command = {};
   if (strlen(line) >= sizeof(command.line)) {
-    Serial.println("slate.net: provisioning command too long");
+    console_line("slate.net: provisioning command too long");
     ble_setup_status("error length");
     return;
   }
   strcpy(command.line, line);
   if (xQueueSend(provisions, &command, 0) != pdTRUE) {
-    Serial.println("slate.net: provisioning queue full");
+    console_line("slate.net: provisioning queue full");
     ble_setup_status("error busy");
   }
   memset(&command, 0, sizeof(command));
@@ -1635,14 +1636,14 @@ void cloud_state(SlateState state) {
   if (!events) return;
   if (!ready.load()) {
     if (state == SLATE_TRANSCRIBE && provisioned.load()) {
-      Serial.println("slate.cloud: offline; recording not sent");
+      console_line("slate.cloud: offline; recording not sent");
       slate_request_state_from(SLATE_TRANSCRIBE, IDLE);
     }
     return;
   }
   CloudEvent event = {};
   event.state = state;
-  if (xQueueSend(events, &event, 0) != pdTRUE) Serial.println("slate.cloud: state queue full");
+  if (xQueueSend(events, &event, 0) != pdTRUE) console_line("slate.cloud: state queue full");
 }
 
 void cloud_audio(const int16_t* samples, size_t count) {
@@ -1665,17 +1666,17 @@ void cloud_answer_approval(bool approve) {
   if (!events) return;
   CloudEvent event = {};
   event.answer = approve ? 1 : 2;
-  if (xQueueSend(events, &event, 0) != pdTRUE) Serial.println("slate.approval: queue full");
+  if (xQueueSend(events, &event, 0) != pdTRUE) console_line("slate.approval: queue full");
 }
 
 void cloud_toggle_live() {
   if (!ready.load()) {
-    Serial.println("slate.live: cloud disconnected");
+    console_line("slate.live: cloud disconnected");
     return;
   }
   CloudEvent event = {};
   event.toggle_live = true;
-  if (xQueueSend(events, &event, 0) != pdTRUE) Serial.println("slate.live: control queue full");
+  if (xQueueSend(events, &event, 0) != pdTRUE) console_line("slate.live: control queue full");
 }
 
 bool cloud_live() { return live.load(); }

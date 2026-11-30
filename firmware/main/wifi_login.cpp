@@ -1,3 +1,4 @@
+#include "console.h"
 #include "wifi_login.h"
 #include <string.h>
 
