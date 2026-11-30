@@ -107,7 +107,9 @@ def check(board: dict, parts: dict) -> list[Problem]:
 
 def pcb_gpio_nets(path: Path = PCB) -> dict[int, str]:
     text = path.read_text()
-    start = text.index(f'\n\t(footprint "{MODULE}"')
+    start = text.find(f'\n\t(footprint "{MODULE}"')
+    if start < 0:
+        return {}
     end = text.index("\n\t)\n", start)
     nets = {}
     for pad in text[start:end].split("\n\t\t(pad ")[1:]:
@@ -122,6 +124,10 @@ def pcb_gpio_nets(path: Path = PCB) -> dict[int, str]:
 
 
 def check_pcb(board: dict, nets: dict[int, str]) -> list[Problem]:
+    if not nets:
+        return [
+            Problem("error", "board", f"the PCB has no {MODULE} footprint to check")
+        ]
     problems = []
     assigned: dict[int, str] = {}
     for name, device in board["device"].items():

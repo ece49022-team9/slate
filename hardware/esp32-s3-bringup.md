@@ -103,16 +103,19 @@ gerbers in `gerber/` match the current `.kicad_pcb` copper.
    stays black or white, run `make monitor FIRMWARE_ENV=slate-s3-pcb`, press
    `b` for color bars and `k` to step the SPI clock, then recheck the jumpers.
 7. **Mic.** Unplug USB, plug the mic into J4 and run `make pcb-check STEPS=pcb`
-   again. The `mic` check passes when the left slot moves and the right stays
-   flat. If it says the mic answers on the right slot, the mic is in J3. Then
-   run `make monitor FIRMWARE_ENV=slate-s3-pcb`, send `1` to listen and watch
+   again. The `mic` check passes when the left slot moves and fails when only
+   the right slot moves, which means the mic is in J3. When both slots move it
+   cannot tell, because an empty slot on the shared data line can repeat the
+   other, so check by eye that the mic is in J4. Then run `make monitor FIRMWARE_ENV=slate-s3-pcb`, send `1` to listen and watch
    the `slate.mic` rms and peak lines rise when you speak or tap near it. Send
    `0` to stop.
 8. **Speaker.** Unplug USB, connect a 4 to 8 Ω speaker to LS1 and run
    `make pcb-check STEPS=pcb`. The `amp` check passes when I2S runs and SD_MODE
    is driven high. In `make monitor FIRMWARE_ENV=slate-s3-pcb` press `t` for a
    half-second 440 Hz tone. At this point a plain `make pcb-check` should pass
-   every step.
+   every step. It marks the display, mic and amp passes "confirm by hand",
+   since the panel and the amp cannot answer back: the looks and listens in
+   steps 6 to 8 are the real check.
 9. **Power circuit.** Follow `hardware/power-testing.md` with the
    `slate-s3-pcb-power` image: `make flash FIRMWARE_ENV=slate-s3-pcb-power`.
    It asserts PWR_HOLD before anything else and reads the MAX17048 fuel gauge

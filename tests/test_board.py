@@ -276,3 +276,9 @@ class PcbTests(unittest.TestCase):
         self.assertIn("constexpr bool SPEAKER_SD_DRIVE = true;", generated)
         self.assertIn("constexpr int LED_STATUS = 48;", generated)
         self.assertNotIn("constexpr bool POWER_ENABLED", generated)
+
+    def test_missing_module_footprint_is_an_error(self):
+        self.assertEqual(
+            [p.message for p in check_pcb(self.board, {})],
+            ["the PCB has no RF_Module:ESP32-S3-WROOM-1 footprint to check"],
+        )
