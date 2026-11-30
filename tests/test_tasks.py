@@ -812,10 +812,27 @@ class TaskServiceTests(unittest.IsolatedAsyncioTestCase):
                 tasks.connect(Listener(["unconfirmed"]))
                 await tasks.deliver_all()
         stored = await tasks.ledger.task(task.id)
-        self.assertEqual(stored.delivery_attempts, 8)
+        self.assertEqual(stored.unconfirmed, 8)
         self.assertIsNotNone(stored.given_up_at)
         self.assertIsNone(stored.spoken_at)
         self.assertIn("gave up speaking", logs.output[0])
+
+    async def test_talking_over_a_result_never_makes_it_give_up(self):
+        tasks, _ = self.service(answer("Ok."))
+        token, _ = turn_scope(tasks)
+        task = await tasks.accept(token, "Interrupted often", "r", True)
+        await settle(tasks)
+        for _ in range(12):
+            tasks.connect(Listener(["cancelled"]))
+            await tasks.deliver_all()
+        stored = await tasks.ledger.task(task.id)
+        self.assertEqual((stored.delivery_attempts, stored.unconfirmed), (12, 0))
+        self.assertIsNone(stored.given_up_at)
+        last = Listener()
+        tasks.connect(last)
+        await tasks.deliver_all()
+        self.assertEqual(last.heard[0].delivery_id, task.delivery_id + "-13")
+        self.assertIsNotNone((await tasks.ledger.task(task.id)).spoken_at)
 
     async def test_an_occurrence_saved_but_never_started_starts_on_the_next_tick(self):
         clock = Clock()
