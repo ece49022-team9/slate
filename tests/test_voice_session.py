@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from opuslib_next import APPLICATION_VOIP, Encoder
 from pydantic import ValidationError
 from slate.app import app
-from slate.device import OrbRequest
+from slate.device import DeviceRejected, OrbRequest
 from slate.tasks.service import Delivery
 from slate.voice.audio import MAX_AUDIO_SECONDS, SAMPLE_BYTES, SAMPLE_RATE
 from slate.voice.session import Hello, VoiceSession, VoiceSessions
@@ -773,12 +773,18 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
                 await asyncio.sleep(0)
             (request_id,) = session.receipts
             await session.control(
-                {"type": "receipt", "request_id": request_id, "error": "invalid"}
+                {
+                    "type": "receipt",
+                    "request_id": request_id,
+                    "ok": False,
+                    "error": {"code": "invalid_params"},
+                }
             )
 
         responder = asyncio.create_task(reject())
-        with self.assertRaisesRegex(RuntimeError, "rejected"):
+        with self.assertRaises(DeviceRejected) as raised:
             await device.get_status()
+        self.assertEqual(raised.exception.code, "invalid_params")
         await responder
 
     async def test_an_approved_action_speaks_only_its_judged_outcome(self):

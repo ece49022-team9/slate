@@ -8,6 +8,7 @@ static constexpr uint32_t SAMPLE_MS = 5000;
 static constexpr uint32_t STALE_MS = 10000;
 static constexpr uint32_t DEBOUNCE_MS = 30;
 static constexpr uint32_t LONG_PRESS_MS = 2000;
+static constexpr uint32_t HOLD_PRESS_MS = 1000;
 
 static PowerStatus status;
 static bool started = false;
@@ -20,6 +21,8 @@ static bool stable_pressed = false;
 static bool button_armed = false;
 static uint32_t raw_changed_at = 0;
 static uint32_t press_at = 0;
+static PowerPress released = PowerPress::NONE;
+static bool approval_pending = false;
 
 static bool read_register(uint8_t reg, uint16_t& value) {
   Wire.beginTransmission(MAX17048_ADDR);
@@ -68,9 +71,17 @@ static void read_button(uint32_t now) {
   }
   if (stable_pressed != raw_pressed) {
     stable_pressed = raw_pressed;
-    if (stable_pressed) press_at = now;
+    if (stable_pressed) {
+      press_at = now;
+    } else {
+      uint32_t held = now - press_at;
+      released = held < HOLD_PRESS_MS                     ? PowerPress::SHORT
+                 : held < LONG_PRESS_MS || approval_pending ? PowerPress::HOLD
+                                                            : PowerPress::NONE;
+    }
   }
-  if (stable_pressed && raw_pressed && uint32_t(now - press_at) >= LONG_PRESS_MS) {
+  if (stable_pressed && raw_pressed && !approval_pending &&
+      uint32_t(now - press_at) >= LONG_PRESS_MS) {
     shutdown_requested = true;
     Serial.println("power: shutdown requested");
   }
@@ -108,6 +119,14 @@ bool power_update() {
     read_battery();
   }
   return shutdown_requested;
+}
+
+void power_set_approval(bool pending) { approval_pending = pending; }
+
+PowerPress power_take_press() {
+  PowerPress press = released;
+  released = PowerPress::NONE;
+  return press;
 }
 
 PowerStatus power_status() {

@@ -13,6 +13,7 @@ import numpy as np
 import soxr
 import websockets
 
+from slate.device import command_error, rejection
 from slate.stack import SETTINGS
 from slate.voice.audio import SAMPLE_BYTES, SAMPLE_RATE, read_wav, write_wav
 from slate.voice.timing import Timeline
@@ -78,7 +79,10 @@ class Display:
         self.text = ""
         self.custom = False
 
-    def apply(self, command: dict) -> dict:
+    def apply(self, command: dict, turn_id: str) -> dict:
+        code = command_error(command, turn_id)
+        if code is not None:
+            return rejection(command.get("request_id"), code)
         arguments = command["arguments"]
         if command["operation"] == "set_orb":
             self.color, self.radius = arguments["color"].lower(), arguments["radius"]
@@ -90,6 +94,7 @@ class Display:
         return {
             "type": "receipt",
             "request_id": command["request_id"],
+            "ok": True,
             "operation": command["operation"],
             "revision": self.revision,
             "state": 4,
@@ -157,7 +162,7 @@ async def converse(
                 kind = event["type"]
                 if kind == "command":
                     commands.append(event)
-                    await socket.send(json.dumps(display.apply(event)))
+                    await socket.send(json.dumps(display.apply(event, turn["turn_id"])))
                 elif kind in ("error", "cancelled"):
                     raise RuntimeError(event.get("message", f"Voice turn {kind}"))
                 elif kind == "transcript":

@@ -20,3 +20,7 @@ void power_start(); // Call first in setup(): asserts HOLD before peripheral sta
 bool power_update(); // True means shutdown requested; remains true after cutoff.
 PowerStatus power_status(); // Retains last-good values even when invalid/stale.
 void power_finish_shutdown(); // Call ONLY after all peripheral cleanup succeeds.
+
+enum class PowerPress : uint8_t { NONE, SHORT, HOLD };
+PowerPress power_take_press();
+void power_set_approval(bool pending);

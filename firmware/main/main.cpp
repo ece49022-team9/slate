@@ -13,6 +13,7 @@
 #include "perf.h"
 #include "cloud.h"
 #include "device_command.h"
+#include "display.h"
 
 static std::atomic<bool> speaker_test_running{false};
 
@@ -91,15 +92,52 @@ void setup() {
   Serial.printf("slate.boot: %s PDM mic on CLK=%d DATA=%d\n", BOARD_MCU, MIC_CLK, MIC_DATA);
   cloud_start();
   oled_start();
+#ifdef SLATE_BOARD_S3
+  pinMode(CONSOLE_BOOT, INPUT_PULLUP);
+#endif
 #ifdef SLATE_TFT
-  Serial.println("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, b for TFT color bars, k for the next TFT SPI clock");
+  Serial.println("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, y or n to answer an approval, z to clear the display, b for TFT color bars, k for the next TFT SPI clock");
 #else
   Serial.printf("slate.boot: OLED on CLK=%d MOSI=%d CS=%d DC=%d RESET=%d at %u Hz\n",
                 OLED_CLK, OLED_DATA, OLED_CS, OLED_DC, OLED_RESET, OLED_SPI_HZ);
-  Serial.println("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call");
+  Serial.println("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, y or n to answer an approval, z to clear the display");
 #endif
   Serial.println("slate.state: 0");
 }
+
+#ifdef SLATE_BOARD_S3
+static void read_boot_button() {
+  static bool armed = false, pressed = false, raw = false, answered = false, pending = false;
+  static uint32_t changed_at = 0, pressed_at = 0;
+  uint32_t now = millis();
+  bool level = digitalRead(CONSOLE_BOOT) == LOW;
+  if (level != raw) {
+    raw = level;
+    changed_at = now;
+  }
+  if (now - changed_at < 30) return;
+  if (!armed) {
+    armed = !raw;
+    pressed = raw;
+    return;
+  }
+  if (raw != pressed) {
+    pressed = raw;
+    if (pressed) {
+      pressed_at = now;
+      answered = false;
+      pending = cloud_approval_pending();
+    } else if (pending && !answered && cloud_approval_pending()) {
+      cloud_answer_approval(false);
+    }
+  }
+  if (pressed && pending && !answered && now - pressed_at >= 1000 &&
+      cloud_approval_pending()) {
+    answered = true;
+    cloud_answer_approval(true);
+  }
+}
+#endif
 
 static void send_audio(const int16_t* samples, size_t count) {
   uint16_t bytes = count * sizeof(int16_t);
@@ -109,6 +147,7 @@ static void send_audio(const int16_t* samples, size_t count) {
 }
 
 void loop() {
+  power_set_approval(cloud_approval_pending());
   bool shutting_down = power_update();
   static SlateState reported_state = IDLE;
   static bool streaming = false;
@@ -176,6 +215,11 @@ void loop() {
       }
     } else if (key == 'c') {
       cloud_toggle_live();
+    } else if (key == 'y' || key == 'n') {
+      cloud_answer_approval(key == 'y');
+    } else if (key == 'z') {
+      display_clear();
+      Serial.println("slate.display: cleared");
 #ifdef SLATE_TFT
     } else if (key == 'b') {
       oled_test_pattern();
@@ -184,12 +228,19 @@ void loop() {
 #endif
     }
   }
+  PowerPress press = power_take_press();
+  if (press != PowerPress::NONE && cloud_approval_pending()) {
+    cloud_answer_approval(press == PowerPress::HOLD);
+  }
+#ifdef SLATE_BOARD_S3
+  read_boot_button();
+#endif
   SlateState state = slate_get_state();
   if (state != reported_state) {
     Serial.printf("slate.state: %u\n", static_cast<unsigned>(state));
     reported_state = state;
   }
-  if (cloud_live() || state == SLATE_LISTEN ||
+  if ((cloud_live() && state != SLATE_MUTE) || state == SLATE_LISTEN ||
       (state == SLATE_TRANSCRIBE && cloud_recording())) {
     int16_t samples[MIC_FRAME_SAMPLES];
     size_t count;

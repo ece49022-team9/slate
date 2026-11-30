@@ -64,7 +64,7 @@ static void capture(void*) {
     if (error != ESP_OK || bytes == 0 || bytes % 4 != 0) {
       ESP_LOGE("slate.pdm", "Capture failed: %s, %u bytes", esp_err_to_name(error), unsigned(bytes));
       mic_set_state(SLATE_ERROR);
-      slate_request_state(SLATE_ERROR);
+      slate_request_state_unless_muted(SLATE_ERROR);
       vTaskDelay(pdMS_TO_TICKS(20));
       continue;
     }
@@ -75,7 +75,7 @@ static void capture(void*) {
     perf_stack(PerfTask::PDM);
     if (!accepted) {
       mic_set_state(SLATE_ERROR);
-      slate_request_state(SLATE_ERROR);
+      slate_request_state_unless_muted(SLATE_ERROR);
     }
   }
   esp_err_t error = i2s_channel_disable(receiver);

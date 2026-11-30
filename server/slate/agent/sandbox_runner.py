@@ -10,7 +10,6 @@ import httpx
 RESULT = "__slate_result__"
 OPERATIONS = {
     "set_orb": "POST",
-    "reset_orb": "POST",
     "show_text": "POST",
     "status": "GET",
 }
@@ -53,9 +52,6 @@ class Device:
 
     async def show_text(self, text: str) -> dict:
         return await self._request("show_text", {"text": text})
-
-    async def reset_orb(self) -> dict:
-        return await self._request("reset_orb", {})
 
     async def get_status(self) -> dict:
         return await self._request("status")

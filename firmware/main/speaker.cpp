@@ -7,6 +7,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/idf_additions.h"
 #include "freertos/stream_buffer.h"
+#include <algorithm>
 #include <atomic>
 #include <math.h>
 
@@ -16,6 +17,10 @@ static std::atomic<bool> reply_flush{false};
 static std::atomic<bool> reply_writing{false};
 static std::atomic<uint32_t> reply_arrived_at{0};
 static std::atomic<bool> stopping{false};
+static std::atomic<uint32_t> queued_bytes{0};
+static std::atomic<uint32_t> played_bytes{0};
+static std::atomic<uint32_t> lost_bytes{0};
+static std::atomic<uint32_t> flush_mark{0};
 
 static void amplifier(bool enabled) {
 #if defined(SLATE_BOARD_S3) && !defined(SLATE_PCM5102)
@@ -50,7 +55,13 @@ static void play_replies(void*) {
   bool playing = false;
   for (;;) {
     if (reply_flush.exchange(false)) {
-      while (xStreamBufferReceive(reply_audio, mono, sizeof(mono), 0)) {}
+      uint32_t mark = flush_mark.load();
+      while (int32_t(mark - played_bytes.load()) > 0) {
+        size_t want = std::min<size_t>(sizeof(mono), mark - played_bytes.load());
+        size_t discarded = xStreamBufferReceive(reply_audio, mono, want, 0);
+        if (!discarded) break;
+        played_bytes.fetch_add(discarded);
+      }
       playing = false;
     }
     size_t buffered = xStreamBufferBytesAvailable(reply_audio);
@@ -66,7 +77,11 @@ static void play_replies(void*) {
     size_t count = bytes / sizeof(int16_t);
     for (size_t i = 0; i < count; ++i) stereo[2 * i] = stereo[2 * i + 1] = mono[i];
     reply_writing.store(true);
-    if (count && !stopping.load()) speaker_write(reinterpret_cast<const uint8_t*>(stereo), count * 4);
+    size_t written = count && !stopping.load()
+                         ? speaker_write(reinterpret_cast<const uint8_t*>(stereo), count * 4)
+                         : 0;
+    if (written < count * 4) lost_bytes.fetch_add(bytes - written / 2);
+    played_bytes.fetch_add(bytes);
     reply_writing.store(false);
     perf_stack(PerfTask::SPEAKER);
   }
@@ -192,10 +207,15 @@ size_t speaker_write(const uint8_t* data, size_t bytes) {
 }
 
 void speaker_play(const uint8_t* pcm, size_t bytes) {
-  if (!reply_audio || stopping.load() || bytes % sizeof(int16_t)) return;
+  if (!reply_audio || stopping.load() || bytes % sizeof(int16_t)) {
+    lost_bytes.fetch_add(bytes);
+    return;
+  }
   reply_arrived_at.store(millis());
   size_t sent = xStreamBufferSend(reply_audio, pcm, bytes, pdMS_TO_TICKS(REPLY_WAIT_MS));
+  queued_bytes.fetch_add(sent);
   if (sent < bytes) {
+    lost_bytes.fetch_add(bytes - sent);
     static uint32_t last_overflow;
     if (millis() - last_overflow >= 1000) {
       Serial.printf("slate.speaker: reply buffer stayed full for %u ms, dropped %u bytes\n",
@@ -206,8 +226,15 @@ void speaker_play(const uint8_t* pcm, size_t bytes) {
 }
 
 void speaker_flush() {
+  flush_mark.store(queued_bytes.load());
   reply_flush.store(true);
 }
+
+uint32_t speaker_queued() { return queued_bytes.load(); }
+
+uint32_t speaker_played() { return played_bytes.load(); }
+
+uint32_t speaker_lost() { return lost_bytes.load(); }
 
 bool speaker_stop() {
   amplifier(false);

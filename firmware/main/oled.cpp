@@ -26,7 +26,7 @@ static void draw(void*) {
   TickType_t next_frame = xTaskGetTickCount();
   uint32_t report_started = millis();
   uint32_t frames = 0;
-  DisplayRect changed[2];
+  DisplayRect changed[DISPLAY_RECTS];
   while (!stop_requested.load()) {
     uint32_t frame = xTaskGetTickCount() / frame_ticks;
     int64_t started = esp_timer_get_time();

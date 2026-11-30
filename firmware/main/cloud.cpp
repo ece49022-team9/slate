@@ -18,6 +18,7 @@
 #include "ble_setup.h"
 #include "cloud_ca.h"
 #include "device_command.h"
+#include "display.h"
 #include "mic.h"
 #include "perf.h"
 #include "speaker.h"
@@ -28,6 +29,7 @@
 struct CloudEvent {
   SlateState state;
   bool toggle_live;
+  uint8_t answer;
   uint16_t bytes;
   uint8_t audio[MIC_FRAME_SAMPLES * sizeof(int16_t)];
 };
@@ -91,6 +93,42 @@ static size_t reply_bytes;
 static constexpr unsigned long TURN_SILENCE_MS = 120000;
 static constexpr unsigned long END_TAIL_MS = 50;
 static constexpr unsigned long DRAIN_LIMIT_MS = 10000;
+static constexpr size_t DELIVERY_ID_MAX = 64;
+static constexpr size_t PLAYED_MEMORY = 16;
+static constexpr size_t DELIVERIES = 4;
+
+struct Delivery {
+  char id[DELIVERY_ID_MAX + 1];
+  uint32_t end;
+  bool sealed;
+  uint32_t reached_at;
+  uint32_t lost_start;
+};
+
+static char played_ids[PLAYED_MEMORY][DELIVERY_ID_MAX + 1];
+static size_t played_next;
+static Delivery deliveries[DELIVERIES];
+static size_t delivery_count;
+static bool repeating;
+static bool text_shown;
+static constexpr size_t INTERRUPTED_MEMORY = 8;
+static String interrupted_turns[INTERRUPTED_MEMORY];
+static size_t interrupted_next;
+static uint32_t mic_sent_at;
+static constexpr size_t APPROVAL_ID_MAX = 64;
+static constexpr uint32_t APPROVAL_LONGEST_S = 120;
+
+struct Approval {
+  bool pending;
+  char run_id[APPROVAL_ID_MAX + 1];
+  char request_id[APPROVAL_ID_MAX + 1];
+  char turn_id[APPROVAL_ID_MAX + 1];
+  uint32_t expires_at;
+};
+
+static Approval approval;
+static std::atomic<bool> approval_open{false};
+static constexpr uint32_t MIC_LIVE_MS = 250;
 
 static void send_json(JsonDocument& document) {
   String json;
@@ -111,21 +149,282 @@ static void send_turn(const char* type) {
   send_json(document);
 }
 
+static bool played_before(const char* id) {
+  for (const char* played : played_ids) {
+    if (!strcmp(played, id)) return true;
+  }
+  return false;
+}
+
+static void send_played(const char* id) {
+  if (!connected) {
+    Serial.printf("slate.delivery: played %s while offline; the cloud will resend it\n", id);
+    return;
+  }
+  JsonDocument document;
+  document["type"] = "played";
+  document["delivery_id"] = id;
+  send_json(document);
+  Serial.printf("slate.delivery: played %s\n", id);
+}
+
+static void remember_played(const char* id) {
+  if (!played_before(id)) {
+    strncpy(played_ids[played_next], id, DELIVERY_ID_MAX);
+    played_ids[played_next][DELIVERY_ID_MAX] = 0;
+    played_next = (played_next + 1) % PLAYED_MEMORY;
+  }
+  send_played(id);
+}
+
+static void seal_delivery() {
+  if (delivery_count && !deliveries[delivery_count - 1].sealed) {
+    deliveries[delivery_count - 1].end = speaker_queued();
+    deliveries[delivery_count - 1].sealed = true;
+  }
+}
+
+static void confirm_deliveries(bool flushing) {
+  size_t kept = 0;
+  uint32_t played = speaker_played();
+  for (size_t i = 0; i < delivery_count; ++i) {
+    Delivery& delivery = deliveries[i];
+    bool reached = delivery.sealed && int32_t(played - delivery.end) >= 0;
+    if (reached && !delivery.reached_at) delivery.reached_at = millis() | 1;
+    bool done = reached && (flushing || int32_t(millis() - delivery.reached_at) >=
+                                            int32_t(SPEAKER_TAIL_MS));
+    if (done && speaker_lost() != delivery.lost_start) {
+      Serial.printf("slate.delivery: %s lost audio on the way to the speaker\n", delivery.id);
+    } else if (done) {
+      remember_played(delivery.id);
+    } else if (flushing) {
+      Serial.printf("slate.delivery: %s stopped before it finished playing\n", delivery.id);
+    } else {
+      deliveries[kept++] = delivery;
+    }
+  }
+  delivery_count = kept;
+}
+
+static void abandon_delivery();
+
+static void flush_speech() {
+  abandon_delivery();
+  speaker_flush();
+  confirm_deliveries(true);
+}
+
+static void abandon_delivery() {
+  if (delivery_count && !deliveries[delivery_count - 1].sealed) {
+    Serial.printf("slate.delivery: %s ended before all of its audio arrived\n",
+                  deliveries[delivery_count - 1].id);
+    --delivery_count;
+  }
+  repeating = false;
+}
+
+static void begin_delivery(JsonVariantConst value, bool final) {
+  if (value.isNull() && final) return;
+  if (value.isNull()) {
+    seal_delivery();
+    repeating = false;
+    return;
+  }
+  const char* id = value.is<const char*>() ? value.as<const char*>() : "";
+  if (!*id || strlen(id) > DELIVERY_ID_MAX) {
+    Serial.println("slate.delivery: ignored an invalid delivery id");
+    return;
+  }
+  if (delivery_count && !deliveries[delivery_count - 1].sealed &&
+      !strcmp(deliveries[delivery_count - 1].id, id)) {
+    return;
+  }
+  if (repeating && played_before(id)) return;
+  seal_delivery();
+  repeating = played_before(id);
+  if (repeating) {
+    Serial.printf("slate.delivery: %s already played; not playing it again\n", id);
+    send_played(id);
+    return;
+  }
+  if (delivery_count == DELIVERIES) {
+    Serial.printf("slate.delivery: too many items in flight; %s will not be confirmed\n",
+                  deliveries[0].id);
+    memmove(deliveries, deliveries + 1, sizeof(Delivery) * (DELIVERIES - 1));
+    --delivery_count;
+  }
+  Delivery& delivery = deliveries[delivery_count++];
+  strncpy(delivery.id, id, DELIVERY_ID_MAX);
+  delivery.id[DELIVERY_ID_MAX] = 0;
+  delivery.end = 0;
+  delivery.sealed = false;
+  delivery.reached_at = 0;
+  delivery.lost_start = speaker_lost();
+}
+
+static TurnOutcome parse_outcome(const char* kind) {
+  if (!strcmp(kind, "completed")) return TurnOutcome::COMPLETED;
+  if (!strcmp(kind, "unsuccessful")) return TurnOutcome::UNSUCCESSFUL;
+  if (!strcmp(kind, "unable_to_continue")) return TurnOutcome::UNABLE_TO_CONTINUE;
+  if (!strcmp(kind, "interrupted")) return TurnOutcome::INTERRUPTED;
+  return TurnOutcome::NONE;
+}
+
+static void latch_outcome(TurnOutcome outcome, const char* turn, const char* why) {
+  display_set_outcome(outcome);
+  Serial.printf("slate.outcome: %s %s%s%s\n",
+                outcome == TurnOutcome::COMPLETED ? "completed"
+                : outcome == TurnOutcome::UNSUCCESSFUL ? "unsuccessful"
+                : outcome == TurnOutcome::UNABLE_TO_CONTINUE ? "unable_to_continue"
+                                                             : "interrupted",
+                turn, *why ? " " : "", why);
+}
+
+static bool was_interrupted(const char* turn) {
+  for (const String& interrupted : interrupted_turns) {
+    if (interrupted.length() && interrupted == turn) return true;
+  }
+  return false;
+}
+
+static void interrupt_turn(const char* why) {
+  if (!active_turn || !turn_id.length()) return;
+  interrupted_turns[interrupted_next] = turn_id;
+  interrupted_next = (interrupted_next + 1) % INTERRUPTED_MEMORY;
+  latch_outcome(TurnOutcome::INTERRUPTED, turn_id.c_str(), why);
+}
+
+static bool screen_field(JsonVariantConst value, size_t limit) {
+  if (value.isNull()) return true;
+  if (!value.is<const char*>()) return false;
+  JsonString text = value.as<JsonString>();
+  if (text.size() > limit) return false;
+  for (size_t i = 0; i < text.size(); ++i) {
+    if (text.c_str()[i] < 32 || text.c_str()[i] > 126) return false;
+  }
+  return true;
+}
+
+static void receive_outcome(JsonDocument& document) {
+  const char* turn = document["turn_id"] | "";
+  const char* kind = document["kind"] | "";
+  TurnOutcome outcome = parse_outcome(kind);
+  bool fields = screen_field(document["label"], 24) && screen_field(document["title"], 40) &&
+                screen_field(document["detail"], 96) && screen_field(document["footer"], 32) &&
+                (document["verified"].isNull() || document["verified"].is<bool>());
+  if (outcome == TurnOutcome::NONE || !*turn || !fields) {
+    Serial.printf("slate.outcome: ignored kind=%s turn=%s\n", kind, turn);
+  } else if ((active_turn && turn_id != turn) ||
+             (!active_turn && slate_get_state() == SLATE_LISTEN)) {
+    Serial.printf("slate.outcome: ignored %s for another turn\n", kind);
+  } else if (was_interrupted(turn) && outcome != TurnOutcome::INTERRUPTED) {
+    Serial.printf("slate.outcome: ignored %s for interrupted turn %s\n", kind, turn);
+  } else {
+    latch_outcome(outcome, turn, "");
+  }
+}
+
+static void show_detail(JsonDocument& document) {
+  if (text_shown) return;
+  char detail[SCREEN_TEXT_MAX + 1] = {};
+  JsonVariantConst given = document["detail"];
+  bool valid = false;
+  if (given.is<const char*>()) {
+    JsonString text = given.as<JsonString>();
+    valid = text.size() <= SCREEN_TEXT_MAX && text.size() == strlen(text.c_str());
+    for (size_t i = 0; valid && i < text.size(); ++i) {
+      valid = text.c_str()[i] >= 32 && text.c_str()[i] <= 126;
+    }
+    if (valid) strcpy(detail, text.c_str());
+    else Serial.println("slate.display: ignored an invalid reply detail");
+  }
+  if (!valid) device_screen_detail(document["text"] | "", detail, sizeof(detail));
+  if (!*detail) return;
+  display_set_text(detail);
+  Serial.printf("slate.display.detail: %s\n", detail);
+}
+
+static bool approval_field(JsonVariantConst value, char* out) {
+  if (!value.is<const char*>()) return false;
+  JsonString text = value.as<JsonString>();
+  if (!text.size() || text.size() > APPROVAL_ID_MAX) return false;
+  for (size_t i = 0; i < text.size(); ++i) {
+    if (text.c_str()[i] < 33 || text.c_str()[i] > 126) return false;
+  }
+  memcpy(out, text.c_str(), text.size());
+  out[text.size()] = 0;
+  return true;
+}
+
+static void close_approval(const char* why) {
+  if (!approval.pending) return;
+  Serial.printf("slate.approval: %s %s\n", why, approval.request_id);
+  approval.pending = false;
+  approval_open.store(false);
+  display_set_approval(false);
+}
+
+static void open_approval(JsonDocument& document) {
+  Approval next = {};
+  JsonVariantConst expires = document["expires_in"];
+  double seconds = expires.isNull() ? APPROVAL_LONGEST_S
+                   : expires.is<bool>() || !expires.is<double>() ? -1
+                                                                 : expires.as<double>();
+  if (!approval_field(document["run_id"], next.run_id) ||
+      !approval_field(document["request_id"], next.request_id) || !(seconds > 0)) {
+    Serial.println("slate.approval: ignored a malformed approval request");
+    return;
+  }
+  if (seconds > APPROVAL_LONGEST_S) seconds = APPROVAL_LONGEST_S;
+  strncpy(next.turn_id, (document["turn_id"] | ""), APPROVAL_ID_MAX);
+  next.expires_at = millis() + uint32_t(seconds * 1000);
+  next.pending = true;
+  close_approval("replaced");
+  approval = next;
+  approval_open.store(true);
+  display_set_approval(true);
+  char shown[SCREEN_TEXT_MAX + 1] = {};
+  device_screen_detail(document["command"] | "", shown, sizeof(shown));
+  if (*shown) display_set_text(shown);
+  Serial.printf("slate.approval: pending %s for %.0f s: %s\n", approval.request_id, seconds,
+                shown);
+}
+
+static void answer_approval(bool approve) {
+  if (!approval.pending) {
+    Serial.println("slate.approval: nothing is waiting for approval");
+    return;
+  }
+  if (!connected) {
+    Serial.println("slate.approval: offline; the answer was not sent");
+    return;
+  }
+  JsonDocument document;
+  document["type"] = "approve";
+  document["run_id"] = approval.run_id;
+  document["request_id"] = approval.request_id;
+  document["choice"] = approve ? "once" : "deny";
+  if (approval.turn_id[0]) document["turn_id"] = approval.turn_id;
+  send_json(document);
+  close_approval(approve ? "approved" : "declined");
+}
+
 static void begin_turn() {
   char id[17];
   snprintf(id, sizeof(id), "%08lx%08lx", static_cast<unsigned long>(esp_random()),
            static_cast<unsigned long>(esp_random()));
   finish_at = error_at = end_at = 0;
   reply_bytes = 0;
-  speaker_flush();
+  flush_speech();
   turn_id = id;
   active_turn = recording = true;
-  replying = false;
+  replying = text_shown = false;
   turn_heard_at = millis();
   send_turn("start");
 }
 
 static void drop_turn() {
+  abandon_delivery();
   active_turn = recording = false;
   replying = false;
   turn_id = "";
@@ -135,8 +434,11 @@ static void drop_turn() {
 
 static void finish_reply() {
   Serial.printf("slate.reply.audio: %u bytes\n", unsigned(reply_bytes));
+  seal_delivery();
+  repeating = false;
   drop_turn();
   slate_request_state_from(SLATE_RESPOND, IDLE);
+  slate_request_state_from(SLATE_TRANSCRIBE, IDLE);
 }
 
 static void receive_text(uint8_t* payload, size_t length) {
@@ -152,11 +454,19 @@ static void receive_text(uint8_t* payload, size_t length) {
   const char* type = document["type"] | "";
   if (!strcmp(type, "command")) {
     JsonDocument receipt;
-    device_command(receipt, document["request_id"] | "", document["operation"] | "",
-                   document["arguments"].as<JsonVariantConst>());
+    const char* current = active_turn && !live.load() ? turn_id.c_str() : "";
+    CommandError error =
+        device_cloud_command(receipt, document.as<JsonVariantConst>(), current);
     send_json(receipt);
     device_print_receipt(receipt);
-    if (active_turn) turn_heard_at = millis();
+    if (error == CommandError::NONE) {
+      turn_heard_at = millis();
+      text_shown |= !strcmp(document["operation"] | "", "show_text");
+    }
+    return;
+  }
+  if (!strcmp(type, "outcome")) {
+    receive_outcome(document);
     return;
   }
   if (!strcmp(type, "live")) {
@@ -168,7 +478,7 @@ static void receive_text(uint8_t* payload, size_t length) {
       const char* error = document["error"] | "";
       if (*error) line += " error=" + String(error);
       Serial.println(line);
-      if (live.exchange(false)) slate_request_state(IDLE);
+      if (live.exchange(false)) slate_request_remote_state(IDLE);
     }
     return;
   }
@@ -186,12 +496,15 @@ static void receive_text(uint8_t* payload, size_t length) {
   }
   const char* incoming_turn = document["turn_id"] | "";
   if (!strcmp(type, "turn")) return;
-  bool announcement = document["announcement"] | false;
+  bool announcement = (document["announcement"] | false) || (document["replay"] | false);
   bool global_error = !strcmp(type, "error") && !incoming_turn[0];
-  if (announcement && !active_turn && !live.load() && slate_get_state() == IDLE &&
+  SlateState now = slate_get_state();
+  if (announcement && !active_turn && !live.load() && (now == IDLE || now == SLATE_MUTE) &&
       incoming_turn[0]) {
     active_turn = true;
     turn_id = incoming_turn;
+    text_shown = false;
+    display_set_outcome(TurnOutcome::NONE);
   }
   if (!live.load() && !global_error && (!active_turn || turn_id != incoming_turn)) {
     Serial.printf("slate.cloud: ignored %s for another turn\n", type);
@@ -201,27 +514,36 @@ static void receive_text(uint8_t* payload, size_t length) {
   if (!strcmp(type, "transcript")) {
     if (document["final"] | false) Serial.printf("slate.transcript: %s\n", document["text"] | "");
   } else if (!strcmp(type, "reply")) {
-    active_turn = replying = true;
-    slate_request_state(SLATE_RESPOND);
+    begin_delivery(document["delivery_id"], document["final"] | false);
+    active_turn = true;
+    if (!repeating) {
+      replying = true;
+      slate_request_remote_state(SLATE_RESPOND);
+    }
     if (document["final"] | false) {
       Serial.printf("slate.reply: %s\n", document["text"] | "");
+      if (!repeating) show_detail(document);
       finish_at = millis() + 1000;
     }
   } else if (!strcmp(type, "tool")) {
     Serial.printf("slate.cloud.tool: %s\n", document["tool"] | "");
   } else if (!strcmp(type, "approval")) {
     Serial.println("slate.cloud.approval: requested");
+    open_approval(document);
   } else if (!strcmp(type, "error")) {
     Serial.printf("slate.cloud.error: %s\n", document["message"] | "unknown error");
+    if (active_turn && turn_id.length() && turn_id == incoming_turn) {
+      latch_outcome(TurnOutcome::UNSUCCESSFUL, turn_id.c_str(), "error");
+    }
     drop_turn();
-    slate_request_state(SLATE_ERROR);
+    slate_request_remote_state(SLATE_ERROR);
     error_at = millis() + 1000;
   } else if (!strcmp(type, "cancelled")) {
     const char* message = document["message"] | "";
     if (*message) Serial.printf("slate.cloud: cancelled %s\n", message);
     drop_turn();
-    speaker_flush();
-    slate_request_state(IDLE);
+    flush_speech();
+    slate_request_remote_state(IDLE);
   }
 }
 
@@ -254,19 +576,21 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     bool interrupted = active_turn || live.load();
     if (live.exchange(false)) Serial.println("slate.live: ended disconnected");
     connected = false;
+    close_approval("dropped with the cloud link");
+    interrupt_turn("cloud link lost");
+    flush_speech();
     drop_turn();
-    speaker_flush();
     Serial.printf("slate.cloud: disconnected %.*s\n", int(length), payload ? reinterpret_cast<char*>(payload) : "");
     socket.setReconnectInterval(retry_ms);
     retry_ms = min(retry_ms * 2, 30000UL);
-    if (interrupted) slate_request_state(IDLE);
+    if (interrupted) slate_request_remote_state(IDLE);
   } else if (type == WStype_TEXT) {
     receive_text(payload, length);
   } else if (type == WStype_BIN) {
     if (live.load()) {
       note_reply_audio();
       speaker_play(payload, length);
-    } else if (active_turn && replying) {
+    } else if (active_turn && replying && !repeating) {
       note_reply_audio();
       turn_heard_at = millis();
       reply_bytes += length;
@@ -731,8 +1055,10 @@ static void cloud_task(void* starter) {
     }
     while (xQueueReceive(events, &event, 0) == pdTRUE) {
       if (!connected) continue;
-      if (event.toggle_live) {
-        speaker_flush();
+      if (event.answer) {
+        answer_approval(event.answer == 1);
+      } else if (event.toggle_live) {
+        flush_speech();
         if (live.exchange(!live.load())) {
           send_type("hangup");
           slate_request_state(IDLE);
@@ -741,21 +1067,26 @@ static void cloud_task(void* starter) {
           if (active_turn) send_turn("cancel");
           drop_turn();
           error_at = 0;
-          slate_request_state(SLATE_LISTEN);
+          slate_request_state_unless_muted(SLATE_LISTEN);
           send_type("live");
           Serial.println("slate.live: requested");
         }
       } else if (live.load() && !event.bytes) {
         if (event.state == IDLE) {
-          speaker_flush();
+          flush_speech();
           send_type("hangup");
           live.store(false);
           slate_request_state(IDLE);
           Serial.println("slate.live: hangup");
         }
       } else if (event.bytes) {
-        if ((recording || live.load()) && !socket.sendBIN(event.audio, event.bytes)) {
-          Serial.println("slate.cloud: audio send failed");
+        if (recording || live.load()) {
+          if (socket.sendBIN(event.audio, event.bytes)) {
+            mic_sent_at = millis() | 1;
+            display_set_mic_live(true);
+          } else {
+            Serial.println("slate.cloud: audio send failed");
+          }
         }
       } else if (event.state == SLATE_LISTEN) {
         begin_turn();
@@ -764,7 +1095,8 @@ static void cloud_task(void* starter) {
       } else if (event.state == SLATE_TRANSCRIBE && !active_turn) {
         Serial.println("slate.cloud: no recording to send");
         slate_request_state_from(SLATE_TRANSCRIBE, IDLE);
-      } else if (event.state == IDLE && active_turn) {
+      } else if ((event.state == IDLE || (event.state == SLATE_MUTE && recording)) &&
+                 active_turn) {
         send_turn("cancel");
         drop_turn();
       }
@@ -780,15 +1112,25 @@ static void cloud_task(void* starter) {
         (state == SLATE_TRANSCRIBE || state == SLATE_RESPOND) &&
         millis() - turn_heard_at >= TURN_SILENCE_MS) {
       Serial.println("slate.cloud.error: the cloud stopped answering this turn");
+      interrupt_turn("cloud stopped answering");
       send_turn("cancel");
       drop_turn();
-      speaker_flush();
+      flush_speech();
       slate_request_state_from(state, IDLE);
     }
     if (finish_at && int32_t(millis() - finish_at) >= 0 &&
         (!speaker_playing() || millis() - finish_at >= DRAIN_LIMIT_MS)) {
       finish_reply();
     }
+    if (delivery_count) confirm_deliveries(false);
+    if (approval.pending && int32_t(millis() - approval.expires_at) >= 0) close_approval("expired");
+    if (mic_sent_at && int32_t(millis() - mic_sent_at) >= int32_t(MIC_LIVE_MS)) {
+      mic_sent_at = 0;
+      display_set_mic_live(false);
+    }
+    display_set_link(!network_up.load() ? LinkStatus::NO_WIFI
+                     : ready.load()     ? LinkStatus::ONLINE
+                                        : LinkStatus::NO_CLOUD);
     if (error_at && int32_t(millis() - error_at) >= 0) {
       error_at = 0;
       slate_request_state_from(SLATE_ERROR, IDLE);
@@ -913,12 +1255,24 @@ void cloud_state(SlateState state) {
 void cloud_audio(const int16_t* samples, size_t count) {
   SlateState state = slate_get_state();
   bool talking = state == SLATE_LISTEN || (state == SLATE_TRANSCRIBE && recording.load());
-  if (!ready.load() || (!live.load() && !talking) || !count || count > MIC_FRAME_SAMPLES) return;
+  if (!ready.load() || state == SLATE_MUTE || (!live.load() && !talking) || !count ||
+      count > MIC_FRAME_SAMPLES) {
+    return;
+  }
 #ifdef SLATE_BOARD_S3
   queue_frame(samples, count);
 #else
   send_audio(reinterpret_cast<const uint8_t*>(samples), count * sizeof(int16_t));
 #endif
+}
+
+bool cloud_approval_pending() { return approval_open.load(); }
+
+void cloud_answer_approval(bool approve) {
+  if (!events) return;
+  CloudEvent event = {};
+  event.answer = approve ? 1 : 2;
+  if (xQueueSend(events, &event, 0) != pdTRUE) Serial.println("slate.approval: queue full");
 }
 
 void cloud_toggle_live() {

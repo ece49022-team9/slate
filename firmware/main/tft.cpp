@@ -102,7 +102,7 @@ static void draw(void*) {
   unsigned clock_index = 0;
   bool full = true;
   bool pattern = false;
-  DisplayRect changed[2];
+  DisplayRect changed[DISPLAY_RECTS];
   while (!stop_requested.load()) {
     if (pattern_toggled.exchange(false)) {
       pattern = !pattern;
