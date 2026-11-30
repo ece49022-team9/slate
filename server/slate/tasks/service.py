@@ -136,6 +136,14 @@ class Connection:
     tries: dict[str, int] = field(default_factory=dict)
 
 
+def described(event: dict) -> str:
+    command = str(event.get("command") or "")
+    description = str(event.get("description") or "")
+    if description and (not command or command.startswith("<")):
+        return description
+    return command or description or "Tool permission requested"
+
+
 def owner(delivery_id: str) -> str | None:
     if not delivery_id.startswith("d"):
         return None
@@ -465,7 +473,7 @@ class Tasks:
         approval = await self.ledger.open_approval(
             request_id=request_id,
             run_id=run_id,
-            command=str(event.get("command") or "Tool permission requested"),
+            command=described(event),
             task_id=task_id,
             turn_id=turn_id,
         )
