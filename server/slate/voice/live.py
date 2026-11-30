@@ -137,9 +137,9 @@ def rms(pcm: bytes) -> float:
 
 def outcome(reply: str) -> str:
     if len(reply) <= RESULT_CHARS:
-        return f"Update, finished: {reply}"
+        return f"Update, say this as is: {reply}"
     cut = reply[:RESULT_CHARS].rsplit(" ", 1)[0]
-    return f"Update, finished: {cut} (The details are on screen.)"
+    return f"Update, say this as is: {cut} (The details are on screen.)"
 
 
 def ok_question(command: str) -> str:

@@ -458,9 +458,16 @@ class VoiceSession:
         if outcome is not None and (trace.sensitive or trace.claims):
             said = speech.turn_result(outcome)
             return said, " ".join([*told, said]), outcome.display
+        missed = (trace.tried("start_background_task") and not trace.accepted) or (
+            trace.tried("schedule_task") and not trace.scheduled
+        )
+        if missed and not told:
+            said = "I couldn't save that task, so it has not started."
+            return said, " ".join([said, answer.strip()]), "unsuccessful"
         if trace.accepted or trace.scheduled:
+            extra = "" if prose.rstrip(".!").lower() in ("", "ok", "okay") else prose
             shown = " ".join([*told, answer.strip()]).strip()
-            return "", shown, "completed"
+            return extra, shown, "completed"
         return prose, answer, "completed"
 
     async def respond(self, turn: Turn, text: str, tts_timing: list) -> tuple[str, str]:
@@ -754,7 +761,21 @@ class VoiceSession:
             if (call := self.call) is not None:
                 call.say(sentence)
 
-        notice = self.turn_notices(turn, say)
+        spoken_notice = self.turn_notices(turn, say)
+
+        async def notice(kind: str, detail: dict) -> None:
+            if kind != "approval":
+                await spoken_notice(kind, detail)
+                return
+            approval = detail["approval"]
+            await self.publish(
+                turn,
+                "approval",
+                run_id=approval.run_id,
+                request_id=approval.request_id,
+                command=approval.command,
+                expires_in=APPROVAL_SECONDS,
+            )
 
         async def relay(event: dict) -> None:
             if self.turn is turn:
@@ -792,6 +813,9 @@ class VoiceSession:
         async with self.turn_lock:
             if self.closed:
                 return "closed"
+            if self.call is not None and item.approval is not None:
+                self.call.say(item.text)
+                return "said in call"
             if self.turn is not None or self.call is not None:
                 return "busy"
             turn = Turn(announcement=True)
@@ -820,6 +844,8 @@ class VoiceSession:
                 final=False,
                 **marks,
             )
+            if item.approval is not None:
+                await self.publish(turn, "approval", **item.approval)
             for piece in pieces(item.text):
                 await queue.put(piece)
             await queue.put(None)
