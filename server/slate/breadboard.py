@@ -27,8 +27,8 @@ QEMU = Path(
 )
 BUILD = ROOT / "firmware/.pio/build/sim"
 BOOT_APP = (
-    Path.home()
-    / ".platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin"
+    Path(os.environ.get("PLATFORMIO_CORE_DIR", Path.home() / ".platformio"))
+    / "packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin"
 )
 IMAGE = ROOT / ".local/board-flash.bin"
 SERIAL = ROOT / ".local/board-serial.log"
