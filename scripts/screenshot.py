@@ -42,6 +42,10 @@ def pump(board: serial.Serial, link: Link) -> None:
 def capture(
     board: serial.Serial, link: Link, seconds: float
 ) -> tuple[ScreenFrame, float, re.Match | None]:
+    settle = time.monotonic() + 0.05
+    cap = settle + 0.5
+    while time.monotonic() < settle or (board.in_waiting and time.monotonic() < cap):
+        pump(board, link)
     seen = link.screens
     lines = len(link.lines)
     started = time.monotonic()
