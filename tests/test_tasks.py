@@ -7,7 +7,7 @@ from slate.tasks import speech
 from slate.tasks.judge import RunTrace, judge
 from slate.tasks.ledger import APPROVAL_SECONDS, RERUNS, Ledger, LedgerError
 from slate.tasks.records import TERMINAL, Outcome
-from slate.tasks.service import Delivery, Scope, Tasks
+from slate.tasks.service import Delivery, Scope, Tasks, described
 from slate.tasks.store import CachedStore, MemoryStore
 
 
@@ -388,11 +388,34 @@ class JudgeProperties(unittest.TestCase):
         ):
             self.assertEqual(outcome.kind, "finished")
         if decision in ("denied", "expired") and run_ok:
-            if quote is None or status == "finished":
+            if not read_only or quote is None or status == "finished":
                 self.assertNotEqual(getattr(outcome, "kind", None), "finished")
                 self.assertIsNotNone(outcome)
                 if not read_only:
                     self.assertEqual(outcome.display, "unable_to_continue")
+
+    def test_a_declined_action_reported_as_failed_cannot_continue(self):
+        trace = RunTrace()
+        trace.approval_opened("ask", "Click Donate")
+        trace.approval_closed("ask", "expired")
+        trace.claim("failed", "The click was denied.", "")
+        outcome = judge(trace, status="completed")
+        self.assertEqual(
+            (outcome.reason, outcome.display),
+            ("approval_expired", "unable_to_continue"),
+        )
+
+    def test_guard_approvals_are_named_by_their_reason(self):
+        self.assertEqual(
+            described(
+                {
+                    "command": "<browser_click> (plugin approval rule)",
+                    "description": 'Click "donate" on donate.wikimedia.org',
+                }
+            ),
+            'Click "donate" on donate.wikimedia.org',
+        )
+        self.assertEqual(described({"command": "rm -rf /x"}), "rm -rf /x")
 
     def test_approval_landing_after_the_tool_still_binds_its_receipt(self):
         trace = RunTrace()
