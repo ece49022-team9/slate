@@ -231,35 +231,55 @@ class LedgerProperties(unittest.TestCase):
 
         run(scenario())
 
-    @settings(max_examples=150, deadline=None)
+    @settings(max_examples=300, deadline=None)
     @given(
         waits=st.lists(st.floats(min_value=0, max_value=200), max_size=6),
         choice=st.sampled_from(["once", "deny", "always", "session", "yes", ""]),
+        expiry_during=st.booleans(),
+        hermes_late=st.floats(min_value=0, max_value=200),
     )
-    def test_approvals_need_an_exact_choice_before_they_expire(self, waits, choice):
+    def test_approvals_need_an_exact_choice_before_they_expire(
+        self, waits, choice, expiry_during, hermes_late
+    ):
         async def scenario():
             clock = Clock()
             ledger = Ledger(MemoryStore(), clock=clock)
             approval = await ledger.open_approval(
                 request_id="ask", run_id="run", command="send email"
             )
-            decided = None
+            claimed = None
+            claimed_at = None
             for wait in waits:
                 clock.now += wait
-                if decided is None:
+                if claimed is None:
                     try:
-                        decided = await ledger.decide("ask", "run", choice, "device")
+                        claimed = await ledger.claim_decision(
+                            "ask", "run", choice, "device"
+                        )
+                        claimed_at = clock.now
                     except LedgerError:
                         pass
+                    if claimed is not None and expiry_during:
+                        clock.now += hermes_late
+                        self.assertEqual(await ledger.expire_due(), [])
+                        await ledger.close_approval(
+                            "ask",
+                            "approved" if choice == "once" else "denied",
+                            "device",
+                            start=("deciding",),
+                        )
                 with self.assertRaises(LedgerError):
-                    await ledger.decide("ask", "other-run", "once", "device")
+                    await ledger.claim_decision("ask", "other-run", "once", "device")
             final = await ledger.approval("ask")
-            if decided is not None:
+            if claimed is not None:
                 self.assertIn(choice, ("once", "deny"))
-                self.assertLess(decided.decided_at, approval.expires_at)
-                self.assertEqual(
-                    final.state, "approved" if choice == "once" else "denied"
-                )
+                self.assertLess(claimed_at, approval.expires_at)
+                if expiry_during:
+                    self.assertEqual(
+                        final.state, "approved" if choice == "once" else "denied"
+                    )
+                else:
+                    self.assertEqual(final.state, "deciding")
             elif clock.now >= approval.expires_at:
                 await ledger.expire_due()
                 self.assertEqual((await ledger.approval("ask")).state, "expired")
@@ -850,6 +870,31 @@ class TaskServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([each.id for each in again], [fired[0].id])
         await settle(tasks)
         self.assertEqual(len(agents), 1)
+
+    async def test_a_crashed_worker_reruns_only_safe_work(self):
+        tasks, agents = self.service(answer("Again."))
+        acting = await tasks.ledger.accept(title="Act", request="r", read_only=False)
+        reading = await tasks.ledger.accept(title="Read", request="r", read_only=True)
+        waiting = await tasks.ledger.accept(title="Wait", request="r", read_only=False)
+        await tasks.ledger.begin(acting.id)
+        await tasks.ledger.begin(reading.id)
+        with self.assertLogs("slate.tasks", "ERROR"):
+            await tasks.recover()
+        await settle(tasks)
+        self.assertEqual((await tasks.ledger.task(acting.id)).state, "interrupted")
+        self.assertEqual((await tasks.ledger.task(reading.id)).state, "finished")
+        self.assertEqual((await tasks.ledger.task(waiting.id)).state, "unverified")
+        self.assertEqual(len(agents), 2)
+
+    async def test_lease_reads_skip_the_cache(self):
+        clock = Clock()
+        inner = MemoryStore()
+        cached = CachedStore(inner, fresh_seconds=3600)
+        mine = Ledger(cached, boot="mine", clock=clock)
+        await mine.heartbeat()
+        self.assertEqual(await mine.live_boots(), {"mine"})
+        await inner.put("boot/other", {"seen": clock.now})
+        self.assertEqual(await mine.live_boots(), {"mine", "other"})
 
     async def test_tasks_cannot_start_other_tasks_and_ended_scopes_are_refused(self):
         tasks, _ = self.service(answer("x"))
