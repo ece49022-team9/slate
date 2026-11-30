@@ -21,7 +21,9 @@ LIBS = ROOT / f"firmware/.pio/libdeps/{ENVIRONMENT}"
 FONT = LIBS / "Adafruit GFX Library@1.12.6/glcdfont.c"
 STATES = ["idle", "listen", "mute", "transcribe", "respond", "error"]
 CLOCKS = [26_666_666, 16_000_000, 8_000_000, 40_000_000]
-CENTER_X, CENTER_Y, ORB_HALF = 159, 91, 92
+CENTER_X, CENTER_Y, TEXT_CENTER_Y, ORB_HALF = 159, 119, 91, 92
+SCREEN_CENTER = ((WIDTH - 1) / 2, (HEIGHT - 1) / 2)
+TEXT_GAP = 8
 TEXT_TOP, TEXT_ROWS, TEXT_BOTTOM, TEXT_COLUMNS, TEXT_LINES, GLYPH = 184, 56, 4, 26, 3, 2
 STATE_COLORS = [0xFFFF, 0x07E0, 0x0000, 0x001F, 0xFFE0, 0xF81F]
 RESTING_RADIUS = 27.0
@@ -258,6 +260,10 @@ class Layout:
         return self.needed(self.radius(phase, base))
 
     @staticmethod
+    def center(state: int, text: str) -> int:
+        return TEXT_CENTER_Y if text and state != 2 else CENTER_Y
+
+    @staticmethod
     def wrap(text: str) -> list[str]:
         lines: list[str] = []
         i = 0
@@ -320,9 +326,10 @@ class Layout:
                     | ((color >> 3) & 31)
                 )
             half = self.needed(radius)
-            ys = np.arange(CENTER_Y + 1 - half, CENTER_Y + half + 1)
+            center_y = self.center(state, text)
+            ys = np.arange(center_y + 1 - half, center_y + half + 1)
             xs = np.arange(CENTER_X + 1 - half, CENTER_X + half + 1)
-            dy = ys.astype(F)[:, None] - F(0.5) * F(2 * CENTER_Y + 1)
+            dy = ys.astype(F)[:, None] - F(0.5) * F(2 * center_y + 1)
             dx = xs.astype(F)[None, :] - F(0.5) * F(2 * CENTER_X + 1)
             squared = dx * dx + dy * dy
             core_radius = F(radius * F(1.3))
@@ -403,11 +410,86 @@ def corner_glyphs(view: np.ndarray) -> dict[str, tuple[int, int]]:
     return found
 
 
+def bearings(font: np.ndarray, line: str, size: int) -> tuple[int, int]:
+    first = font[ord(line[0]) * 5 : ord(line[0]) * 5 + 5]
+    last = font[ord(line[-1]) * 5 : ord(line[-1]) * 5 + 5]
+    left = next((i for i, bits in enumerate(first) if bits), 5)
+    right = next((i for i, bits in enumerate(last[::-1]) if bits), 5)
+    return left * size, right * size
+
+
+def cell_margins(
+    view: np.ndarray, rows: slice, ink: int, font: np.ndarray, line: str, size: int
+) -> tuple[int, int] | None:
+    ys, xs = np.nonzero(view[rows, 1 : WIDTH - 1] == ink)
+    if not len(xs):
+        return None
+    left, right = bearings(font, line, size)
+    return int(xs.min()) + 1 - left, WIDTH - 2 - int(xs.max()) - right
+
+
+def check_bars_layout(
+    report: Report, view: np.ndarray, font: np.ndarray, clock: int
+) -> None:
+    corners = {
+        "TL": (slice(1, 25), slice(1, 41)),
+        "TR": (slice(1, 25), slice(WIDTH - 41, WIDTH - 1)),
+        "BL": (slice(HEIGHT - 25, HEIGHT - 1), slice(1, 41)),
+        "BR": (slice(HEIGHT - 25, HEIGHT - 1), slice(WIDTH - 41, WIDTH - 1)),
+    }
+    margins = {}
+    for name, (rows, columns) in corners.items():
+        ys, xs = np.nonzero(view[rows, columns] == WHITE)
+        if not len(ys):
+            margins[name] = None
+            continue
+        top, bottom = rows.start + ys.min(), rows.start + ys.max()
+        left, right = columns.start + xs.min(), columns.start + xs.max()
+        vertical = top if name[0] == "T" else HEIGHT - 1 - bottom
+        horizontal = left if name[1] == "L" else WIDTH - 1 - right
+        margins[name] = (int(vertical), int(horizontal))
+    report.check(
+        set(margins.values()) == {(4, 4)},
+        f"color bars: every corner label sits 4 px from both edges {margins}",
+    )
+    lines = {}
+    speed = f"SPI {np.float32(clock) / np.float32(1e6):.2f} MHZ ROT 1"
+    for words, rows, ink, size in (
+        (f"ST7789 {WIDTH}x{HEIGHT}", slice(140, 170), YELLOW, 2),
+        (speed, slice(170, 195), CYAN, 2),
+        ("b: back to the orb   k: next SPI clock", slice(200, 215), WHITE, 1),
+    ):
+        lines[words] = cell_margins(view, rows, ink, font, words, size)
+    report.check(
+        all(pair and abs(pair[0] - pair[1]) <= 1 for pair in lines.values()),
+        "color bars: each text line's glyph cells are centered within 1 px, so "
+        f"within half a pixel when the line is an even width, (left, right) {lines}",
+    )
+    offsets = []
+    for i, ink in enumerate([WHITE, BLACK, WHITE, BLACK]):
+        left = 8 + i * ((WIDTH - 16) // 4)
+        right = left + (WIDTH - 16) // 4 - 1
+        ys, xs = np.nonzero(view[26:138, left : right + 1] == ink)
+        if not len(xs):
+            offsets.append(None)
+            continue
+        x = left + (xs.min() + xs.max()) / 2 - (left + right) / 2
+        y = 26 + (ys.min() + ys.max()) / 2 - (26 + 137) / 2
+        offsets.append((float(x), float(y)))
+    report.check(
+        all(pair and abs(pair[0]) <= 0.5 and abs(pair[1]) <= 0.5 for pair in offsets),
+        f"color bars: each bar's name is centered in its bar, offsets {offsets}",
+    )
+
+
 def orb_rect(rect: tuple[int, int, int, int]) -> bool:
     x, y, w, h = rect
     half = w // 2
     return (
-        w == h and w % 2 == 0 and x == CENTER_X + 1 - half and y == CENTER_Y + 1 - half
+        w == h
+        and w % 2 == 0
+        and x == CENTER_X + 1 - half
+        and y in (CENTER_Y + 1 - half, TEXT_CENTER_Y + 1 - half)
     )
 
 
@@ -415,8 +497,32 @@ def text_rect(rect: tuple[int, int, int, int]) -> bool:
     return rect == (0, TEXT_TOP, WIDTH, TEXT_ROWS)
 
 
-def orb_box(half: int) -> tuple[int, int, int, int]:
-    return (CENTER_X + 1 - half, CENTER_Y + 1 - half, 2 * half, 2 * half)
+def orb_box(half: int, center_y: int) -> tuple[int, int, int, int]:
+    return (CENTER_X + 1 - half, center_y + 1 - half, 2 * half, 2 * half)
+
+
+def ink_box(view: np.ndarray, rows: slice) -> tuple[int, int, int, int] | None:
+    ys, xs = np.nonzero(view[rows])
+    if not len(ys):
+        return None
+    top = rows.start or 0
+    return int(xs.min()), top + int(ys.min()), int(xs.max()), top + int(ys.max())
+
+
+def orb_ink(view: np.ndarray, text: str) -> tuple[int, int, int, int] | None:
+    return ink_box(view, slice(0, TEXT_TOP) if text else slice(0, HEIGHT))
+
+
+def middle(box: tuple[int, int, int, int]) -> tuple[float, float]:
+    return (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+
+
+def describe(box: tuple[int, int, int, int]) -> str:
+    left, top, right, bottom = box
+    return (
+        f"rows {top}..{bottom}, columns {left}..{right}: {top} px above, "
+        f"{HEIGHT - 1 - bottom} below, {left} left, {WIDTH - 1 - right} right"
+    )
 
 
 @dataclass
@@ -483,7 +589,18 @@ def verify_frames(
         return shots[-1]
     start = starts[0]
     wrong_render = wrong_layout = worst = boxes = 0
+    lit = look.state != 2
+    shown = look.text if lit else ""
+    center_y = layout.center(look.state, look.text)
+    target = (CENTER_X + 0.5, center_y + 0.5)
+    offset = 0.0
+    inks = []
     for index, (write, shot, step) in enumerate(zip(orbs, shots, steps, strict=True)):
+        ink = orb_ink(shot, shown)
+        if ink is not None:
+            inks.append(ink)
+            x, y = middle(ink)
+            offset = max(offset, abs(x - target[0]), abs(y - target[1]))
         phase = (start + step) % 120
         if not np.array_equal(shot, renders[phase]):
             wrong_render += 1
@@ -495,9 +612,21 @@ def verify_frames(
         if index:
             previous = (start + steps[index - 1]) % 120
             half = max(layout.half(phase, look.base), layout.half(previous, look.base))
-            if write.rect != orb_box(half):
+            if write.rect != orb_box(half, center_y):
                 boxes += 1
     count = len(orbs)
+    if lit:
+        where = (
+            f"the screen's true center {SCREEN_CENTER}"
+            if not shown
+            else f"({target[0]}, {target[1]}), above the text"
+        )
+        report.check(
+            len(inks) == count and offset <= 1 and (shown or target == SCREEN_CENTER),
+            f"{label}: the orb's lit pixels are centered on {where} within 1 px in "
+            f"all {count} frames (worst {offset} px); last frame "
+            f"{describe(inks[-1]) if inks else 'has no orb'}",
+        )
     report.check(
         wrong_render == 0,
         f"{label}: all {count} frames equal display.cpp's render at the phase the "
@@ -514,6 +643,101 @@ def verify_frames(
         f"before ({boxes} wrong)",
     )
     return shots[-1]
+
+
+def move_rect(
+    layout: Layout, before: Look, old: int, after: Look, new: int
+) -> tuple[int, int, int, int]:
+    boxes = [
+        orb_box(layout.half(phase, look.base), layout.center(look.state, look.text))
+        for look, phase in ((before, old), (after, new))
+        if look.state != 2
+    ]
+    left = min(box[0] for box in boxes)
+    top = min(box[1] for box in boxes)
+    right = max(box[0] + box[2] for box in boxes)
+    bottom = min(max(box[1] + box[3] for box in boxes), TEXT_TOP)
+    return left, top, right - left, bottom - top
+
+
+def check_move(
+    report: Report,
+    reference: Reference,
+    layout: Layout,
+    model: St7789,
+    since: int,
+    before: Look,
+    after: Look,
+    label: str,
+) -> np.ndarray | None:
+    writes = [w for w in model.writes if w.ns >= since]
+    strip = next((i for i, w in enumerate(writes) if text_rect(w.rect)), None)
+    if not report.check(
+        bool(strip), f"{label}: the orb box and the text strip go out after the command"
+    ):
+        return None
+    area, text_write = writes[strip - 1], writes[strip]
+    frames = list(model.frames)
+    earlier = [frame for frame in frames if frame.ns <= area.ns]
+    later = [frame for frame in frames if frame.ns > text_write.ns]
+    if not report.check(
+        bool(earlier) and bool(later), f"{label}: frames on both sides of the move"
+    ):
+        return None
+    old_view, new_view = earlier[-1].view, later[0].view
+    old = next(
+        (
+            phase
+            for phase in range(120)
+            if np.array_equal(
+                old_view,
+                layout.image(
+                    before.state, phase, before.text, before.color, before.base
+                ),
+            )
+        ),
+        None,
+    )
+    new = next(
+        (
+            phase
+            for phase in range(120)
+            if np.array_equal(
+                new_view,
+                layout.image(after.state, phase, after.text, after.color, after.base),
+            )
+        ),
+        None,
+    )
+    report.check(
+        old is not None,
+        f"{label}: the last frame before the move equals the layout before it",
+    )
+    report.check(
+        new is not None,
+        f"{label}: the first frame after the move equals the independent layout on "
+        "the whole screen, so the old orb leaves no pixels behind",
+    )
+    if old is None or new is None:
+        return new_view
+    renders = reference.orb(after.state, after.text, after.color, after.base)
+    report.check(
+        np.array_equal(new_view, renders[new]),
+        f"{label}: the first frame after the move equals display.cpp's full render",
+    )
+    expected = move_rect(layout, before, old, after, new)
+    report.check(
+        area.rect == expected and text_write.ns - area.ns < FRAME_NS,
+        f"{label}: one frame pushes the union of the old and new orb boxes above the "
+        f"text strip, {area.rect}, expected {expected}, then the text strip",
+    )
+    old_ink = orb_ink(old_view, before.text if before.state != 2 else "")
+    new_ink = orb_ink(new_view, after.text if after.state != 2 else "")
+    if old_ink and new_ink:
+        report.note(
+            f"{label}: orb center moves from {middle(old_ink)} to {middle(new_ink)}"
+        )
+    return new_view
 
 
 async def observe(
@@ -545,6 +769,44 @@ async def show_state(bench: Breadboard, state: int) -> None:
     bench.link.type(str(state))
     if bench.link.state() != state:
         await wait_line(bench, f"slate.state: {state}")
+
+
+def check_text_lines(
+    report: Report, view: np.ndarray, rows: list[int], lines: list[str], font
+) -> None:
+    margins = []
+    starts = sorted(
+        {rows[0] + 8 * GLYPH * ((y - rows[0]) // (8 * GLYPH)) for y in rows}
+        if rows
+        else []
+    )
+    for start, line in zip(starts, lines, strict=False):
+        rows_of_line = slice(start, start + 8 * GLYPH)
+        margins.append(cell_margins(view, rows_of_line, WHITE, font, line, GLYPH))
+    report.check(
+        len(margins) == len(lines)
+        and all(pair and abs(pair[0] - pair[1]) <= 1 for pair in margins),
+        f"each text line's glyph cells are centered left to right within 1 px, "
+        f"(left, right) margins {margins}",
+    )
+
+
+def check_text_gap(report: Report, layout: Layout, text: str) -> None:
+    lines = len(layout.wrap(text))
+    for base, color in ((40.0, 0xFF8000), (45.0, 0xFFFFFF)):
+        gaps = []
+        for phase in range(120):
+            image = layout.image(0, phase, text, color, base)
+            orb = ink_box(image, slice(0, TEXT_TOP))
+            words = ink_box(image, slice(TEXT_TOP, HEIGHT))
+            if orb and words:
+                gaps.append(words[1] - orb[3] - 1)
+        report.check(
+            len(gaps) == 120 and min(gaps) >= TEXT_GAP,
+            f"with {lines} text lines and set_orb radius {base:g}, at least "
+            f"{min(gaps, default=0)} px of black separate the orb from the text at "
+            f"every breathing phase, at least {TEXT_GAP}",
+        )
 
 
 def check_init(report: Report, model: St7789, since: int, label: str) -> None:
@@ -715,6 +977,7 @@ async def normal_run(report: Report, reference: Reference, layout: Layout) -> No
         report.check(
             diagnose(view, expected) == "upright and correct", "bars read upright"
         )
+        check_bars_layout(report, view, reference.font, CLOCKS[0])
         report.check(
             int(view[40, 30]) == RED
             and int(view[40, 100]) == GREEN
@@ -784,9 +1047,11 @@ async def normal_run(report: Report, reference: Reference, layout: Layout) -> No
         report.save("05-set-orb-ff8000-r40", view, "set_orb color #ff8000 radius 40")
         text = "Turn left on Oak Street then walk two blocks to the cafe"
         first = len(model.writes)
+        since = bench.now
         await sdk.show_text(TextRequest(text=text))
         noted = Look(0, text, 0xFF8000, 40.0)
         view = await observe(report, reference, layout, bench, 0.6, noted, "show_text")
+        check_move(report, reference, layout, model, since, orange, noted, "show_text")
         report.save("06-show-text-three-lines", view, f"show_text '{text}'")
         strips = [w for w in list(model.writes)[first:] if text_rect(w.rect)]
         report.check(
@@ -805,12 +1070,22 @@ async def normal_run(report: Report, reference: Reference, layout: Layout) -> No
             f"the last text line ends {margin} px above the bottom edge, at least "
             f"{TEXT_BOTTOM}",
         )
-        await sdk.show_text(TextRequest(text=""))
+        check_text_lines(report, view, rows, layout.wrap(text), layout.font)
+        check_text_gap(report, layout, text)
         await sdk.reset_orb()
         await bench.sleep(0.2)
+        plain = Look(0, text)
+        await observe(
+            report, reference, layout, bench, 0.6, plain, "reset_orb under the text"
+        )
+        since = bench.now
+        await sdk.show_text(TextRequest(text=""))
         view = await observe(report, reference, layout, bench, 0.6, Look(0), "cleared")
+        check_move(
+            report, reference, layout, model, since, plain, Look(0), "clearing the text"
+        )
         report.save(
-            "07-clear-display", view, "show_text '' and reset_orb: the cleared display"
+            "07-clear-display", view, "reset_orb then show_text '': the cleared display"
         )
         report.check(
             not view[TEXT_TOP:].any(), "clearing the text blanks the text strip"
@@ -1019,10 +1294,48 @@ async def voice_run(
                 np.array_equal(view[TEXT_TOP:], expected[TEXT_TOP:]) and bool(text),
                 f"the note '{text}' is on the simulated panel",
             )
+            center_y = layout.center(0, text)
             report.check(
                 color is not None
-                and int(view[CENTER_Y, CENTER_X]) == int(expected[CENTER_Y, CENTER_X]),
+                and int(view[center_y, CENTER_X]) == int(expected[center_y, CENTER_X]),
                 f"the orb center shows the requested color {final.get('color')}",
+            )
+        if text:
+            peer = FirmwareDevice(bench.link, lambda: "check_tft")
+
+            async def execute(command):
+                return (await peer.execute(command)).model_dump()
+
+            sdk = DeviceSDK("check_tft", "check_tft", execute, lambda: True)
+            since = bench.now
+            await sdk.show_text(TextRequest(text=""))
+            await asyncio.sleep(0.5)
+            cleared = Look(0, "", color, base)
+            check_move(
+                report,
+                reference,
+                layout,
+                model,
+                since,
+                look,
+                cleared,
+                "clearing the voice turn's note",
+            )
+            since = bench.now
+            await asyncio.sleep(1.0)
+            view = verify_frames(
+                report,
+                reference,
+                layout,
+                model,
+                since,
+                cleared,
+                "panel after clearing the note",
+            )
+            report.save(
+                "12-voice-note-cleared",
+                view,
+                "After show_text '': the orb back at the center",
             )
         report.check(
             not model.issue_counts,
