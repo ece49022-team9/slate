@@ -394,6 +394,16 @@ class JudgeProperties(unittest.TestCase):
             elif quote is not None:
                 self.assertEqual(status, "finished")
                 self.assertTrue(read_only or quote == RECEIPT)
+            if not read_only:
+                self.assertTrue(
+                    (acted and action_says_receipt)
+                    or any(
+                        preview == RECEIPT
+                        and not error
+                        and tool in ("web_search", "read_inbox")
+                        for tool, preview, error in (after if acted else before + after)
+                    )
+                )
         if acted:
             self.assertIsNotNone(outcome)
             if not run_ok:
@@ -436,6 +446,59 @@ class JudgeProperties(unittest.TestCase):
             'Click "donate" on donate.wikimedia.org',
         )
         self.assertEqual(described({"command": "rm -rf /x"}), "rm -rf /x")
+
+    @settings(max_examples=400, deadline=None)
+    @given(
+        steps=st.lists(
+            st.sampled_from(["start", "start_action", "finish", "approve"]), max_size=10
+        )
+    )
+    def test_overlapping_tools_never_let_an_action_count_as_done(self, steps):
+        trace = RunTrace()
+        running = 0
+        overlapped = False
+        opened = approved = False
+        for step in steps:
+            if step == "start" or (step == "start_action" and not opened):
+                trace.tool_started(
+                    "browser_click" if step == "start_action" else "web_search"
+                )
+                running += 1
+                if step == "start_action":
+                    trace.approval_opened("ask", "click", "browser_click")
+                    opened = True
+            elif step == "approve" and opened and not approved:
+                trace.approval_closed("ask", "approved")
+                approved = True
+            elif step == "finish" and running:
+                trace.tool_completed("browser_click", RECEIPT, False)
+                running -= 1
+            if opened and trace.decisions[0].completion is None and running > 1:
+                overlapped = True
+        trace.claim("finished", "Done.", RECEIPT)
+        outcome = judge(trace, status="completed")
+        if overlapped and approved:
+            self.assertNotEqual(outcome.kind, "finished")
+
+    def test_an_agent_cannot_print_its_own_evidence_in_a_run_that_may_act(self):
+        trace = RunTrace()
+        trace.tool_completed("terminal", RECEIPT, False)
+        trace.tool_completed("execute_code", RECEIPT, False)
+        trace.claim("finished", "Sent.", RECEIPT)
+        self.assertEqual(judge(trace, status="completed").kind, "unverified")
+        reading = RunTrace(read_only=True)
+        reading.tool_completed("web_search", "sunny and 70", False)
+        reading.claim("finished", "Sunny.", "sunny and 70")
+        self.assertEqual(judge(reading, status="completed").kind, "finished")
+
+    def test_a_completion_from_a_different_tool_is_not_the_action(self):
+        trace = RunTrace()
+        trace.tool_started("browser_click")
+        trace.approval_opened("ask", "click", "browser_click")
+        trace.approval_closed("ask", "approved")
+        trace.tool_completed("web_search", RECEIPT, False)
+        trace.claim("finished", "Done.", RECEIPT)
+        self.assertEqual(judge(trace, status="completed").reason, "action_unpaired")
 
     def test_approval_landing_after_the_tool_still_binds_its_receipt(self):
         trace = RunTrace()
