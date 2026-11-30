@@ -13,8 +13,8 @@ from opuslib_next import APPLICATION_VOIP, Encoder
 from pydantic import ValidationError
 from slate.app import app
 from slate.device import OrbRequest
-from slate.voice.audio import MAX_AUDIO_SECONDS, SAMPLE_BYTES, SAMPLE_RATE
 from slate.tasks.service import Delivery
+from slate.voice.audio import MAX_AUDIO_SECONDS, SAMPLE_BYTES, SAMPLE_RATE
 from slate.voice.session import Hello, VoiceSession, VoiceSessions
 from slate.voice.turn import Turn
 from starlette.websockets import WebSocketDisconnect
