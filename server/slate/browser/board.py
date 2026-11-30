@@ -252,19 +252,9 @@ class BoardBridge:
         if not isinstance(receipt, dict):
             receipt = {}
         failed = bool(receipt.get("error")) or not receipt
-        if purpose == "clear_text":
-            if failed:
-                self.say("The board rejected the clear text command", "error")
-            else:
-                self.say("Display text cleared")
-        elif purpose == "orb_reset":
-            if failed:
-                self.say(
-                    "Text cleared. This firmware cannot reset the orb color yet",
-                    "warn",
-                )
-            else:
-                self.say("Display cleared and orb back to state colors")
+        if failed and purpose is not None:
+            code = (receipt.get("error") or {}).get("code", "no receipt")
+            self.say(f"The board rejected the {purpose} command: {code}", "error")
         if failed:
             return
         state_num = receipt.get("state")
@@ -371,6 +361,19 @@ class BoardBridge:
                     changed = True
         elif line.startswith("slate.device:"):
             self.handle_receipt(line)
+            changed = True
+        elif line.startswith("slate.display: cleared"):
+            self.orb = {**self.orb, "custom": False, "text": ""}
+            self.say("Display cleared and orb back to state colors")
+            changed = True
+        elif line.startswith("slate.outcome: "):
+            words = line.removeprefix("slate.outcome: ").split()
+            if words and words[0] != "ignored":
+                level = "info" if words[0] == "completed" else "warn"
+                self.say(
+                    "Screen shows " + words[0].replace("_", " ") + " for this turn",
+                    level,
+                )
             changed = True
         elif line.startswith("slate.cloud: connected"):
             self.cloud = "connected"
@@ -572,8 +575,7 @@ class BoardBridge:
         return self.snapshot()
 
     def clear_display(self) -> dict[str, Any]:
-        self.device("clear_text", "text")
-        self.device("orb_reset", "orb reset")
+        self.require_board().type("z")
         self.say("Clearing the display")
         self.schedule_notify()
         return self.snapshot()

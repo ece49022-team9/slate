@@ -13,6 +13,7 @@
 #include "perf.h"
 #include "cloud.h"
 #include "device_command.h"
+#include "display.h"
 
 static std::atomic<bool> speaker_test_running{false};
 
@@ -92,11 +93,11 @@ void setup() {
   cloud_start();
   oled_start();
 #ifdef SLATE_TFT
-  Serial.println("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, b for TFT color bars, k for the next TFT SPI clock");
+  Serial.println("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, z to clear the display, b for TFT color bars, k for the next TFT SPI clock");
 #else
   Serial.printf("slate.boot: OLED on CLK=%d MOSI=%d CS=%d DC=%d RESET=%d at %u Hz\n",
                 OLED_CLK, OLED_DATA, OLED_CS, OLED_DC, OLED_RESET, OLED_SPI_HZ);
-  Serial.println("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call");
+  Serial.println("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, z to clear the display");
 #endif
   Serial.println("slate.state: 0");
 }
@@ -176,6 +177,9 @@ void loop() {
       }
     } else if (key == 'c') {
       cloud_toggle_live();
+    } else if (key == 'z') {
+      display_clear();
+      Serial.println("slate.display: cleared");
 #ifdef SLATE_TFT
     } else if (key == 'b') {
       oled_test_pattern();
@@ -189,7 +193,7 @@ void loop() {
     Serial.printf("slate.state: %u\n", static_cast<unsigned>(state));
     reported_state = state;
   }
-  if (cloud_live() || state == SLATE_LISTEN ||
+  if ((cloud_live() && state != SLATE_MUTE) || state == SLATE_LISTEN ||
       (state == SLATE_TRANSCRIBE && cloud_recording())) {
     int16_t samples[MIC_FRAME_SAMPLES];
     size_t count;
