@@ -134,7 +134,7 @@ async def converse(
             if isinstance(message, bytes):
                 continue
             turn = json.loads(message)
-            if not turn.get("announcement"):
+            if turn.get("type") == "turn":
                 break
         if turn.get("type") != "turn":
             raise RuntimeError(f"slate.voice: expected a turn, got {turn}")
