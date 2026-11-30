@@ -95,6 +95,7 @@ class Approval(Record):
     turn_id: str | None = None
     decided_at: float | None = None
     decided_by: str | None = None
+    boot: str = ""
 
 
 def delivery_id(task_id: str) -> str:

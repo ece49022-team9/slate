@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import logging
 import time
 from collections.abc import Callable
@@ -20,6 +21,7 @@ logger = logging.getLogger("slate.tasks.ledger")
 APPROVAL_SECONDS = 120
 RERUNS = 2
 DELIVERY_TRIES = 8
+LEASE_SECONDS = 30
 HISTORY = 40
 FIRED_KEPT = 20
 
@@ -77,9 +79,10 @@ class Ledger:
         request: str,
         read_only: bool,
         turn_id: str | None = None,
+        key: str | None = None,
     ) -> Task:
         now = self.clock()
-        task_id = "t" + uuid4().hex
+        task_id = "t" + (digest(key) if key else uuid4().hex)
         task = Task(
             id=task_id,
             kind="background",
@@ -96,7 +99,13 @@ class Ledger:
         )
         async with self.lock:
             if not await self.create(task):
-                raise LedgerError(f"Task {task_id} already exists")
+                existing = await self.task(task_id)
+                if existing is None:
+                    raise LedgerError(f"Task {task_id} could not be saved")
+                logger.info(
+                    "slate.tasks.ledger: %s was already accepted; kept it", task_id
+                )
+                return existing
         logger.info("slate.tasks.ledger: accepted %s %r", task_id, task.title)
         return task
 
@@ -164,14 +173,32 @@ class Ledger:
     async def unfinished(self) -> list[Task]:
         return [task for task in await self.tasks() if not task.terminal]
 
+    async def heartbeat(self) -> None:
+        await self.store.put(f"boot/{self.boot}", {"seen": self.clock()})
+
+    async def live_boots(self) -> set[str]:
+        now = self.clock()
+        return {
+            key.removeprefix("boot/")
+            for key, value in await self.store.items("boot/")
+            if now - value.get("seen", 0) < LEASE_SECONDS
+        }
+
+    async def acted(self, task_id: str) -> bool:
+        return any(
+            approval.task_id == task_id and approval.state == "approved"
+            for approval in await self.approvals()
+        )
+
     async def recover(self) -> list[Task]:
         rerun = []
+        alive = await self.live_boots() | {self.boot}
         for task in await self.unfinished():
-            if task.boot == self.boot:
+            if task.boot in alive:
                 continue
             async with self.lock:
                 task = await self.require(task.id)
-                if task.terminal or task.boot == self.boot:
+                if task.terminal or task.boot in alive:
                     continue
                 if (
                     task.read_only
@@ -192,12 +219,19 @@ class Ledger:
                         await self.save(task, "rerun", "read-only after restart")
                     )
                 else:
+                    partly = await self.acted(task.id)
                     task.state = "interrupted"
                     task.outcome = Outcome(
                         kind="interrupted",
-                        summary="The server restarted before it finished, "
-                        "and Slate does not repeat actions on its own.",
-                        reason="restart",
+                        summary=(
+                            "The server restarted after it was allowed to act, so "
+                            "part of it may already have happened. Check before "
+                            "trying again."
+                            if partly
+                            else "The server restarted before it finished, and "
+                            "Slate does not repeat actions on its own."
+                        ),
+                        reason="restart_after_action" if partly else "restart",
                     )
                     await self.save(task, "interrupted", "server restart")
         return rerun
@@ -216,9 +250,10 @@ class Ledger:
         read_only: bool,
         at: float,
         every_seconds: int | None = None,
+        key: str | None = None,
     ) -> Job:
         job = Job(
-            id="s" + uuid4().hex,
+            id="s" + (digest(key) if key else uuid4().hex),
             title=title.strip() or "Scheduled task",
             request=request.strip(),
             read_only=read_only,
@@ -226,7 +261,12 @@ class Ledger:
             next_at=at,
             every_seconds=every_seconds,
         )
-        await self.store.put(f"job/{job.id}", job.model_dump(mode="json"))
+        if not await self.store.put_new(f"job/{job.id}", job.model_dump(mode="json")):
+            existing = await self.store.get(f"job/{job.id}")
+            if existing is None:
+                raise LedgerError(f"Job {job.id} could not be saved")
+            logger.info("slate.tasks.ledger: %s was already scheduled", job.id)
+            return Job.model_validate(existing)
         logger.info(
             "slate.tasks.ledger: scheduled %s %r at %.0f every %s",
             job.id,
@@ -279,9 +319,20 @@ class Ledger:
                     job.enabled = False
                 job.fired = [*job.fired, task_id][-FIRED_KEPT:]
                 await self.store.put(f"job/{job.id}", job.model_dump(mode="json"))
+            existing = None if created else await self.task(task_id)
             if created:
                 logger.info("slate.tasks.ledger: job %s fired as %s", job.id, task_id)
                 fired.append(task)
+            elif (
+                existing is not None
+                and existing.state == "accepted"
+                and existing.boot == self.boot
+            ):
+                logger.warning(
+                    "slate.tasks.ledger: occurrence %s was saved but never started",
+                    task_id,
+                )
+                fired.append(existing)
             else:
                 logger.warning(
                     "slate.tasks.ledger: job %s occurrence %.0f already fired as %s",
@@ -323,6 +374,7 @@ class Ledger:
             expires_at=now + APPROVAL_SECONDS,
             task_id=task_id,
             turn_id=turn_id,
+            boot=self.boot,
         )
         async with self.lock:
             if not await self.store.put_new(
@@ -339,6 +391,30 @@ class Ledger:
             command[:120],
         )
         return approval
+
+    async def check(self, request_id: str, run_id: str, choice: str) -> Approval:
+        if choice not in ("once", "deny"):
+            raise LedgerError("Choose once or deny for this exact approval request")
+        approval = await self.approval(request_id)
+        if approval is None or approval.run_id != run_id:
+            raise LedgerError("No such approval request for this run")
+        if approval.state != "pending":
+            raise LedgerError(f"This approval request is already {approval.state}")
+        if self.clock() >= approval.expires_at:
+            raise LedgerError("This approval request expired")
+        return approval
+
+    async def touch(self) -> int:
+        touched = 0
+        for key, value in await self.store.items("job/"):
+            if value.get("enabled"):
+                await self.store.put(key, value)
+                touched += 1
+        for task in await self.tasks():
+            if not task.terminal or task.spoken_at is None:
+                await self.store.put(f"task/{task.id}", task.model_dump(mode="json"))
+                touched += 1
+        return touched
 
     async def decide(
         self, request_id: str, run_id: str, choice: str, by: str
@@ -406,6 +482,10 @@ class Ledger:
             for approval in await self.approvals()
             if approval.state == "pending" and now < approval.expires_at
         ]
+
+
+def digest(key: str) -> str:
+    return hashlib.sha256(key.encode()).hexdigest()[:32]
 
 
 def is_terminal(state: str) -> bool:
