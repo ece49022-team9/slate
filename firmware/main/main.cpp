@@ -78,6 +78,8 @@ void setup() {
 #endif
   Serial.begin(921600);
 #ifdef SLATE_PCB
+  pinMode(FUTURE_HAPTICS_EN, OUTPUT);
+  digitalWrite(FUTURE_HAPTICS_EN, LOW);
   pinMode(LED_STATUS, OUTPUT);
   Serial.printf("slate.boot: PCB image, status LED on GPIO%d blinks while the main loop runs; "
                 "power latch %s, haptics off\n", LED_STATUS, POWER_ENABLED ? "on" : "off");
