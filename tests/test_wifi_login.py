@@ -56,6 +56,25 @@ class Parser:
             return None
         return reply.split("\t")[1]
 
+    def record(self, *fields: str) -> bytes | str:
+        reply = self.ask("record " + ",".join(f.encode().hex() for f in fields))
+        kind, rest = reply.split("\t")
+        return bytes.fromhex(rest) if kind == "ok" else rest
+
+    def decode(self, data: bytes) -> tuple[str, ...] | str:
+        reply = self.ask("decode " + data.hex())
+        kind, *rest = reply.split("\t")
+        if kind == "error":
+            return rest[0]
+        self.assert_ok(kind, reply)
+        return tuple(
+            bytes.fromhex(v[1:]).decode(errors="surrogateescape") for v in rest
+        )
+
+    def ca_key(self, pem: bytes) -> tuple[str, bool]:
+        key, valid = self.ask("cakey " + pem.hex()).split("\t")
+        return key, valid == "1"
+
     @staticmethod
     def assert_ok(kind: str, reply: str) -> None:
         if kind != "ok":
@@ -294,6 +313,64 @@ class WifiLoginParserTests(unittest.TestCase):
             ca_commands(root + root)
         with self.assertRaises(ValueError):
             ca_commands(b"not a certificate")
+
+    @settings(max_examples=400, deadline=None)
+    @given(
+        st.text(WIRE, min_size=1, max_size=32).filter(lambda v: len(v.encode()) <= 32),
+        st.text(WIRE, max_size=127).filter(lambda v: len(v.encode()) <= 127),
+        st.text(WIRE, max_size=127).filter(lambda v: len(v.encode()) <= 127),
+        st.text(WIRE, max_size=127).filter(lambda v: len(v.encode()) <= 127),
+        st.text(WIRE, max_size=253).filter(lambda v: len(v.encode()) <= 253),
+        st.one_of(st.just(""), st.binary(max_size=64).map(lambda b: b.hex())),
+    )
+    def test_saved_records_round_trip(
+        self, ssid, password, identity, anonymous, domain, ca
+    ):
+        key = self.parser.ca_key(ca.encode())[0] if ca else ""
+        fields = [ssid, password, identity, anonymous, domain, key]
+        encoded = self.parser.record(*fields)
+        self.assertIsInstance(encoded, bytes)
+        self.assertEqual(self.parser.decode(encoded), tuple(fields))
+
+    def test_records_refuse_oversized_fields_and_damage(self):
+        good = self.parser.record("eduroam", "pw", "p@purdue.edu", "", "", "")
+        self.assertEqual(self.parser.record("s" * 33, "", "", "", "", ""), "too long")
+        self.assertEqual(self.parser.record("s", "p" * 128, "", "", "", ""), "too long")
+        self.assertEqual(
+            self.parser.record("s", "", "", "", "", "ca" + "0" * 9), "too long"
+        )
+        cases = {
+            b"": "unknown record version",
+            b"\x02" + good[1:]: "unknown record version",
+            good[:-1]: "record cut short",
+            good + b"x": "record has trailing bytes",
+            b"\x01\x00pw\x00\x00\x00\x00\x00": "record has no network name",
+            b"\x01" + b"s" * 33 + b"\x00\x00\x00\x00\x00\x00": "record field too long",
+            b"\x01s\x00\x00\x00\x00\x00cazzzzzzzz\x00": "record has a bad CA key",
+        }
+        for data, problem in cases.items():
+            with self.subTest(data=data):
+                self.assertEqual(self.parser.decode(data), problem)
+
+    @settings(max_examples=300, deadline=None)
+    @given(st.binary(max_size=800))
+    def test_damaged_records_never_decode_out_of_bounds(self, data):
+        decoded = self.parser.decode(b"\x01" + data)
+        if isinstance(decoded, tuple):
+            self.assertTrue(decoded[0])
+            limits = (32, 127, 127, 127, 253, 10)
+            for value, limit in zip(decoded, limits, strict=True):
+                self.assertLessEqual(len(value.encode(errors="surrogateescape")), limit)
+
+    def test_ca_keys_name_the_content(self):
+        root = certificate(ec.generate_private_key(ec.SECP256R1()), "Root A")
+        other = certificate(ec.generate_private_key(ec.SECP256R1()), "Root B")
+        key, valid = self.parser.ca_key(root)
+        self.assertTrue(valid)
+        self.assertRegex(key, r"^ca[0-9a-f]{8}$")
+        self.assertEqual(self.parser.ca_key(root), (key, True))
+        self.assertNotEqual(self.parser.ca_key(other)[0], key)
+        self.assertEqual(self.parser.ca_key(b"")[0], "ca811c9dc5")
 
 
 class WifiCommandTests(unittest.TestCase):

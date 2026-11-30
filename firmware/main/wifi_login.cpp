@@ -83,3 +83,61 @@ const char* check_ca_line(const char* line, size_t staged) {
   if (staged + length + 1 > WIFI_CA_MAX) return "certificate over 3000 bytes";
   return nullptr;
 }
+
+static constexpr unsigned char WIFI_RECORD_VERSION = 1;
+static constexpr size_t WIFI_RECORD_LIMITS[WIFI_RECORD_FIELDS] = {
+    WIFI_SSID_MAX, WIFI_EAP_PASSWORD_MAX, WIFI_IDENTITY_MAX,
+    WIFI_IDENTITY_MAX, WIFI_DOMAIN_MAX, WIFI_CA_KEY_SIZE - 1};
+
+size_t encode_wifi_record(const WifiRecord& record, unsigned char* out, size_t capacity) {
+  if (!capacity) return 0;
+  size_t size = 0;
+  out[size++] = WIFI_RECORD_VERSION;
+  for (int i = 0; i < WIFI_RECORD_FIELDS; ++i) {
+    const char* value = record.field[i] ? record.field[i] : "";
+    size_t length = strlen(value);
+    if (length > WIFI_RECORD_LIMITS[i] || size + length + 1 > capacity) return 0;
+    memcpy(out + size, value, length + 1);
+    size += length + 1;
+  }
+  return size;
+}
+
+const char* decode_wifi_record(unsigned char* data, size_t size, WifiRecord& record) {
+  record = {};
+  if (!size || data[0] != WIFI_RECORD_VERSION) return "unknown record version";
+  size_t offset = 1;
+  for (int i = 0; i < WIFI_RECORD_FIELDS; ++i) {
+    const void* end = memchr(data + offset, 0, size - offset);
+    if (!end) return "record cut short";
+    size_t length = static_cast<const unsigned char*>(end) - (data + offset);
+    if (length > WIFI_RECORD_LIMITS[i]) return "record field too long";
+    record.field[i] = reinterpret_cast<const char*>(data + offset);
+    offset += length + 1;
+  }
+  if (offset != size) return "record has trailing bytes";
+  if (!*record.field[0]) return "record has no network name";
+  if (*record.field[5] && !is_wifi_ca_key(record.field[5])) return "record has a bad CA key";
+  return nullptr;
+}
+
+void wifi_ca_key(const char* pem, size_t length, char key[WIFI_CA_KEY_SIZE]) {
+  unsigned long hash = 2166136261UL;
+  for (size_t i = 0; i < length; ++i) {
+    hash ^= static_cast<unsigned char>(pem[i]);
+    hash = (hash * 16777619UL) & 0xffffffffUL;
+  }
+  static const char digits[] = "0123456789abcdef";
+  key[0] = 'c';
+  key[1] = 'a';
+  for (int i = 0; i < 8; ++i) key[2 + i] = digits[(hash >> (28 - 4 * i)) & 0xf];
+  key[10] = 0;
+}
+
+bool is_wifi_ca_key(const char* key) {
+  if (strlen(key) != WIFI_CA_KEY_SIZE - 1 || key[0] != 'c' || key[1] != 'a') return false;
+  for (const char* c = key + 2; *c; ++c) {
+    if (!((*c >= '0' && *c <= '9') || (*c >= 'a' && *c <= 'f'))) return false;
+  }
+  return true;
+}

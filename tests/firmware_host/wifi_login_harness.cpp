@@ -60,6 +60,45 @@ int main() {
       const char* problem = check_ca_line(ca_line.c_str(), staged);
       if (problem) printf("error\t%s\n", problem);
       else printf("ok\n");
+    } else if (!strcmp(line, "record")) {
+      WifiRecord record = {};
+      std::string values[WIFI_RECORD_FIELDS];
+      char* cursor = space + 1;
+      for (int i = 0; i < WIFI_RECORD_FIELDS; ++i) {
+        char* comma = strchr(cursor, ',');
+        if (comma) *comma = 0;
+        values[i] = unhex(cursor);
+        record.field[i] = values[i].c_str();
+        cursor = comma ? comma + 1 : cursor + strlen(cursor);
+      }
+      unsigned char encoded[WIFI_RECORD_MAX];
+      size_t size = encode_wifi_record(record, encoded, sizeof(encoded));
+      if (!size) {
+        printf("error\ttoo long\n");
+      } else {
+        printf("ok\t");
+        for (size_t i = 0; i < size; ++i) printf("%02x", encoded[i]);
+        printf("\n");
+      }
+    } else if (!strcmp(line, "decode")) {
+      std::string bytes = unhex(space + 1);
+      unsigned char* data = static_cast<unsigned char*>(malloc(bytes.size() + 1));
+      memcpy(data, bytes.data(), bytes.size());
+      WifiRecord record;
+      const char* problem = decode_wifi_record(data, bytes.size(), record);
+      if (problem) {
+        printf("error\t%s\n", problem);
+      } else {
+        printf("ok");
+        for (int i = 0; i < WIFI_RECORD_FIELDS; ++i) hex(record.field[i]);
+        printf("\n");
+      }
+      free(data);
+    } else if (!strcmp(line, "cakey")) {
+      std::string pem = unhex(space + 1);
+      char key[WIFI_CA_KEY_SIZE];
+      wifi_ca_key(pem.data(), pem.size(), key);
+      printf("%s\t%d\n", key, is_wifi_ca_key(key));
     } else {
       printf("bad input\n");
     }

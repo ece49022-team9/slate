@@ -20,3 +20,17 @@ struct WifiFields {
 char* provision_field(char*& cursor, bool& unclosed);
 const char* parse_wifi_fields(char* arguments, WifiFields& fields);
 const char* check_ca_line(const char* line, size_t staged);
+
+constexpr int WIFI_RECORD_FIELDS = 6;
+constexpr size_t WIFI_CA_KEY_SIZE = 11;
+constexpr size_t WIFI_RECORD_MAX = 1 + WIFI_RECORD_FIELDS + WIFI_SSID_MAX + WIFI_EAP_PASSWORD_MAX +
+                                   2 * WIFI_IDENTITY_MAX + WIFI_DOMAIN_MAX + WIFI_CA_KEY_SIZE - 1;
+
+struct WifiRecord {
+  const char* field[WIFI_RECORD_FIELDS];
+};
+
+size_t encode_wifi_record(const WifiRecord& record, unsigned char* out, size_t capacity);
+const char* decode_wifi_record(unsigned char* data, size_t size, WifiRecord& record);
+void wifi_ca_key(const char* pem, size_t length, char key[WIFI_CA_KEY_SIZE]);
+bool is_wifi_ca_key(const char* key);
