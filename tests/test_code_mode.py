@@ -23,6 +23,7 @@ from slate.agent.device_mcp import build_server
 def receipt(operation: str = "get_status", **values) -> dict:
     return {
         "request_id": "a" * 32,
+        "ok": True,
         "operation": operation,
         "revision": 1,
         "state": 1,
@@ -254,7 +255,6 @@ class CodeModeTests(DeviceFixture):
                     "device_set_orb",
                     "device_show_text",
                     "device_get_status",
-                    "device_reset_orb",
                 },
             ),
             ("monty", {"execute_device_code"}),

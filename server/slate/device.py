@@ -2,19 +2,53 @@ import asyncio
 import hmac
 import json
 import logging
+import re
 from collections.abc import Awaitable, Callable
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from slate.link import Link
-from slate.plain_text import for_screen
 
 logger = logging.getLogger("slate.device")
 router = APIRouter(prefix="/device", tags=["device"])
+
+Operation = Literal["set_orb", "show_text", "get_status"]
+ErrorCode = Literal["turn_expired", "invalid_params", "unsupported"]
+OutcomeKind = Literal["completed", "unsuccessful", "unable_to_continue", "interrupted"]
+OPERATIONS: tuple[str, ...] = ("set_orb", "show_text", "get_status")
+REQUEST_ID = re.compile(r"[0-9a-f]{32}")
+SCREEN_TEXT_MAX = 64
+DELIVERY_ID_MAX = 64
+PLAYED_MEMORY = 16
+DETAIL_WORKING = 4 * SCREEN_TEXT_MAX
+DETAIL_REPLACEMENTS = {
+    "\u00a0": " ",
+    "\u2010": "-",
+    "\u2011": "-",
+    "\u2012": "-",
+    "\u2013": "-",
+    "\u2014": "-",
+    "\u2018": "'",
+    "\u2019": "'",
+    "\u201c": '"',
+    "\u201d": '"',
+    "\u2026": "...",
+    "\u2022": "-",
+}
+HTTP_STATUS: dict[str, int] = {
+    "turn_expired": 409,
+    "invalid_params": 422,
+    "unsupported": 400,
+}
+REJECTION_DETAIL: dict[str, str] = {
+    "turn_expired": "The device says this turn has ended",
+    "invalid_params": "The device rejected the command's values",
+    "unsupported": "The device does not support this command",
+}
 
 
 class DeviceModel(BaseModel):
@@ -27,30 +61,137 @@ class OrbRequest(DeviceModel):
 
 
 class TextRequest(DeviceModel):
-    text: str = Field(max_length=64, pattern=r"^[\x20-\x7e]*$")
+    text: str = Field(max_length=SCREEN_TEXT_MAX, pattern=r"^[\x20-\x7e]*$")
 
-    @field_validator("text", mode="before")
-    @classmethod
-    def plain(cls, text: object) -> object:
-        return for_screen(text) if isinstance(text, str) else text
+
+class NoArguments(DeviceModel):
+    pass
+
+
+ARGUMENTS: dict[str, type[DeviceModel]] = {
+    "set_orb": OrbRequest,
+    "show_text": TextRequest,
+    "get_status": NoArguments,
+}
 
 
 class DeviceCommand(DeviceModel):
     request_id: str = Field(pattern=r"^[0-9a-f]{32}$")
     turn_id: str
-    operation: Literal["set_orb", "reset_orb", "show_text", "get_status"]
+    operation: Operation
     arguments: dict
 
 
 class DeviceStatus(DeviceModel):
     request_id: str = Field(pattern=r"^[0-9a-f]{32}$")
-    operation: Literal["set_orb", "reset_orb", "show_text", "get_status"]
+    ok: Literal[True] = True
+    operation: Operation
     revision: int = Field(ge=0)
     state: int = Field(ge=0, le=5)
     color: str = Field(pattern=r"^#[0-9a-fA-F]{6}$")
     radius: float = Field(ge=10, le=45, allow_inf_nan=False)
-    text: str = Field(max_length=64, pattern=r"^[\x20-\x7e]*$")
+    text: str = Field(max_length=SCREEN_TEXT_MAX, pattern=r"^[\x20-\x7e]*$")
     custom: bool
+
+
+class RejectionError(DeviceModel):
+    code: ErrorCode
+
+
+class DeviceRejection(DeviceModel):
+    request_id: str
+    ok: Literal[False]
+    error: RejectionError
+
+
+class Played(DeviceModel):
+    type: Literal["played"]
+    delivery_id: str = Field(min_length=1, max_length=DELIVERY_ID_MAX)
+
+
+class Outcome(DeviceModel):
+    type: Literal["outcome"] = "outcome"
+    turn_id: str = Field(min_length=1)
+    kind: OutcomeKind
+
+
+class DeviceRejected(Exception):
+    def __init__(self, code: ErrorCode) -> None:
+        super().__init__(REJECTION_DETAIL[code])
+        self.code = code
+
+
+def command_error(message: Any, active_turn: str) -> ErrorCode | None:
+    if not isinstance(message, dict):
+        return "turn_expired"
+    turn = message.get("turn_id")
+    if not active_turn or not isinstance(turn, str) or turn != active_turn:
+        return "turn_expired"
+    request_id = message.get("request_id")
+    if not isinstance(request_id, str) or not REQUEST_ID.fullmatch(request_id):
+        return "invalid_params"
+    operation = message.get("operation")
+    if not isinstance(operation, str) or operation not in OPERATIONS:
+        return "unsupported"
+    arguments = message.get("arguments")
+    if not isinstance(arguments, dict):
+        return "invalid_params"
+    try:
+        ARGUMENTS[operation].model_validate(arguments)
+    except ValidationError:
+        return "invalid_params"
+    return None
+
+
+def rejection(request_id: Any, code: ErrorCode) -> dict:
+    return {
+        "type": "receipt",
+        "request_id": request_id
+        if isinstance(request_id, str) and REQUEST_ID.fullmatch(request_id)
+        else "",
+        "ok": False,
+        "error": {"code": code},
+    }
+
+
+def outcome_message(turn_id: str, kind: OutcomeKind) -> dict:
+    return Outcome(turn_id=turn_id, kind=kind).model_dump()
+
+
+def screen_detail(text: str) -> str:
+    clean: list[str] = []
+    for character in text.split("\x00", 1)[0]:
+        if len(clean) >= DETAIL_WORKING:
+            break
+        if " " <= character <= "~":
+            piece = character
+        elif character in "\n\r\t":
+            piece = " "
+        else:
+            piece = DETAIL_REPLACEMENTS.get(character, "")
+        for part in piece:
+            if len(clean) >= DETAIL_WORKING:
+                break
+            if part == " " and (not clean or clean[-1] == " "):
+                continue
+            clean.append(part)
+    shown = "".join(clean).rstrip(" ")
+    if len(shown) <= SCREEN_TEXT_MAX:
+        return shown
+    sentence = 0
+    for index in range(1, min(len(shown), SCREEN_TEXT_MAX + 1)):
+        if shown[index - 1] in ".!?" and shown[index] == " ":
+            sentence = index
+    if sentence >= SCREEN_TEXT_MAX // 2:
+        return shown[:sentence].rstrip(" ")
+    cut = SCREEN_TEXT_MAX - 3
+    while cut and shown[cut] != " ":
+        cut -= 1
+    if not cut:
+        cut = SCREEN_TEXT_MAX - 3
+    while cut and shown[cut - 1] == " ":
+        cut -= 1
+    return shown[:cut] + "..."
 
 
 def agent_context(scope: str) -> str:
@@ -60,7 +201,7 @@ def agent_context(scope: str) -> str:
         "Only report device changes after a successful acknowledgment. "
         "Device text is printable ASCII, at most 64 characters. "
         "Orb color is #RRGGBB and radius is 10 through 45 pixels. "
-        "Reset the orb to restore its default look; empty text clears the screen. "
+        "Empty text clears the screen. A new voice turn restores the default orb. "
         "The scope expires when this turn ends."
     )
 
@@ -78,7 +219,7 @@ class DeviceSDK:
         self.execute = execute
         self.active = active
 
-    async def command(self, operation: str, arguments: dict) -> DeviceStatus:
+    async def command(self, operation: Operation, arguments: dict) -> DeviceStatus:
         if not self.active():
             raise ValueError("This device turn has ended")
         command = DeviceCommand(
@@ -87,7 +228,26 @@ class DeviceSDK:
             operation=operation,
             arguments=arguments,
         )
-        receipt = DeviceStatus.model_validate(await self.execute(command))
+        raw = dict(await self.execute(command))
+        raw.pop("type", None)
+        if raw.get("ok") is False or "error" in raw:
+            try:
+                refused = DeviceRejection.model_validate(raw)
+            except ValidationError as error:
+                raise RuntimeError(
+                    f"Device sent a malformed rejection: {raw}"
+                ) from error
+            if refused.request_id != command.request_id:
+                raise RuntimeError("Device rejection does not match the command")
+            logger.warning(
+                "Device rejected %s: turn=%s request=%s code=%s",
+                operation,
+                self.turn_id,
+                command.request_id,
+                refused.error.code,
+            )
+            raise DeviceRejected(refused.error.code)
+        receipt = DeviceStatus.model_validate(raw)
         if not self.active():
             raise ValueError("This device turn has ended")
         if (receipt.request_id, receipt.operation) != (
@@ -110,9 +270,6 @@ class DeviceSDK:
     async def show_text(self, request: TextRequest) -> DeviceStatus:
         return await self.command("show_text", request.model_dump())
 
-    async def reset_orb(self) -> DeviceStatus:
-        return await self.command("reset_orb", {})
-
     async def get_status(self) -> DeviceStatus:
         return await self.command("get_status", {})
 
@@ -123,7 +280,7 @@ class FirmwareDevice:
         self.active_turn = active_turn
         self.lock = asyncio.Lock()
 
-    async def execute(self, command: DeviceCommand) -> DeviceStatus:
+    async def execute(self, command: DeviceCommand) -> dict:
         async with self.lock:
             if command.turn_id != self.active_turn():
                 raise ValueError("This device turn has ended")
@@ -134,9 +291,8 @@ class FirmwareDevice:
                 request = TextRequest.model_validate(command.arguments)
                 wire = "text " + request.text.encode("ascii").hex()
             else:
-                if command.arguments:
-                    raise ValueError(f"{command.operation} takes no arguments")
-                wire = "orb reset" if command.operation == "reset_orb" else "status"
+                NoArguments.model_validate(command.arguments)
+                wire = "status"
             prefix = f"slate.device:{command.request_id} "
             waiting = asyncio.create_task(self.link.wait_for(prefix, seconds=5))
             try:
@@ -150,12 +306,11 @@ class FirmwareDevice:
                 waiting.cancel()
                 await asyncio.gather(waiting, return_exceptions=True)
             receipt = json.loads(line.split(prefix, 1)[1])
-            if "error" in receipt:
-                raise RuntimeError(f"Firmware rejected command: {receipt['error']}")
-            receipt["text"] = bytes.fromhex(receipt.pop("text_hex")).decode("ascii")
-            for health in ("network", "cloud", "rssi"):
-                receipt.pop(health, None)
-            return DeviceStatus.model_validate(receipt)
+            if receipt.get("ok") is True:
+                receipt["text"] = bytes.fromhex(receipt.pop("text_hex")).decode("ascii")
+                for health in ("network", "cloud", "rssi"):
+                    receipt.pop(health, None)
+            return receipt
 
 
 bearer = HTTPBearer(auto_error=False)
@@ -184,6 +339,8 @@ Scoped = Annotated[DeviceSDK, Depends(scoped_device)]
 async def receipt(work: Awaitable[DeviceStatus]) -> DeviceStatus:
     try:
         return await work
+    except DeviceRejected as error:
+        raise HTTPException(HTTP_STATUS[error.code], str(error)) from error
     except ValueError as error:
         raise HTTPException(409, str(error)) from error
     except (RuntimeError, TimeoutError) as error:
@@ -194,11 +351,6 @@ async def receipt(work: Awaitable[DeviceStatus]) -> DeviceStatus:
 @router.post("/set_orb", response_model=DeviceStatus)
 async def set_orb(body: OrbRequest, device: Scoped):
     return await receipt(device.set_orb(body))
-
-
-@router.post("/reset_orb", response_model=DeviceStatus)
-async def reset_orb(device: Scoped):
-    return await receipt(device.reset_orb())
 
 
 @router.post("/show_text", response_model=DeviceStatus)

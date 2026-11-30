@@ -344,9 +344,6 @@ class VoiceSession:
                     receipt = await waiter
             finally:
                 self.receipts.pop(command.request_id, None)
-            receipt.pop("type", None)
-            if "error" in receipt:
-                raise RuntimeError(f"Firmware rejected command: {receipt['error']}")
             return receipt
 
         return DeviceSDK(

@@ -11,6 +11,7 @@ import modal
 from pydantic_monty import AsyncMonty, ClassInstance, CollectStreams
 
 from slate.device import DeviceStatus, OrbRequest, TextRequest
+from slate.plain_text import for_screen
 
 logger = logging.getLogger("slate.agent.code_mode")
 RUNNER_PATH = "/opt/slate/runner.py"
@@ -22,6 +23,7 @@ SANDBOX_IMAGE = (
 DEVICE_STUBS = """from typing import TypedDict
 class DeviceReceipt(TypedDict):
     request_id: str
+    ok: bool
     operation: str
     revision: int
     state: int
@@ -32,7 +34,6 @@ class DeviceReceipt(TypedDict):
 class ScopedDevice:
     async def set_orb(self, color: str, radius: float = 24) -> DeviceReceipt: ...
     async def show_text(self, text: str) -> DeviceReceipt: ...
-    async def reset_orb(self) -> DeviceReceipt: ...
     async def get_status(self) -> DeviceReceipt: ...
 device: ScopedDevice
 """
@@ -73,11 +74,8 @@ class DeviceClient:
         return await self._request(scope, "set_orb", request.model_dump(mode="json"))
 
     async def show_text(self, scope: str, text: str) -> dict:
-        request = TextRequest(text=text)
+        request = TextRequest(text=for_screen(text))
         return await self._request(scope, "show_text", request.model_dump(mode="json"))
-
-    async def reset_orb(self, scope: str) -> dict:
-        return await self._request(scope, "reset_orb", {})
 
     async def get_status(self, scope: str) -> dict:
         return await self._request(scope, "status")
@@ -111,8 +109,6 @@ class ScopedDevice:
                 operation = self.device.set_orb(self.scope, **arguments)
             elif name == "show_text":
                 operation = self.device.show_text(self.scope, **arguments)
-            elif name == "reset_orb":
-                operation = self.device.reset_orb(self.scope)
             elif name == "get_status":
                 operation = self.device.get_status(self.scope)
             else:
@@ -139,9 +135,6 @@ class ScopedDevice:
 
     async def show_text(self, text: str) -> dict:
         return await self._call("show_text", {"text": text})
-
-    async def reset_orb(self) -> dict:
-        return await self._call("reset_orb", {})
 
     async def get_status(self) -> dict:
         return await self._call("get_status", {})
@@ -299,7 +292,6 @@ class MontyExecutor:
                             self.bound,
                             allowed_methods={
                                 "set_orb",
-                                "reset_orb",
                                 "show_text",
                                 "get_status",
                             },
