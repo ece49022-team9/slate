@@ -42,6 +42,9 @@ class Link:
                 if len(buffer) < 3:
                     return
                 size = buffer[1] | buffer[2] << 8
+                if not size:
+                    del buffer[:1]
+                    continue
                 if len(buffer) < 3 + size:
                     return
                 self.audio.put_nowait(bytes(buffer[3 : 3 + size]))

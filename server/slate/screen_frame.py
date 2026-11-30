@@ -134,7 +134,31 @@ def encode(
     )
 
 
-def scan(buffer: bytes | bytearray) -> Scan:
+def partial_magic(buffer: bytes | bytearray, end: int) -> bool:
+    start = max(1, end - len(MAGIC) + 1)
+    return any(
+        MAGIC.startswith(bytes(buffer[at:]))
+        for at in range(start, len(buffer))
+        if len(buffer) - at < len(MAGIC)
+    )
+
+
+def resume(buffer: bytes | bytearray, end: int) -> int:
+    later = bytes(buffer[1 : end + len(MAGIC) - 1]).find(MAGIC)
+    return end if later < 0 else later + 1
+
+
+def cut_short(buffer: bytes | bytearray) -> int | None:
+    data = bytes(buffer)
+    at = 1
+    while (at := data.find(MAGIC, at)) > 0:
+        if scan(data[at:], nested=True).kind == "frame":
+            return at
+        at += 1
+    return None
+
+
+def scan(buffer: bytes | bytearray, nested: bool = False) -> Scan:
     head = bytes(buffer[: len(MAGIC)])
     if not MAGIC.startswith(head):
         return Scan("skip", 1)
@@ -154,11 +178,16 @@ def scan(buffer: bytes | bytearray) -> Scan:
         return Scan("skip", 1)
     end = HEADER.size + size + CRC.size
     if len(buffer) < end:
-        return Scan("more", 0)
+        later = None if nested else cut_short(buffer)
+        if later is None:
+            return Scan("more", 0)
+        return Scan("bad", later, error=f"frame {frame} was cut short")
     body = bytes(buffer[len(MAGIC) : HEADER.size + size])
     (crc,) = CRC.unpack_from(buffer, HEADER.size + size)
     if zlib.crc32(body) & 0xFFFFFFFF != crc:
-        return Scan("bad", end, error=f"CRC mismatch on frame {frame}")
+        if partial_magic(buffer, end):
+            return Scan("more", 0)
+        return Scan("bad", resume(buffer, end), error=f"CRC mismatch on frame {frame}")
     payload = body[HEADER.size - len(MAGIC) :]
     try:
         flat = (
@@ -167,7 +196,7 @@ def scan(buffer: bytes | bytearray) -> Scan:
             else decode_runs(payload, width * height)
         )
     except ValueError as error:
-        return Scan("bad", end, error=f"frame {frame}: {error}")
+        return Scan("bad", resume(buffer, end), error=f"frame {frame}: {error}")
     return Scan(
         "frame",
         end,

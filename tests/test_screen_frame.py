@@ -116,6 +116,19 @@ class ScreenFrameTests(unittest.TestCase):
             self.fail("a damaged frame was accepted")
         self.assertIn(result.kind, ("bad", "skip", "more"))
 
+    def test_long_runs_and_literals_split_at_the_token_cap(self):
+        flat = np.zeros((1, 70_000), np.uint16)
+        runs = screen_frame.encode_runs(flat)
+        self.assertEqual(len(runs), 4 * 3)
+        np.testing.assert_array_equal(decode_runs(runs, flat.size), flat.ravel())
+        noise = np.arange(70_000, dtype=np.uint32).astype(np.uint16).reshape(1, -1)
+        runs = screen_frame.encode_runs(noise)
+        self.assertEqual(len(runs), 2 * noise.size + 2 * 3)
+        np.testing.assert_array_equal(decode_runs(runs, noise.size), noise.ravel())
+        frame = scan(encode(noise.reshape(250, 280))).frame
+        self.assertEqual(frame.format, RAW)
+        np.testing.assert_array_equal(frame.pixels, noise.reshape(250, 280))
+
     def test_decoder_rejects_payloads_with_the_wrong_pixel_count(self):
         with self.assertRaises(ValueError):
             decode_runs(struct.pack("<HH", 0x8000 | 5, 1), 4)
@@ -164,6 +177,28 @@ class LinkScreenTests(unittest.TestCase):
         self.assertEqual(seen, [])
         self.assertEqual(link.lines, [before[1], after[1]])
         self.assertEqual(len(link.screen_errors), 1)
+
+    @settings(max_examples=100)
+    @given(images(), st.integers(1, 10_000), lines, images(), st.lists(st.integers(0)))
+    def test_a_truncated_frame_never_hides_the_next_frame(
+        self, first, cut, middle, second, cuts
+    ):
+        message = encode(first)
+        truncated = message[: max(HEADER.size, len(message) - cut)]
+        stream = truncated + wire(middle) + encode(second)
+        link, seen = feed(stream, cuts)
+        self.assertTrue(seen)
+        np.testing.assert_array_equal(seen[-1], second)
+
+    def test_a_stray_0x01_inside_text_is_dropped_and_the_line_survives(self):
+        link, seen = feed(b"slate.x: a\x01b\r\nslate.y: c\r\n", [3, 9])
+        self.assertEqual(link.lines, ["slate.x: ab", "slate.y: c"])
+        self.assertEqual(seen, [])
+
+    def test_a_run_of_zero_bytes_makes_no_audio(self):
+        link, seen = feed(b"slate.z: ok\r\n" + bytes(500), [])
+        self.assertTrue(link.audio.empty())
+        self.assertEqual(link.lines, ["slate.z: ok"])
 
 
 if __name__ == "__main__":
