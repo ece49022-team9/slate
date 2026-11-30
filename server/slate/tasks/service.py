@@ -54,41 +54,6 @@ class Agent(Protocol):
 
     async def approve(self, run_id: str, request_id: str, choice: str) -> None: ...
 
-    async def recover(self) -> None:
-        alive = await self.ledger.live_boots() | {self.ledger.boot}
-        for approval in await self.ledger.pending_approvals():
-            if approval.boot not in alive:
-                await self.ledger.close_approval(
-                    approval.request_id, "cancelled", "restart"
-                )
-        for task in await self.ledger.recover():
-            self.launch(task)
-        for task in await self.ledger.unfinished():
-            if task.boot == self.ledger.boot and task.id not in self.running:
-                self.launch(task)
-        self.kick()
-
-    async def lease_loop(self) -> None:
-        beat = recovered = touched = asyncio.get_running_loop().time()
-        while True:
-            await asyncio.sleep(HEARTBEAT_SECONDS)
-            now = asyncio.get_running_loop().time()
-            try:
-                await self.ledger.heartbeat()
-                beat = now
-                if now - recovered >= RECOVER_SECONDS:
-                    recovered = now
-                    await self.recover()
-                if now - touched >= TOUCH_SECONDS:
-                    touched = now
-                    count = await self.ledger.touch()
-                    logger.info("slate.tasks: kept %d ledger records fresh", count)
-            except Exception:
-                logger.exception(
-                    "slate.tasks: lease tick failed; last heartbeat %.0f s ago",
-                    now - beat,
-                )
-
     async def close(self) -> None: ...
 
 
