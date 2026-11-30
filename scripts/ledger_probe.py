@@ -443,9 +443,8 @@ async def approval(probe: Probe) -> None:
     started = time.time()
     events = await device.talk(
         spoken(
-            "Use the terminal to make a folder called probe inside the tmp "
-            "folder, then delete it recursively with r m dash r f. If it asks "
-            "for my approval, wait for it."
+            "Use the browser to open wikipedia dot org and click the Donate "
+            "link. If it needs my approval, wait for it."
         ),
         seconds=400,
     )
