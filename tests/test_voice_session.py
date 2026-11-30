@@ -487,6 +487,48 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertIsNone(session.turn)
 
+    async def test_background_approval_question_carries_the_ids_to_approve(self):
+        session = self.session()
+        session.turn = None
+
+        async def speak(text, *, timings):
+            yield b"\x01\x00"
+
+        approval = {
+            "run_id": "run-1",
+            "request_id": "ask-1",
+            "command": "Send a text",
+            "expires_in": 100,
+        }
+        item = Delivery("aask-1", "OK?", "OK needed", None, approval=approval)
+        with (
+            patch("slate.voice.session.speak_stream", speak),
+            patch("slate.voice.session.PLAYED_GRACE_SECONDS", 0.01),
+            self.assertLogs("slate.voice.session", "WARNING"),
+        ):
+            await session.deliver(item)
+        frames = [e for e in self.events(session) if e["type"] == "approval"]
+        self.assertEqual(len(frames), 1)
+        self.assertEqual({key: frames[0][key] for key in approval}, approval)
+
+    async def test_a_start_that_was_not_saved_is_spoken_as_not_started(self):
+        session = self.session()
+        spoken = []
+
+        async def generate(message, progress, *, device_context):
+            await progress({"type": "tool.started", "tool": "start_background_task"})
+            return "I've started that for you."
+
+        async def speak(text, *, timings):
+            spoken.append(text)
+            yield b"\x01\x00"
+
+        session.agent.run = generate
+        with patch("slate.voice.session.speak_stream", speak):
+            _, kind = await session.respond(session.turn, "request", [])
+        self.assertEqual(kind, "unsuccessful")
+        self.assertEqual(spoken, ["I couldn't save that task, so it has not started."])
+
     async def test_delivery_without_a_receipt_is_unconfirmed(self):
         session = self.session()
         session.turn = None

@@ -8,7 +8,7 @@ from slate.tasks.judge import RunTrace, judge
 from slate.tasks.ledger import APPROVAL_SECONDS, RERUNS, Ledger, LedgerError
 from slate.tasks.records import TERMINAL, Outcome
 from slate.tasks.service import Delivery, Scope, Tasks
-from slate.tasks.store import MemoryStore
+from slate.tasks.store import CachedStore, MemoryStore
 
 
 class Clock:
@@ -269,71 +269,138 @@ class LedgerProperties(unittest.TestCase):
         run(scenario())
 
 
-completions = st.lists(
+class SlowScan(MemoryStore):
+    def __init__(self) -> None:
+        super().__init__()
+        self.scanning = asyncio.Event()
+        self.release = asyncio.Event()
+
+    async def items(self, prefix: str):
+        found = await super().items(prefix)
+        self.scanning.set()
+        await self.release.wait()
+        return found
+
+
+class CacheTests(unittest.IsolatedAsyncioTestCase):
+    async def test_a_write_during_a_scan_is_never_lost_from_the_cache(self):
+        inner = SlowScan()
+        await inner.put("task/a", {"spoken": False})
+        cache = CachedStore(inner, fresh_seconds=0)
+        scan = asyncio.create_task(cache.items("task/"))
+        await inner.scanning.wait()
+        await cache.put("task/a", {"spoken": True})
+        inner.release.set()
+        await scan
+        inner.scanning.clear()
+        self.assertEqual(cache.snapshot["task/a"], {"spoken": True})
+        cache.fresh_seconds = 60
+        self.assertEqual(await cache.items("task/"), [("task/a", {"spoken": True})])
+
+
+RECEIPT = "message id 4821 delivered to Sam"
+noise = st.lists(
     st.tuples(
+        st.sampled_from(["web_search", "terminal", "read_inbox", "execute_code"]),
         st.sampled_from(
-            ["send_message", "web_search", "mcp_slate_device_report_outcome"]
+            ["sunny and 70", '{"success": false, "reason": "rate limited"}', ""]
+            + [RECEIPT]
         ),
-        st.sampled_from(["", "message id 42 sent", "sunny and 70", "error"]),
         st.booleans(),
     ),
-    max_size=6,
+    max_size=4,
 )
 
 
 class JudgeProperties(unittest.TestCase):
-    @settings(max_examples=300, deadline=None)
+    @settings(max_examples=400, deadline=None)
     @given(
-        before=completions,
-        after=completions,
+        before=noise,
         decision=st.sampled_from([None, "approved", "denied", "expired"]),
-        claim=st.one_of(
-            st.none(),
-            st.tuples(
-                st.sampled_from(["finished", "failed"]),
-                st.sampled_from(["message id 42 sent", "sunny and 70", "made up"]),
-            ),
-        ),
+        action_ok=st.booleans(),
+        action_says_receipt=st.booleans(),
+        after=noise,
+        quote=st.sampled_from([None, RECEIPT, "success", "made up receipt 99", ""]),
+        status=st.sampled_from(["finished", "failed"]),
         read_only=st.booleans(),
+        run_ok=st.booleans(),
     )
-    def test_success_needs_evidence_from_after_the_action(
-        self, before, after, decision, claim, read_only
+    def test_only_a_real_specific_receipt_makes_an_action_done(
+        self,
+        before,
+        decision,
+        action_ok,
+        action_says_receipt,
+        after,
+        quote,
+        status,
+        read_only,
+        run_ok,
     ):
         trace = RunTrace(read_only=read_only)
         for tool, preview, error in before:
             trace.tool_completed(tool, preview, error)
+        acted = False
         if decision is not None:
-            trace.approval_opened("ask", "send email")
+            trace.approval_opened("ask", "send email to Sam")
             trace.approval_closed("ask", decision)
-        action_index = len(trace.completions)
+            if decision == "approved":
+                acted = True
+                trace.tool_completed(
+                    "send_message",
+                    RECEIPT if action_says_receipt else "queued",
+                    not action_ok,
+                )
         for tool, preview, error in after:
             trace.tool_completed(tool, preview, error)
-        if claim is not None:
-            trace.claim(claim[0], "summary", claim[1])
-        outcome = judge(trace, status="completed", answer="An answer.")
+        if quote is not None:
+            trace.claim(status, "Sent to Sam.", quote)
+        outcome = judge(
+            trace,
+            status="completed" if run_ok else "failed",
+            answer="I sent it to Sam.",
+        )
+        readback = any(
+            preview == RECEIPT and not error and tool in ("web_search", "read_inbox")
+            for tool, preview, error in after
+        )
         if outcome is not None and outcome.kind == "finished":
-            self.assertIsNotNone(claim)
-            self.assertEqual(claim[0], "finished")
-            since = action_index if decision == "approved" else 0
-            matched = [
-                each
-                for each in trace.completions[since:]
-                if not each.error
-                and "report_outcome" not in each.tool
-                and claim[1] in each.preview
-            ]
-            self.assertTrue(matched)
-            if decision == "approved":
-                action = trace.completions[trace.decisions[0].completion]
-                self.assertFalse(action.error)
-        if decision == "approved" and outcome is None:
-            self.fail("An action without a verdict must never fall back to prose")
-        if decision in ("denied", "expired") and not read_only:
-            if claim is None or claim[0] == "finished":
-                self.assertEqual(outcome.kind, "failed")
-                self.assertEqual(outcome.display, "unable_to_continue")
-        if outcome is not None:
-            self.assertIn(outcome.kind, ("finished", "failed", "unverified"))
+            self.assertTrue(run_ok)
+            self.assertNotIn(decision, ("denied", "expired"))
+            if acted:
+                self.assertTrue(action_ok)
+                self.assertEqual((quote, status), (RECEIPT, "finished"))
+                self.assertTrue(action_says_receipt or readback)
+            elif quote is not None:
+                self.assertEqual(status, "finished")
+                self.assertTrue(read_only or quote == RECEIPT)
+        if acted:
+            self.assertIsNotNone(outcome)
+            if not run_ok:
+                self.assertEqual(outcome.reason, "acted_then_failed")
+        if (
+            acted
+            and run_ok
+            and action_ok
+            and action_says_receipt
+            and quote == RECEIPT
+            and status == "finished"
+        ):
+            self.assertEqual(outcome.kind, "finished")
+        if decision in ("denied", "expired") and run_ok:
+            if quote is None or status == "finished":
+                self.assertNotEqual(getattr(outcome, "kind", None), "finished")
+                self.assertIsNotNone(outcome)
+                if not read_only:
+                    self.assertEqual(outcome.display, "unable_to_continue")
+
+    def test_approval_landing_after_the_tool_still_binds_its_receipt(self):
+        trace = RunTrace()
+        trace.approval_opened("ask", "send")
+        trace.approval_closed("ask", "approved")
+        trace.tool_completed("send_message", RECEIPT, False)
+        trace.claim("finished", "Sent.", RECEIPT)
+        self.assertEqual(judge(trace, status="completed").kind, "finished")
 
     def test_a_failed_run_is_a_failure_whatever_the_prose_says(self):
         trace = RunTrace()
@@ -344,7 +411,7 @@ class JudgeProperties(unittest.TestCase):
     def test_unverified_is_spoken_as_failure(self):
         outcome = Outcome(kind="unverified", reason="no_evidence")
         said = speech.turn_result(outcome)
-        self.assertIn("treat it as not done", said)
+        self.assertIn("Check before trying again", said)
         self.assertEqual(outcome.display, "unsuccessful")
 
     def test_read_only_answer_without_actions_is_left_to_the_prose(self):
@@ -403,9 +470,10 @@ class TaskServiceTests(unittest.IsolatedAsyncioTestCase):
         first = Listener(["unconfirmed", "unconfirmed"])
         tasks.connect(first)
         await tasks.deliver_all()
+        await tasks.deliver_all()
         self.assertEqual(
             [(item.delivery_id, item.replay) for item in first.heard],
-            [(task.delivery_id + "-1", False), (task.delivery_id + "-2", True)],
+            [(task.delivery_id + "-1", False)],
         )
         self.assertIsNone((await tasks.ledger.task(task.id)).spoken_at)
         tasks.disconnect(first)
@@ -417,7 +485,7 @@ class TaskServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(second.heard[0].text, speech.result(stored))
         self.assertEqual(
             (second.heard[0].delivery_id, second.heard[0].replay),
-            (task.delivery_id + "-3", True),
+            (task.delivery_id + "-2", True),
         )
         third = Listener()
         tasks.connect(third)
@@ -587,6 +655,11 @@ class TaskServiceTests(unittest.IsolatedAsyncioTestCase):
         lookup = await first.accept(token, "Look up", "r", True)
         await asyncio.sleep(0.05)
         await first.close()
+        clock.now += 10
+        early, _ = self.service(answer("x"), clock=clock, store=store, boot="b-early")
+        await early.recover()
+        self.assertEqual((await early.ledger.task(action.id)).state, "running")
+        clock.now += 30
         second, agents = self.service(
             answer("Found it."), clock=clock, store=store, boot="b2"
         )
@@ -629,6 +702,114 @@ class TaskServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(agents), 1)
         self.assertEqual(len(listener.heard), 1)
         self.assertTrue(listener.heard[0].text.startswith("Scheduled task done"))
+
+    async def test_a_retried_start_is_the_same_task(self):
+        tasks, agents = self.service(answer("Once."))
+        token, trace = turn_scope(tasks)
+        first = await tasks.accept(token, "Same", "same request", True)
+        second = await tasks.accept(token, "Same", "same request", True)
+        await settle(tasks)
+        self.assertEqual(first.id, second.id)
+        self.assertEqual(trace.accepted, [first.id])
+        self.assertEqual(len(agents), 1)
+        self.assertEqual(len(await tasks.ledger.tasks()), 1)
+
+    async def test_completion_racing_the_approval_reply_still_counts(self):
+        async def script(agent, progress):
+            await progress(
+                {"type": "approval.request", "run_id": agent.run_id, "request_id": "r"}
+            )
+            while "r" in tasks.live:
+                await asyncio.sleep(0.01)
+            await asyncio.sleep(0.05)
+            entry = next(each for each in tasks.scopes.values() if each.kind == "task")
+            entry.trace.claim("finished", "Sent.", RECEIPT)
+            return "Sent."
+
+        tasks, agents = self.service(script)
+        token, _ = turn_scope(tasks)
+        task = await tasks.accept(token, "Email Sam", "r", False)
+        while "r" not in tasks.live:
+            await asyncio.sleep(0.01)
+        agent = agents[0]
+        trace = next(
+            each for each in tasks.scopes.values() if each.kind == "task"
+        ).trace
+        approve = agent.approve
+
+        async def approve_then_tool_finishes_first(run_id, request_id, choice):
+            await tasks.observe(
+                {"type": "tool.completed", "tool": "send_message", "preview": RECEIPT},
+                agent,
+                trace,
+                None,
+                task.id,
+            )
+            await approve(run_id, request_id, choice)
+
+        agent.approve = approve_then_tool_finishes_first
+        await tasks.decide("r", agent.run_id, "once", "device")
+        await settle(tasks)
+        self.assertEqual((await tasks.ledger.task(task.id)).state, "finished")
+        self.assertEqual((await tasks.ledger.approval("r")).state, "approved")
+
+    async def test_an_approval_the_agent_refuses_is_not_left_approved(self):
+        async def script(agent, progress):
+            await progress(
+                {"type": "approval.request", "run_id": agent.run_id, "request_id": "x"}
+            )
+            await asyncio.sleep(0.2)
+            return "No."
+
+        tasks, agents = self.service(script)
+        token, _ = turn_scope(tasks)
+        await tasks.accept(token, "Act", "r", False)
+        while "x" not in tasks.live:
+            await asyncio.sleep(0.01)
+
+        async def refuse(*args):
+            raise RuntimeError("approval_not_pending")
+
+        agents[0].approve = refuse
+        with (
+            self.assertLogs("slate.tasks", "ERROR"),
+            self.assertRaises(RuntimeError),
+        ):
+            await tasks.decide("x", agents[0].run_id, "once", "device")
+        self.assertEqual((await tasks.ledger.approval("x")).state, "cancelled")
+        await settle(tasks)
+
+    async def test_gives_up_loudly_after_many_unconfirmed_connections(self):
+        tasks, _ = self.service(answer("Ok."))
+        token, _ = turn_scope(tasks)
+        task = await tasks.accept(token, "Quiet", "r", True)
+        await settle(tasks)
+        with self.assertLogs("slate.tasks", "ERROR") as logs:
+            for _ in range(10):
+                tasks.connect(Listener(["unconfirmed"]))
+                await tasks.deliver_all()
+        stored = await tasks.ledger.task(task.id)
+        self.assertEqual(stored.delivery_attempts, 8)
+        self.assertIsNotNone(stored.given_up_at)
+        self.assertIsNone(stored.spoken_at)
+        self.assertIn("gave up speaking", logs.output[0])
+
+    async def test_an_occurrence_saved_but_never_started_starts_on_the_next_tick(self):
+        clock = Clock()
+        tasks, agents = self.service(answer("Tick."), clock=clock)
+        token, _ = turn_scope(tasks)
+        job = await tasks.schedule(token, "Tick", "r", True, clock.now + 5, 60)
+        clock.now += 5
+        fired = await tasks.ledger.fire_due()
+        self.assertEqual(len(fired), 1)
+        stored = await tasks.ledger.store.get(f"job/{job.id}")
+        stored["next_at"] = fired[0].due_at
+        stored["enabled"] = True
+        await tasks.ledger.store.put(f"job/{job.id}", stored)
+        again = await tasks.fire()
+        self.assertEqual([each.id for each in again], [fired[0].id])
+        await settle(tasks)
+        self.assertEqual(len(agents), 1)
 
     async def test_tasks_cannot_start_other_tasks_and_ended_scopes_are_refused(self):
         tasks, _ = self.service(answer("x"))
