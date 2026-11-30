@@ -27,6 +27,7 @@ setup:
 	npm --prefix web ci
 
 check:
+	@if grep -rnE 'Serial[0-9]*\.(print|println|printf|write)\b|serializeJson\([^)]*\bSerial[0-9]*\)' firmware/main | grep -v '^firmware/main/console\.cpp:'; then printf 'Write serial output with console_write, console_printf or console_line from firmware/main/console.h, so each line and audio frame is one write\n' >&2; exit 1; fi
 	uv run python -m slate.board --check
 	uv run ruff check server scripts tests hermes
 	uv run ruff format --check server scripts tests hermes
