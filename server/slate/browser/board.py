@@ -640,7 +640,8 @@ class BoardBridge:
     async def provision(self, link: Link, command: str, ssid: str) -> None:
         seconds = EAP_JOIN_SECONDS if self.enterprise else JOIN_SECONDS
         try:
-            await self.expect(link, "slate.net: up", f"!{command}\n", seconds)
+            link.type("!net ca clear\n")
+            await self.expect(link, "slate.net: saved", f"!{command}\n", seconds)
         except TimeoutError:
             logger.warning("slate.browser.board: the board did not join %s", ssid)
             self.fail_setup(

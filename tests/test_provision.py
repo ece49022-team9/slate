@@ -65,6 +65,12 @@ class FakeBoard:
                     "slate.net: joining eduroam",
                     "slate.net: down",
                     "slate.net: up 10.186.4.7 rssi=-61 dBm ssid=eduroam",
+                    "slate.net: saved eduroam",
+                )
+            elif self.join == "unsaved":
+                self.say(
+                    "slate.net: up 10.186.4.7 rssi=-61 dBm ssid=eduroam",
+                    "slate.net: provisioning save failed wifi",
                 )
             elif self.join == "rejected":
                 self.say("slate.net: invalid wifi provisioning: identity empty")
@@ -186,6 +192,7 @@ class ProvisionScriptTests(unittest.IsolatedAsyncioTestCase):
         for join, said in (
             ("fails", "could not join eduroam"),
             ("rejected", "invalid wifi provisioning: identity empty"),
+            ("unsaved", "provisioning save failed wifi"),
         ):
             with self.subTest(join=join):
                 fake = FakeBoard(join=join)
@@ -230,7 +237,9 @@ class ProvisionScriptTests(unittest.IsolatedAsyncioTestCase):
             self.assertRaises(RuntimeError) as caught,
         ):
             await self.run_provision(fake, ["--ssid", "Home", "--password", "pw"])
-        self.assertIn("did not say 'slate.net: up' within 0.2 s", str(caught.exception))
+        self.assertIn(
+            "did not say 'slate.net: saved' within 0.2 s", str(caught.exception)
+        )
 
 
 class ProvisionArgumentTests(unittest.TestCase):
@@ -294,7 +303,7 @@ class DemoWifiJoinTests(unittest.IsolatedAsyncioTestCase):
             await self.finish()
         self.assertEqual(
             [line for line in fake.lines if not line.startswith("@")],
-            ['net wifi "eduroam" "pw" "pete@purdue.edu"', CLOUD_LINE],
+            ["net ca clear", 'net wifi "eduroam" "pw" "pete@purdue.edu"', CLOUD_LINE],
         )
         self.assertEqual(self.board.setup["stage"], "done")
 

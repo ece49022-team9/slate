@@ -12,7 +12,7 @@ CA_SECONDS = 5
 JOIN_SECONDS = 30
 EAP_JOIN_SECONDS = 45
 CLOUD_SECONDS = 30
-FAILURES = ("slate.net: provisioning", "slate.net: invalid")
+FAILURES = ("slate.net: provisioning", "slate.net: invalid", "slate.net: could not")
 
 
 async def send(
@@ -47,14 +47,14 @@ async def provision(port: str, command: str, ca: list[str], enterprise: bool) ->
     try:
         for line in ca:
             await send(link, line, CA_SECONDS, "slate.net: ca ")
-        online = await send(
+        saved = await send(
             link,
             command,
             EAP_JOIN_SECONDS if enterprise else JOIN_SECONDS,
-            "slate.net: up",
-            "slate.net: could not join",
+            "slate.net: saved",
         )
-        print(f"slate.provision: {online.strip()}")
+        joined = [line for line in link.lines if line.startswith("slate.net: up")]
+        print(f"slate.provision: {(joined[-1] if joined else saved).strip()}")
         await send(
             link,
             f"cloud {socket_url(url)} {token}",
