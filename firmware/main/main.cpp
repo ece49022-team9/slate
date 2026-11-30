@@ -72,6 +72,7 @@ static void play_speaker_test(void*) {
 void setup() {
   power_start();
 #if ARDUINO_USB_CDC_ON_BOOT && ARDUINO_USB_MODE
+  Serial.setRxBufferSize(1024);
   Serial.setTxBufferSize(4096);
   Serial.setTxTimeoutMs(0);
 #endif
