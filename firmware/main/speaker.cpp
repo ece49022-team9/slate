@@ -2,6 +2,7 @@
 #include "board.h"
 #include "Arduino.h"
 #include "perf.h"
+#include "display.h"
 #include "driver/i2s_std.h"
 #include "driver/gpio.h"
 #include "freertos/FreeRTOS.h"
@@ -11,6 +12,7 @@
 #include <atomic>
 #include <math.h>
 
+static constexpr float SPEAKER_LEVEL_SCALE = 16.0f;
 static i2s_chan_handle_t speaker_tx;
 static StreamBufferHandle_t reply_audio;
 static std::atomic<bool> reply_flush{false};
@@ -70,12 +72,18 @@ static void play_replies(void*) {
     size_t bytes = playing ? xStreamBufferReceive(reply_audio, mono, sizeof(mono), 0) : 0;
     if (!bytes) {
       playing = false;
+      display_submit_speaker(0.0f);
       perf_stack(PerfTask::SPEAKER);
       vTaskDelay(pdMS_TO_TICKS(5));
       continue;
     }
     size_t count = bytes / sizeof(int16_t);
-    for (size_t i = 0; i < count; ++i) stereo[2 * i] = stereo[2 * i + 1] = mono[i];
+    uint64_t energy = 0;
+    for (size_t i = 0; i < count; ++i) {
+      stereo[2 * i] = stereo[2 * i + 1] = mono[i];
+      energy += uint64_t(int32_t(mono[i]) * int32_t(mono[i]));
+    }
+    if (count) display_submit_speaker(sqrtf(float(energy) / float(count)) / SPEAKER_LEVEL_SCALE);
     reply_writing.store(true);
     size_t written = count && !stopping.load()
                          ? speaker_write(reinterpret_cast<const uint8_t*>(stereo), count * 4)
