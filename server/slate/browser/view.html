@@ -901,8 +901,10 @@
       </div>
       <form id="wifi-form" hidden autocomplete="off">
         <input id="wifi-ssid" placeholder="Network name" maxlength="32" spellcheck="false">
-        <input id="wifi-password" type="password" placeholder="Password" maxlength="64">
+        <input id="wifi-password" type="password" placeholder="Password" maxlength="127">
         <button id="wifi-join" type="submit">Join</button>
+        <input id="wifi-identity" placeholder="Username, for eduroam" maxlength="127" spellcheck="false" autocapitalize="off">
+        <input id="wifi-anonymous" placeholder="Anonymous identity, optional" maxlength="127" spellcheck="false" autocapitalize="off">
       </form>
       <div id="notice" class="gone"></div>
     </div>
@@ -944,6 +946,8 @@ const wifiForm = document.getElementById("wifi-form");
 const wifiSsid = document.getElementById("wifi-ssid");
 const wifiPassword = document.getElementById("wifi-password");
 const wifiJoin = document.getElementById("wifi-join");
+const wifiIdentity = document.getElementById("wifi-identity");
+const wifiAnonymous = document.getElementById("wifi-anonymous");
 const notice = document.getElementById("notice");
 const planBtn = document.getElementById("plan-btn");
 const plan = document.getElementById("plan");
@@ -1158,7 +1162,12 @@ wifiForm.addEventListener("submit", (event) => {
     wifiSsid.focus();
     return;
   }
-  postBoard("/board/wifi", { ssid, password: wifiPassword.value });
+  postBoard("/board/wifi", {
+    ssid,
+    password: wifiPassword.value,
+    identity: wifiIdentity.value.trim(),
+    anonymous_identity: wifiIdentity.value.trim() ? wifiAnonymous.value.trim() : "",
+  });
   wifiPassword.value = "";
 });
 
@@ -1582,6 +1591,11 @@ const PLAN = [
     title: "Wrong password, then the right one",
     steps: "Use Wi-Fi below with a wrong password for your hotspot. After the console reports it, join again with the right password.",
     look: "The wrong password is reported and the board returns to its previous network on its own. The right password joins, and a turn works.",
+  },
+  {
+    title: "Join eduroam on campus",
+    steps: "On campus, open Wi-Fi below and enter eduroam, your Purdue career account password, and your username with @purdue.edu in the username field. Leave the anonymous identity empty. Run one push-to-talk turn. Then join eduroam again with a wrong password.",
+    look: "The log shows slate.net: signing in to eduroam as your username with PEAP and MSCHAPv2, a warning that the server certificate is not checked, then Wi-Fi and Cloud turn green within 30 s and the turn works. After a power cycle it rejoins eduroam by itself. The wrong password is reported and the board goes back to eduroam with the saved login.",
   },
 ];
 

@@ -41,8 +41,9 @@ NET_DOWN_RE = re.compile(r"reason=([0-9]+)")
 PROBE_SECONDS = 1.5
 MAX_MESSAGES = 80
 JOIN_SECONDS = 30
+EAP_JOIN_SECONDS = 45
 HEALTH_SECONDS = 30
-WRONG_PASSWORD = {15, 202, 204}
+WRONG_PASSWORD = {15, 23, 202, 204}
 NO_NETWORK = {201}
 
 
@@ -99,6 +100,7 @@ class BoardBridge:
         self.net: dict[str, Any] = {"state": "unknown", "ip": None, "rssi": None}
         self.ssid: str | None = None
         self.joined_ssid: str | None = None
+        self.enterprise = False
         self.setup: dict[str, Any] | None = None
         self.notice: dict[str, Any] | None = None
         self.turn: dict[str, Any] | None = None
@@ -312,8 +314,8 @@ class BoardBridge:
             self.cloud = "disconnected"
             if reason in WRONG_PASSWORD:
                 self.fail_setup(
-                    f"Wrong password for {self.ssid}. "
-                    "The board goes back to its previous network"
+                    f"Wrong {'username or ' if self.enterprise else ''}password for "
+                    f"{self.ssid}. The board goes back to its previous network"
                 )
             elif reason in NO_NETWORK:
                 self.fail_setup(
@@ -336,7 +338,13 @@ class BoardBridge:
             )
             return True
         if line.startswith("slate.net: invalid wifi provisioning"):
-            self.fail_setup("The board rejected that Wi-Fi name or password")
+            problem = line.removeprefix("slate.net: invalid wifi provisioning").strip(
+                ": "
+            )
+            self.fail_setup(
+                "The board rejected those Wi-Fi settings"
+                + (f": {problem}" if problem else "")
+            )
             return True
         if line.startswith("slate.net: provisioning"):
             self.fail_setup(line.removeprefix("slate.net: ").capitalize())
@@ -586,13 +594,18 @@ class BoardBridge:
         self.schedule_notify()
         return self.snapshot()
 
-    def join_wifi(self, ssid: str, password: str) -> dict[str, Any]:
+    def join_wifi(
+        self,
+        ssid: str,
+        password: str,
+        identity: str | None = None,
+        anonymous_identity: str | None = None,
+    ) -> dict[str, Any]:
         link = self.require_board()
-        if not ssid or len(ssid) > 32 or len(password) > 64:
-            raise ValueError("Wi-Fi names are 1 to 32 characters, passwords up to 64")
-        command = wifi_command(ssid, password)
+        command = wifi_command(ssid, password, identity or None, anonymous_identity)
         if self._setup_task is not None:
             self._setup_task.cancel()
+        self.enterprise = bool(identity)
         self.ssid = ssid
         self.set_setup("joining", ssid, f"Joining {ssid}")
         self.net = {"state": "joining", "ip": None, "rssi": None}
@@ -614,8 +627,10 @@ class BoardBridge:
         if task is not None and task is not asyncio.current_task():
             task.cancel()
 
-    async def expect(self, link: Link, text: str, send: str) -> None:
-        waiting = asyncio.ensure_future(link.wait_for(text, JOIN_SECONDS))
+    async def expect(
+        self, link: Link, text: str, send: str, seconds: float = JOIN_SECONDS
+    ) -> None:
+        waiting = asyncio.ensure_future(link.wait_for(text, seconds))
         try:
             link.type(send)
             await waiting
@@ -623,13 +638,15 @@ class BoardBridge:
             waiting.cancel()
 
     async def provision(self, link: Link, command: str, ssid: str) -> None:
+        seconds = EAP_JOIN_SECONDS if self.enterprise else JOIN_SECONDS
         try:
-            await self.expect(link, "slate.net: up", f"!{command}\n")
+            await self.expect(link, "slate.net: up", f"!{command}\n", seconds)
         except TimeoutError:
             logger.warning("slate.browser.board: the board did not join %s", ssid)
             self.fail_setup(
-                f"Could not join {ssid} in {JOIN_SECONDS} s. "
-                "Check the password and that the network is 2.4 GHz"
+                f"Could not join {ssid} in {seconds} s. Check the "
+                f"{'username and ' if self.enterprise else ''}password and that "
+                "the network is 2.4 GHz"
             )
             self.net = {"state": "down", "ip": None, "rssi": None}
             self.schedule_notify()
