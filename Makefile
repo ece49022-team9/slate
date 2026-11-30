@@ -1,4 +1,4 @@
-.PHONY: setup check web cloud-setup cloud-deploy cloud-logs voice-deploy voice-check dashboard demo browser-view agent-setup agent-login agent agent-check browser browser-stop board firmware flash monitor provision pair bench sim-setup sim sim-check sim-tft-check sim-voice device-code-check profile eval
+.PHONY: setup check web cloud-setup cloud-deploy cloud-logs voice-deploy voice-check dashboard demo browser-view agent-setup agent-login agent agent-check browser browser-stop board firmware flash monitor pcb-check provision pair bench sim-setup sim sim-check sim-tft-check sim-voice device-code-check profile eval
 
 FIRMWARE_ENV ?= slate-s3-voice-test
 MODAL_PROFILE ?= sudarshan-1
@@ -99,6 +99,9 @@ monitor:
 	$(NEED_PORT)
 	@$(if $(WRONG_CONSOLE),printf '%s talks on the %s USB port; %s shows only the boot ROM banner. Plug in that port or pass PORT=<port>\n' "$(FIRMWARE_ENV)" "$(if $(NATIVE_CONSOLE),native,UART)" "$(PORT)" >&2,true)
 	$(PIO) device monitor -d firmware -e $(FIRMWARE_ENV) -p "$(PORT)" -b 921600
+
+pcb-check:
+	uv run python scripts/check_pcb.py $(if $(filter command line environment,$(origin PORT)),--port "$(PORT)") $(foreach step,$(STEPS),--only $(step))
 
 provision:
 	$(NEED_PORT)
