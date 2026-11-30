@@ -17,12 +17,10 @@ static std::atomic<bool> reply_writing{false};
 static std::atomic<uint32_t> reply_arrived_at{0};
 static std::atomic<bool> stopping{false};
 
-// Release SD_MODE to the board's external channel-select bias after init.
-// Never force it high: resistor networks on breakout boards can select channels.
 static void amplifier(bool enabled) {
 #if defined(SLATE_BOARD_S3) && !defined(SLATE_PCM5102)
-  if (enabled) pinMode(SPEAKER_SD, INPUT);
-  else { gpio_set_level(static_cast<gpio_num_t>(SPEAKER_SD), 0); pinMode(SPEAKER_SD, OUTPUT); }
+  if (enabled && !SPEAKER_SD_DRIVE) pinMode(SPEAKER_SD, INPUT);
+  else { gpio_set_level(static_cast<gpio_num_t>(SPEAKER_SD), enabled); pinMode(SPEAKER_SD, OUTPUT); }
 #endif
 }
 bool speaker_ready() { return speaker_tx != nullptr && !stopping.load(); }
@@ -143,6 +141,11 @@ void speaker_start() {
   amplifier(true);
 #ifdef SLATE_PCM5102
   Serial.println("slate.speaker: PCM5102 explicit 32-bit PCM, LRCLK=16000 BCLK=1024000; GPIO16 untouched");
+#elif defined(SLATE_BOARD_S3)
+  Serial.printf("slate.speaker: MAX98357A on BCLK=%d LRCLK=%d DIN=%d, 16-bit Philips I2S at LRCLK=%d "
+                "BCLK=%d; SD_MODE GPIO%d %s\n",
+                SPEAKER_BCLK, SPEAKER_LRCLK, SPEAKER_DIN, SPEAKER_RATE, SPEAKER_RATE * 32, SPEAKER_SD,
+                SPEAKER_SD_DRIVE ? "driven high, amp on" : "released to the board's bias");
 #endif
 
 }
