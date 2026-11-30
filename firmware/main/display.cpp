@@ -11,7 +11,7 @@ static std::atomic<unsigned> revision{0};
 static std::atomic<unsigned> audio_level{0};
 static portMUX_TYPE config_lock = portMUX_INITIALIZER_UNLOCKED;
 static constexpr DisplayConfig resting{false, 0xffffff, 27.0f, "", 0, LinkStatus::NO_WIFI,
-                                       TurnOutcome::NONE, false};
+                                       TurnOutcome::NONE, false, false};
 static DisplayConfig config = resting;
 
 static void reset_turn_look() {
@@ -66,6 +66,15 @@ void display_set_mic_live(bool live) {
   portEXIT_CRITICAL(&config_lock);
 }
 
+void display_set_approval(bool pending) {
+  portENTER_CRITICAL(&config_lock);
+  if (config.approval != pending) {
+    config.approval = pending;
+    revision.fetch_add(1);
+  }
+  portEXIT_CRITICAL(&config_lock);
+}
+
 void display_clear() {
   portENTER_CRITICAL(&config_lock);
   reset_turn_look();
@@ -102,6 +111,8 @@ DisplayStatus display_status(SlateState state, const DisplayConfig& settings) {
   else if (settings.mic_live) status.link = {"Mic live", CYAN};
   if (state == SLATE_MUTE) {
     status.label = {"Mic muted", WHITE};
+  } else if (settings.approval) {
+    status.label = {"Hold to approve", AMBER};
   } else if (settings.outcome == TurnOutcome::COMPLETED) {
     status.label = {"Completed", GREEN};
   } else if (settings.outcome == TurnOutcome::UNSUCCESSFUL) {

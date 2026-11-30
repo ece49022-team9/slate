@@ -115,6 +115,14 @@ class Outcome(DeviceModel):
     kind: OutcomeKind
 
 
+class Approve(DeviceModel):
+    type: Literal["approve"]
+    run_id: str = Field(min_length=1, max_length=64, pattern=r"^[!-~]+$")
+    request_id: str = Field(min_length=1, max_length=64, pattern=r"^[!-~]+$")
+    choice: Literal["once", "deny"]
+    turn_id: str | None = None
+
+
 class DeviceRejected(Exception):
     def __init__(self, code: ErrorCode) -> None:
         super().__init__(REJECTION_DETAIL[code])

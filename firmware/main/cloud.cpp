@@ -29,6 +29,7 @@
 struct CloudEvent {
   SlateState state;
   bool toggle_live;
+  uint8_t answer;
   uint16_t bytes;
   uint8_t audio[MIC_FRAME_SAMPLES * sizeof(int16_t)];
 };
@@ -114,6 +115,18 @@ static constexpr size_t INTERRUPTED_MEMORY = 8;
 static String interrupted_turns[INTERRUPTED_MEMORY];
 static size_t interrupted_next;
 static uint32_t mic_sent_at;
+static constexpr size_t APPROVAL_ID_MAX = 64;
+static constexpr uint32_t APPROVAL_LONGEST_S = 120;
+
+struct Approval {
+  bool pending;
+  char run_id[APPROVAL_ID_MAX + 1];
+  char request_id[APPROVAL_ID_MAX + 1];
+  char turn_id[APPROVAL_ID_MAX + 1];
+  uint32_t expires_at;
+};
+
+static Approval approval;
 static constexpr uint32_t MIC_LIVE_MS = 250;
 
 static void send_json(JsonDocument& document) {
@@ -209,7 +222,8 @@ static void abandon_delivery() {
   repeating = false;
 }
 
-static void begin_delivery(JsonVariantConst value) {
+static void begin_delivery(JsonVariantConst value, bool final) {
+  if (value.isNull() && final) return;
   if (value.isNull()) {
     seal_delivery();
     repeating = false;
@@ -329,6 +343,69 @@ static void show_detail(JsonDocument& document) {
   Serial.printf("slate.display.detail: %s\n", detail);
 }
 
+static bool approval_field(JsonVariantConst value, char* out) {
+  if (!value.is<const char*>()) return false;
+  JsonString text = value.as<JsonString>();
+  if (!text.size() || text.size() > APPROVAL_ID_MAX) return false;
+  for (size_t i = 0; i < text.size(); ++i) {
+    if (text.c_str()[i] < 33 || text.c_str()[i] > 126) return false;
+  }
+  memcpy(out, text.c_str(), text.size());
+  out[text.size()] = 0;
+  return true;
+}
+
+static void close_approval(const char* why) {
+  if (!approval.pending) return;
+  Serial.printf("slate.approval: %s %s\n", why, approval.request_id);
+  approval.pending = false;
+  display_set_approval(false);
+}
+
+static void open_approval(JsonDocument& document) {
+  Approval next = {};
+  JsonVariantConst expires = document["expires_in"];
+  double seconds = expires.isNull() ? APPROVAL_LONGEST_S
+                   : expires.is<bool>() || !expires.is<double>() ? -1
+                                                                 : expires.as<double>();
+  if (!approval_field(document["run_id"], next.run_id) ||
+      !approval_field(document["request_id"], next.request_id) || !(seconds > 0)) {
+    Serial.println("slate.approval: ignored a malformed approval request");
+    return;
+  }
+  if (seconds > APPROVAL_LONGEST_S) seconds = APPROVAL_LONGEST_S;
+  strncpy(next.turn_id, (document["turn_id"] | ""), APPROVAL_ID_MAX);
+  next.expires_at = millis() + uint32_t(seconds * 1000);
+  next.pending = true;
+  close_approval("replaced");
+  approval = next;
+  display_set_approval(true);
+  char shown[SCREEN_TEXT_MAX + 1] = {};
+  device_screen_detail(document["command"] | "", shown, sizeof(shown));
+  if (*shown) display_set_text(shown);
+  Serial.printf("slate.approval: pending %s for %.0f s: %s\n", approval.request_id, seconds,
+                shown);
+}
+
+static void answer_approval(bool approve) {
+  if (!approval.pending) {
+    Serial.println("slate.approval: nothing is waiting for approval");
+    return;
+  }
+  if (!connected) {
+    Serial.println("slate.approval: offline; the answer was not sent");
+    return;
+  }
+  JsonDocument document;
+  document["type"] = "approve";
+  document["run_id"] = approval.run_id;
+  document["request_id"] = approval.request_id;
+  document["choice"] = approve ? "once" : "deny";
+  if (approval.turn_id[0]) document["turn_id"] = approval.turn_id;
+  send_json(document);
+  close_approval(approve ? "approved" : "declined");
+}
+
 static void begin_turn() {
   char id[17];
   snprintf(id, sizeof(id), "%08lx%08lx", static_cast<unsigned long>(esp_random()),
@@ -434,7 +511,7 @@ static void receive_text(uint8_t* payload, size_t length) {
   if (!strcmp(type, "transcript")) {
     if (document["final"] | false) Serial.printf("slate.transcript: %s\n", document["text"] | "");
   } else if (!strcmp(type, "reply")) {
-    begin_delivery(document["delivery_id"]);
+    begin_delivery(document["delivery_id"], document["final"] | false);
     active_turn = true;
     if (!repeating) {
       replying = true;
@@ -449,6 +526,7 @@ static void receive_text(uint8_t* payload, size_t length) {
     Serial.printf("slate.cloud.tool: %s\n", document["tool"] | "");
   } else if (!strcmp(type, "approval")) {
     Serial.println("slate.cloud.approval: requested");
+    open_approval(document);
   } else if (!strcmp(type, "error")) {
     Serial.printf("slate.cloud.error: %s\n", document["message"] | "unknown error");
     if (active_turn && turn_id.length() && turn_id == incoming_turn) {
@@ -495,6 +573,7 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     bool interrupted = active_turn || live.load();
     if (live.exchange(false)) Serial.println("slate.live: ended disconnected");
     connected = false;
+    close_approval("dropped with the cloud link");
     interrupt_turn("cloud link lost");
     flush_speech();
     drop_turn();
@@ -973,7 +1052,9 @@ static void cloud_task(void* starter) {
     }
     while (xQueueReceive(events, &event, 0) == pdTRUE) {
       if (!connected) continue;
-      if (event.toggle_live) {
+      if (event.answer) {
+        answer_approval(event.answer == 1);
+      } else if (event.toggle_live) {
         flush_speech();
         if (live.exchange(!live.load())) {
           send_type("hangup");
@@ -1039,6 +1120,7 @@ static void cloud_task(void* starter) {
       finish_reply();
     }
     if (delivery_count) confirm_deliveries(false);
+    if (approval.pending && int32_t(millis() - approval.expires_at) >= 0) close_approval("expired");
     if (mic_sent_at && int32_t(millis() - mic_sent_at) >= int32_t(MIC_LIVE_MS)) {
       mic_sent_at = 0;
       display_set_mic_live(false);
@@ -1179,6 +1261,13 @@ void cloud_audio(const int16_t* samples, size_t count) {
 #else
   send_audio(reinterpret_cast<const uint8_t*>(samples), count * sizeof(int16_t));
 #endif
+}
+
+void cloud_answer_approval(bool approve) {
+  if (!events) return;
+  CloudEvent event = {};
+  event.answer = approve ? 1 : 2;
+  if (xQueueSend(events, &event, 0) != pdTRUE) Serial.println("slate.approval: queue full");
 }
 
 void cloud_toggle_live() {

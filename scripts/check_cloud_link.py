@@ -283,18 +283,6 @@ async def offline(realtime: bool) -> None:
                         "It\u2019s 54\u00b0 and sunny in West Lafayette. "
                         "Rain arrives after six tonight."
                     )
-                    await socket.send(
-                        json.dumps(
-                            {
-                                "type": "outcome",
-                                "turn_id": "replay-1",
-                                "kind": "completed",
-                                "title": "Weather",
-                                "verified": True,
-                            }
-                        )
-                    )
-                    await line(bench.link, "slate.outcome: completed replay-1")
                     for final in (False, True):
                         await socket.send(
                             json.dumps(
@@ -312,6 +300,19 @@ async def offline(realtime: bool) -> None:
                             await line(bench.link, "slate.state: 4")
                             for offset in range(0, len(reply), 640):
                                 await socket.send(reply[offset : offset + 640])
+                            await socket.send(
+                                json.dumps(
+                                    {
+                                        "type": "outcome",
+                                        "turn_id": "replay-1",
+                                        "kind": "completed",
+                                        "delivery_id": "delivery-2",
+                                        "title": "Weather",
+                                        "verified": True,
+                                    }
+                                )
+                            )
+                            await line(bench.link, "slate.outcome: completed replay-1")
                     detail = "It's 54 and sunny in West Lafayette."
                     print(await line(bench.link, f"slate.display.detail: {detail}"))
                     played = await receive(socket, "played")
@@ -337,6 +338,63 @@ async def offline(realtime: bool) -> None:
                         await asyncio.sleep(0)
                         await socket.send(json.dumps(bad))
                         await ignored
+                    for turn, key, choice, wait in (
+                        ("approve-1", "y", "once", 0),
+                        ("approve-2", "n", "deny", 0),
+                        ("approve-3", "y", None, 1.3),
+                    ):
+                        await socket.send(
+                            json.dumps(
+                                {
+                                    "type": "approval",
+                                    "turn_id": turn,
+                                    "announcement": True,
+                                    "run_id": f"run-{turn}",
+                                    "request_id": f"request-{turn}",
+                                    "command": "Send Mom: I\u2019ll be home by six",
+                                    "expires_in": 1 if wait else 120,
+                                }
+                            )
+                        )
+                        await line(
+                            bench.link, f"slate.approval: pending request-{turn}"
+                        )
+                        await shows(bench, 1, {0xFD20})
+                        if wait:
+                            await line(
+                                bench.link, f"slate.approval: expired request-{turn}", 5
+                            )
+                        nothing = asyncio.create_task(
+                            bench.link.wait_for("slate.approval: nothing is waiting", 5)
+                        )
+                        await asyncio.sleep(0)
+                        bench.link.type(key)
+                        if choice:
+                            nothing.cancel()
+                            answer = await receive(socket, "approve")
+                            assert answer == {
+                                "type": "approve",
+                                "run_id": f"run-{turn}",
+                                "request_id": f"request-{turn}",
+                                "choice": choice,
+                                "turn_id": turn,
+                            }, answer
+                        else:
+                            await nothing
+                        await socket.send(
+                            json.dumps(
+                                {
+                                    "type": "reply",
+                                    "turn_id": turn,
+                                    "announcement": True,
+                                    "text": "Okay.",
+                                    "final": True,
+                                }
+                            )
+                        )
+                        await line(bench.link, "slate.reply: Okay.")
+                        await bench.sleep(1.2)
+                    print("slate.cloud.check: approve, decline and expiry passed")
                     await socket.send(
                         json.dumps(
                             {

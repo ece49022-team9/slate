@@ -11,7 +11,7 @@
 HostSerial Serial;
 
 static constexpr DisplayConfig RESTING{false, 0xffffff, 27.0f, "", 0, LinkStatus::ONLINE,
-                                       TurnOutcome::NONE, false};
+                                       TurnOutcome::NONE, false, false};
 static DisplayConfig shown = RESTING;
 
 bool display_set_orb(uint32_t color, float radius) {

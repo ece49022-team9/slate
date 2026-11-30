@@ -27,6 +27,7 @@ struct DisplayConfig {
   LinkStatus link;
   TurnOutcome outcome;
   bool mic_live;
+  bool approval;
 };
 
 struct DisplayLine {
@@ -56,6 +57,7 @@ void display_set_text(const char* text);
 void display_set_link(LinkStatus link);
 void display_set_outcome(TurnOutcome outcome);
 void display_set_mic_live(bool live);
+void display_set_approval(bool pending);
 void display_clear();
 void display_snapshot(DisplayConfig& config);
 DisplayStatus display_status(SlateState state, const DisplayConfig& config);

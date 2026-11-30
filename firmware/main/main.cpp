@@ -93,11 +93,11 @@ void setup() {
   cloud_start();
   oled_start();
 #ifdef SLATE_TFT
-  Serial.println("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, z to clear the display, b for TFT color bars, k for the next TFT SPI clock");
+  Serial.println("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, y or n to answer an approval, z to clear the display, b for TFT color bars, k for the next TFT SPI clock");
 #else
   Serial.printf("slate.boot: OLED on CLK=%d MOSI=%d CS=%d DC=%d RESET=%d at %u Hz\n",
                 OLED_CLK, OLED_DATA, OLED_CS, OLED_DC, OLED_RESET, OLED_SPI_HZ);
-  Serial.println("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, z to clear the display");
+  Serial.println("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, y or n to answer an approval, z to clear the display");
 #endif
   Serial.println("slate.state: 0");
 }
@@ -177,6 +177,8 @@ void loop() {
       }
     } else if (key == 'c') {
       cloud_toggle_live();
+    } else if (key == 'y' || key == 'n') {
+      cloud_answer_approval(key == 'y');
     } else if (key == 'z') {
       display_clear();
       Serial.println("slate.display: cleared");
@@ -188,6 +190,8 @@ void loop() {
 #endif
     }
   }
+  PowerPress press = power_take_press();
+  if (press != PowerPress::NONE) cloud_answer_approval(press == PowerPress::HOLD);
   SlateState state = slate_get_state();
   if (state != reported_state) {
     Serial.printf("slate.state: %u\n", static_cast<unsigned>(state));

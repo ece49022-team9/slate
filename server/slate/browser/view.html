@@ -1530,6 +1530,12 @@ const PLAN = [
   },
   {
     image: "tft",
+    title: "TFT: approve or decline on the board",
+    steps: "In make monitor, ask \u201cText Mom that I will be home by six.\u201d When Slate asks for approval, press n. Ask again and press y. On a board with the power button wired, a short press declines and a hold of one to two seconds approves; holding past two seconds still powers off.",
+    look: "While Slate waits, the second line reads Hold to approve and the message shows under the orb. n logs slate.approval: declined and nothing is sent, and the screen reads Unable to continue. y logs slate.approval: approved and the message goes out. Saying yes out loud never approves. With no answer, the request expires after 120 s.",
+  },
+  {
+    image: "tft",
     title: "TFT: commands outside a turn are refused",
     steps: "In make monitor with the board idle, type @00000000000000000000000000000000 glow 1 and press Enter.",
     look: "The board answers slate.device.rejected with unsupported and the screen does not change. Spoken requests still change the orb and text during a turn.",

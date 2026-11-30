@@ -14,6 +14,7 @@ from hypothesis import strategies as st
 from pydantic import ValidationError
 from slate.device import (
     REQUEST_ID,
+    Approve,
     DeviceRejected,
     DeviceRejection,
     DeviceSDK,
@@ -426,6 +427,13 @@ class BoundaryTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValidationError):
             Outcome.model_validate({"type": "outcome", "turn_id": TURN, "kind": "done"})
         OrbRequest(color="#ABCDEF", radius=45)
+        Approve.model_validate(
+            {"type": "approve", "run_id": "r1", "request_id": "q1", "choice": "deny"}
+        )
+        with self.assertRaises(ValidationError):
+            Approve.model_validate(
+                {"type": "approve", "run_id": "r1", "request_id": "q1", "choice": "yes"}
+            )
 
 
 if __name__ == "__main__":
