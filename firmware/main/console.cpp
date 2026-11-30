@@ -20,6 +20,27 @@ void console_write(const void* data, size_t size) {
   if (lock) xSemaphoreGive(lock);
 }
 
+size_t console_write_whole(const void* data, size_t size, uint32_t stall_ms) {
+  const uint8_t* bytes = static_cast<const uint8_t*>(data);
+  SemaphoreHandle_t lock = console_lock();
+  if (lock) xSemaphoreTake(lock, portMAX_DELAY);
+  size_t sent = 0;
+  uint32_t progress_at = millis();
+  while (sent < size) {
+    size_t wrote = Serial.write(bytes + sent, size - sent);
+    if (wrote) {
+      sent += wrote;
+      progress_at = millis();
+    } else if (millis() - progress_at >= stall_ms) {
+      break;
+    } else {
+      vTaskDelay(1);
+    }
+  }
+  if (lock) xSemaphoreGive(lock);
+  return sent;
+}
+
 static void write_formatted(const char* format, va_list args) {
   char local[256];
   va_list copy;
