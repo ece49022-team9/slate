@@ -20,6 +20,8 @@ class Store(Protocol):
 
     async def items(self, prefix: str) -> list[tuple[str, dict]]: ...
 
+    async def fresh(self, prefix: str) -> list[tuple[str, dict]]: ...
+
 
 class MemoryStore:
     def __init__(self) -> None:
@@ -44,6 +46,9 @@ class MemoryStore:
             for key, value in sorted(self.data.items())
             if key.startswith(prefix)
         ]
+
+    async def fresh(self, prefix: str) -> list[tuple[str, dict]]:
+        return await self.items(prefix)
 
 
 class FileStore(MemoryStore):
@@ -82,6 +87,9 @@ class ModalStore:
                 found.append((key, value))
         return sorted(found)
 
+    async def fresh(self, prefix: str) -> list[tuple[str, dict]]:
+        return await self.items(prefix)
+
 
 class RetryingStore:
     def __init__(self, inner: Store, attempts: int = 4) -> None:
@@ -117,6 +125,9 @@ class RetryingStore:
         return await self.call("put_new", key, value)
 
     async def items(self, prefix: str) -> list[tuple[str, dict]]:
+        return await self.call("items", prefix)
+
+    async def fresh(self, prefix: str) -> list[tuple[str, dict]]:
         return await self.call("items", prefix)
 
 
@@ -162,6 +173,12 @@ class CachedStore:
         if stored:
             self.remember(key, value)
         return stored
+
+    async def fresh(self, prefix: str) -> list[tuple[str, dict]]:
+        found = await self.inner.fresh(prefix)
+        for key, value in found:
+            self.remember(key, value)
+        return found
 
     async def items(self, prefix: str) -> list[tuple[str, dict]]:
         await self.refresh()

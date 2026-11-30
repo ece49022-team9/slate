@@ -184,7 +184,7 @@ class Ledger:
         now = self.clock()
         return {
             key.removeprefix("boot/")
-            for key, value in await self.store.items("boot/")
+            for key, value in await self.store.fresh("boot/")
             if now - value.get("seen", 0) < LEASE_SECONDS
         }
 
@@ -223,22 +223,31 @@ class Ledger:
                         await self.save(task, "rerun", "read-only after restart")
                     )
                 else:
-                    partly = await self.acted(task.id)
-                    task.state = "interrupted"
-                    task.outcome = Outcome(
-                        kind="interrupted",
-                        summary=(
-                            "The server restarted after it was allowed to act, so "
-                            "part of it may already have happened. Check before "
-                            "trying again."
-                            if partly
-                            else "The server restarted before it finished, and "
-                            "Slate does not repeat actions on its own."
-                        ),
-                        reason="restart_after_action" if partly else "restart",
-                    )
-                    await self.save(task, "interrupted", "server restart")
+                    await self.halt(task, "The server restarted")
         return rerun
+
+    async def halt(self, task: Task, cause: str) -> Task:
+        partly = await self.acted(task.id)
+        task.state = "interrupted"
+        task.outcome = Outcome(
+            kind="interrupted",
+            summary=(
+                f"{cause} after it was allowed to act, so part of it may already "
+                "have happened. Check before trying again."
+                if partly
+                else f"{cause} before it finished, and Slate does not repeat "
+                "actions on its own."
+            ),
+            reason="restart_after_action" if partly else "restart",
+        )
+        return await self.save(task, "interrupted", cause)
+
+    async def abandon(self, task_id: str, cause: str) -> Task | None:
+        async with self.lock:
+            task = await self.require(task_id)
+            if task.terminal:
+                return None
+            return await self.halt(task, cause)
 
     async def require(self, task_id: str) -> Task:
         task = await self.task(task_id)
@@ -396,16 +405,25 @@ class Ledger:
         )
         return approval
 
-    async def check(self, request_id: str, run_id: str, choice: str) -> Approval:
+    async def claim_decision(
+        self, request_id: str, run_id: str, choice: str, by: str
+    ) -> Approval:
         if choice not in ("once", "deny"):
             raise LedgerError("Choose once or deny for this exact approval request")
-        approval = await self.approval(request_id)
-        if approval is None or approval.run_id != run_id:
-            raise LedgerError("No such approval request for this run")
-        if approval.state != "pending":
-            raise LedgerError(f"This approval request is already {approval.state}")
-        if self.clock() >= approval.expires_at:
-            raise LedgerError("This approval request expired")
+        async with self.lock:
+            approval = await self.approval(request_id)
+            if approval is None or approval.run_id != run_id:
+                raise LedgerError("No such approval request for this run")
+            if approval.state != "pending":
+                raise LedgerError(f"This approval request is already {approval.state}")
+            if self.clock() >= approval.expires_at:
+                raise LedgerError("This approval request expired")
+            approval.state = "deciding"
+            approval.decided_by = by
+            await self.store.put(
+                f"approval/{request_id}", approval.model_dump(mode="json")
+            )
+        logger.info("slate.tasks.ledger: approval %s deciding by %s", request_id, by)
         return approval
 
     async def touch(self) -> int:
@@ -420,43 +438,16 @@ class Ledger:
                 touched += 1
         return touched
 
-    async def decide(
-        self, request_id: str, run_id: str, choice: str, by: str
-    ) -> Approval:
-        if choice not in ("once", "deny"):
-            raise LedgerError("Choose once or deny for this exact approval request")
-        async with self.lock:
-            approval = await self.approval(request_id)
-            if approval is None or approval.run_id != run_id:
-                raise LedgerError("No such approval request for this run")
-            if approval.state != "pending":
-                raise LedgerError(f"This approval request is already {approval.state}")
-            now = self.clock()
-            if now >= approval.expires_at:
-                approval.state = "expired"
-                approval.decided_at = now
-                approval.decided_by = "expiry"
-                await self.store.put(
-                    f"approval/{request_id}", approval.model_dump(mode="json")
-                )
-                raise LedgerError("This approval request expired")
-            approval.state = "approved" if choice == "once" else "denied"
-            approval.decided_at = now
-            approval.decided_by = by
-            await self.store.put(
-                f"approval/{request_id}", approval.model_dump(mode="json")
-            )
-        logger.info(
-            "slate.tasks.ledger: approval %s %s by %s", request_id, approval.state, by
-        )
-        return approval
-
     async def close_approval(
-        self, request_id: str, state: str, by: str
+        self,
+        request_id: str,
+        state: str,
+        by: str,
+        start: tuple[str, ...] = ("pending",),
     ) -> Approval | None:
         async with self.lock:
             approval = await self.approval(request_id)
-            if approval is None or approval.state != "pending":
+            if approval is None or approval.state not in start:
                 return None
             approval.state = state
             approval.decided_at = self.clock()
@@ -478,6 +469,13 @@ class Ledger:
                 if closed is not None:
                     expired.append(closed)
         return expired
+
+    async def open_approvals(self) -> list[Approval]:
+        return [
+            approval
+            for approval in await self.approvals()
+            if approval.state in ("pending", "deciding")
+        ]
 
     async def pending_approvals(self) -> list[Approval]:
         now = self.clock()

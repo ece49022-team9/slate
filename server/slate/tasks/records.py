@@ -7,7 +7,9 @@ OutcomeKind = Literal["finished", "failed", "interrupted", "unverified"]
 TaskState = Literal[
     "accepted", "running", "finished", "failed", "interrupted", "unverified"
 ]
-ApprovalState = Literal["pending", "approved", "denied", "expired", "cancelled"]
+ApprovalState = Literal[
+    "pending", "deciding", "approved", "denied", "expired", "cancelled"
+]
 DisplayKind = Literal["completed", "unsuccessful", "unable_to_continue", "interrupted"]
 TERMINAL: tuple[str, ...] = ("finished", "failed", "interrupted", "unverified")
 UNABLE = ("approval_denied", "approval_expired", "needs_input")

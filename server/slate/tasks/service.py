@@ -176,16 +176,28 @@ class Tasks:
 
     async def recover(self) -> None:
         alive = await self.ledger.live_boots() | {self.ledger.boot}
-        for approval in await self.ledger.pending_approvals():
+        for approval in await self.ledger.open_approvals():
             if approval.boot not in alive:
                 await self.ledger.close_approval(
-                    approval.request_id, "cancelled", "restart"
+                    approval.request_id,
+                    "cancelled",
+                    "restart",
+                    start=("pending", "deciding"),
                 )
         for task in await self.ledger.recover():
             self.launch(task)
         for task in await self.ledger.unfinished():
-            if task.boot == self.ledger.boot and task.id not in self.running:
+            if task.boot != self.ledger.boot or task.id in self.running:
+                continue
+            if task.read_only or task.state == "accepted":
                 self.launch(task)
+            else:
+                logger.error(
+                    "slate.tasks: the worker for %s stopped mid-run; it may have "
+                    "acted, so it is reported interrupted and not rerun",
+                    task.id,
+                )
+                await self.ledger.abandon(task.id, "Its worker stopped")
         self.kick()
 
     async def lease_loop(self) -> None:
@@ -464,7 +476,7 @@ class Tasks:
             approval = await self.ledger.approval(request_id)
             state = approval.state if approval else "unknown"
             raise LedgerError(f"No approval is waiting for that request ({state})")
-        await self.ledger.check(request_id, run_id, choice)
+        await self.ledger.claim_decision(request_id, run_id, choice, by)
         state = "approved" if choice == "once" else "denied"
         self.live.pop(request_id, None)
         live.trace.approval_closed(request_id, state)
@@ -473,9 +485,13 @@ class Tasks:
         except Exception:
             logger.exception("slate.tasks: Hermes refused approval %s", request_id)
             live.trace.reopen(request_id, "cancelled")
-            await self.ledger.close_approval(request_id, "cancelled", "agent refused")
+            await self.ledger.close_approval(
+                request_id, "cancelled", "agent refused", start=("deciding",)
+            )
             raise
-        approval = await self.ledger.close_approval(request_id, state, by)
+        approval = await self.ledger.close_approval(
+            request_id, state, by, start=("deciding",)
+        )
         if approval is None:
             approval = await self.ledger.approval(request_id)
         if live.notice is not None:
