@@ -23,6 +23,7 @@ HEARTBEAT_SECONDS = 5.0
 RECOVER_SECONDS = 15.0
 TOUCH_SECONDS = 6 * 3600.0
 WRITE_RETRY_SECONDS = 30.0
+APPROVE_SECONDS = 10.0
 SPOKEN_END = "\n---"
 Notice = Callable[[str, dict], Awaitable[None]]
 TASK_INSTRUCTIONS = (
@@ -491,7 +492,8 @@ class Tasks:
         self.live.pop(request_id, None)
         live.trace.approval_closed(request_id, state)
         try:
-            await live.agent.approve(run_id, request_id, choice)
+            async with asyncio.timeout(APPROVE_SECONDS):
+                await live.agent.approve(run_id, request_id, choice)
         except Exception:
             logger.exception("slate.tasks: Hermes refused approval %s", request_id)
             live.trace.reopen(request_id, "cancelled")
