@@ -133,6 +133,7 @@ sim-check:
 
 sim-tft-check:
 	uv run python scripts/check_tft.py $(ARGS)
+	uv run python scripts/check_screenshot.py
 
 screenshot:
 	uv run python scripts/screenshot.py $(if $(filter command line environment,$(origin PORT)),--port "$(PORT)") $(ARGS)
