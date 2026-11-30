@@ -1502,19 +1502,37 @@ const PLAN = [
     image: "tft",
     title: "TFT: orb through every state",
     steps: "In make monitor, press 0, 1, 2, 3, 4, 5, then 0.",
-    look: "White for idle, green for listen, black for mute, blue for transcribe, yellow for respond, magenta for error, then white again. The orb is round, sits in the middle of the screen with equal black above and below it and on its left and right, breathes smoothly, and leaves no trails or boxes behind as it shrinks. The slate.oled lines stay near 33 fps.",
+    look: "White for idle, green for listen, black for mute, blue for transcribe, yellow for respond, magenta for error, then white again. Two lines at the top name each state: Listening, Mic muted, Processing, Responding, Error, and Ready when idle and online. The first line reads Wi-Fi offline or Cloud offline in red whenever the board has no connection, and Mic live in cyan while microphone audio goes up. The orb is round, sits in the middle of the screen below those lines, breathes smoothly, and leaves no trails or boxes behind as it shrinks. The slate.oled lines stay near 33 fps.",
   },
   {
     image: "tft",
     title: "TFT: text, orb color and Clear display",
     steps: "Quit make monitor and start make demo. In one turn, hold to speak and say \u201cTurn your orb red and write the quick brown fox jumps over the lazy dog on your screen.\u201d When both show, press Clear display without starting another turn, since a new turn clears them by itself.",
-    look: "When the text appears, the orb moves up in one step to make room, and the text sits under it in up to three centered lines, with no word split across lines and black between the orb and the text, while the red orb keeps breathing. Clear display removes the text, the orb moves back to the middle of the screen in one step and goes back to its state colors, and nothing of the old orb or the text is left behind.",
+    look: "When the text appears, the orb moves up in one step to make room, and the text sits under it in up to three centered lines, with no word split across lines and black between the orb and the text, while the red orb keeps breathing. Clear display removes the text, the orb moves back to the middle of the screen in one step and goes back to its state colors, and nothing of the old orb or the text is left behind. Clear display is a key on the board itself now, so it also works when no turn is running.",
   },
   {
     image: "tft",
     title: "TFT: a voice turn",
     steps: "Hold to speak, ask \u201cWhat is two plus two?\u201d, and release.",
-    look: "The orb is green and swells with your voice, blue while Slate thinks, yellow while it answers, then white. The reply sounds clean with no stutter while the screen animates.",
+    look: "The orb is green and swells with your voice, blue while Slate thinks, yellow while it answers, then white. The reply sounds clean with no stutter while the screen animates. When the answer ends, its key detail stays under the orb, such as Two plus two is four. If the server reports the result, the second line reads Completed, Unsuccessful or Unable to continue.",
+  },
+  {
+    image: "tft",
+    title: "TFT: Wi-Fi lost mid-turn",
+    steps: "Put the board on your phone hotspot. Ask a question with a long answer, such as \u201cTell me a short story about a lighthouse.\u201d While it speaks, turn the hotspot off. Wait 20 s, turn it back on, and wait for Cloud to turn green. Do not start another turn yet.",
+    look: "Within a few seconds of the hotspot going off, the reply stops, the first line reads Wi-Fi offline in red and the second line reads Interrupted. When the hotspot is back, Wi-Fi offline goes away but Interrupted stays, and the screen never shows Completed for that turn. The log shows slate.outcome: interrupted. The next turn clears it.",
+  },
+  {
+    image: "tft",
+    title: "TFT: mute stops the microphone in a live call",
+    steps: "Quit make demo and run make monitor FIRMWARE_ENV=slate-s3-voice-test-tft. Press c to start a live call and talk for a few seconds. Then press 2 to mute, keep talking for 10 s, press 1 to unmute, then c to hang up.",
+    look: "While the call listens, the first line reads Mic live in cyan. After 2, it reads nothing, the second line reads Mic muted, the orb goes dark, Slate does not answer what you say, and nothing from the cloud takes the board out of mute. After 1, Mic live comes back.",
+  },
+  {
+    image: "tft",
+    title: "TFT: commands outside a turn are refused",
+    steps: "In make monitor with the board idle, type @00000000000000000000000000000000 glow 1 and press Enter.",
+    look: "The board answers slate.device.rejected with unsupported and the screen does not change. Spoken requests still change the orb and text during a turn.",
   },
   {
     image: "tft",
@@ -1545,7 +1563,7 @@ const PLAN = [
   {
     title: "Clear display",
     steps: "Ask Slate to set the orb to red and show some text, then press Clear display.",
-    look: "The text disappears and the orb goes back to its state colors. On older firmware the note under the buttons says the orb color cannot reset yet.",
+    look: "The text disappears and the orb goes back to its state colors. The note under the buttons says Display cleared.",
   },
   {
     title: "Live call, then push-to-talk",
