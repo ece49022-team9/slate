@@ -1,5 +1,6 @@
 import asyncio
 import unittest
+from unittest.mock import patch
 
 from hypothesis import given, settings
 from hypothesis import strategies as st
@@ -500,6 +501,41 @@ class JudgeProperties(unittest.TestCase):
         trace.claim("finished", "Done.", RECEIPT)
         self.assertEqual(judge(trace, status="completed").reason, "action_unpaired")
 
+    @settings(max_examples=300, deadline=None)
+    @given(
+        tool=st.sampled_from(["terminal", "execute_code", "process_manage"]),
+        output=st.sampled_from([RECEIPT, "", "done"]),
+        later=noise,
+        quote=st.sampled_from([None, RECEIPT, "made up receipt 99"]),
+    )
+    def test_approved_terminal_or_code_is_spoken_as_unconfirmed(
+        self, tool, output, later, quote
+    ):
+        trace = RunTrace()
+        trace.tool_started(tool)
+        trace.approval_opened("ask", "run it", tool)
+        trace.approval_closed("ask", "approved")
+        trace.tool_completed(tool, output, False)
+        for name, preview, error in later:
+            trace.tool_started(name)
+            trace.tool_completed(name, preview, error)
+        if quote is not None:
+            trace.claim("finished", "Done.", quote)
+        outcome = judge(trace, status="completed")
+        readback = quote == RECEIPT and any(
+            preview == RECEIPT and not error and name in ("web_search", "read_inbox")
+            for name, preview, error in later
+        )
+        if readback:
+            self.assertEqual(outcome.kind, "finished")
+        else:
+            self.assertEqual(
+                (outcome.kind, outcome.reason), ("unverified", "unverifiable_action")
+            )
+            said = speech.turn_result(outcome)
+            self.assertIn("could not confirm it", said)
+            self.assertNotIn("didn't work", said)
+
     def test_approval_landing_after_the_tool_still_binds_its_receipt(self):
         trace = RunTrace()
         trace.approval_opened("ask", "send")
@@ -883,6 +919,33 @@ class TaskServiceTests(unittest.IsolatedAsyncioTestCase):
         ):
             await tasks.decide("x", agents[0].run_id, "once", "device")
         self.assertEqual((await tasks.ledger.approval("x")).state, "cancelled")
+        await settle(tasks)
+
+    async def test_a_hung_approval_call_never_leaves_a_request_deciding(self):
+        async def script(agent, progress):
+            await progress(
+                {"type": "approval.request", "run_id": agent.run_id, "request_id": "h"}
+            )
+            await asyncio.sleep(0.3)
+            return "No."
+
+        tasks, agents = self.service(script)
+        token, _ = turn_scope(tasks)
+        await tasks.accept(token, "Act", "r", False)
+        while "h" not in tasks.live:
+            await asyncio.sleep(0.01)
+
+        async def hang(*args):
+            await asyncio.Event().wait()
+
+        agents[0].approve = hang
+        with (
+            patch("slate.tasks.service.APPROVE_SECONDS", 0.05),
+            self.assertLogs("slate.tasks", "ERROR"),
+            self.assertRaises(TimeoutError),
+        ):
+            await tasks.decide("h", agents[0].run_id, "once", "device")
+        self.assertEqual((await tasks.ledger.approval("h")).state, "cancelled")
         await settle(tasks)
 
     async def test_gives_up_loudly_after_many_unconfirmed_connections(self):
