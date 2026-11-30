@@ -19,6 +19,10 @@
 #include "cloud_ca.h"
 #include "device_command.h"
 #include "display.h"
+#ifdef SLATE_TFT
+#include "card_parse.h"
+#include "display_card.h"
+#endif
 #include "mic.h"
 #include "perf.h"
 #include "speaker.h"
@@ -318,6 +322,15 @@ static void receive_outcome(JsonDocument& document) {
   } else if (was_interrupted(turn) && outcome != TurnOutcome::INTERRUPTED) {
     Serial.printf("slate.outcome: ignored %s for interrupted turn %s\n", kind, turn);
   } else {
+#ifdef SLATE_TFT
+    DisplayOutcomeText text{};
+    strncpy(text.label, document["label"] | "", sizeof(text.label) - 1);
+    strncpy(text.title, document["title"] | "", sizeof(text.title) - 1);
+    strncpy(text.detail, document["detail"] | "", sizeof(text.detail) - 1);
+    strncpy(text.footer, document["footer"] | "", sizeof(text.footer) - 1);
+    text.verified = document["verified"] | false;
+    display_set_outcome_text(text);
+#endif
     latch_outcome(outcome, turn, "");
   }
 }
@@ -453,6 +466,73 @@ static void finish_reply() {
   slate_request_state_from(SLATE_TRANSCRIBE, IDLE);
 }
 
+#ifdef SLATE_TFT
+static void screen_line(const char* text, bool tail, char* out, size_t size) {
+  size_t length = strlen(text);
+  size_t start = tail && length >= size ? length - (size - 1) : 0;
+  size_t used = 0;
+  for (size_t i = start; text[i] && used + 1 < size; ++i) {
+    if (text[i] >= 32 && text[i] <= 126) out[used++] = text[i];
+  }
+  out[used] = 0;
+}
+
+static void receive_glance(JsonDocument& document, size_t length) {
+  GlanceUpdate update;
+  char why[64] = "frame is over 1 KB";
+  if (length > CARD_FRAME_LIMIT || !glance_parse(document.as<JsonVariantConst>(), update, why,
+                                                 sizeof(why))) {
+    Serial.printf("slate.display: dropped a glance: %s\n", why);
+    return;
+  }
+  const char* current = getenv("TZ");
+  if (update.tz[0] && (!current || strcmp(current, update.tz))) {
+    setenv("TZ", update.tz, 1);
+    tzset();
+  }
+  display_set_glance(update.glance, update.ttl_s);
+  Serial.println("slate.display: glance");
+}
+
+static void receive_card(JsonDocument& document, size_t length, const char* incoming_turn) {
+  if (!active_turn || !turn_id.length() || turn_id != incoming_turn) {
+    Serial.printf("slate.display: dropped a card for another turn %s\n", incoming_turn);
+    return;
+  }
+  DisplayCard card;
+  char why[64] = "frame is over 1 KB";
+  CardVerdict verdict = length > CARD_FRAME_LIMIT
+                            ? CardVerdict::REJECT
+                            : card_parse(document.as<JsonVariantConst>(), card, why, sizeof(why));
+  if (verdict == CardVerdict::REJECT) {
+    Serial.printf("slate.display: dropped a %s card: %s\n", document["kind"] | "?", why);
+  } else if (verdict == CardVerdict::CANCEL_TIMER) {
+    display_cancel_timer();
+    Serial.println("slate.display: timer cancelled");
+  } else {
+    display_set_card(card);
+    text_shown = true;
+    Serial.printf("slate.display: card %s\n", document["kind"] | "");
+  }
+}
+
+static void show_transcript(JsonDocument& document) {
+  char line[65];
+  screen_line(document["text"] | "", true, line, sizeof(line));
+  if (document["final"] | false) {
+    display_set_live("");
+    display_set_asked(line);
+  } else {
+    display_set_live(line);
+  }
+}
+
+static void show_tool(JsonDocument& document) {
+  char label[33];
+  if (label_parse(document["label"], 32, label, sizeof(label))) display_set_live(label);
+}
+#endif
+
 static void receive_text(uint8_t* payload, size_t length) {
   if (length > 8192) {
     Serial.println("slate.cloud.error: text frame too large");
@@ -516,6 +596,12 @@ static void receive_text(uint8_t* payload, size_t length) {
   }
   const char* incoming_turn = document["turn_id"] | "";
   if (!strcmp(type, "turn")) return;
+#ifdef SLATE_TFT
+  if (!strcmp(type, "glance")) {
+    receive_glance(document, length);
+    return;
+  }
+#endif
   bool announcement = (document["announcement"] | false) || (document["replay"] | false);
   bool global_error = !strcmp(type, "error") && !incoming_turn[0];
   SlateState now = slate_get_state();
@@ -525,7 +611,16 @@ static void receive_text(uint8_t* payload, size_t length) {
     turn_id = incoming_turn;
     text_shown = false;
     display_set_outcome(TurnOutcome::NONE);
+#ifdef SLATE_TFT
+    display_clear();
+#endif
   }
+#ifdef SLATE_TFT
+  if (!strcmp(type, "card")) {
+    receive_card(document, length, incoming_turn);
+    return;
+  }
+#endif
   if (!live.load() && !global_error && (!active_turn || turn_id != incoming_turn)) {
     Serial.printf("slate.cloud: ignored %s for another turn\n", type);
     return;
@@ -533,6 +628,9 @@ static void receive_text(uint8_t* payload, size_t length) {
   turn_heard_at = millis();
   if (!strcmp(type, "transcript")) {
     if (document["final"] | false) Serial.printf("slate.transcript: %s\n", document["text"] | "");
+#ifdef SLATE_TFT
+    show_transcript(document);
+#endif
   } else if (!strcmp(type, "reply")) {
     begin_delivery(document["delivery_id"], document["final"] | false);
     active_turn = true;
@@ -547,6 +645,9 @@ static void receive_text(uint8_t* payload, size_t length) {
     }
   } else if (!strcmp(type, "tool")) {
     Serial.printf("slate.cloud.tool: %s\n", document["tool"] | "");
+#ifdef SLATE_TFT
+    show_tool(document);
+#endif
   } else if (!strcmp(type, "approval")) {
     Serial.println("slate.cloud.approval: requested");
     open_approval(document);
