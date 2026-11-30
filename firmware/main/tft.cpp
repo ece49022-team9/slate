@@ -67,22 +67,22 @@ static void draw_pattern(uint32_t clock) {
     int16_t left = 8 + i * bar;
     panel->fillRect(left, 26, bar, 112, colors[i]);
     int16_t text_width = int16_t(strlen(names[i]) * 12 - 2);
-    label(left + (bar - text_width) / 2, 74, names[i], inks[i], colors[i]);
+    label(left + (bar - text_width) / 2, 75, names[i], inks[i], colors[i]);
   }
   panel->drawRect(0, 0, width, height, ST77XX_WHITE);
   label(4, 4, "TL", ST77XX_WHITE, ST77XX_BLACK);
   label(width - 26, 4, "TR", ST77XX_WHITE, ST77XX_BLACK);
-  label(4, height - 19, "BL", ST77XX_WHITE, ST77XX_BLACK);
-  label(width - 26, height - 19, "BR", ST77XX_WHITE, ST77XX_BLACK);
+  label(4, height - 18, "BL", ST77XX_WHITE, ST77XX_BLACK);
+  label(width - 26, height - 18, "BR", ST77XX_WHITE, ST77XX_BLACK);
   char text[32];
   snprintf(text, sizeof(text), "ST7789 %dx%d", width, height);
-  label((width - int16_t(strlen(text)) * 12) / 2, 148, text, ST77XX_YELLOW, ST77XX_BLACK);
+  label((width - int16_t(strlen(text) * 12 - 2)) / 2, 148, text, ST77XX_YELLOW, ST77XX_BLACK);
   snprintf(text, sizeof(text), "SPI %.2f MHZ ROT %u", clock / 1e6f, ROTATION);
-  label((width - int16_t(strlen(text)) * 12) / 2, 172, text, ST77XX_CYAN, ST77XX_BLACK);
+  label((width - int16_t(strlen(text) * 12 - 2)) / 2, 172, text, ST77XX_CYAN, ST77XX_BLACK);
   constexpr char hint[] = "b: back to the orb   k: next SPI clock";
   panel->setTextSize(1);
   panel->setTextColor(ST77XX_WHITE, ST77XX_BLACK);
-  panel->setCursor((width - int16_t(strlen(hint)) * 6) / 2, 204);
+  panel->setCursor((width - int16_t(strlen(hint) * 6 - 1)) / 2, 204);
   panel->print(hint);
 }
 

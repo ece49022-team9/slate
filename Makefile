@@ -7,7 +7,13 @@ MODAL := env -u MODAL_TOKEN_ID -u MODAL_TOKEN_SECRET -u HTTP_PROXY -u HTTPS_PROX
 CLOUD_KEYS := doppler run --only-secrets OPENAI_API_KEY --only-secrets GEMINI_API_KEY --
 INPUT ?= .local/voice-check.wav
 ESP32_PORTS := $(wildcard /dev/cu.usbserial* /dev/cu.wchusbserial* /dev/cu.usbmodem* /dev/cu.SLAB_USBtoUART* /dev/ttyUSB* /dev/ttyACM*)
-PORT ?= $(if $(filter 1,$(words $(ESP32_PORTS))),$(firstword $(ESP32_PORTS)))
+NATIVE_USB_ENVS := slate-s3 slate-s3-bringup slate-s3-voice-test-tft
+NATIVE_PORTS := $(filter /dev/cu.usbmodem% /dev/ttyACM%,$(ESP32_PORTS))
+NATIVE_CONSOLE := $(filter $(FIRMWARE_ENV),$(NATIVE_USB_ENVS))
+CONSOLE_PORTS := $(if $(NATIVE_CONSOLE),$(NATIVE_PORTS),$(filter-out $(NATIVE_PORTS),$(ESP32_PORTS)))
+ONLY = $(if $(filter 1,$(words $(1))),$(firstword $(1)))
+PORT ?= $(or $(call ONLY,$(ESP32_PORTS)),$(call ONLY,$(CONSOLE_PORTS)))
+WRONG_CONSOLE = $(if $(NATIVE_CONSOLE),$(filter-out /dev/cu.usbmodem% /dev/ttyACM%,$(PORT)),$(filter /dev/cu.usbmodem% /dev/ttyACM%,$(PORT)))
 NEED_PORT = @test -n "$(PORT)" || (printf 'Expected one ESP32 serial port; found: %s. Pass PORT=<port>\n' "$(ESP32_PORTS)" >&2; exit 1)
 NEED_WIFI = @test -n "$(SSID)" || (printf 'Pass SSID=<wifi name> PASSWORD=<wifi password>\n' >&2; exit 1)
 PIO := uv tool run --from pioarduino==6.2.0 pio
@@ -91,6 +97,7 @@ endif
 
 monitor:
 	$(NEED_PORT)
+	@$(if $(WRONG_CONSOLE),printf '%s talks on the %s USB port; %s shows only the boot ROM banner. Plug in that port or pass PORT=<port>\n' "$(FIRMWARE_ENV)" "$(if $(NATIVE_CONSOLE),native,UART)" "$(PORT)" >&2,true)
 	$(PIO) device monitor -d firmware -e $(FIRMWARE_ENV) -p "$(PORT)" -b 921600
 
 provision:

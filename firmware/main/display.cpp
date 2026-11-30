@@ -74,6 +74,7 @@ namespace {
 struct Layout {
   unsigned center_x;
   unsigned center_y;
+  unsigned text_center_y;
   unsigned orb_half;
   float orb_scale;
   unsigned text_top;
@@ -85,29 +86,47 @@ struct Layout {
   bool incremental;
 };
 #ifdef SLATE_TFT
-constexpr Layout layout{159, 91, DISPLAY_ORB_SPAN / 2, 1.3f, 184, 56, 26, 3, 2, 4, true};
+constexpr Layout layout{159, 119, 91, DISPLAY_ORB_SPAN / 2, 1.3f, 184, 56, 26, 3, 2, 4, true};
 #else
-constexpr Layout layout{63, 63, DISPLAY_ORB_SPAN / 2, 1.0f, 96, 32, 21, 4, 1, 0, false};
+constexpr Layout layout{63, 63, 63, DISPLAY_ORB_SPAN / 2, 1.0f, 96, 32, 21, 4, 1, 0, false};
 #endif
 static_assert(layout.columns * layout.lines >= sizeof(DisplayConfig::text) - 1);
 static_assert(layout.lines * 8 * layout.glyph + layout.bottom <= layout.text_rows);
+static_assert(2 * (layout.center_x + 1) == DISPLAY_WIDTH);
+static_assert(2 * (layout.center_y + 1) == DISPLAY_HEIGHT);
 static_assert(layout.center_y + 1 >= layout.orb_half);
+static_assert(layout.text_center_y + 1 >= layout.orb_half);
+static_assert(layout.center_y + layout.orb_half < DISPLAY_HEIGHT);
 static_assert(layout.text_top + layout.text_rows <= DISPLAY_HEIGHT);
 static_assert(layout.columns * 6 * layout.glyph <= DISPLAY_WIDTH);
-static_assert(!layout.incremental || layout.center_y + layout.orb_half < layout.text_top);
+static_assert(!layout.incremental || layout.text_center_y + layout.orb_half < layout.text_top);
+static_assert(layout.incremental || layout.text_center_y == layout.center_y);
 static_assert(layout.center_x + layout.orb_half < DISPLAY_WIDTH);
+
+struct Box {
+  unsigned left;
+  unsigned top;
+  unsigned right;
+  unsigned bottom;
+};
+
+Box orb_box(unsigned center_y, unsigned half) {
+  return {layout.center_x + 1 - half, center_y + 1 - half, layout.center_x + 1 + half,
+          center_y + 1 + half};
+}
 }
 
-static void draw_orb(uint16_t* pixels, unsigned half, bool lit, uint16_t color, float radius) {
+static void draw_orb(uint16_t* pixels, unsigned center_y, unsigned half, bool lit,
+                     uint16_t color, float radius) {
   const unsigned mirror_x = 2 * layout.center_x + 1;
-  const unsigned mirror_y = 2 * layout.center_y + 1;
+  const unsigned mirror_y = 2 * center_y + 1;
   const float middle_x = 0.5f * float(mirror_x);
   const float middle_y = 0.5f * float(mirror_y);
   const float core_radius = radius * layout.orb_scale;
   const float halo_radius = (radius + 12.0f) * layout.orb_scale;
   const float core_scale = 1.0f / (core_radius * core_radius);
   const float halo_scale = 1.0f / (halo_radius * halo_radius);
-  for (unsigned y = layout.center_y + 1 - half; y <= layout.center_y; ++y) {
+  for (unsigned y = center_y + 1 - half; y <= center_y; ++y) {
     float dy = float(y) - middle_y;
     for (unsigned x = layout.center_x + 1 - half; x <= layout.center_x; ++x) {
       uint16_t pixel = 0;
@@ -201,6 +220,7 @@ static void draw_text(uint16_t* pixels, const char* text) {
 unsigned display_render(SlateState state, uint32_t frame, uint16_t* pixels, bool full,
                         DisplayRect* changed) {
   static unsigned drawn_half = 0;
+  static unsigned drawn_center = layout.center_y;
   static char drawn_text[sizeof(DisplayConfig::text)] = "";
   constexpr uint16_t colors[] = {0xffff, 0x07e0, 0x0000, 0x001f, 0xffe0, 0xf81f};
   DisplayConfig settings;
@@ -222,30 +242,48 @@ unsigned display_render(SlateState state, uint32_t frame, uint16_t* pixels, bool
               (((settings.color >> 10) & 63) << 5) | ((settings.color >> 3) & 31);
     }
   }
+  const unsigned center_y = text[0] ? layout.text_center_y : layout.center_y;
+  const bool moved = !full && center_y != drawn_center;
   unsigned half = layout.orb_half;
+  Box area = orb_box(center_y, half);
+  if (full) std::fill_n(pixels, DISPLAY_PIXELS, uint16_t{0});
   if (layout.incremental) {
     unsigned needed = 0;
     if (lit) {
       needed = std::min(layout.orb_half,
                         unsigned(std::ceil((radius + 12.0f) * layout.orb_scale)) + 1);
     }
-    half = full ? needed : std::max(needed, drawn_half);
+    half = full || moved ? needed : std::max(needed, drawn_half);
+    area = orb_box(center_y, half);
+    if (moved && drawn_half) {
+      const Box old = orb_box(drawn_center, drawn_half);
+      for (unsigned y = old.top; y < old.bottom; ++y) {
+        std::fill(pixels + y * DISPLAY_WIDTH + old.left, pixels + y * DISPLAY_WIDTH + old.right,
+                  uint16_t{0});
+      }
+      area = half ? Box{std::min(area.left, old.left), std::min(area.top, old.top),
+                        std::max(area.right, old.right), std::max(area.bottom, old.bottom)}
+                  : old;
+    }
     drawn_half = needed;
   }
+  const bool text_changed =
+      (full || std::strcmp(text, drawn_text)) && (text[0] || layout.incremental);
   unsigned count = 0;
-  if (full) std::fill_n(pixels, DISPLAY_PIXELS, uint16_t{0});
-  if (half) {
-    draw_orb(pixels, half, lit, color, radius);
-    changed[count++] = {uint16_t(layout.center_x + 1 - half),
-                        uint16_t(layout.center_y + 1 - half), uint16_t(2 * half),
-                        uint16_t(2 * half)};
+  if (layout.incremental && text_changed) draw_text(pixels, text);
+  if (half) draw_orb(pixels, center_y, half, lit, color, radius);
+  if (!layout.incremental && text_changed) draw_text(pixels, text);
+  if (layout.incremental && text_changed) area.bottom = std::min(area.bottom, layout.text_top);
+  if (area.left < area.right && area.top < area.bottom) {
+    changed[count++] = {uint16_t(area.left), uint16_t(area.top), uint16_t(area.right - area.left),
+                        uint16_t(area.bottom - area.top)};
   }
-  if ((full || std::strcmp(text, drawn_text)) && (text[0] || layout.incremental)) {
-    draw_text(pixels, text);
+  if (text_changed) {
     changed[count++] = {0, uint16_t(layout.text_top), uint16_t(DISPLAY_WIDTH),
                         uint16_t(layout.text_rows)};
   }
   std::strcpy(drawn_text, text);
+  drawn_center = center_y;
   if (!full) return count;
   changed[0] = {0, 0, uint16_t(DISPLAY_WIDTH), uint16_t(DISPLAY_HEIGHT)};
   return 1;
