@@ -272,6 +272,15 @@
     flex-direction: column;
     min-height: 0;
   }
+  #mirror { flex: none; padding: 10px 14px 12px; border-bottom: 1px solid var(--border); }
+  #mirror[hidden] { display: none; }
+  .mirror-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 12px; }
+  .mirror-head strong { font-weight: 550; color: var(--text); }
+  #mirror-meta { color: var(--text-3); font-variant-numeric: tabular-nums; }
+  #mirror-img { display: block; width: 100%; aspect-ratio: 4 / 3; background: #000; border-radius: 6px; border: 1px solid var(--border-strong); image-rendering: pixelated; }
+  #mirror.stale #mirror-img { opacity: 0.45; }
+  #mirror-note { margin-top: 6px; font-size: 11.5px; color: #fde68a; }
+  #mirror-note[hidden] { display: none; }
   .panel-head {
     height: 44px;
     flex: none;
@@ -845,6 +854,11 @@
     </div>
   </div>
   <aside>
+    <div id="mirror" hidden>
+      <div class="mirror-head"><strong>Board screen</strong><span id="mirror-meta"></span></div>
+      <img id="mirror-img" alt="What the board's display frame buffer holds">
+      <div id="mirror-note" hidden></div>
+    </div>
     <div class="panel-head">
       <div class="tabs" role="tablist">
         <button class="tab active" data-filter="all" type="button">All</button>
@@ -921,6 +935,11 @@ const feed = document.getElementById("feed");
 const feedEmpty = document.getElementById("feed-empty");
 const clearBtn = document.getElementById("clear-btn");
 const orbMark = document.getElementById("orb-mark");
+const mirror = document.getElementById("mirror");
+const mirrorImg = document.getElementById("mirror-img");
+const mirrorMeta = document.getElementById("mirror-meta");
+const mirrorNote = document.getElementById("mirror-note");
+let mirrorAt = null;
 const boardChip = document.getElementById("board-chip");
 const boardLabel = document.getElementById("board-label");
 const dockStatus = document.getElementById("dock-status");
@@ -1237,6 +1256,24 @@ function updateMeter(rms, isLive) {
   });
 }
 
+function renderMirror(shot) {
+  mirror.hidden = !shot;
+  if (!shot) {
+    mirrorAt = null;
+    return;
+  }
+  if (shot.at !== mirrorAt) {
+    mirrorAt = shot.at;
+    mirrorImg.src = `/board/screen.png?at=${shot.at}`;
+  }
+  const kb = (shot.bytes / 1024).toFixed(1);
+  const time = new Date(shot.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
+  mirrorMeta.textContent = `Frame ${shot.frame}, ${kb} KB in ${Math.round(shot.ms)} ms, ${time}`;
+  mirror.classList.toggle("stale", Date.now() - shot.at > 3000);
+  mirrorNote.hidden = !shot.pattern;
+  mirrorNote.textContent = "Color bars are up. They go straight to the panel, so this is the last frame drawn under them.";
+}
+
 function renderBoard() {
   const board = current.board;
   const connected = Boolean(board.connected);
@@ -1244,6 +1281,8 @@ function renderBoard() {
   const isListening = connected && board.state === "listening" && !isLive;
   const isBusy = connected && (board.state === "transcribing" || board.state === "responding") && !isLive;
   if (!isListening) pttLatched = false;
+
+  renderMirror(connected ? board.screen : null);
 
   orbMark.classList.toggle("on", connected);
   orbMark.style.setProperty("--orb", board.orb?.color || "#34d399");
