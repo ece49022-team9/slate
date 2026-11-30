@@ -59,9 +59,11 @@ Flash `slate-s3-pcb-power` over USB, then move to battery:
    `make monitor FIRMWARE_ENV=slate-s3-pcb-power`. Compare the gauge voltage
    with a meter on J1 and check `valid=1` every five seconds. D5 and the charger
    state show external power; with a cell attached D4 shows charging.
-3. Unplug USB. Hold SW3 for two seconds: expect `power: shutdown requested`,
-   then the latch release line, and the rail drops about a second later. A
-   short press must not shut down.
+3. Unplug USB. Hold SW3 for two seconds and release it: the screen blanks, D1
+   stops blinking and the 3.3 V rail drops about a second later. A short press
+   must not shut down. With USB in, the same long press prints
+   `power: shutdown requested` and the latch release line, and the board stays
+   powered but quiet.
 
 ## Verification
 
