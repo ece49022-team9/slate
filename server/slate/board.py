@@ -1,4 +1,5 @@
 import argparse
+import re
 import sys
 import tomllib
 from dataclasses import dataclass
@@ -8,6 +9,11 @@ ROOT = Path(__file__).resolve().parents[2]
 PARTS = ROOT / "hardware/parts.toml"
 BOARD = ROOT / "hardware/board.toml"
 HEADER = ROOT / "firmware/main/board.h"
+PCB = ROOT / "hardware/ESP32_PRELIM_DESIGN.kicad_pcb"
+MODULE = "RF_Module:ESP32-S3-WROOM-1"
+NET = re.compile(r'\(net "([^"]*)"\)')
+FUNCTION = re.compile(r'\(pinfunction "(.+)_\d+"\)')
+NAMED_GPIO = {"TXD0": 43, "RXD0": 44, "USB_D-": 19, "USB_D+": 20}
 PDM_OVERSAMPLE = 64
 RINGING_CM = 10
 
@@ -99,6 +105,41 @@ def check(board: dict, parts: dict) -> list[Problem]:
     return problems
 
 
+def pcb_gpio_nets(path: Path = PCB) -> dict[int, str]:
+    text = path.read_text()
+    start = text.index(f'\n\t(footprint "{MODULE}"')
+    end = text.index("\n\t)\n", start)
+    nets = {}
+    for pad in text[start:end].split("\n\t\t(pad ")[1:]:
+        net, function = NET.search(pad), FUNCTION.search(pad)
+        if not net or not function:
+            continue
+        name = function.group(1)
+        gpio = int(name[2:]) if re.fullmatch(r"IO\d+", name) else NAMED_GPIO.get(name)
+        if gpio is not None:
+            nets[gpio] = net.group(1)
+    return nets
+
+
+def check_pcb(board: dict, nets: dict[int, str]) -> list[Problem]:
+    problems = []
+    assigned: dict[int, str] = {}
+    for name, device in board["device"].items():
+        for pin, gpio in (device["pins"] | device.get("i2c", {})).items():
+            assigned.setdefault(gpio, f"{name}.{pin}")
+            net = nets.get(gpio)
+            if net is None or net.startswith("unconnected-"):
+                problems.append(
+                    Problem("error", name, f"{pin} on GPIO{gpio}: not routed on the PCB")
+                )
+    for gpio, net in sorted(nets.items()):
+        if gpio not in assigned and not net.startswith("unconnected-"):
+            problems.append(
+                Problem("error", "board", f"GPIO{gpio} is routed to {net} but not mapped")
+            )
+    return problems
+
+
 def header(board: dict, parts: dict) -> str:
     lines = [
         "#pragma once",
@@ -145,7 +186,9 @@ def main() -> None:
     args = parser.parse_args()
     board, parts = load()
     prototype, _ = load(BOARD.with_name("board-prototype.toml"))
-    problems = check(board, parts) + check(prototype, parts)
+    problems = (
+        check(board, parts) + check(prototype, parts) + check_pcb(board, pcb_gpio_nets())
+    )
     for problem in problems:
         print(problem, file=sys.stderr)
     if any(problem.level == "error" for problem in problems):

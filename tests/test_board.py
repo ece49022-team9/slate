@@ -1,7 +1,7 @@
 import copy
 import unittest
 
-from slate.board import BOARD, check, header, load
+from slate.board import BOARD, check, check_pcb, header, load, pcb_gpio_nets
 
 
 class BoardTests(unittest.TestCase):
@@ -198,10 +198,81 @@ class S3BoardTests(unittest.TestCase):
         )
 
 
-class S3PcbMapTests(unittest.TestCase):
-    def test_amp_shutdown_pin_is_driven_and_the_led_mapped(self):
-        board, parts = load()
-        generated = header(board, parts)
+PCB_NETS = {
+    ("tft", "clk"): "/SPI_CLK",
+    ("tft", "data"): "/SPI_MOSI",
+    ("tft", "cs"): "/OLED_CS",
+    ("tft", "dc"): "/OLED_DC",
+    ("tft", "reset"): "/OLED_RST",
+    ("mic", "clk"): "Net-(U2-IO4)",
+    ("mic", "data"): "/PDM_DATA",
+    ("speaker", "bclk"): "/I2S_BCLK",
+    ("speaker", "lrclk"): "/I2S_LRCLK",
+    ("speaker", "din"): "/I2S_DOUT",
+    ("speaker", "sd"): "/AMP_SD",
+    ("power", "hold"): "/PWR_HOLD",
+    ("power", "sense"): "/PWR_SENSE",
+    ("power", "fg_alrt"): "/FG_ALRT",
+    ("power", "chg_stat"): "/CHG_STAT",
+    ("power", "pgood"): "/PGOOD",
+    ("power", "sda"): "/SDA",
+    ("power", "scl"): "/SCL",
+    ("led", "status"): "Net-(U2-IO48)",
+    ("future", "haptics_en"): "/HAPTICS_EN",
+    ("future", "miso_sd"): "/MISO_SD",
+    ("future", "sdcs"): "/SDCS",
+    ("future", "sdcd"): "/SDCD",
+    ("console", "usb_dm"): "/USB_DM",
+    ("console", "usb_dp"): "/USB_DP",
+    ("console", "uart_tx"): "/TX",
+    ("console", "uart_rx"): "/RX",
+    ("console", "boot"): "/BOOT",
+}
+
+
+class PcbTests(unittest.TestCase):
+    def setUp(self):
+        self.board, self.parts = load()
+        self.nets = pcb_gpio_nets()
+
+    def test_every_signal_sits_on_its_schematic_net(self):
+        seen = set()
+        for name, device in self.board["device"].items():
+            for pin, gpio in (device["pins"] | device.get("i2c", {})).items():
+                if name == "oled":
+                    continue
+                with self.subTest(signal=f"{name}.{pin}"):
+                    self.assertEqual(self.nets[gpio], PCB_NETS[(name, pin)])
+                seen.add((name, pin))
+        self.assertEqual(seen, set(PCB_NETS))
+
+    def test_oled_and_tft_share_the_display_header(self):
+        devices = self.board["device"]
+        self.assertEqual(devices["oled"]["pins"], devices["tft"]["pins"])
+        self.assertNotIn("backlight", devices["tft"]["pins"])
+
+    def test_final_board_matches_the_pcb(self):
+        self.assertEqual(check_pcb(self.board, self.nets), [])
+
+    def test_unmapped_routed_gpio_is_an_error(self):
+        del self.board["device"]["led"]
+        self.assertEqual(
+            [p.message for p in check_pcb(self.board, self.nets)],
+            ["GPIO48 is routed to Net-(U2-IO48) but not mapped"],
+        )
+
+    def test_unrouted_gpio_is_an_error(self):
+        self.board["device"]["led"]["pins"]["status"] = 38
+        self.assertEqual(
+            sorted(p.message for p in check_pcb(self.board, self.nets)),
+            [
+                "GPIO48 is routed to Net-(U2-IO48) but not mapped",
+                "status on GPIO38: not routed on the PCB",
+            ],
+        )
+
+    def test_amp_shutdown_pin_is_driven_on_the_pcb(self):
+        generated = header(self.board, self.parts)
         self.assertIn("constexpr bool SPEAKER_SD_DRIVE = true;", generated)
         self.assertIn("constexpr int LED_STATUS = 48;", generated)
         self.assertNotIn("constexpr bool POWER_ENABLED", generated)
