@@ -52,6 +52,31 @@ KEEPALIVE_SECONDS = 30
 TURN_ID = re.compile(r"[0-9A-Za-z-]{1,64}")
 DELIVERY_ID = re.compile(r"[0-9A-Za-z-]{1,80}")
 PLAYED_GRACE_SECONDS = 15
+READ_TOOLS = (
+    "web_search",
+    "web_extract",
+    "read_file",
+    "search_files",
+    "browser_navigate",
+    "browser_snapshot",
+    "browser_vision",
+    "browser_get_images",
+    "browser_console",
+    "browser_scroll",
+    "browser_back",
+    "vision_analyze",
+    "session_search",
+    "skills_list",
+    "skill_view",
+    "todo_list",
+    "memory",
+    "run_python",
+    "execute_device_code",
+    "device_set_orb",
+    "device_show_text",
+    "device_get_status",
+    "device_reset_orb",
+)
 PROFILE = os.getenv("SLATE_PROFILE") == "1"
 
 
@@ -80,6 +105,10 @@ def spoken_part(text: str, final: bool) -> tuple[str, bool]:
             if text.endswith(SPOKEN_END[:size]):
                 return text[:-size], False
     return text, False
+
+
+def reads_only(tool: str) -> bool:
+    return tool.endswith(READ_TOOLS)
 
 
 def pieces(text: str) -> list[str]:
@@ -474,8 +503,17 @@ class VoiceSession:
         queue: asyncio.Queue[str | None] = asyncio.Queue()
         trace = turn.trace
         told: list[str] = []
+        sentences = Sentences()
+        speech_text = PlainStream("speech")
+        streamed = ""
+        spoken = ""
+        speaking = True
+        held = False
+        shown: str | None = None
 
         async def say(sentence: str) -> None:
+            nonlocal held
+            held = True
             told.append(sentence)
             await self.publish(
                 turn,
@@ -487,31 +525,108 @@ class VoiceSession:
             for piece in pieces(sentence):
                 await queue.put(piece)
 
+        async def stream(text: str, final: bool) -> int:
+            nonlocal spoken, speaking
+            if not speaking:
+                return 0
+            visible, ended = spoken_part(text.lstrip(), final)
+            done = final or ended
+            found = sentences.feed(
+                speech_text.feed(visible[len(spoken) :], final=done), final=done
+            )
+            spoken = visible
+            speaking = not ended
+            for piece in found:
+                await queue.put(piece)
+            return len(found)
+
+        def restart() -> None:
+            nonlocal sentences, speech_text, streamed, spoken, speaking
+            sentences = Sentences()
+            speech_text = PlainStream("speech")
+            streamed = ""
+            spoken = ""
+            speaking = True
+
         notice = self.turn_notices(turn, say)
 
         async def progress(event: dict) -> None:
+            nonlocal streamed, held, shown
             if self.turn is not turn:
                 return
             await self.tasks.observe(event, self.agent, trace, notice, None, turn.id)
-            if event["type"] == "tool.started":
-                await self.publish(turn, "tool", tool=event.get("tool", "tool"))
+            kind = event["type"]
+            if kind == "tool.started":
+                tool = str(event.get("tool") or "tool")
+                await self.publish(turn, "tool", tool=tool)
+                if not reads_only(tool):
+                    if not held:
+                        logger.info(
+                            "Turn %s holds its speech: %s may act", turn.id, tool
+                        )
+                    held = True
+            if trace.decisions or trace.claims or trace.accepted or trace.scheduled:
+                held = True
+            if kind in ("tool.started", "message.interim"):
+                if streamed.strip():
+                    logger.info(
+                        "Turn %s streamed %d characters before %s; they are not "
+                        "the answer",
+                        turn.id,
+                        len(streamed),
+                        kind,
+                    )
+                restart()
+            elif kind in ("message.delta", "reply.delta") and not held:
+                delta = event.get("delta")
+                if not isinstance(delta, str) or not delta:
+                    return
+                streamed += delta
+                if await stream(streamed, final=False) or shown is None:
+                    shown = streamed
+                    await self.publish(
+                        turn,
+                        "reply",
+                        text=for_display(streamed, final=False),
+                        final=False,
+                    )
+                    turn.timing.mark("reply_text_published")
 
         async def generate() -> tuple[str, str]:
+            nonlocal streamed, shown
             try:
                 turn.timing.mark("agent_requested")
                 answer = await self.agent.run(
                     text, progress, device_context=agent_context(turn.scope)
                 )
                 turn.timing.mark("agent_completed")
-                said, shown, kind = self.settle(trace, answer, told)
-                if said:
+                if held:
+                    said, display, kind = self.settle(trace, answer, told)
+                    if said:
+                        await self.publish(
+                            turn, "reply", text=for_display(display), final=False
+                        )
+                        turn.timing.mark("reply_text_published")
+                        for piece in pieces(said):
+                            await queue.put(piece)
+                    return display, kind
+                final = answer.strip()
+                if not final.startswith(streamed.strip()):
+                    logger.warning(
+                        "Turn %s final answer differs from its streamed text; "
+                        "speaking the final answer",
+                        turn.id,
+                    )
+                    restart()
+                streamed = final
+                if (shown or "").strip() != streamed:
+                    shown = streamed
                     await self.publish(
-                        turn, "reply", text=for_display(shown), final=False
+                        turn, "reply", text=for_display(streamed), final=False
                     )
                     turn.timing.mark("reply_text_published")
-                    for piece in pieces(said):
-                        await queue.put(piece)
-                return shown, kind
+                await stream(streamed, final=True)
+                return answer, "completed"
             finally:
                 await queue.put(None)
 
