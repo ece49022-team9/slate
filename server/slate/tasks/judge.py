@@ -5,7 +5,32 @@ from typing import Literal
 from slate.tasks.records import SUMMARY_LIMIT, Outcome
 
 OWN_TOOLS = ("report_outcome", "start_background_task", "schedule_task")
+AUTHORED = re.compile(
+    r"terminal|execute|run_python|code|shell|process|write_file|patch|todo|memory"
+)
 EVIDENCE_MIN = 6
+VAGUE = {
+    "true",
+    "false",
+    "null",
+    "none",
+    "success",
+    "successful",
+    "ok",
+    "okay",
+    "status",
+    "error",
+    "result",
+    "done",
+    "sent",
+    "yes",
+    "no",
+    "message",
+    "id",
+    "the",
+    "and",
+    "was",
+}
 
 
 @dataclass
@@ -39,10 +64,13 @@ class RunTrace:
     claims: list[Claim] = field(default_factory=list)
     accepted: list[str] = field(default_factory=list)
     scheduled: list[str] = field(default_factory=list)
-    started: int = 0
+    started: list[str] = field(default_factory=list)
 
-    def tool_started(self) -> None:
-        self.started += 1
+    def tool_started(self, tool: str = "") -> None:
+        self.started.append(tool)
+
+    def tried(self, name: str) -> bool:
+        return any(tool.endswith(name) for tool in self.started)
 
     def tool_completed(self, tool: str, preview: str, error: bool) -> None:
         index = len(self.completions)
@@ -62,6 +90,12 @@ class RunTrace:
             if decision.request_id == request_id and decision.state == "pending":
                 decision.state = state
 
+    def reopen(self, request_id: str, state: str) -> None:
+        for decision in self.decisions:
+            if decision.request_id == request_id:
+                decision.state = state
+                decision.completion = None
+
     def claim(self, status: str, summary: str, evidence: str) -> None:
         if status not in ("finished", "failed"):
             raise ValueError("status must be finished or failed")
@@ -80,21 +114,43 @@ def own(tool: str) -> bool:
     return any(tool.endswith(name) for name in OWN_TOOLS)
 
 
+def authored(tool: str) -> bool:
+    return bool(AUTHORED.search(tool.lower()))
+
+
 def normal(text: str) -> str:
-    return " ".join(re.sub(r"[\"'`]", "", text).lower().split())
+    return " ".join(re.sub(r"[\"'`\\]", "", text).lower().split())
 
 
-def supported(trace: RunTrace, evidence: str, since: int, before: int) -> bool:
+def specific(needle: str) -> bool:
+    words = [word for word in re.findall(r"[a-z0-9]+", needle) if word not in VAGUE]
+    numbered = [word for word in words if any(c.isdigit() for c in word)]
+    return len(needle) >= EVIDENCE_MIN and (len(words) >= 2 or bool(numbered))
+
+
+def found(completion: Completion, needle: str) -> bool:
+    return not completion.error and needle in normal(completion.preview)
+
+
+def supported(
+    trace: RunTrace, evidence: str, executed: list[Decision], before: int
+) -> bool:
     needle = normal(evidence)
-    if len(needle) < EVIDENCE_MIN:
+    if not specific(needle):
         return False
-    for index in range(since, min(before, len(trace.completions))):
-        completion = trace.completions[index]
-        if completion.error or own(completion.tool):
-            continue
-        if needle in normal(completion.preview):
+    if executed:
+        action = executed[-1].completion or 0
+        if found(trace.completions[action], needle):
             return True
-    return False
+        later = trace.completions[action + 1 : before]
+        return any(
+            found(each, needle)
+            for each in later
+            if not own(each.tool) and not authored(each.tool)
+        )
+    return any(
+        found(each, needle) for each in trace.completions[:before] if not own(each.tool)
+    )
 
 
 def clipped(text: str) -> str:
@@ -111,6 +167,12 @@ def judge(
     answer: str = "",
     error: str = "",
 ) -> Outcome | None:
+    if status != "completed" and trace.acted:
+        return Outcome(
+            kind="unverified",
+            summary=clipped(error) if error else "",
+            reason="acted_then_failed",
+        )
     if status != "completed":
         return Outcome(
             kind="failed",
@@ -127,16 +189,16 @@ def judge(
                 summary=clipped(trace.completions[decision.completion].preview),
                 reason="action_failed",
             )
-    since = max((each.completion or 0 for each in executed), default=0)
     claim = trace.claims[-1] if trace.claims else None
     refused = [each for each in trace.decisions if each.state != "approved"]
-    if (
-        refused
-        and not executed
-        and not trace.read_only
-        and (claim is None or claim.status == "finished")
-    ):
+    if refused and not executed and (claim is None or claim.status == "finished"):
         last = refused[-1]
+        if trace.read_only:
+            return Outcome(
+                kind="unverified",
+                summary=clipped(claim.summary if claim else answer),
+                reason="refused_step",
+            )
         reason = {
             "expired": "approval_expired",
             "denied": "approval_denied",
@@ -147,13 +209,15 @@ def judge(
             return Outcome(
                 kind="failed", summary=clipped(claim.summary), reason="reported_failure"
             )
-        if supported(trace, claim.evidence, since, claim.after):
+        if supported(trace, claim.evidence, executed, claim.after):
             return Outcome(
                 kind="finished",
                 summary=clipped(claim.summary),
                 reason=None,
                 evidence=claim.evidence[:300],
             )
+        if trace.read_only and not trace.decisions:
+            return Outcome(kind="finished", summary=clipped(claim.summary))
         return Outcome(
             kind="unverified", summary=clipped(claim.summary), reason="no_evidence"
         )
