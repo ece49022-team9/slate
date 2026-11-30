@@ -107,7 +107,7 @@ void setup() {
   pinMode(CONSOLE_BOOT, INPUT_PULLUP);
 #endif
 #ifdef SLATE_TFT
-  console_line("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, y or n to answer an approval, z to clear the display, b for TFT color bars, k for the next TFT SPI clock, u to turn the TFT upside down");
+  console_line("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, y or n to answer an approval, z to clear the display, b for TFT color bars, k for the next TFT SPI clock, u to turn the TFT upside down, v to send the screen as an image");
 #else
   console_printf("slate.boot: OLED on CLK=%d MOSI=%d CS=%d DC=%d RESET=%d at %u Hz\n",
                 OLED_CLK, OLED_DATA, OLED_CS, OLED_DC, OLED_RESET, OLED_SPI_HZ);
@@ -284,6 +284,8 @@ void loop() {
       oled_step_clock();
     } else if (key == 'u') {
       oled_flip();
+    } else if (key == 'v') {
+      oled_send_screen();
 #endif
     }
   }
