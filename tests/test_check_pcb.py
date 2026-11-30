@@ -58,6 +58,7 @@ def good_log() -> list[str]:
     describe = firmware_format("pdm.cpp", "%s min=")
     amp_on = "driven high, amp on"
     assert f'"{amp_on}"' in (FIRMWARE / "speaker.cpp").read_text()
+    assert '? "flat" : "moving"' in (FIRMWARE / "pdm.cpp").read_text()
     return [
         "ESP-ROM:esp32s3-20210327",
         render(
