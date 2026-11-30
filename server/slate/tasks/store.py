@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 import os
+import time
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -119,12 +120,64 @@ class RetryingStore:
         return await self.call("items", prefix)
 
 
+class CachedStore:
+    def __init__(self, inner: Store, fresh_seconds: float = 10.0) -> None:
+        self.inner = inner
+        self.fresh_seconds = fresh_seconds
+        self.snapshot: dict[str, dict] = {}
+        self.loaded_at = float("-inf")
+        self.lock = asyncio.Lock()
+        self.during: dict[str, dict] | None = None
+
+    async def refresh(self) -> None:
+        async with self.lock:
+            if time.monotonic() - self.loaded_at < self.fresh_seconds:
+                return
+            self.during = {}
+            try:
+                scanned = dict(await self.inner.items(""))
+                self.snapshot = scanned | self.during
+                self.loaded_at = time.monotonic()
+            finally:
+                self.during = None
+
+    def remember(self, key: str, value: dict) -> None:
+        copy = json.loads(json.dumps(value))
+        self.snapshot[key] = copy
+        if self.during is not None:
+            self.during[key] = copy
+
+    async def get(self, key: str) -> dict | None:
+        value = await self.inner.get(key)
+        if value is not None:
+            self.remember(key, value)
+        return value
+
+    async def put(self, key: str, value: dict) -> None:
+        await self.inner.put(key, value)
+        self.remember(key, value)
+
+    async def put_new(self, key: str, value: dict) -> bool:
+        stored = await self.inner.put_new(key, value)
+        if stored:
+            self.remember(key, value)
+        return stored
+
+    async def items(self, prefix: str) -> list[tuple[str, dict]]:
+        await self.refresh()
+        return [
+            (key, json.loads(json.dumps(value)))
+            for key, value in sorted(self.snapshot.items())
+            if key.startswith(prefix)
+        ]
+
+
 def open_store(spec: str | None = None) -> Store:
     spec = spec or os.getenv("SLATE_LEDGER", "memory")
     kind, _, where = spec.partition(":")
     if kind == "modal" and where:
         logger.info("slate.tasks.store: ledger in Modal Dict %s", where)
-        return RetryingStore(ModalStore(where))
+        return CachedStore(RetryingStore(ModalStore(where)))
     if kind == "file" and where:
         logger.info("slate.tasks.store: ledger in file %s", where)
         return FileStore(Path(where))
