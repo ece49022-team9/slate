@@ -114,6 +114,10 @@ def header(board: dict, parts: dict) -> str:
         for key, value in device.items():
             if key.endswith("_hz"):
                 lines.append(f"constexpr unsigned {prefix}_{key.upper()} = {value};")
+            elif isinstance(value, bool) and key != "enabled":
+                lines.append(
+                    f"constexpr bool {prefix}_{key.upper()} = {str(value).lower()};"
+                )
     enabled = int(board["device"]["power"].get("enabled", False))
     lines.extend(
         ["#ifndef POWER_ENABLED", f"#define POWER_ENABLED {enabled}", "#endif"]

@@ -152,7 +152,7 @@ class S3BoardTests(unittest.TestCase):
         self.board["device"]["second_oled"] = copy.deepcopy(
             self.board["device"]["oled"]
         )
-        self.board["device"]["second_oled"]["pins"].update(cs=38, dc=39, reset=48)
+        self.board["device"]["second_oled"]["pins"].update(cs=38, dc=39, reset=45)
         self.assertEqual(self.errors(), [])
         self.board["device"]["haptics"] = {
             "part": "drv2605",
@@ -185,7 +185,7 @@ class S3BoardTests(unittest.TestCase):
     def test_tft_on_another_bus_cannot_hide_behind_the_oled(self):
         devices = self.board["device"]
         second = copy.deepcopy(devices["oled"])
-        second["pins"].update(cs=38, dc=39, reset=48)
+        second["pins"].update(cs=38, dc=39, reset=45)
         self.board["device"] = {"second_oled": second} | devices
         self.assertEqual(self.errors(), [])
         devices["tft"]["bus"] = "spi3"
@@ -196,3 +196,12 @@ class S3BoardTests(unittest.TestCase):
                 "data on GPIO11: already used by second_oled.data",
             ],
         )
+
+
+class S3PcbMapTests(unittest.TestCase):
+    def test_amp_shutdown_pin_is_driven_and_the_led_mapped(self):
+        board, parts = load()
+        generated = header(board, parts)
+        self.assertIn("constexpr bool SPEAKER_SD_DRIVE = true;", generated)
+        self.assertIn("constexpr int LED_STATUS = 48;", generated)
+        self.assertNotIn("constexpr bool POWER_ENABLED", generated)

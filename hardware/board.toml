@@ -25,6 +25,7 @@ sample_hz = 16_000
 [device.speaker]
 part = "max98357a-sd"
 pins = { bclk = 6, lrclk = 17, din = 15, sd = 16 }
+sd_drive = true
 
 [device.power]
 part = "slate-power"
@@ -32,6 +33,10 @@ enabled = false
 pins = { hold = 1, sense = 2, fg_alrt = 18, chg_stat = 40, pgood = 41 }
 i2c = { sda = 8, scl = 9 }
 bus = "i2c0"
+
+[device.led]
+part = "slate-led"
+pins = { status = 48 }
 
 [device.future]
 part = "slate-reserved"

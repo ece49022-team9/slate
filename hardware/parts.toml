@@ -82,6 +82,11 @@ name = "MAX98357A with shutdown"
 supply_v = [2.5, 5.5]
 pins = { bclk = "in", lrclk = "in", din = "in", sd = "in" }
 
+[part.slate-led]
+name = "Green status LED D1 to ground through 1.5 k"
+supply_v = [3.3, 3.3]
+pins = { status = "in" }
+
 [part.slate-reserved]
 name = "Uninitialized future peripherals"
 supply_v = [3.3, 3.3]
