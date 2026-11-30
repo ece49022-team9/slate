@@ -108,7 +108,7 @@ constexpr uint8_t SCREEN_PATTERN = 1;
 constexpr size_t SCREEN_HEADER = 24;
 constexpr size_t SCREEN_BYTES = DISPLAY_PIXELS * sizeof(uint16_t);
 constexpr uint32_t SCREEN_WAIT_MS = 1000;
-constexpr uint32_t SCREEN_STALL_MS = 2000;
+constexpr uint32_t SCREEN_STALL_MS = 250;
 enum : uint8_t { SCREEN_IDLE, SCREEN_WANTED, SCREEN_COPYING, SCREEN_TAKEN };
 }
 

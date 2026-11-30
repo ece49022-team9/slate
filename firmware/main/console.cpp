@@ -27,7 +27,9 @@ size_t console_write_whole(const void* data, size_t size, uint32_t stall_ms) {
   size_t sent = 0;
   uint32_t progress_at = millis();
   while (sent < size) {
-    size_t wrote = Serial.write(bytes + sent, size - sent);
+    int room = Serial.availableForWrite();
+    size_t chunk = room > 0 ? size - sent < size_t(room) ? size - sent : size_t(room) : 0;
+    size_t wrote = chunk ? Serial.write(bytes + sent, chunk) : 0;
     if (wrote) {
       sent += wrote;
       progress_at = millis();
