@@ -14,6 +14,24 @@ CHECKOUT_URL = re.compile(r"(checkout|payment|/pay\b|/cart\b|billing)")
 CARD_NUMBER = re.compile(r"^(?:\d[ -]?){13,19}$")
 OWN_TOOLS = ("mcp__slate_device__", "mcp_slate_device_", "kanban_")
 BROWSER_ACTIONS = ("browser_click", "browser_press")
+SUBMIT_KEYS = ("enter", "return", "space", " ")
+RUNS_CODE = ("terminal", "process_manage", "execute_code")
+CONNECTION_READS = ("list", "search", "status", "discover", "describe", "help")
+READ_ONLY_PAGES = (
+    ("wikipedia.org", ("/wiki/",)),
+    ("google.com", ("/search",)),
+    ("bing.com", ("/search",)),
+    ("duckduckgo.com", ("/",)),
+    ("weather.gov", ("/",)),
+)
+
+
+def read_only_page(netloc: str, path: str) -> bool:
+    host = netloc.lower().split(":")[0]
+    for suffix, prefixes in READ_ONLY_PAGES:
+        if host == suffix or host.endswith("." + suffix):
+            return path.startswith(prefixes)
+    return False
 
 
 def words(name: str) -> str:
@@ -25,6 +43,17 @@ def review(
 ) -> str | None:
     if tool.startswith(OWN_TOOLS):
         return None
+    if tool in RUNS_CODE:
+        if tool == "execute_code":
+            return "Run a Python script that can reach the internet and other tools"
+        command = " ".join(str(args.get("command") or args.get("action") or "").split())
+        return f"Run a terminal command: {command[:80] or tool}"
+    if tool == "manage_connections":
+        action = str(args.get("action") or "").lower()
+        if action not in CONNECTION_READS:
+            target = args.get("tool") or args.get("name") or args.get("app") or action
+            return f"Use a connected app: {str(target)[:60]}"
+        return None
     if tool == "send_message":
         return f"Send a message to {args.get('target') or 'a contact'}"
     if tool == "browser_type":
@@ -35,18 +64,23 @@ def review(
         label, url = browser(args.get("ref") if tool == "browser_click" else None)
         label = " ".join(label.lower().split())
         parts = urlsplit(url)
+        safe = read_only_page(parts.netloc, parts.path)
         url = parts.netloc + parts.path
         if tool == "browser_press":
-            if str(args.get("key", "")).lower() == "enter" and CHECKOUT_URL.search(
-                url.lower()
-            ):
+            if str(args.get("key", "")).lower() not in SUBMIT_KEYS or safe:
+                return None
+            if CHECKOUT_URL.search(url.lower()):
                 return f"Submit a checkout or payment page ({url})"
-            return None
+            return f"Submit a form on {url}"
         if SPEND.search(label):
             return f'Click "{label[:60]}" on {url}, which may spend money'
         if SEND.search(label):
             return f'Click "{label[:60]}" on {url}, which may send a message'
-        return None
+        if safe:
+            return None
+        return f'Click "{label[:60]}" on {url}'
+    if tool == "browser_select" or tool == "browser_upload":
+        return f"Use {tool.removeprefix('browser_')} on a web page"
     name = words(args.get("name", "") if tool == "tool_call" else tool)
     if SPEND.search(name):
         return f"Run {name}, which may spend money"
