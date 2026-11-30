@@ -80,7 +80,7 @@ void setup() {
 #ifdef SLATE_PCB
   pinMode(LED_STATUS, OUTPUT);
   Serial.printf("slate.boot: PCB image, status LED on GPIO%d blinks while the main loop runs; "
-                "power latch and haptics stay off\n", LED_STATUS);
+                "power latch %s, haptics off\n", LED_STATUS, POWER_ENABLED ? "on" : "off");
 #endif
   mic_start();
   slate_start();

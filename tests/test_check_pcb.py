@@ -64,6 +64,7 @@ def good_log() -> list[str]:
             "main.cpp",
             "slate.boot: PCB image",
             board["device"]["led"]["pins"]["status"],
+            "off",
         ),
         render(
             "speaker.cpp",
