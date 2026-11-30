@@ -221,21 +221,21 @@ class Reference:
             left = 8 + i * bar
             fill(left, 26, bar, 112, colors[i])
             width = len(names[i]) * 12 - 2
-            text(left + (bar - width) // 2, 74, names[i], inks[i], colors[i], 2)
+            text(left + (bar - width) // 2, 75, names[i], inks[i], colors[i], 2)
         fill(0, 0, WIDTH, 1, WHITE)
         fill(0, HEIGHT - 1, WIDTH, 1, WHITE)
         fill(0, 0, 1, HEIGHT, WHITE)
         fill(WIDTH - 1, 0, 1, HEIGHT, WHITE)
         text(4, 4, "TL", WHITE, BLACK, 2)
         text(WIDTH - 26, 4, "TR", WHITE, BLACK, 2)
-        text(4, HEIGHT - 19, "BL", WHITE, BLACK, 2)
-        text(WIDTH - 26, HEIGHT - 19, "BR", WHITE, BLACK, 2)
+        text(4, HEIGHT - 18, "BL", WHITE, BLACK, 2)
+        text(WIDTH - 26, HEIGHT - 18, "BR", WHITE, BLACK, 2)
         title = f"ST7789 {WIDTH}x{HEIGHT}"
-        text((WIDTH - len(title) * 12) // 2, 148, title, YELLOW, BLACK, 2)
+        text((WIDTH - (len(title) * 12 - 2)) // 2, 148, title, YELLOW, BLACK, 2)
         speed = f"SPI {np.float32(clock) / np.float32(1e6):.2f} MHZ ROT 1"
-        text((WIDTH - len(speed) * 12) // 2, 172, speed, CYAN, BLACK, 2)
+        text((WIDTH - (len(speed) * 12 - 2)) // 2, 172, speed, CYAN, BLACK, 2)
         hint = "b: back to the orb   k: next SPI clock"
-        text((WIDTH - len(hint) * 6) // 2, 204, hint, WHITE, BLACK, 1)
+        text((WIDTH - (len(hint) * 6 - 1)) // 2, 204, hint, WHITE, BLACK, 1)
         return canvas
 
 
@@ -394,8 +394,8 @@ def corner_glyphs(view: np.ndarray) -> dict[str, tuple[int, int]]:
     regions = {
         "TL": (slice(4, 20), slice(4, 28)),
         "TR": (slice(4, 20), slice(WIDTH - 26, WIDTH - 2)),
-        "BL": (slice(HEIGHT - 19, HEIGHT - 3), slice(4, 28)),
-        "BR": (slice(HEIGHT - 19, HEIGHT - 3), slice(WIDTH - 26, WIDTH - 2)),
+        "BL": (slice(HEIGHT - 18, HEIGHT - 2), slice(4, 28)),
+        "BR": (slice(HEIGHT - 18, HEIGHT - 2), slice(WIDTH - 26, WIDTH - 2)),
     }
     for name, (rows, columns) in regions.items():
         block = view[rows, columns]
