@@ -180,6 +180,14 @@ def supported_for_action(
     )
 
 
+def unverifiable(trace: RunTrace, executed: list[Decision]) -> bool:
+    return any(
+        decision.completion is not None
+        and authored(trace.completions[decision.completion].tool)
+        for decision in executed
+    )
+
+
 def clipped(text: str) -> str:
     text = " ".join(text.split())
     if len(text) <= SUMMARY_LIMIT:
@@ -252,10 +260,19 @@ def judge(
         if trace.read_only and not trace.decisions:
             return Outcome(kind="finished", summary=clipped(claim.summary))
         return Outcome(
-            kind="unverified", summary=clipped(claim.summary), reason="no_evidence"
+            kind="unverified",
+            summary=clipped(claim.summary),
+            reason="unverifiable_action"
+            if unverifiable(trace, executed)
+            else "no_evidence",
         )
     if executed:
-        return Outcome(kind="unverified", reason="no_report")
+        return Outcome(
+            kind="unverified",
+            reason="unverifiable_action"
+            if unverifiable(trace, executed)
+            else "no_report",
+        )
     if not answer.strip():
         return Outcome(kind="failed", reason="no_answer")
     return None

@@ -14,6 +14,9 @@ REASONS = {
     "no_answer": "it finished without a result",
     "refused_step": "it tried a step that a read-only task may not take",
     "no_report": "it never reported a checked result",
+    "unverifiable_action": (
+        "it ran a terminal command or script, and Slate can't check what those did"
+    ),
     "action_unpaired": (
         "other steps ran at the same time, so Slate could not tell which result "
         "was the action's"
@@ -77,6 +80,11 @@ def result(task: Task) -> str:
 def turn_result(outcome: Outcome) -> str:
     if outcome.kind == "finished":
         return sentence(outcome.summary) or "Done."
+    if outcome.reason == "unverifiable_action":
+        return (
+            "I ran it, but I could not confirm it: Slate can't check what a "
+            "terminal command or script did. Check before trying again."
+        )
     if outcome.kind == "unverified":
         reason = REASONS.get(outcome.reason or "")
         detail = f": {reason}" if reason else ""
