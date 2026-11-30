@@ -32,8 +32,10 @@ class GuardTests(unittest.TestCase):
             "read_file",
             "browser_navigate",
             "browser_snapshot",
-            "delegate_task",
-            "cronjob_manage",
+            "mcp__google__list_events",
+            "mcp__github__get_pull_request",
+            "search_files",
+            "memory",
             "mcp__slate_device__execute_device_code",
             "kanban_comment",
         ):
@@ -128,6 +130,101 @@ class GuardTests(unittest.TestCase):
             self.assertIsNotNone(pressed)
         for tool in ("terminal", "execute_code", "process_manage"):
             self.assertIsNotNone(review(tool, {"command": label}, no_browser))
+
+    def test_tools_that_are_not_known_reads_need_approval(self):
+        for tool in (
+            "mcp__google__create_event",
+            "mcp__github__merge_pull_request",
+            "delete_file",
+            "mcp__drive__delete_file",
+            "delegate_task",
+            "write_file",
+            "patch",
+        ):
+            with self.subTest(tool=tool):
+                self.assertIsNotNone(review(tool, {}, no_browser))
+        self.assertIsNotNone(
+            review("tool_call", {"name": "calendar_create_event"}, no_browser)
+        )
+        self.assertIsNone(
+            review("tool_call", {"name": "list_calendar_events"}, no_browser)
+        )
+
+    @given(
+        name=st.from_regex(
+            r"(mcp__[a-z]{1,6}__)?[a-z]{1,8}(_[a-z]{1,8}){0,2}", fullmatch=True
+        )
+    )
+    def test_only_known_reads_run_without_approval(self, name):
+        decided = review(name, {}, no_browser)
+        short = name.rsplit("__", 1)[-1]
+        known = (
+            name.startswith(("mcp__slate_device__", "kanban_"))
+            or short.startswith(
+                ("get", "list", "search", "read", "fetch", "query", "describe")
+            )
+            or name
+            in (
+                "web_search",
+                "web_extract",
+                "browser_navigate",
+                "browser_snapshot",
+                "browser_vision",
+                "browser_get_images",
+                "browser_console",
+                "browser_scroll",
+                "browser_back",
+                "browser_wait",
+                "read_file",
+                "search_files",
+                "session_search",
+                "vision_analyze",
+                "skill_view",
+                "skills_list",
+                "todo_list",
+                "memory",
+                "clarify",
+                "browser_type",
+            )
+        )
+        if not known:
+            self.assertIsNotNone(decided)
+
+    @given(
+        key=st.text(min_size=1, max_size=14),
+        host=st.from_regex(r"[a-z]{1,10}\.(com|net|org)", fullmatch=True),
+    )
+    def test_only_navigation_keys_press_freely_off_the_allowlist(self, key, host):
+        decided = review("browser_press", {"key": key}, page("", f"https://{host}/x"))
+        navigation = "".join(key.lower().split()) in (
+            "tab",
+            "shift+tab",
+            "arrowup",
+            "arrowdown",
+            "arrowleft",
+            "arrowright",
+            "up",
+            "down",
+            "left",
+            "right",
+            "escape",
+            "esc",
+            "pageup",
+            "pagedown",
+            "home",
+            "end",
+        )
+        if not navigation and not read_only_page(host, "/x"):
+            self.assertIsNotNone(decided)
+
+    def test_modified_enter_keys_need_approval(self):
+        lookup = page("", "https://mail.example/compose")
+        for key in ("Control+Enter", "Meta+Enter", "NumpadEnter", "Shift+Enter"):
+            with self.subTest(key=key):
+                self.assertIsNotNone(review("browser_press", {"key": key}, lookup))
+        for key in ("Tab", "ArrowDown", "Escape", "PageDown"):
+            with self.subTest(key=key):
+                self.assertIsNone(review("browser_press", {"key": key}, lookup))
 
 
 if __name__ == "__main__":
