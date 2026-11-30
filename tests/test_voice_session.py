@@ -386,41 +386,122 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
             for call in session.socket.send_text.await_args_list
         ]
 
-    async def test_holds_prose_until_the_answer_ends_then_speaks_it_once(self):
+    async def test_streams_speech_before_generation_completes_without_duplicates(
+        self,
+    ):
         session = self.session()
         spoken = []
-        released = asyncio.Event()
+        synthesis_started = asyncio.Event()
         first = " \nThis is the first spoken sentence. "
         second = "This is the second spoken sentence.\n "
 
         async def generate(message, progress, *, device_context):
             self.assertIn(session.turn.scope, device_context)
+            await progress({"type": "tool.started", "tool": "web_search"})
             await progress({"type": "reply.delta", "delta": first})
-            await asyncio.sleep(0.05)
-            self.assertEqual(spoken, [])
+            await asyncio.wait_for(synthesis_started.wait(), 1)
             await progress({"type": "reply.delta", "delta": second})
-            await progress(
-                {"type": "answer.complete", "text": (first + second).strip()}
-            )
-            released.set()
             return (first + second).strip()
 
         async def speak(text, *, timings):
-            self.assertTrue(released.is_set())
             spoken.append(text)
+            synthesis_started.set()
             yield b"\x01\x00" * (SAMPLE_RATE // 50)
 
         session.agent.run = generate
         with patch("slate.voice.session.speak_stream", speak):
             answer, kind = await session.respond(session.turn, "request", [])
-        self.assertEqual(answer, (first + second).strip())
-        self.assertEqual(kind, "completed")
+        self.assertEqual((answer, kind), ((first + second).strip(), "completed"))
         self.assertEqual(spoken, [first.strip(), second.strip()])
         self.assertEqual(session.socket.send_bytes.await_count, 2)
         self.assertEqual(
-            [event["text"] for event in self.events(session)],
-            [(first + second).strip()],
+            [
+                event["text"]
+                for event in self.events(session)
+                if event["type"] == "reply"
+            ],
+            [first.strip(), (first + second).strip()],
         )
+
+    async def run_script(self, script: list[str]) -> tuple[list, int]:
+        session = self.session()
+        spoken: list[tuple[str, bool]] = []
+        state = {"finished": False, "count": 0}
+
+        async def generate(message, progress, *, device_context):
+            message_text = ""
+            for step in script:
+                if step == "say":
+                    state["count"] += 1
+                    delta = f"Sentence number {state['count']} is here. "
+                    message_text += delta
+                    await progress({"type": "message.delta", "delta": delta})
+                    await asyncio.sleep(0.01)
+                else:
+                    tool = "web_search" if step == "read" else "write_file"
+                    await progress({"type": "tool.started", "tool": tool})
+                    message_text = ""
+            state["finished"] = True
+            return message_text.strip()
+
+        async def speak(text, *, timings):
+            spoken.append((text, state["finished"]))
+            yield b"\x01\x00"
+
+        session.agent.run = generate
+        with patch("slate.voice.session.speak_stream", speak):
+            await session.respond(session.turn, "request", [])
+        return spoken, state["count"]
+
+    async def test_speech_streams_only_until_a_tool_that_may_act(self):
+        for script in (
+            ["say", "read", "say", "say"],
+            ["read", "say", "act", "say"],
+            ["act", "say", "say"],
+            ["say", "say"],
+            ["read", "act", "read", "say", "say"],
+        ):
+            with self.subTest(script=script):
+                spoken, count = await self.run_script(script)
+                acted = "act" in script
+                first_act = script.index("act") if acted else len(script)
+                said_after_act = sum(1 for step in script[first_act:] if step == "say")
+                early = [text for text, done in spoken if not done]
+                late = [text for text, done in spoken if done]
+                for text in early:
+                    self.assertLessEqual(int(text.split()[2]), count - said_after_act)
+                if acted:
+                    self.assertEqual(
+                        late,
+                        [
+                            f"Sentence number {n} is here."
+                            for n in range(count - said_after_act + 1, count + 1)
+                        ],
+                    )
+                self.assertEqual(len(set(early)), len(early))
+
+    async def test_a_tool_that_may_act_holds_speech_until_the_answer_ends(self):
+        session = self.session()
+        spoken = []
+        released = asyncio.Event()
+
+        async def generate(message, progress, *, device_context):
+            await progress({"type": "tool.started", "tool": "write_file"})
+            await progress({"type": "message.delta", "delta": "I saved the note. "})
+            await asyncio.sleep(0.05)
+            self.assertEqual(spoken, [])
+            released.set()
+            return "I saved the note."
+
+        async def speak(text, *, timings):
+            self.assertTrue(released.is_set())
+            spoken.append(text)
+            yield b"\x01\x00"
+
+        session.agent.run = generate
+        with patch("slate.voice.session.speak_stream", speak):
+            answer, kind = await session.respond(session.turn, "request", [])
+        self.assertEqual(spoken, ["I saved the note."])
 
     async def reply_with_details(self, streamed: bool) -> tuple[list, list, str]:
         session = self.session()
@@ -700,31 +781,39 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
             await device.get_status()
         await responder
 
-    async def test_a_draft_that_differs_from_the_final_answer_is_never_spoken(self):
+    async def test_an_approved_action_speaks_only_its_judged_outcome(self):
         session = self.session()
         spoken = []
 
         async def generate(message, progress, *, device_context):
+            await progress({"type": "tool.started", "tool": "browser_click"})
             await progress(
                 {
-                    "type": "message.delta",
-                    "delta": "I sent the message successfully. ",
+                    "type": "approval.request",
+                    "run_id": "run-1",
+                    "request_id": "ask-1",
+                    "command": "<browser_click> (plugin approval rule)",
+                    "description": "Click Send on mail.example",
                 }
             )
-            await progress({"type": "tool.started", "tool": "send_message"})
-            await progress({"type": "answer.complete", "text": "A different answer."})
-            return "A different answer."
+            await session.tasks.decide("ask-1", "run-1", "once", "device")
+            await progress(
+                {"type": "tool.completed", "tool": "browser_click", "preview": "queued"}
+            )
+            await progress({"type": "message.delta", "delta": "I sent it to Sam. "})
+            return "I sent it to Sam."
 
         async def speak(text, *, timings):
             spoken.append(text)
-            yield b"\x01\x00" * (SAMPLE_RATE // 50)
+            yield b"\x01\x00"
 
         session.agent.run = generate
+        session.agent.approve = AsyncMock()
         with patch("slate.voice.session.speak_stream", speak):
-            answer, kind = await session.respond(session.turn, "request", [])
-        self.assertEqual(answer, "A different answer.")
-        self.assertEqual(spoken, ["A different answer."])
-        self.assertEqual(self.events(session)[-1]["text"], "A different answer.")
+            _, kind = await session.respond(session.turn, "request", [])
+        self.assertNotIn("I sent it to Sam.", " ".join(spoken))
+        self.assertIn("I couldn't confirm that worked", " ".join(spoken))
+        self.assertEqual(kind, "unsuccessful")
 
 
 if __name__ == "__main__":
