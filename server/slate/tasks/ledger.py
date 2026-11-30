@@ -153,15 +153,19 @@ class Ledger:
             task.spoken_at = self.clock()
             return await self.save(task, "spoken", receipt)
 
-    async def note_delivery(self, task_id: str) -> Task | None:
+    async def note_delivery(self, task_id: str, result: str) -> Task | None:
         async with self.lock:
             task = await self.task(task_id)
             if task is None or task.spoken_at is not None:
                 return task
             task.delivery_attempts += 1
-            if task.delivery_attempts >= DELIVERY_TRIES:
+            if result != "cancelled":
+                task.unconfirmed += 1
+            if task.unconfirmed >= DELIVERY_TRIES:
                 task.given_up_at = self.clock()
-            return await self.save(task, "delivery", str(task.delivery_attempts))
+            return await self.save(
+                task, "delivery", f"{task.delivery_attempts} {result}"
+            )
 
     async def unspoken(self) -> list[Task]:
         return [

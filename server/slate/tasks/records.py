@@ -63,6 +63,7 @@ class Task(Record):
     outcome: Outcome | None = None
     delivery_id: str
     delivery_attempts: int = 0
+    unconfirmed: int = 0
     spoken_at: float | None = None
     given_up_at: float | None = None
     history: list[Event] = Field(default_factory=list)

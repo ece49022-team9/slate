@@ -645,7 +645,7 @@ class Tasks:
                 return
             if item.task_id is None:
                 continue
-            task = await self.ledger.note_delivery(item.task_id)
+            task = await self.ledger.note_delivery(item.task_id, result)
             if result == "played":
                 await self.ledger.mark_spoken(item.task_id, item.delivery_id)
             elif task is not None and task.given_up_at is not None:
@@ -653,7 +653,7 @@ class Tasks:
                     "slate.tasks: gave up speaking %s after %d deliveries without "
                     "a played receipt; it stays in the ledger unspoken",
                     item.task_id,
-                    task.delivery_attempts,
+                    task.unconfirmed,
                 )
             if result == "cancelled":
                 connection.tries.pop(item.key, None)
