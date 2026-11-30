@@ -266,7 +266,16 @@ class CodeModeTests(DeviceFixture):
             ):
                 server = build_server(mode=mode)
                 tools = await server.list_tools()
-                self.assertEqual({tool.name for tool in tools}, names | {"run_python"})
+                self.assertEqual(
+                    {tool.name for tool in tools},
+                    names
+                    | {
+                        "run_python",
+                        "start_background_task",
+                        "schedule_task",
+                        "report_outcome",
+                    },
+                )
                 for tool in tools:
                     if tool.name != "run_python":
                         self.assertIn("scope", tool.input_schema["properties"])

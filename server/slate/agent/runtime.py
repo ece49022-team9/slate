@@ -18,6 +18,7 @@ PROFILE = Path(os.environ.get("SLATE_HERMES_HOME", ROOT / ".local/hermes-home"))
 CONFIG = ROOT / "experiments/agent.toml"
 GUARD = ROOT / "hermes/slate-guard"
 GUARD_HOOK_SECONDS = 600
+HERMES_APPROVAL_SECONDS = 150
 BROWSER = ROOT / ".local/browser.json"
 ARCHIVE = ROOT / ".local/hermes-source.tar.gz"
 TOOLSETS = [
@@ -31,8 +32,6 @@ TOOLSETS = [
     "code_execution",
     "skills",
     "todo",
-    "delegation",
-    "cronjob",
     "connections",
     "mcp-slate-device",
 ]
@@ -115,6 +114,7 @@ def write_profile(key: str, host: str = "127.0.0.1") -> None:
         agent={"max_turns": "unlimited", "execution_guidance": False},
         auth={"adopt_external_logins": False},
     )
+    config.setdefault("approvals", {})["timeout"] = HERMES_APPROVAL_SECONDS
     config.setdefault("browser", {})["backend"] = "off"
     config.setdefault("gateway", {})["api_server"] = {
         "enabled": True,
