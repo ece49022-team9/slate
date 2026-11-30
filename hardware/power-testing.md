@@ -38,6 +38,31 @@ reset/power cycle is required after diagnosis. The timeout cannot interrupt a
 blocked driver call. With retained USB/button power after successful cutoff,
 the application stays quiescent and does not repeat cleanup or latch release.
 
+## On the PCB
+
+The PCB uses HOLD on GPIO1, SENSE on GPIO2, FG_ALRT on GPIO18, CHG_STAT on
+GPIO40, PGOOD on GPIO41, and I2C on GPIO8 and GPIO9 with 4.7 kΩ pull-ups,
+shared with the DRV2605L at 0x5A. FG_ALRT, CHG_STAT and PGOOD have 10 kΩ
+pull-ups on the board. SENSE is Q1's open drain with no resistor, so firmware
+turns on the internal pull-up and a press of SW3 reads low.
+
+HOLD high keeps the TPS63020's EN up through D3. SW3 also drives EN through D3,
+and VBUS drives it through D6, so on USB the rail never drops, and the latch,
+long-press shutdown and cutoff can only be seen on battery. C21 holds EN for
+about a second after HOLD goes low.
+
+Flash `slate-s3-pcb-power` over USB, then move to battery:
+
+1. On a 3.7 V current-limited supply into J1, hold SW3 until D1 starts
+   blinking, then release it. The board must stay on: firmware now holds GPIO1.
+2. Plug USB back in and read the `power:` lines in
+   `make monitor FIRMWARE_ENV=slate-s3-pcb-power`. Compare the gauge voltage
+   with a meter on J1 and check `valid=1` every five seconds. D5 and the charger
+   state show external power; with a cell attached D4 shows charging.
+3. Unplug USB. Hold SW3 for two seconds: expect `power: shutdown requested`,
+   then the latch release line, and the rail drops about a second later. A
+   short press must not shut down.
+
 ## Verification
 
 Run `make board`, board tests, and `tests/test_power_firmware.py`. The latter

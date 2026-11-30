@@ -11,6 +11,119 @@ dependencies. `nimble.py` selects the matching packaged NimBLE headers. It delib
 does not inherit `custom_sdkconfig`, which triggers a full ESP-IDF source build.
 The normal application environments retain their custom SDK settings.
 
+## PCB bring-up checklist
+
+This is for the first power-up of the soldered Slate PCB, `ESP32_PRELIM_DESIGN`.
+Work through it in order and stop at the first step that fails. The USB-C port
+J5 is the only cable console: UART0 goes to the TX1 and RX1 test pads with no
+USB-UART chip, so use images that talk over native USB: `slate-s3-bringup`,
+`slate-s3-pcb` and `slate-s3-pcb-power`.
+
+### What the PCB needs that the breadboard did not
+
+- **Display header J2 is the SSD1351 OLED breakout's order, not the TFT's.** J2
+  pins 1 to 11 are GND, +3.3V, 3Vo left open, SD card detect, MISO, SD CS, CS,
+  RST, DC, SCK, MOSI, which is the Adafruit 1431 OLED header. The Adafruit 4311
+  TFT header is BL, SDCS, DC, RST, TCS, MOSI, MISO, SCK, GND, 3Vo, VIN. Do not
+  plug the 4311 straight into J2 either way round: one way puts GPIO14 on the
+  TFT's ground and GPIO11 on its power input, the other leaves its ground open
+  and back-feeds its regulator. Wire it by signal with jumpers:
+
+  | J2 pin | Net | GPIO | 4311 pin |
+  | --- | --- | --- | --- |
+  | 1 | GND | | 9 GND |
+  | 2 | +3.3V | | 11 VIN |
+  | 7 | OLED_CS | 10 | 5 TCS |
+  | 8 | OLED_RST | 21 | 4 RST |
+  | 9 | OLED_DC | 14 | 3 DC |
+  | 10 | SPI_CLK | 12 | 8 SCK |
+  | 11 | SPI_MOSI | 11 | 6 MOSI |
+  | 5, 6 | MISO_SD, SDCS | 13, 47 | 7 MISO, 2 SDCS, only for the SD card |
+
+  Leave J2 pin 3, J2 pin 4 and the TFT's BL and 3Vo pins open. BL is pulled up
+  on the TFT, so the backlight is on whenever it has power. There is no
+  backlight net, which is why the firmware's `TFT_BACKLIGHT` is -1.
+- **One mic goes in J4.** J3 and J4 share the PDM clock and data. J4 ties the
+  mic's SEL pin to ground, the left slot the firmware listens on, and J3 ties it
+  to 3.3 V, the right slot. Both are 3V, GND, SEL, CLK, DATA from pin 1, the
+  Adafruit MP34DT01 breakout's order.
+- **The amp only turns on when GPIO16 drives SD_MODE high.** GPIO16 reaches
+  SD_MODE through R10, 680 kΩ, with no other bias. Against the amp's internal
+  pulldown, a high pin gives about 0.4 V, which plays the average of left and
+  right, and a low or floating pin shuts the amp down. The PCB image drives it
+  high after I2S starts and low on stop. With R8 and R9 both empty the gain is
+  9 dB.
+- **The power button input needs the ESP32's pull-up.** SW3 reaches GPIO2
+  through Q1's open drain with no resistor, so firmware enables the internal
+  pull-up. A press reads low.
+- **USB keeps the 3.3 V rail on.** The regulator's EN is the OR of PWR_HOLD on
+  GPIO1, the SW3 button and VBUS. On USB the board stays on whatever GPIO1 does.
+  On battery alone with the power latch off it stays on only while SW3 is held,
+  plus about a second from C21. Do steps 1 to 8 on USB.
+- **Status LED D1 is on GPIO48.** The PCB image blinks it once a second while
+  its main loop runs, so a blinking D1 means the firmware is alive even with no
+  serial output. D2 is the 3.3 V power LED, D4 is charging and D5 is power good.
+
+`make board` checks `hardware/board.toml` against the routed PCB: every mapped
+GPIO must reach its schematic net and every routed GPIO must be mapped. The
+gerbers in `gerber/` match the current `.kicad_pcb` copper.
+
+### Steps
+
+1. **Inspect.** Under magnification, check every QFN and DFN edge for bridges
+   and lifted pins, U3, U4, U6 and U7 most of all, the USB-C pins of J5, and the
+   orientation of U1 to U7, D1 to D6 and Q1. Check R8 and R9 are both empty, or
+   exactly one is fitted: both fitted short VSYS to ground. Check the battery
+   lead's polarity against J1 pin 1, VBAT.
+2. **Shorts, unpowered.** With nothing plugged in, measure resistance from GND
+   to VBUS, VBAT, VSYS and +3.3V. None should read near 0 Ω. Also check
+   +3.3V to VSYS is not shorted.
+3. **Current-limited first power.** Leave the display, mic, speaker and battery
+   off. Set a bench supply to 3.7 V with a 200 mA limit and connect it to J1.
+   The supply should show almost no current. Hold SW3: the 3.3 V rail should
+   come up near 3.28 V and the current should settle well under the limit.
+   Release SW3: the rail drops within a couple of seconds, since no firmware
+   holds GPIO1 yet.
+4. **Rails on USB.** Remove the bench supply and plug USB-C into the Mac. D2
+   and D5 light. Measure VBUS near 5 V, VSYS a little under VBUS, +3.3V near
+   3.28 V, and the 3.3 V pin of J2. A port should appear as
+   `/dev/cu.usbmodem*`. If it does not, hold SW2, BOOT, press and release SW1,
+   RST, then release SW2.
+5. **Chip, memory and firmware.** Run
+   `make pcb-check STEPS="chip bringup"`. It reads the chip, flash size and
+   PSRAM through the ROM bootloader with esptool, then flashes
+   `slate-s3-bringup` and checks its MCU report for 16 MB of flash and 8 MB of
+   initialized PSRAM. Each step prints PASS or FAIL with the reason, and the
+   serial output goes to `.local/pcb-check.log`.
+6. **Display.** Unplug USB, wire the 4311 to J2 as in the table above, plug USB
+   back in and run `make pcb-check STEPS=pcb`. Look for PASS on `pcb image` and
+   `display`, D1 blinking, and the white orb breathing in the middle of the
+   screen. The mic and amp checks can fail until their parts are attached. The
+   panel cannot answer back, so a pass only means the driver ran: if the screen
+   stays black or white, run `make monitor FIRMWARE_ENV=slate-s3-pcb`, press
+   `b` for color bars and `k` to step the SPI clock, then recheck the jumpers.
+7. **Mic.** Unplug USB, plug the mic into J4 and run `make pcb-check STEPS=pcb`
+   again. The `mic` check passes when the left slot moves and the right stays
+   flat. If it says the mic answers on the right slot, the mic is in J3. Then
+   run `make monitor FIRMWARE_ENV=slate-s3-pcb`, send `1` to listen and watch
+   the `slate.mic` rms and peak lines rise when you speak or tap near it. Send
+   `0` to stop.
+8. **Speaker.** Unplug USB, connect a 4 to 8 Ω speaker to LS1 and run
+   `make pcb-check STEPS=pcb`. The `amp` check passes when I2S runs and SD_MODE
+   is driven high. In `make monitor FIRMWARE_ENV=slate-s3-pcb` press `t` for a
+   half-second 440 Hz tone. At this point a plain `make pcb-check` should pass
+   every step.
+9. **Power circuit.** Follow `hardware/power-testing.md` with the
+   `slate-s3-pcb-power` image: `make flash FIRMWARE_ENV=slate-s3-pcb-power`.
+   It asserts PWR_HOLD before anything else and reads the MAX17048 fuel gauge
+   on I2C at 0x36 every five seconds. Since USB holds the rail on, test the
+   latch and shutdown on battery alone.
+
+What only the PCB can confirm: solder joints and the rails, that the display
+draws through the jumpers at 26.67 MHz, which slot the mic answers on and how it
+sounds, that the speaker plays at a sane level with 9 dB of gain, the power
+latch and button on battery, the fuel gauge and charger status lines, and RF.
+
 ## Configuration and GPIOs
 
 `hardware/board.toml` describes the final N16R8 module;
