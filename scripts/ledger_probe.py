@@ -204,7 +204,14 @@ async def background(probe: Probe) -> None:
     await device.connect()
     replay = await device.wait(
         lambda: next(
-            (h for h in device.heard.values() if h.replay and h.played_at), None
+            (
+                h
+                for h in device.heard.values()
+                if h.replay
+                and h.played_at
+                and h.delivery_id.startswith(done["delivery_id"] + "-")
+            ),
+            None,
         ),
         180,
     )
