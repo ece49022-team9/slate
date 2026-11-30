@@ -1,14 +1,33 @@
+#include <cstdarg>
+#include <cstdio>
 #include <ArduinoJson.h>
 #include <cstring>
 #include <iostream>
 #include <string>
 #include "Arduino.h"
 #include "cloud.h"
+#include "console.h"
 #include "device_command.h"
 #include "display.h"
 #include "slate_state.h"
 
 HostSerial Serial;
+
+void console_write(const void* data, size_t size) {
+  Serial.printed.append(static_cast<const char*>(data), size);
+}
+void console_printf(const char* format, ...) {
+  char buffer[1024];
+  va_list arguments;
+  va_start(arguments, format);
+  std::vsnprintf(buffer, sizeof(buffer), format, arguments);
+  va_end(arguments);
+  Serial.printed += buffer;
+}
+void console_line(const char* text) {
+  Serial.printed += text;
+  Serial.printed += "\n";
+}
 
 static constexpr DisplayConfig RESTING{false, 0xffffff, 27.0f, "", 0, LinkStatus::ONLINE,
                                        TurnOutcome::NONE, false, false};
