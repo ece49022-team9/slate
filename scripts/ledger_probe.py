@@ -398,7 +398,16 @@ def restart_container() -> str:
     containers = [c for c in json.loads(listed.stdout) if c["app_name"] == APP]
     container = containers[0]["container_id"]
     subprocess.run(
-        [*MODAL_ENV, sys.executable, "-m", "modal", "container", "stop", "--yes", container],
+        [
+            *MODAL_ENV,
+            sys.executable,
+            "-m",
+            "modal",
+            "container",
+            "stop",
+            "--yes",
+            container,
+        ],
         check=True,
     )
     return container
