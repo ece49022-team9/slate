@@ -187,5 +187,7 @@ export function currentHint(): string {
 
 export function subscribeHint(listener: HintListener): () => void {
   hintListeners.add(listener)
-  return () => hintListeners.delete(listener)
+  return () => {
+    hintListeners.delete(listener)
+  }
 }

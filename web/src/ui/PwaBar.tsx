@@ -1,19 +1,7 @@
-import { useEffect, useState } from 'react'
-import { bannerFor, currentHint, pushHint, subscribeHint } from '../connection.ts'
+import { useState } from 'react'
+import { bannerFor } from '../connection.ts'
 import { pwa, type PwaState } from '../pwa.ts'
-
-export function useOfflineHint(text: string): void {
-  useEffect(() => (text ? pushHint(text) : undefined), [text])
-}
-
-function useHint(): string {
-  const [hint, setHint] = useState(currentHint)
-  useEffect(() => {
-    setHint(currentHint())
-    return subscribeHint(setHint)
-  }, [])
-  return hint
-}
+import { useHint } from './hint.ts'
 
 export function StatusBanners({ state, fallback = '', onRetry }: { state: PwaState; fallback?: string; onRetry?: () => void }) {
   const hint = useHint()
