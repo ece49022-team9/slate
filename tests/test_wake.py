@@ -1,5 +1,6 @@
 import base64
 import hashlib
+import importlib.util
 import io
 import json
 import os
@@ -409,6 +410,59 @@ class LevelTest(unittest.TestCase):
         self.assertAlmostEqual(floors[299], -62.0, places=2)
         self.assertLess(max(floors[300:350]), -58.0)
         self.assertTrue(all(-62.01 <= f <= -25.0 for f in floors))
+
+
+class ModelGeneratorTest(unittest.TestCase):
+    def test_render_embeds_bytes_and_manifest_parameters(self) -> None:
+        spec = importlib.util.spec_from_file_location(
+            "wake_model", ROOT / "scripts/wake_model.py"
+        )
+        assert spec is not None and spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        rendered = module.render(bytes([0, 1, 255, 16]), "hey slate", 242, 5)
+        self.assertIn('const char wake_model_name[] = "hey slate";', rendered)
+        self.assertIn("const size_t wake_model_size = 4;", rendered)
+        self.assertIn("const uint8_t wake_model_cutoff = 242;", rendered)
+        self.assertIn("const uint8_t wake_model_window = 5;", rendered)
+        self.assertIn("0x00, 0x01, 0xff, 0x10,", rendered)
+
+    def test_committed_model_matches_manifest_and_firmware_array(self) -> None:
+        spec = importlib.util.spec_from_file_location(
+            "wake_model", ROOT / "scripts/wake_model.py"
+        )
+        assert spec is not None and spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        model_bytes = (ROOT / "firmware/wake/hey_slate.tflite").read_bytes()
+        self.assertEqual(model_bytes[4:8], b"TFL3")
+        manifest = json.loads((ROOT / "firmware/wake/hey_slate.json").read_text())
+        expected = module.render(
+            model_bytes,
+            manifest["name"],
+            int(manifest["probability_cutoff"]),
+            int(manifest["sliding_window_size"]),
+        )
+        actual = (ROOT / "firmware/main/wake_model.cpp").read_text()
+        self.assertEqual(actual, expected)
+
+
+class MicGateSourceTest(unittest.TestCase):
+    def test_wake_opens_the_mic_only_from_idle_and_never_from_cloud(self) -> None:
+        wake_src = (ROOT / "firmware/main/wake.cpp").read_text()
+        self.assertIn("slate_request_state_from(IDLE, SLATE_LISTEN)", wake_src)
+        self.assertNotIn("slate_request_state(SLATE_LISTEN)", wake_src)
+        self.assertNotIn("slate_request_remote_state", wake_src)
+        self.assertNotIn("cloud_audio", wake_src)
+        device_cmd = (ROOT / "firmware/main/device_command.cpp").read_text()
+        self.assertNotIn("wake_", device_cmd)
+        cloud = (ROOT / "firmware/main/cloud.cpp").read_text()
+        self.assertNotIn("wake_", cloud)
+        pio = (ROOT / "firmware/platformio.ini").read_text()
+        tft_section = pio.split("[env:slate-s3-voice-test-tft]")[1].split("[env:")[0]
+        oled_section = pio.split("[env:slate-s3-voice-test]")[1].split("[env:")[0]
+        self.assertIn("-DSLATE_WAKE", tft_section)
+        self.assertNotIn("-DSLATE_WAKE", oled_section)
 
 
 if __name__ == "__main__":
