@@ -117,7 +117,7 @@ def number(value: float, decimals: int) -> str:
 
 
 def ticks(lo: float, hi: float, count: int = 3) -> list[dict]:
-    step = nice_step(hi - lo, count)
+    step = nice_step(hi - lo, count + 1)
     decimals = max(0, -math.floor(math.log10(step))) if step < 1 else 0
     first = math.ceil(lo / step) * step
     found = []
