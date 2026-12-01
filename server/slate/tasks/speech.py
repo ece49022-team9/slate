@@ -197,7 +197,7 @@ def interrupted(cause: str, command: str, acted: bool) -> Outcome:
         reason = "approval_restart"
     elif acted:
         summary = (
-            f"{cause} after you allowed part of it, so some of it may already "
+            f"{cause} after it had started making changes, so some of it may already "
             "have happened. Check before trying again."
         )
         reason = "turn_restart_after_action"

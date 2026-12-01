@@ -265,6 +265,8 @@ class LiveCall:
         self.ok: tuple[str, str] | None = None
         self.ok_command = ""
         self.ok_update: Update | None = None
+        self.ok_said: list[Words] = []
+        self.ok_heard_ms: int | None = None
         self.delegations: list[dict] = []
         self.updates: list[dict] = []
         self.notes: list[dict] = []
@@ -470,6 +472,7 @@ class LiveCall:
                 part = Words("Slate", event.start_ms, event.end_ms, event.delta)
                 self.words.append(part)
                 self.core.say(part)
+                self.question_said(part)
                 await self.publish("said", text=event.delta)
             elif kind == "session.delegation.created":
                 if event.delegation.target == "client":
@@ -594,18 +597,10 @@ class LiveCall:
             verdict = await answers.judge(question, words)
             if verdict.choice is None and choice(words) == "deny":
                 verdict = answers.Verdict("deny", "phrase", 1.0, words)
-            asked = self.ok_update
-            heard = (
-                asked is not None
-                and asked.given_ns > 0
-                and self.voice_ns > asked.given_ns
-                and since >= asked.given_ns
-            )
+            heard = self.heard_whole_question(offset_ms)
             if verdict.choice == "once" and not heard:
                 record["approval"] = "spoken yes before the question"
-                self.ok_update = self.say(
-                    NOT_HEARD_YET + question, delegation_id, record
-                )
+                self.ask_ok(NOT_HEARD_YET + question, delegation_id, record)
                 return
             if verdict.choice is not None:
                 run_id, request_id = self.ok
@@ -654,9 +649,54 @@ class LiveCall:
             tool = event.get("tool") or "a tool"
             self.kept["progress"] = (f"{PROGRESS} using {tool}.", delegation_id)
         elif event["type"] == "approval.request":
-            self.ok = (event["run_id"], event["request_id"])
-            self.ok_command = event.get("command") or "use a tool"
-            self.ok_update = self.say(ok_question(self.ok_command), delegation_id)
+            self.put_ok(
+                event["run_id"],
+                event["request_id"],
+                event.get("command") or "use a tool",
+                delegation_id,
+            )
+
+    def put_ok(
+        self,
+        run_id: str,
+        request_id: str,
+        command: str,
+        delegation_id: str | None = None,
+    ) -> None:
+        self.ok = (run_id, request_id)
+        self.ok_command = command
+        self.ask_ok(ok_question(command), delegation_id)
+
+    def ask_ok(
+        self, text: str, delegation_id: str | None, record: dict | None = None
+    ) -> None:
+        self.ok_said = []
+        self.ok_heard_ms = None
+        self.ok_update = self.say(text, delegation_id, record)
+
+    def question_said(self, part: Words) -> None:
+        asked = self.ok_update
+        if self.ok is None or asked is None or not asked.given_ns:
+            return
+        if self.ok_heard_ms is not None:
+            return
+        self.ok_said.append(part)
+        said = " ".join("".join(each.text for each in self.ok_said).lower().split())
+        if "yes or no" in said:
+            self.ok_heard_ms = part.end_ms
+
+    def heard_whole_question(self, offset_ms: int) -> bool:
+        if self.ok_heard_ms is None or not self.ok_said:
+            return False
+        began = self.ok_said[0].start_ms
+        answer = [
+            part
+            for part in self.words
+            if part.role == "User" and began <= part.start_ms <= offset_ms
+        ]
+        return bool(answer) and all(
+            part.start_ms >= self.ok_heard_ms for part in answer
+        )
 
     def refresh(self) -> None:
         found = []

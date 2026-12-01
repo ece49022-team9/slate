@@ -9,6 +9,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from slate import serving, stopping
 from slate.tasks import answers, speech
+from slate.tasks.judge import RunTrace
 from slate.tasks.ledger import Ledger
 from slate.tasks.records import Approval, TurnRecord
 from slate.tasks.service import Tasks
@@ -19,6 +20,7 @@ from slate.voice.turn import Turn
 
 SEND = 'Click "Send" on mail.example.com/compose, which may send a message'
 CLICK = 'Click "1d 1d" on finance.yahoo.com/quote/ANT/chart/'
+PAY = 'Click "Pay now" on shop.example.com/checkout, which may spend money'
 
 
 def setUpModule():
@@ -714,6 +716,122 @@ class RestartTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await ledger.tasks(), [])
         self.assertEqual(len(await ledger.approvals()), 1)
         self.assertEqual(await ledger.moots(), [])
+
+
+class ReviewFixTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        stopping.reset()
+        self.clock = Clock()
+        self.store = MemoryStore()
+
+    async def asyncTearDown(self):
+        stopping.reset()
+
+    def tasks(self, boot):
+        return Tasks(
+            Ledger(self.store, boot=boot, clock=self.clock),
+            lambda: Slow(),
+            clock=self.clock,
+        )
+
+    async def test_a_restart_mid_answer_never_says_nothing_was_paid(self):
+        before = self.tasks("old")
+        await before.ledger.heartbeat()
+        task = await before.ledger.accept(
+            title="Pay the bill", request="Pay the bill", read_only=False
+        )
+        await before.ledger.begin(task.id)
+        await before.ledger.open_approval(
+            request_id="pay",
+            run_id="run",
+            command=PAY,
+            task_id=task.id,
+        )
+        await before.ledger.claim_decision("pay", "run", "once", "device")
+        self.clock.now += 60
+        after = self.tasks("new")
+        await after.recover()
+        halted = await after.ledger.task(task.id)
+        self.assertEqual(halted.state, "interrupted")
+        self.assertNotIn("nothing was", halted.outcome.summary)
+        self.assertEqual(
+            (await after.ledger.approval("pay")).decided_by, "restart mid-answer"
+        )
+
+    async def test_a_restart_while_pending_still_says_nothing_was_paid(self):
+        before = self.tasks("old")
+        await before.ledger.heartbeat()
+        task = await before.ledger.accept(
+            title="Pay the bill", request="Pay the bill", read_only=False
+        )
+        await before.ledger.begin(task.id)
+        await before.ledger.open_approval(
+            request_id="pay",
+            run_id="run",
+            command=PAY,
+            task_id=task.id,
+        )
+        self.clock.now += 60
+        after = self.tasks("new")
+        await after.recover()
+        halted = await after.ledger.task(task.id)
+        self.assertIn("nothing was sent or paid", halted.outcome.summary)
+
+    async def test_asking_the_same_request_again_resets_its_turn_count(self):
+        tasks = self.tasks("b")
+        asked = tasks.put_to_user("r1")
+        asked.turns = 2
+        self.assertFalse(tasks.fresh(asked))
+        again = tasks.put_to_user("r1")
+        self.assertIs(again, asked)
+        self.assertTrue(tasks.fresh(again))
+
+    async def test_an_offered_question_holds_the_card_until_it_is_heard(self):
+        tasks = self.tasks("b")
+        for request_id in ("r1", "r2"):
+            await tasks.ledger.open_approval(
+                request_id=request_id, run_id="x", command="Send a message to Pat"
+            )
+            await tasks.ledger.attach_approval(request_id, "t" + request_id)
+            tasks.live[request_id] = Mock()
+            self.clock.now += 1
+        tasks.offered("r2")
+        waiting = await tasks.pending_deliveries()
+        self.assertEqual(
+            [item.approval["request_id"] for item in waiting if item.approval],
+            ["r2"],
+        )
+        tasks.forget_ask("r2", True)
+        waiting = await tasks.pending_deliveries()
+        self.assertEqual(
+            [item.approval["request_id"] for item in waiting if item.approval],
+            ["r1"],
+        )
+
+    async def test_a_run_that_ends_while_the_server_stops_is_reported_not_failed(
+        self,
+    ):
+        before = self.tasks("old")
+        await before.ledger.heartbeat()
+        run = asyncio.get_running_loop().create_future()
+        agent = Mock(close=AsyncMock())
+        task = await before.adopt(
+            request="Book a table",
+            turn_id="t1",
+            scope="s1",
+            trace=RunTrace(),
+            agent=agent,
+            run=run,
+        )
+        stopping.begin()
+        run.set_exception(RuntimeError("gateway shut down"))
+        await until(lambda: not before.running)
+        self.assertEqual((await before.ledger.task(task.id)).state, "running")
+        stopping.reset()
+        self.clock.now += 60
+        after = self.tasks("new")
+        await after.recover()
+        self.assertEqual((await after.ledger.task(task.id)).state, "interrupted")
 
 
 class StopSignalTests(unittest.IsolatedAsyncioTestCase):

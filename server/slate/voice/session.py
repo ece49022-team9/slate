@@ -70,6 +70,7 @@ MAX_SHOWN_TASKS = 99
 HANDOFF_SECONDS = 8.0
 ASKED_PLAYOUT_SECONDS = 120.0
 JOURNAL_CLOSE_SECONDS = 2.0
+LOST_TURN_SECONDS = 5.0
 WAITING_BEHIND = (
     "That needs your OK. I'll ask right after the request already on the screen."
 )
@@ -567,7 +568,7 @@ class VoiceSession:
                 self.journal(
                     turn, approval=approval.request_id, command=approval.command
                 )
-                if turn.park is not None and await turn.park(approval):
+                if turn.park is not None and await turn.park(approval, True):
                     return
                 await self.publish(
                     turn,
@@ -991,7 +992,10 @@ class VoiceSession:
         parked = asyncio.Event()
         runs: list[asyncio.Task] = []
 
-        async def park(approval: Approval | None) -> bool:
+        async def park(approval: Approval | None, held: bool = False) -> bool:
+            if not held:
+                async with gate:
+                    return await park(approval, True)
             if not runs or runs[0].done():
                 return False
             if turn.background_task is None:
@@ -1063,14 +1067,15 @@ class VoiceSession:
             await self.tasks.observe(event, agent, trace, notice, None, turn.id)
             kind = event["type"]
             if kind == "tool.completed":
-                drawing.discard(str(event.get("tool") or ""))
+                done = str(event.get("tool") or "")
+                drawing.discard(done)
+                if not event.get("error") and not changes_nothing(done):
+                    self.journal(turn, acted=True)
             if kind == "tool.started":
                 tool = str(event.get("tool") or "tool")
                 if tool.endswith(CARD_TOOLS):
                     drawing.add(tool)
                 await self.publish(turn, "tool", tool=tool)
-                if not changes_nothing(tool):
-                    self.journal(turn, acted=True)
                 if not reads_only(tool):
                     if not held:
                         logger.info(
@@ -1164,6 +1169,7 @@ class VoiceSession:
                 )
             if turn.background_task is None:
                 return False
+            self.journal(turn, state="handed_off", task_id=turn.background_task)
             turn.timing.mark("handed_off")
             turn.said = speech.HANDOFF
             await self.publish(
@@ -1733,7 +1739,11 @@ class VoiceSession:
             if self.closed:
                 return "closed"
             if self.call is not None and item.approval is not None:
-                self.call.say(item.text)
+                self.call.put_ok(
+                    item.approval["run_id"],
+                    item.approval["request_id"],
+                    item.approval["command"],
+                )
                 return "said in call"
             if self.turn is not None or self.call is not None:
                 return "busy"
@@ -1852,7 +1862,16 @@ class VoiceSession:
         self.tasks.disconnect(self)
         turn = self.turn
         if turn is not None and not turn.announcement and not stopping.active():
-            await self.keep_lost_turn(turn)
+            try:
+                async with asyncio.timeout(LOST_TURN_SECONDS):
+                    await self.keep_lost_turn(turn)
+            except Exception:
+                logger.exception(
+                    "Device %s left during turn %s, which could not be kept or "
+                    "reported",
+                    self.id,
+                    turn.id,
+                )
         if self.turn:
             self.turn.finish()
             self.turn = None

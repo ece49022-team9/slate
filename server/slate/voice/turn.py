@@ -23,7 +23,7 @@ class Turn:
         self.hint: str | None = None
         self.background_task: str | None = None
         self.parked: Any = None
-        self.park: Callable[[str], Awaitable[bool]] | None = None
+        self.park: Callable[..., Awaitable[bool]] | None = None
         self.answer_for: str | None = None
         self.delivery_id: str | None = None
         self.record_id: str | None = None

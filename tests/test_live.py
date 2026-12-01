@@ -13,7 +13,6 @@ from slate.voice.live import (
     BACK_ON_THE_LINE,
     BACKEND_CONTEXT,
     FAILED,
-    NOT_HEARD_YET,
     ON_THE_LINE,
     UNSAID,
     WITHDRAWN,
@@ -313,44 +312,25 @@ class LiveCallTests(unittest.IsolatedAsyncioTestCase):
             "sends it as you. Yes or no?",
         )
 
-    async def test_a_yes_before_the_question_was_voiced_asks_again(self):
-        async def delegate(request, progress):
-            await progress(
-                {
-                    "type": "approval.request",
-                    "run_id": "run",
-                    "request_id": "ask",
-                    "command": "send an email to Sam",
-                }
-            )
-            await asyncio.Event().wait()
-
-        approve = AsyncMock()
-        live = FakeLive(
-            [words("input", 1000, " Email Sam hello"), handoff("first", 1400)],
-            voiced=False,
-        )
-        call = self.call(live, delegate, approve)
-        receiving = asyncio.create_task(call.receive())
-        async with asyncio.timeout(5):
-            while call.ok is None:
-                await asyncio.sleep(0.02)
-        live.events.put_nowait(words("input", 6000, " Yes, go ahead."))
-        live.events.put_nowait(handoff("second", 6400))
-        async with asyncio.timeout(5):
-            while not any(
-                entry.get("approval") == "spoken yes before the question"
-                for entry in call.delegations
-            ):
-                await asyncio.sleep(0.02)
-        approve.assert_not_awaited()
-        self.assertIsNotNone(call.ok)
-        self.assertTrue(call.ok_update.text.startswith(NOT_HEARD_YET))
-        await live.close()
-        await receiving
-        for task in list(call.tasks):
-            task.cancel()
-        await asyncio.gather(*call.tasks, return_exceptions=True)
+    async def test_a_yes_counts_only_after_the_whole_question_was_said(self):
+        call = self.call(FakeLive(), AsyncMock(), AsyncMock())
+        call.connection = None
+        call.put_ok("run", "ask", "send an email to Sam")
+        call.ok_update.given_ns = time.monotonic_ns()
+        first = Words("Slate", 2000, 2600, " Slate wants to send an email")
+        call.words.append(first)
+        call.question_said(first)
+        barge = Words("User", 2700, 2900, " Yes, go ahead.")
+        call.words.append(barge)
+        self.assertFalse(call.heard_whole_question(3000))
+        rest = Words("Slate", 3000, 4200, " to Sam. This sends it as you. Yes or no?")
+        call.words.append(rest)
+        call.question_said(rest)
+        self.assertFalse(call.heard_whole_question(4800))
+        call.words.remove(barge)
+        after = Words("User", 4400, 4700, " Yes.")
+        call.words.append(after)
+        self.assertTrue(call.heard_whole_question(4800))
 
     async def test_a_spoken_no_declines(self):
         approve, commentary = await self.spoken_answer_to_ok(" No, don't.")

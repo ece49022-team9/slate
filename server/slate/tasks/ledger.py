@@ -25,6 +25,7 @@ logger = logging.getLogger("slate.tasks.ledger")
 RERUNS = 2
 DELIVERY_TRIES = 8
 LEASE_SECONDS = 30
+UNANSWERED = ("restart", "run ended", "turn ended")
 HISTORY = 40
 FIRED_KEPT = 20
 
@@ -254,7 +255,11 @@ class Ledger:
         if not found:
             return None
         last = max(found, key=lambda approval: approval.created_at)
-        return last if last.state in ("pending", "deciding", "cancelled") else None
+        if last.state == "pending":
+            return last
+        if last.state == "cancelled" and last.decided_by in UNANSWERED:
+            return last
+        return None
 
     async def attach_approval(self, request_id: str, task_id: str) -> None:
         async with self.lock:
@@ -270,7 +275,9 @@ class Ledger:
         )
 
     async def halt(self, task: Task, cause: str) -> Task:
-        partly = await self.acted(task.id)
+        partly = await self.acted(task.id) or any(
+            record.task_id == task.id and record.acted for record in await self.turns()
+        )
         waiting = None if partly else await self.waiting_on(task.id)
         if waiting is not None:
             task.state = "interrupted"

@@ -225,6 +225,7 @@ class Tasks:
         self.recovered_at = float("-inf")
         self.touched_at = float("-inf")
         self.asked: Asked | None = None
+        self.offering: str | None = None
         self.withdrawn_at = float("-inf")
 
     @classmethod
@@ -271,8 +272,9 @@ class Tasks:
         alive = await self.ledger.live_boots() | {self.ledger.boot}
         for approval in await self.ledger.open_approvals():
             if approval.boot not in alive:
+                by = "restart" if approval.state == "pending" else "restart mid-answer"
                 await self.cancel_approval(
-                    approval.request_id, "restart", start=("pending", "deciding")
+                    approval.request_id, by, start=("pending", "deciding")
                 )
         for task in await self.ledger.recover():
             self.launch(task)
@@ -537,6 +539,14 @@ class Tasks:
             except Exception as failure:
                 logger.exception("slate.tasks: carried run for %s failed", task.id)
                 answer, status, error = "", "failed", str(failure)
+            if stopping.active():
+                logger.warning(
+                    "slate.tasks: the run behind %s ended %s while the server "
+                    "stops; the next start reports it",
+                    task.id,
+                    status,
+                )
+                return
             outcome = carried(trace, answer, status, error)
             await self.save_outcome(task.id, outcome)
             logger.info(
@@ -593,6 +603,14 @@ class Tasks:
             except Exception as failure:
                 logger.exception("slate.tasks: agent run for %s failed", task.id)
                 answer, status, error = "", "failed", str(failure)
+            if stopping.active() and not task.read_only:
+                logger.warning(
+                    "slate.tasks: %s ended %s while the server stops; the next "
+                    "start reports it",
+                    task.id,
+                    status,
+                )
+                return
             outcome = judge(trace, status=status, answer=spoken(answer), error=error)
             if outcome is None and not task.read_only:
                 outcome = Outcome(
@@ -704,6 +722,7 @@ class Tasks:
         await self.ledger.attach_approval(request_id, task_id)
 
     def offered(self, request_id: str) -> None:
+        self.offering = request_id
         connection = self.connection
         if connection is not None:
             connection.tries["a" + request_id] = CONNECTION_TRIES
@@ -713,6 +732,7 @@ class Tasks:
         previous = self.asked
         if previous is not None and previous.request_id == request_id:
             previous.at = now
+            previous.turns = 0
             return previous
         changed = now - self.withdrawn_at < CHANGED_SECONDS
         self.asked = Asked(request_id=request_id, at=now, changed=changed)
@@ -755,6 +775,8 @@ class Tasks:
         return asked.turns <= 1 and self.clock() - asked.at <= ANSWER_SECONDS
 
     def requeue(self, request_id: str) -> None:
+        if self.offering == request_id:
+            self.offering = None
         connection = self.connection
         if connection is not None:
             connection.tries.pop("a" + request_id, None)
@@ -763,6 +785,8 @@ class Tasks:
         self.kick()
 
     def forget_ask(self, request_id: str, answered: bool) -> None:
+        if self.offering == request_id:
+            self.offering = None
         if self.asked is None or self.asked.request_id != request_id:
             return
         self.asked = None
@@ -956,15 +980,13 @@ class Tasks:
             ),
             key=lambda approval: approval.created_at,
         )
-        asked = self.asked
-        if asked is not None and any(
-            approval.request_id == asked.request_id for approval in waiting
+        shown = self.asked.request_id if self.asked is not None else self.offering
+        if shown is not None and any(
+            approval.request_id == shown for approval in waiting
         ):
-            waiting = [
-                approval
-                for approval in waiting
-                if approval.request_id == asked.request_id
-            ]
+            waiting = [approval for approval in waiting if approval.request_id == shown]
+        elif shown is not None and shown in self.live:
+            waiting = []
         for approval in waiting[:1]:
             items.append(
                 Delivery(
@@ -1011,6 +1033,8 @@ class Tasks:
                 return
             item = items[0]
             connection.tries[item.key] = CONNECTION_TRIES
+            if item.approval is not None:
+                self.offering = item.approval["request_id"]
             logger.info("slate.tasks: delivering %s", item.delivery_id)
             result = await connection.listener.deliver(item)
             logger.info("slate.tasks: delivery %s ended %s", item.delivery_id, result)
