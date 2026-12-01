@@ -157,6 +157,8 @@ class Tasks:
         self.wake = asyncio.Event()
         self.connection: Connection | None = None
         self.started = False
+        self.recovered_at = float("-inf")
+        self.touched_at = float("-inf")
 
     @classmethod
     def in_memory(cls, agent_factory: Callable[[], Agent]) -> "Tasks":
@@ -174,8 +176,7 @@ class Tasks:
         if self.started:
             return
         self.started = True
-        await self.ledger.heartbeat()
-        await self.recover()
+        await self.tick()
         self.loops = [
             asyncio.create_task(self.schedule_loop()),
             asyncio.create_task(self.expiry_loop()),
@@ -211,25 +212,26 @@ class Tasks:
                 await self.ledger.abandon(task.id, "Its worker stopped")
         self.kick()
 
+    async def tick(self) -> None:
+        now = self.clock()
+        await self.ledger.heartbeat()
+        if now - self.recovered_at >= RECOVER_SECONDS:
+            await self.recover()
+            self.recovered_at = now
+        if now - self.touched_at >= TOUCH_SECONDS:
+            count = await self.ledger.touch()
+            self.touched_at = now
+            logger.info("slate.tasks: kept %d ledger records from expiring", count)
+
     async def lease_loop(self) -> None:
-        beat = recovered = touched = asyncio.get_running_loop().time()
         while True:
             await asyncio.sleep(HEARTBEAT_SECONDS)
-            now = asyncio.get_running_loop().time()
             try:
-                await self.ledger.heartbeat()
-                beat = now
-                if now - recovered >= RECOVER_SECONDS:
-                    recovered = now
-                    await self.recover()
-                if now - touched >= TOUCH_SECONDS:
-                    touched = now
-                    count = await self.ledger.touch()
-                    logger.info("slate.tasks: kept %d ledger records fresh", count)
+                await self.tick()
             except Exception:
                 logger.exception(
-                    "slate.tasks: lease tick failed; last heartbeat %.0f s ago",
-                    now - beat,
+                    "slate.tasks: lease tick failed; last touch %.0f s ago",
+                    self.clock() - self.touched_at,
                 )
 
     async def close(self) -> None:

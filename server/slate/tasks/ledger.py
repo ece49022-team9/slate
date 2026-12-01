@@ -427,16 +427,17 @@ class Ledger:
         return approval
 
     async def touch(self) -> int:
-        touched = 0
-        for key, value in await self.store.items("job/"):
-            if value.get("enabled"):
-                await self.store.put(key, value)
-                touched += 1
-        for task in await self.tasks():
-            if not task.terminal or task.spoken_at is None:
-                await self.store.put(f"task/{task.id}", task.model_dump(mode="json"))
-                touched += 1
-        return touched
+        keys = [
+            key for key, value in await self.store.fresh("job/") if value.get("enabled")
+        ]
+        keys += [
+            key
+            for key, value in await self.store.fresh("task/")
+            if value.get("state") not in TERMINAL or value.get("spoken_at") is None
+        ]
+        for key in keys:
+            await self.store.get(key)
+        return len(keys)
 
     async def close_approval(
         self,
