@@ -208,6 +208,15 @@ void display_set_pairing(int32_t passkey) {
 
 int32_t display_pairing() { return pairing_code.load(); }
 
+static std::atomic<int> expression_override{-1};
+
+void display_set_expression(int index) {
+  expression_override.store(index);
+  revision.fetch_add(1);
+}
+
+int display_expression() { return expression_override.load(); }
+
 void display_pin_clock(int64_t epoch) { pinned_clock.store(epoch); }
 
 bool display_clock(time_t& now) {

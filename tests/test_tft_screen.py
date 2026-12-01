@@ -4,7 +4,7 @@ from dataclasses import replace
 import numpy as np
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
-from slate.screen import assets
+from slate.screen import assets, eyes
 from slate.screen.draw import H, W
 from slate.screen.fixtures import SCENES
 from slate.screen.host import Host
@@ -164,6 +164,9 @@ def scenes(draw) -> Scene:
         asked=draw(field(64)),
         pairing=draw(st.one_of(st.none(), st.none(), st.integers(0, 999999))),
         approval=draw(st.sampled_from([False, False, False, True])),
+        eye_from=draw(st.sampled_from(["", *eyes.EXPRESSIONS])),
+        eye_since=draw(st.sampled_from([0, 1, 3, 7, 8, 100, 899, 900, 903, 908, 5000])),
+        expression=draw(st.sampled_from(["", "", "", *eyes.EXPRESSIONS])),
         tasks=draw(st.integers(0, 3)),
         glance=draw(st.one_of(st.none(), GLANCES)),
         timer=draw(st.one_of(st.none(), TIMERS)),
@@ -239,6 +242,48 @@ class ReferenceTests(unittest.TestCase):
                 renderer.set(scene)
                 got = renderer.render(scene.frame, full=True)
                 self.assertEqual(layout_problems(got.texts), [], name)
+        finally:
+            renderer.close()
+
+
+class EyeTests(unittest.TestCase):
+    def test_every_expression_tween_and_blink_matches_the_reference(self):
+        renderer = HOST.renderer()
+        try:
+            for name in eyes.EXPRESSIONS:
+                for base in (SCENES["01-idle"], SCENES["14-completed"]):
+                    frames = [0, 61, eyes.BLINK_AT + 2, eyes.BLINK_AT + 3, 239]
+                    for since, frame in [(100, f) for f in frames] + [
+                        (k, 5) for k in range(9)
+                    ]:
+                        scene = replace(
+                            base,
+                            expression=name,
+                            eye_from="sad",
+                            eye_since=since,
+                            frame=frame,
+                        )
+                        renderer.set(scene)
+                        got = renderer.render(frame, full=True)
+                        want = render(scene).pixels()
+                        self.assertEqual(
+                            differ(got.pixels, want), "", f"{name} {since} {frame}"
+                        )
+        finally:
+            renderer.close()
+
+    def test_offline_falls_asleep_and_breathes_slower(self):
+        renderer = HOST.renderer()
+        try:
+            offline = SCENES["18-offline"]
+            for since in (899, 900, 904, 908, 4000):
+                for frame in (0, 31, 77):
+                    scene = replace(offline, eye_since=since, frame=frame)
+                    renderer.set(scene)
+                    got = renderer.render(frame, full=True)
+                    self.assertEqual(
+                        differ(got.pixels, render(scene).pixels()), "", since
+                    )
         finally:
             renderer.close()
 

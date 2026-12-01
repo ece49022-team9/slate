@@ -35,7 +35,7 @@ FONTS = ROOT / "firmware/fonts"
 MOCKUPS = ROOT / ".local/sprint3/design/states"
 CLOCKS = [26_666_666, 16_000_000, 8_000_000, 40_000_000]
 FRAME_NS = 30_000_000
-PHASES = 120
+PHASES = 240
 GROUP_GAP_NS = 8_000_000
 SPI_EFFICIENCY = (0.7, 1.0)
 FIXTURE_LIMIT = 767
@@ -89,6 +89,12 @@ SIM_SCENES = dict(SCENES)
 SIM_SCENES["31-loudest"] = replace(
     SCENES["28-set-orb"], state=1, level=1000, mic_live=True
 )
+SIM_SCENES["40-eyes-asleep"] = replace(SCENES["18-offline"], eye_since=2000)
+SIM_SCENES["41-eyes-tween"] = replace(
+    SCENES["01-idle"], state=1, eye_from="neutral", eye_since=4
+)
+SIM_SCENES["42-eyes-laughing"] = replace(SCENES["01-idle"], expression="laughing")
+SIM_SCENES["43-eyes-angry-header"] = replace(SCENES["14-completed"], expression="angry")
 
 
 @dataclass
@@ -373,7 +379,7 @@ class Expected:
         return None
 
 
-def fixture_command(scene: Scene, name: str) -> str:
+def fixture_command(scene: Scene, name: str, pin_eyes: bool = True) -> str:
     data = scene_input(scene)
     data.pop("op")
     data.pop("frame")
@@ -388,9 +394,12 @@ def fixture_command(scene: Scene, name: str) -> str:
         if (
             key != "link"
             and data[key] in ("", False, None, 0)
-            and key not in ("battery",)
+            and key not in ("battery", "eye_since")
         ):
             data.pop(key)
+    if not pin_eyes:
+        data.pop("eye_since")
+        data.pop("eye_from", None)
     text = "%" + json.dumps(data, separators=(",", ":"))
     if len(text) - 1 > FIXTURE_LIMIT:
         raise ValueError(
@@ -399,8 +408,10 @@ def fixture_command(scene: Scene, name: str) -> str:
     return text
 
 
-async def show(bench: Breadboard, scene: Scene, name: str) -> None:
-    bench.link.type(fixture_command(scene, name) + "\n")
+async def show(
+    bench: Breadboard, scene: Scene, name: str, pin_eyes: bool = True
+) -> None:
+    bench.link.type(fixture_command(scene, name, pin_eyes) + "\n")
     await wait_line(bench, f"slate.display.fixture: {name}")
 
 
@@ -432,7 +443,7 @@ async def verify_scene(
     name: str,
     label: str,
     seconds: float = 0.6,
-    settle_s: float = 0.2,
+    settle_s: float = 0.35,
 ) -> np.ndarray | None:
     await bench.sleep(settle_s)
     since = bench.now
@@ -633,7 +644,7 @@ async def normal_run(report: "Report", font: np.ndarray, mockups: Path) -> list[
                 f"contact sheet of simulator frames next to the mockups: {path}"
             )
 
-        await show(bench, BASE, "base")
+        await show(bench, BASE, "base", pin_eyes=False)
         await bench.sleep(0.3)
         for state in range(6):
             await show_state(bench, state)
@@ -674,7 +685,7 @@ async def normal_run(report: "Report", font: np.ndarray, mockups: Path) -> list[
 
         for name in HEAVY:
             measured.append(await measure_scene(report, bench, SIM_SCENES[name], name))
-        await show(bench, BASE, "steady")
+        await show(bench, BASE, "steady", pin_eyes=False)
         await bench.sleep(0.5)
         since = bench.now
         await bench.sleep(2.0)
@@ -977,7 +988,7 @@ async def verify_live(
     label: str,
     seconds: float = 0.6,
 ) -> np.ndarray | None:
-    await bench.sleep(0.2)
+    await bench.sleep(0.35)
     since = bench.now
     await bench.sleep(seconds)
     found = groups(bench.panel, since)

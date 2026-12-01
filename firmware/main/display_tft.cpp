@@ -70,16 +70,11 @@ struct OrbLayout {
   int cy;
   float scale;
   int cap;
-  const TftIcon* check;
-  const TftIcon* cross;
-  const TftIcon* bang;
-  const TftIcon* wifi;
+  int eyes;
 };
 
-constexpr OrbLayout STAGE{119, 132, 1.3f, 77, &TFT_ICON_CHECK_40, &TFT_ICON_X_40, &TFT_ICON_BANG_40,
-                      &TFT_ICON_WIFI_OFF_40};
-constexpr OrbLayout RAIL{52, 75, 0.8f, 49, &TFT_ICON_CHECK_24, &TFT_ICON_X_24, &TFT_ICON_BANG_24,
-                     &TFT_ICON_WIFI_OFF_24};
+constexpr OrbLayout STAGE{119, 132, 1.3f, 77, 256};
+constexpr OrbLayout RAIL{52, 75, 0.8f, 49, 320};
 
 static_assert(STAGE.cy + 1 - STAGE.cap >= STATUS_H, "the stage orb box reaches the status bar");
 static_assert(RAIL.cy + 1 - RAIL.cap >= STATUS_H, "the rail orb box reaches the status bar");
@@ -93,31 +88,44 @@ static_assert(CARD_Y + CARD_H <= H - MARGIN, "the card crosses the bottom margin
 static_assert(CARD_Y + STRIP_CARD_H <= H - STRIP_H - 4, "the card reaches the offline strip");
 static_assert(2 * STAGE.cap <= int(DISPLAY_ORB_SPAN), "DISPLAY_ORB_SPAN is smaller than the stage orb");
 
-enum class Symbol : uint8_t { NONE, CHECK, CROSS, BANG, WIFI };
-
 struct Look {
   const char* word;
   uint16_t color;
   uint16_t word_color;
-  Symbol symbol;
+  uint8_t eyes;
+  bool sleeps;
 };
 
-const Look IDLE_LOOK{"READY", IDLE_COLOR, IDLE_COLOR, Symbol::NONE};
-const Look LISTEN_LOOK{"LISTENING", LISTEN_COLOR, LISTEN_COLOR, Symbol::NONE};
-const Look THINK_LOOK{"THINKING", THINK_COLOR, THINK_COLOR, Symbol::NONE};
-const Look SPEAK_LOOK{"SPEAKING", SPEAK_COLOR, SPEAK_COLOR, Symbol::NONE};
-const Look ERROR_LOOK{"ERROR", STUCK_COLOR, STUCK_COLOR, Symbol::BANG};
-const Look DONE_LOOK{"DONE", DONE_COLOR, DONE_COLOR, Symbol::CHECK};
-const Look FAIL_LOOK{"DIDN'T WORK", FAIL_COLOR, FAIL_COLOR, Symbol::CROSS};
-const Look STUCK_LOOK{"CAN'T CONTINUE", STUCK_COLOR, STUCK_COLOR, Symbol::BANG};
-const Look INTERRUPT_LOOK{"INTERRUPTED", INTERRUPT_COLOR, INTERRUPT_COLOR, Symbol::WIFI};
-const Look OFFLINE_LOOK{"NO WI-FI", OFFLINE_COLOR, FAIL_COLOR, Symbol::NONE};
-const Look CLOUD_LOOK{"CAN'T REACH SLATE", STUCK_COLOR, STUCK_COLOR, Symbol::NONE};
-const Look MUTED_LOOK{"MIC OFF", TEXT2, TEXT2, Symbol::NONE};
-const Look CONFIRM_LOOK{"CONFIRM?", LISTEN_COLOR, LISTEN_COLOR, Symbol::NONE};
-const Look PAIRING_LOOK{"PAIRING", LISTEN_COLOR, LISTEN_COLOR, Symbol::NONE};
+const Look IDLE_LOOK{"READY", IDLE_COLOR, IDLE_COLOR, TFT_EYES_NEUTRAL, false};
+const Look LISTEN_LOOK{"LISTENING", LISTEN_COLOR, LISTEN_COLOR, TFT_EYES_ATTENTIVE, false};
+const Look THINK_LOOK{"THINKING", THINK_COLOR, THINK_COLOR, TFT_EYES_CURIOUS, false};
+const Look SPEAK_LOOK{"SPEAKING", SPEAK_COLOR, SPEAK_COLOR, TFT_EYES_EXCITED, false};
+const Look ERROR_LOOK{"ERROR", STUCK_COLOR, STUCK_COLOR, TFT_EYES_SCARED, false};
+const Look DONE_LOOK{"DONE", DONE_COLOR, DONE_COLOR, TFT_EYES_HAPPY, false};
+const Look FAIL_LOOK{"DIDN'T WORK", FAIL_COLOR, FAIL_COLOR, TFT_EYES_SAD, false};
+const Look STUCK_LOOK{"CAN'T CONTINUE", STUCK_COLOR, STUCK_COLOR, TFT_EYES_CONFUSED, false};
+const Look INTERRUPT_LOOK{"INTERRUPTED", INTERRUPT_COLOR, INTERRUPT_COLOR, TFT_EYES_SURPRISED, false};
+const Look OFFLINE_LOOK{"NO WI-FI", OFFLINE_COLOR, FAIL_COLOR, TFT_EYES_SLEEPY, true};
+const Look CLOUD_LOOK{"CAN'T REACH SLATE", STUCK_COLOR, STUCK_COLOR, TFT_EYES_SLEEPY, true};
+const Look MUTED_LOOK{"MIC OFF", TEXT2, TEXT2, TFT_EYES_UNIMPRESSED, false};
+const Look CONFIRM_LOOK{"CONFIRM?", LISTEN_COLOR, LISTEN_COLOR, TFT_EYES_ATTENTIVE, false};
+const Look PAIRING_LOOK{"PAIRING", LISTEN_COLOR, LISTEN_COLOR, TFT_EYES_ATTENTIVE, false};
 
-enum class Kind : uint8_t { FILL, RRECT, MASK, TEXT, ORB, ARC };
+enum class Kind : uint8_t { FILL, RRECT, MASK, TEXT, ORB, ARC, EYES };
+
+struct EyeDraw {
+  int ex[2];
+  int ey[2];
+  int half[2];
+  int rad[2];
+  int sin[2];
+  int cos[2];
+  int x0[2];
+  int y0[2];
+  int w[2];
+  int h[2];
+  int open;
+};
 
 struct Item {
   Kind kind;
@@ -158,6 +166,7 @@ Rect bounds(const Item& item) {
 }
 
 struct Frame {
+  EyeDraw eyes;
   Item items[MAX_ITEMS];
   unsigned count;
   char arena[ARENA];
@@ -167,7 +176,14 @@ struct Frame {
   bool framed;
 };
 
+struct EyeClock {
+  int target = -1;
+  int previous = -1;
+  uint32_t changed = 0;
+};
+
 struct Renderer {
+  EyeClock eyes;
   Frame frames[2];
   unsigned current;
   bool drawn;
@@ -220,6 +236,7 @@ uint32_t key_of(const Item& item) {
   hash = mix_value(hash, item.f2);
   hash = mix_value(hash, item.length);
   if (item.kind == Kind::TEXT) hash = mix(hash, item.data, item.length);
+  else if (item.kind == Kind::EYES) hash = mix(hash, item.data, sizeof(EyeDraw));
   else hash = mix_value(hash, item.data);
   hash = mix_value(hash, item.source);
   return hash;
@@ -457,6 +474,134 @@ void draw_arc(uint16_t* pixels, const Item& item, const Rect& clip) {
       float alpha = radial * along;
       int a4 = int(alpha * 15.0f + 0.5f);
       if (a4) pixels[y * W + x] = blend(pixels[y * W + x], item.color, a4, 15);
+    }
+  }
+}
+
+struct EyeShape {
+  int x;
+  int y;
+  int half;
+  int rad;
+  int tilt;
+};
+
+struct FaceState {
+  EyeShape eye[2];
+  int open;
+};
+
+int mix_int(int a, int b, int k) { return a + floor_div((b - a) * k, 256); }
+
+EyeShape eye_of(const TftEye& e) { return {e.x, e.y, e.half, e.rad, e.tilt}; }
+
+FaceState animate_face(int index, uint32_t frame, unsigned level) {
+  const TftExpression& e = TFT_EXPRESSIONS[index];
+  FaceState f{{eye_of(e.left), eye_of(e.right)}, 256};
+  int dx = 0, dy = 0;
+  if (e.drift_x || e.drift_y) {
+    dx = floor_div(TFT_EYES_SINE[(frame / 2) % 120] * e.drift_x, 256);
+    dy = floor_div(TFT_EYES_SINE[(frame / 2 + 30) % 120] * e.drift_y, 256);
+  }
+  if (index == TFT_EYES_EXCITED) dy -= int(level * 34 / 1000);
+  if (index == TFT_EYES_ATTENTIVE) {
+    const int grow = int(level * 10 / 1000);
+    f.eye[0].half += grow;
+    f.eye[1].half += grow;
+  }
+  for (EyeShape& eye : f.eye) {
+    eye.x += dx;
+    eye.y += dy;
+  }
+  const uint32_t cycle = frame % TFT_EYES_CYCLE_VALUE;
+  if (e.blink && cycle >= uint32_t(TFT_EYES_BLINK_AT_VALUE) &&
+      cycle < uint32_t(TFT_EYES_BLINK_AT_VALUE) + TFT_EYES_BLINK_FRAMES) {
+    f.open = TFT_EYES_BLINK[cycle - TFT_EYES_BLINK_AT_VALUE];
+  }
+  return f;
+}
+
+FaceState tween_face(const FaceState& a, const FaceState& b, int k) {
+  FaceState out{};
+  for (int i = 0; i < 2; ++i) {
+    out.eye[i] = {mix_int(a.eye[i].x, b.eye[i].x, k), mix_int(a.eye[i].y, b.eye[i].y, k),
+                  mix_int(a.eye[i].half, b.eye[i].half, k), mix_int(a.eye[i].rad, b.eye[i].rad, k),
+                  mix_int(a.eye[i].tilt, b.eye[i].tilt, k)};
+  }
+  out.open = mix_int(a.open, b.open, k);
+  return out;
+}
+
+int face_name(int look_eyes, bool sleeps, uint32_t since, int override) {
+  if (override >= 0) return override;
+  if (sleeps && since >= uint32_t(TFT_EYES_SLEEP_AFTER_VALUE)) return TFT_EYES_ASLEEP;
+  return look_eyes;
+}
+
+FaceState face_state(int look_eyes, bool sleeps, int previous, uint32_t since, uint32_t frame,
+                     unsigned level, int override) {
+  const int name = face_name(look_eyes, sleeps, since, override);
+  const FaceState target = animate_face(name, frame, level);
+  const uint32_t sleep = TFT_EYES_SLEEP_AFTER_VALUE;
+  if (override < 0 && sleeps && since >= sleep && since < sleep + TFT_EYES_TWEEN_VALUE) {
+    return tween_face(animate_face(TFT_EYES_SLEEPY, frame, level), target,
+                      TFT_EYES_EASE[since - sleep]);
+  }
+  if (since >= uint32_t(TFT_EYES_TWEEN_VALUE) || previous < 0) return target;
+  return tween_face(animate_face(previous, frame, level), target, TFT_EYES_EASE[since]);
+}
+
+EyeDraw eye_geometry(const FaceState& face, int cx, int cy, int r16, int size16) {
+  EyeDraw d{};
+  d.open = std::max(face.open, TFT_EYES_CLOSED_VALUE);
+  for (int i = 0; i < 2; ++i) {
+    const EyeShape& eye = face.eye[i];
+    const int inward = i == 0 ? TFT_EYES_CLOSER_VALUE : -TFT_EYES_CLOSER_VALUE;
+    d.ex[i] = cx * 16 + 8 + floor_div(eye.x * r16, 256) + inward;
+    d.ey[i] = cy * 16 + 8 + floor_div(eye.y * r16, 256);
+    d.half[i] = eye.half * size16 / 256;
+    d.rad[i] = eye.rad * size16 / 256;
+    const int angle = ((eye.tilt % 360) + 360) % 360;
+    d.sin[i] = TFT_EYES_SIN[angle];
+    d.cos[i] = TFT_EYES_SIN[(angle + 90) % 360];
+    const int reach_x = (std::abs(d.half[i] * d.sin[i]) / 1024 + d.rad[i]) / 16 + 2;
+    const int reach_y = (std::abs(d.half[i] * d.cos[i]) / 1024 + d.rad[i]) / 16 + 2;
+    d.x0[i] = floor_div(d.ex[i], 16) - reach_x;
+    d.y0[i] = floor_div(d.ey[i], 16) - reach_y;
+    d.w[i] = 2 * reach_x + 1;
+    d.h[i] = 2 * reach_y + 1;
+  }
+  return d;
+}
+
+void draw_eyes(uint16_t* pixels, const Item& item, const Rect& clip) {
+  const EyeDraw& d = *static_cast<const EyeDraw*>(item.data);
+  const int step = 16 / TFT_EYES_SAMPLES_VALUE;
+  for (int i = 0; i < 2; ++i) {
+    const Rect area = intersect(clip, {d.x0[i], d.y0[i], d.x0[i] + d.w[i], d.y0[i] + d.h[i]});
+    const int32_t limit = d.half[i] * d.open * 1024;
+    const int32_t reach = d.rad[i] * d.open * 1024;
+    const int64_t reach2 = int64_t(reach) * reach;
+    const int32_t c = d.cos[i], sn = d.sin[i];
+    for (int py = area.y0; py < area.y1; ++py) {
+      for (int px = area.x0; px < area.x1; ++px) {
+        int count = 0;
+        for (int sy = 0; sy < TFT_EYES_SAMPLES_VALUE; ++sy) {
+          const int32_t wy = (py * 16 + sy * step + step / 2 - d.ey[i]) * 256;
+          for (int sx = 0; sx < TFT_EYES_SAMPLES_VALUE; ++sx) {
+            const int32_t wx = (px * 16 + sx * step + step / 2 - d.ex[i]) * d.open;
+            const int32_t u = wx * c + wy * sn;
+            if (u > reach || u < -reach) continue;
+            const int32_t v = wx * sn - wy * c;
+            const int32_t near = v > limit ? v - limit : v < -limit ? v + limit : 0;
+            if (near > reach || near < -reach) continue;
+            if (int64_t(u) * u + int64_t(near) * near <= reach2) ++count;
+          }
+        }
+        const int samples = TFT_EYES_SAMPLES_VALUE * TFT_EYES_SAMPLES_VALUE;
+        const int alpha = (count * 15 + samples / 2) / samples;
+        if (alpha) pixels[py * W + px] = blend(pixels[py * W + px], item.color, alpha, 15);
+      }
     }
   }
 }
@@ -704,6 +849,22 @@ struct Builder {
     return math;
   }
 
+  void eyes(const EyeDraw& draw, uint16_t color) {
+    f.eyes = draw;
+    Item item{};
+    item.kind = Kind::EYES;
+    item.color = color;
+    Rect box{draw.x0[0], draw.y0[0], draw.x0[0] + draw.w[0], draw.y0[0] + draw.h[0]};
+    box = {std::min(box.x0, draw.x0[1]), std::min(box.y0, draw.y0[1]),
+           std::max(box.x1, draw.x0[1] + draw.w[1]), std::max(box.y1, draw.y0[1] + draw.h[1])};
+    item.x = int16_t(box.x0);
+    item.y = int16_t(box.y0);
+    item.w = int16_t(box.x1 - box.x0);
+    item.h = int16_t(box.y1 - box.y0);
+    item.data = &f.eyes;
+    push(item);
+  }
+
   void arc(int cx, int cy, float radius, float thickness, int start, int sweep, uint16_t color,
            bool tail, int dashes) {
     const int half = arc_half(radius, thickness);
@@ -748,6 +909,10 @@ struct Scene {
   bool glance;
   int32_t pairing;
   uint8_t tasks;
+  EyeClock* eyes;
+  int eye_pin_since;
+  int eye_pin_from;
+  int expression;
 };
 
 struct RingSpec {
@@ -849,8 +1014,8 @@ struct Screen {
     }
   }
 
-  float breathing_radius() const {
-    float wave = TFT_BREATH[s.frame % 120];
+  float breathing_radius(uint32_t frame) const {
+    float wave = TFT_BREATH[frame % 120];
     return s.config.radius + 5.0f * wave + 11.0f * (float(s.level) / 1000.0f);
   }
 
@@ -872,19 +1037,26 @@ struct Screen {
 
   void orb(const OrbLayout& layout, const Look& look, const RingSpec& spec, bool hollow = false,
            float dim = 1.0f) {
-    uint16_t color = s.config.custom ? from24(s.config.color) : look.color;
-    OrbMath math = b.orb(layout, color, breathing_radius(), hollow, dim);
-    ring(layout, math, spec);
-    const TftIcon* icon = look.symbol == Symbol::CHECK   ? layout.check
-                          : look.symbol == Symbol::CROSS ? layout.cross
-                          : look.symbol == Symbol::BANG  ? layout.bang
-                          : look.symbol == Symbol::WIFI  ? layout.wifi
-                                                         : nullptr;
-    if (icon) {
-      int tint = scale_color(look.color, 12);
-      int colors[10] = {tint, tint, tint, NONE, NONE, NONE, NONE, NONE, NONE, tint};
-      b.icon(layout.cx + 1 - icon->width / 2, layout.cy + 1 - icon->height / 2, *icon, colors);
+    EyeClock& clock = *s.eyes;
+    const int base = s.expression >= 0 ? s.expression : look.eyes;
+    if (base != clock.target) {
+      clock.previous = clock.target;
+      clock.target = base;
+      clock.changed = s.frame;
     }
+    const bool pinned = s.eye_pin_since >= 0;
+    const uint32_t since = pinned ? uint32_t(s.eye_pin_since) : s.frame - clock.changed;
+    const int previous = pinned ? s.eye_pin_from : clock.previous;
+    const bool asleep = face_name(look.eyes, look.sleeps, since, s.expression) == TFT_EYES_ASLEEP;
+    uint16_t color = s.config.custom ? from24(s.config.color) : look.color;
+    OrbMath math = b.orb(layout, color, breathing_radius(asleep ? s.frame / 2 : s.frame), hollow, dim);
+    ring(layout, math, spec);
+    const FaceState face =
+        face_state(look.eyes, look.sleeps, previous, since, s.frame, s.level, s.expression);
+    const int r16 = int(math.core * 16.0f);
+    const int size16 = r16 * layout.eyes / 256;
+    const uint16_t tint = hollow ? look.color : scale_color(color, 12);
+    b.eyes(eye_geometry(face, layout.cx, layout.cy, r16, size16), tint);
   }
 
   void word(int cx, int top, const char* value, uint16_t color, int width) {
@@ -1376,6 +1548,8 @@ struct Screen {
 };
 
 std::atomic<int> pinned_level{-1};
+std::atomic<int> pinned_eye_since{-1};
+std::atomic<int> pinned_eye_from{-1};
 std::atomic<unsigned> overflows{0};
 
 uint64_t elapsed_s(uint64_t now, uint64_t since) { return now > since ? (now - since) / 1000 : 0; }
@@ -1452,6 +1626,9 @@ void make_scene(Scene& s, SlateState state, uint32_t frame, const DisplayExtras&
   else if (outcome == TurnOutcome::COMPLETED) s.content = Content::OUTCOME;
   else s.content = Content::NONE;
   s.pairing = display_pairing();
+  s.eye_pin_since = pinned_eye_since.load();
+  s.eye_pin_from = pinned_eye_from.load();
+  s.expression = display_expression();
   s.glance = extras.glance && s.clock && state == IDLE && s.config.link == LinkStatus::ONLINE &&
              elapsed_s(now, extras.glance_ms) < extras.glance_ttl_s;
 }
@@ -1479,6 +1656,7 @@ void compose(uint16_t* pixels, const Frame& f, const Rect& area) {
       case Kind::TEXT: draw_text(pixels, item, area); break;
       case Kind::ORB: draw_orb(pixels, item, area); break;
       case Kind::ARC: draw_arc(pixels, item, area); break;
+      case Kind::EYES: draw_eyes(pixels, item, area); break;
     }
   }
 }
@@ -1516,6 +1694,18 @@ unsigned merge(Rect* rects, unsigned count) {
 unsigned display_tft_overflows() { return overflows.load(); }
 void display_pin_level(int level) { pinned_level.store(level); }
 
+void display_pin_eyes(int since, int from) {
+  pinned_eye_since.store(since);
+  pinned_eye_from.store(from);
+}
+
+int display_expression_index(const char* name) {
+  for (int i = 0; i < int(TFT_EXPRESSION_COUNT); ++i) {
+    if (!std::strcmp(name, TFT_EXPRESSION_NAMES[i])) return i;
+  }
+  return -1;
+}
+
 unsigned display_tft_items() {
   Renderer& r = *renderer();
   return r.frames[r.current].count;
@@ -1552,6 +1742,7 @@ unsigned display_render(SlateState state, uint32_t frame, uint16_t* pixels, bool
   f.framed = false;
   Scene scene{};
   make_scene(scene, state, frame, r.extras);
+  scene.eyes = &r.eyes;
   Builder builder{f};
   Screen screen{builder, scene};
   screen.build();

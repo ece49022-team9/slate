@@ -17,6 +17,8 @@ struct TftText {
 };
 
 void display_pin_level(int level);
+void display_pin_eyes(int since, int from);
+int display_expression_index(const char* name);
 unsigned display_tft_overflows();
 unsigned display_tft_texts(TftText* out, unsigned limit);
 unsigned display_tft_items();

@@ -125,6 +125,12 @@ void display_fixture(JsonDocument& doc) {
   display_pin_clock(doc["epoch"].is<int64_t>() ? doc["epoch"].as<int64_t>() : -2);
   display_set_glance(DisplayGlance{}, 0);
   display_pin_level(doc["level"] | 0);
+  if (doc["eye_since"].is<int>()) {
+    display_pin_eyes(doc["eye_since"].as<int>(), display_expression_index(doc["eye_from"] | ""));
+  } else {
+    display_pin_eyes(-1, -1);
+  }
+  display_set_expression(display_expression_index(doc["expression"] | ""));
   DisplayOutcomeText text{};
   JsonVariantConst outcome = doc["outcome"];
   copy(text.label, sizeof(text.label), outcome["label"]);

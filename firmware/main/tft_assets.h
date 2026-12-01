@@ -85,3 +85,52 @@ constexpr uint8_t TFT_WEATHER_KINDS = 8;
 constexpr uint8_t TFT_WEATHER_CUT_ROLE = 7;
 extern const uint16_t TFT_ATAN16[257];
 extern const float TFT_BREATH[120];
+
+struct TftEye {
+  int16_t x;
+  int16_t y;
+  int16_t half;
+  int16_t rad;
+  int16_t tilt;
+};
+
+struct TftExpression {
+  TftEye left;
+  TftEye right;
+  bool blink;
+  int8_t drift_x;
+  int8_t drift_y;
+};
+
+constexpr uint8_t TFT_EXPRESSION_COUNT = 17;
+constexpr uint8_t TFT_EYES_NEUTRAL = 0;
+constexpr uint8_t TFT_EYES_ATTENTIVE = 1;
+constexpr uint8_t TFT_EYES_SURPRISED = 2;
+constexpr uint8_t TFT_EYES_EXCITED = 3;
+constexpr uint8_t TFT_EYES_HAPPY = 4;
+constexpr uint8_t TFT_EYES_LAUGHING = 5;
+constexpr uint8_t TFT_EYES_ANGRY = 6;
+constexpr uint8_t TFT_EYES_SAD = 7;
+constexpr uint8_t TFT_EYES_SCARED = 8;
+constexpr uint8_t TFT_EYES_SUSPICIOUS = 9;
+constexpr uint8_t TFT_EYES_CONFUSED = 10;
+constexpr uint8_t TFT_EYES_CURIOUS = 11;
+constexpr uint8_t TFT_EYES_PROUD = 12;
+constexpr uint8_t TFT_EYES_SHY = 13;
+constexpr uint8_t TFT_EYES_UNIMPRESSED = 14;
+constexpr uint8_t TFT_EYES_SLEEPY = 15;
+constexpr uint8_t TFT_EYES_ASLEEP = 16;
+constexpr int TFT_EYES_CYCLE_VALUE = 240;
+constexpr int TFT_EYES_TWEEN_VALUE = 8;
+constexpr int TFT_EYES_BLINK_AT_VALUE = 170;
+constexpr int TFT_EYES_SLEEP_AFTER_VALUE = 900;
+constexpr int TFT_EYES_CLOSED_VALUE = 24;
+constexpr int TFT_EYES_SAMPLES_VALUE = 4;
+constexpr int TFT_EYES_CLOSER_VALUE = 8;
+constexpr unsigned TFT_EYES_BLINK_FRAMES = 7;
+extern const TftExpression TFT_EXPRESSIONS[TFT_EXPRESSION_COUNT];
+extern const char* const TFT_EXPRESSION_NAMES[TFT_EXPRESSION_COUNT];
+extern const int16_t TFT_EYES_SINE[120];
+extern const int16_t TFT_EYES_SIN[360];
+extern const int16_t TFT_EYES_EASE[9];
+extern const int16_t TFT_EYES_BLINK[7];
