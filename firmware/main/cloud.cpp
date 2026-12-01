@@ -647,6 +647,8 @@ static void show_tool(JsonDocument& document) {
 }
 #endif
 
+static void report_state(SlateState state);
+
 static void receive_settings(JsonDocument& document) {
   JsonVariantConst volume = document["volume"];
   if (volume.is<int>() && volume.as<int>() >= 0 && volume.as<int>() <= 100) {
