@@ -12,6 +12,7 @@ from slate.screen.bitmaps import unpack
 from slate.screen.cards import verdict
 from slate.visuals.market import Instrument, MarketError, yahoo_series
 from slate.visuals.routes import Visuals
+from slate.visuals.preview import PICTURES, screen_png
 from slate.visuals.sports import Sports
 from test_voice_session import AUTH, FakeAgent, cloud, receive_until_final
 from test_weather_turns import scope_of
@@ -180,6 +181,9 @@ class VisualTurnTests(unittest.TestCase):
         self.assertEqual(indices.shape, (1, len(CAT), len(CAT[0])))
         self.assertEqual(int(indices[0, 0, 0]), meta["clear"])
         self.assertEqual(card["data"]["layout"], "art")
+        png = screen_png(card, PICTURES.blob("turn-viz-1"))
+        self.assertTrue(png.startswith(b"\x89PNG"))
+        self.assertIsNone(screen_png(card, None))
 
     def test_a_picture_link_is_fetched_scaled_and_sent(self):
         link = (
