@@ -110,6 +110,11 @@ class CloudSearchSetupTest(unittest.TestCase):
             back = self.setup_with(directory, {**key, "SLATE_SEARCH": "parallel"})
             self.assertEqual(back["PARALLEL_API_KEY"], "p")
 
+    def test_an_unknown_search_choice_stops_setup(self):
+        with tempfile.TemporaryDirectory() as name:
+            with self.assertRaises(RuntimeError):
+                self.setup_with(Path(name), {"SLATE_SEARCH": "off"})
+
     def test_no_key_means_no_search_secret(self):
         with tempfile.TemporaryDirectory() as name:
             self.assertNotIn("PARALLEL_API_KEY", self.setup_with(Path(name), {}))

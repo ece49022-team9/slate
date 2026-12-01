@@ -45,7 +45,7 @@ cloud-setup:
 	$(CLOUD_KEYS) $(MODAL) SLATE_SEARCH=$(SEARCH) uv run python -m slate.cloud deploy
 
 cloud-deploy:
-	$(CLOUD_KEYS) $(MODAL) SLATE_SEARCH=$(SEARCH) uv run python -m slate.cloud deploy
+	$(CLOUD_KEYS) $(MODAL) uv run python -m slate.cloud deploy
 
 warm:
 	$(MODAL) uv run python -m slate.warm $(if $(filter 1,$(ON)),on,off) --hours $(or $(HOURS),12) $(if $(filter 0,$(PROBE)),--no-probe,)

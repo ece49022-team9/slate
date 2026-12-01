@@ -335,6 +335,10 @@ def setup() -> None:
         "GEMINI_API_KEY": os.environ["GEMINI_API_KEY"],
     }
     search = os.environ.get("SLATE_SEARCH") or settings.get("search", "parallel")
+    if search not in ("parallel", "native"):
+        raise RuntimeError(
+            f"slate.cloud: SEARCH must be parallel or native, not {search!r}"
+        )
     settings["search"] = search
     LOCAL.write_text(json.dumps(settings, indent=2))
     search_key = os.environ.get(runtime.SEARCH_KEY)
