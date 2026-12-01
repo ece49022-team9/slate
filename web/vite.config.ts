@@ -76,10 +76,12 @@ const PRECACHE_SKIP = new Set([
 export function renderServiceWorker(version: string, urls: string[]): string {
   const cacheName = `slate-shell-${version}`
   const assets = urls.filter(url => url !== '/' && url !== '/index.html')
-  const list = JSON.stringify(assets)
+  const core = assets.filter(url => !url.startsWith('/assets/') || /^\/assets\/index-/.test(url))
+  const lazy = assets.filter(url => url.startsWith('/assets/') && !/^\/assets\/index-/.test(url))
   return `const CACHE_NAME = ${JSON.stringify(cacheName)};
 const SHELL_URL = '/index.html';
-const PRECACHE = ${list};
+const PRECACHE = ${JSON.stringify(core)};
+const LAZY_CACHE = ${JSON.stringify(lazy)};
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -103,7 +105,16 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
       Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))
-    ).then(() => self.clients.claim())
+    ).then(() => self.clients.claim()).then(() => {
+      if (!LAZY_CACHE.length) return;
+      caches.open(CACHE_NAME).then(cache => {
+        for (const url of LAZY_CACHE) {
+          cache.match(url).then(hit => {
+            if (!hit) fetch(url).then(res => { if (res.ok && res.type === 'basic') cache.put(url, res); }).catch(() => {});
+          });
+        }
+      });
+    })
   );
 });
 

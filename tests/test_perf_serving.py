@@ -108,8 +108,8 @@ class WebAppPerfServingTests(unittest.TestCase):
         res = self.client.get("/", headers={"Accept-Encoding": "identity"})
         self.assertEqual(res.status_code, 200)
         link = res.headers.get("link", "")
-        self.assertIn("/fonts/InterTight-500.woff2", link)
         self.assertIn("/assets/app-123.js", link)
+        self.assertNotIn("/fonts/", link)
 
     def test_bootstrap_endpoint_returns_auth_origin_and_devices(self) -> None:
         with patch.dict(
