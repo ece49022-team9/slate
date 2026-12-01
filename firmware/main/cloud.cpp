@@ -1257,8 +1257,9 @@ static void start_portal() {
     char banner[48];
     snprintf(banner, sizeof(banner), "%s Wi-Fi %s", name, pass);
     memset(pass, 0, sizeof(pass));
-    setup_screen(banner);
+    display_set_text(banner);
     memset(banner, 0, sizeof(banner));
+    console_printf("slate.setup.screen: %s Wi-Fi hotspot open\n", name);
   }
 }
 
