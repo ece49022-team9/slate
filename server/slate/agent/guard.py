@@ -7,7 +7,34 @@ CLICK_WORDS = re.compile(
     r"\b(send|post|reply|e ?mail|buy|purchase|place (?:your )?order|pay|checkout|"
     r"check out|subscribe|donate|book)\b"
 )
-SEND_TOOL = re.compile(r"\b(send|post|reply|forward|tweet|retweet|dm)\b")
+SEND_TOOL = re.compile(
+    r"\b(send|post|reply|forward|tweet|retweet|dm|invite|share|notify|respond|rsvp)\b"
+)
+PEOPLE_KEYS = (
+    "attendees",
+    "guests",
+    "invitees",
+    "participants",
+    "attendee_emails",
+    "guest_emails",
+    "add_attendees",
+    "add_guests",
+)
+NOTIFY_KEYS = (
+    "send_updates",
+    "sendupdates",
+    "send_notifications",
+    "sendnotifications",
+    "send_notification_email",
+    "sendnotificationemail",
+    "notify",
+    "notify_attendees",
+    "notify_guests",
+    "send_invites",
+    "send_invitations",
+)
+QUIET = ("", "none", "false", "0", "no")
+NESTED_DEPTH = 4
 SPEND_TOOL = re.compile(
     r"\b(buy|purchase|pay|payment|payments|checkout|place order|subscribe|donate|"
     r"book)\b"
@@ -97,6 +124,48 @@ def tool_action(name: str) -> str | None:
     return None
 
 
+def people(value: object) -> int:
+    if isinstance(value, str):
+        return len([part for part in re.split(r"[,;]", value) if part.strip()])
+    if isinstance(value, list | tuple):
+        return sum(
+            0 if isinstance(entry, dict) and entry.get("self") else 1
+            for entry in value
+            if entry
+        )
+    return 0
+
+
+def invited(args: object, depth: int = 0) -> int:
+    if depth > NESTED_DEPTH:
+        return 0
+    if isinstance(args, list | tuple):
+        return max((invited(entry, depth + 1) for entry in args), default=0)
+    if not isinstance(args, dict):
+        return 0
+    found = 0
+    for key, value in args.items():
+        name = str(key).lower()
+        if name in PEOPLE_KEYS:
+            found = max(found, people(value))
+        elif name in NOTIFY_KEYS and str(value).strip().lower() not in QUIET:
+            found = max(found, 1)
+        elif isinstance(value, dict | list | tuple):
+            found = max(found, invited(value, depth + 1))
+    return found
+
+
+def change_action(name: str, args: dict) -> str | None:
+    if found := tool_action(name):
+        return found
+    count = invited(args)
+    if not count:
+        return None
+    said = words(name.rsplit("__", 1)[-1]) or name
+    others = "1 other person" if count == 1 else f"{count} other people"
+    return f"Run {said}, which invites or notifies {others}"
+
+
 def activates(key: str) -> bool:
     pressed = str(key).lower()
     if pressed == " ":
@@ -144,14 +213,14 @@ def decide(tool: str, args: dict, browser: Browser) -> Decision:
         target = str(args.get("tool") or args.get("name") or args.get("app") or "")
         if action in CONNECTION_READS or reads(target):
             return Decision(tool, target[:60])
-        return Decision(tool, target[:60], "", tool_action(target))
+        return Decision(tool, target[:60], "", change_action(target, args))
     if tool in BROWSER_ACTIONS:
         return browser_decision(tool, args, browser)
     target = str(args.get("name", "")) if tool == "tool_call" else tool
     if reads(target):
         return Decision(tool, target[:60] if target != tool else "")
     return Decision(
-        tool, target[:60] if target != tool else "", "", tool_action(target)
+        tool, target[:60] if target != tool else "", "", change_action(target, args)
     )
 
 

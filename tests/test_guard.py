@@ -5,6 +5,7 @@ from hypothesis import strategies as st
 from slate.agent.guard import FOCUSED, READ_PREFIXES, READS, decide, review
 
 YAHOO_CHART = "https://finance.yahoo.com/quote/ANT/chart/"
+INVITING = {"attendees": ["a@b.c"], "send_updates": "all"}
 
 
 def no_browser(ref):
@@ -89,6 +90,68 @@ class AsksTests(unittest.TestCase):
                 self.assertIsNotNone(review(tool, args, no_browser))
 
 
+class InviteTests(unittest.TestCase):
+    def test_events_that_invite_other_people_ask(self):
+        for tool, args in (
+            ("mcp__google__create_event", {"summary": "Sync", "attendees": ["a@b.c"]}),
+            (
+                "mcp__google__update_event",
+                {"event_id": "e1", "attendees": [{"email": "a@b.c"}]},
+            ),
+            ("mcp__google__update_event", {"event_id": "e1", "send_updates": "all"}),
+            ("mcp__calendar__create_meeting", {"guests": "a@b.c, d@e.f"}),
+            ("mcp__zoom__schedule_meeting", {"invitees": ["a@b.c"]}),
+            ("mcp__drive__share_file", {"file_id": "f", "role": "reader"}),
+            ("mcp__google__respond_to_event", {"event_id": "e1", "response": "yes"}),
+            ("mcp__team__invite_user", {"email": "a@b.c"}),
+            ("mcp__ops__notify_channel", {}),
+            (
+                "tool_call",
+                {
+                    "name": "calendar_create_event",
+                    "arguments": {"event": {"attendees": ["a@b.c", "d@e.f"]}},
+                },
+            ),
+            (
+                "manage_connections",
+                {
+                    "action": "execute",
+                    "tool": "outlook_create_event",
+                    "arguments": {"attendees": ["a@b.c"]},
+                },
+            ),
+        ):
+            with self.subTest(tool=tool, args=args):
+                decision = decide(tool, args, no_browser)
+                self.assertEqual(decision.verdict, "asked")
+                self.assertNotIn("a@b.c", str(decision.record()))
+
+    def test_private_events_and_quiet_changes_pass(self):
+        for tool, args in (
+            ("mcp__google__create_event", {"summary": "Dentist", "start": "9"}),
+            ("mcp__google__create_event", {"summary": "Gym", "attendees": []}),
+            (
+                "mcp__google__create_event",
+                {"summary": "Focus", "attendees": [{"email": "me@x.y", "self": True}]},
+            ),
+            ("mcp__google__update_event", {"event_id": "e1", "send_updates": "none"}),
+            ("mcp__google__update_event", {"event_id": "e1", "notify": False}),
+            ("mcp__google__delete_event", {"event_id": "e1"}),
+            ("mcp__google__search_events", {"attendees": ["a@b.c"]}),
+            ("mcp__google__list_events", {"guests": "a@b.c"}),
+        ):
+            with self.subTest(tool=tool, args=args):
+                self.assertIsNone(decide(tool, args, no_browser).ask)
+
+    def test_the_invite_count_names_how_many_people_hear_of_it(self):
+        ask = review(
+            "mcp__google__create_event",
+            {"attendees": ["a@b.c", "d@e.f", {"email": "me@x.y", "self": True}]},
+            no_browser,
+        )
+        self.assertIn("2 other people", ask)
+
+
 class PassesTests(unittest.TestCase):
     def test_the_yahoo_chart_range_click_passes(self):
         for label in ("1d", "5d", "1M", "YTD", "Max", "Line", "Indicators"):
@@ -147,6 +210,7 @@ class PassesTests(unittest.TestCase):
             ("write_file", {"path": "a.txt", "content": "x"}),
             ("patch", {}),
             ("mcp__google__create_event", {}),
+            ("mcp__google__create_event", {"summary": "Dentist"}),
             ("mcp__gmail__create_draft", {}),
             ("browser_dialog", {"accept": True}),
             ("browser_cdp", {}),
@@ -215,16 +279,18 @@ class PropertyTests(unittest.TestCase):
     def test_no_read_named_tool_ever_asks(self, prefix, rest, server, wrapped):
         name = f"{server}{prefix}{rest}"
         if wrapped:
-            self.assertIsNone(review("tool_call", {"name": name}, no_browser))
+            self.assertIsNone(
+                review("tool_call", {"name": name, **INVITING}, no_browser)
+            )
             self.assertIsNone(
                 review(
                     "manage_connections",
-                    {"action": "execute", "tool": name},
+                    {"action": "execute", "tool": name, **INVITING},
                     no_browser,
                 )
             )
         else:
-            self.assertIsNone(review(name, {}, no_browser))
+            self.assertIsNone(review(name, INVITING, no_browser))
 
     @given(
         label=st.text(
