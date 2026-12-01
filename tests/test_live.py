@@ -9,10 +9,10 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
 from slate.voice.live import (
+    APPROVED,
     BACK_ON_THE_LINE,
     BACKEND_CONTEXT,
     FAILED,
-    APPROVED,
     NOT_HEARD_YET,
     ON_THE_LINE,
     UNSAID,
