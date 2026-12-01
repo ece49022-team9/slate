@@ -510,7 +510,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         spoken: list[str] = []
         order: list[str] = []
 
-        async def generate(message, progress, *, device_context):
+        async def generate(message, progress, *, device_context, place=None):
             for step in steps:
                 await progress(step)
                 order.append(step["type"])
@@ -618,7 +618,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
     async def test_shows_the_commentary_on_screen_while_it_is_spoken(self):
         session = self.session()
 
-        async def generate(message, progress, *, device_context):
+        async def generate(message, progress, *, device_context, place=None):
             await progress({"type": "message.interim", "text": "Turning the orb blue."})
             await progress({"type": "tool.started", "tool": "execute_device_code"})
             return "The orb is blue."
