@@ -28,6 +28,7 @@
 #include "device_command.h"
 #include "display.h"
 #ifdef SLATE_TFT
+#include "bitmap.h"
 #include "card_parse.h"
 #include "display_card.h"
 #endif
@@ -604,12 +605,15 @@ static void receive_card(JsonDocument& document, size_t length, const char* inco
     return;
   }
   DisplayCard card;
-  char why[64] = "frame is over 1 KB";
-  CardVerdict verdict = length > CARD_FRAME_LIMIT
+  char why[64] = "frame is over its size limit";
+  CardVerdict verdict = length > card_frame_limit(document.as<JsonVariantConst>())
                             ? CardVerdict::REJECT
                             : card_parse(document.as<JsonVariantConst>(), card, why, sizeof(why));
   if (verdict == CardVerdict::REJECT) {
     console_printf("slate.display: dropped a %s card: %s\n", document["kind"] | "?", why);
+  } else if (verdict == CardVerdict::SHOW && card.kind == CardKind::IMAGE &&
+             !bitmap_attach(card.image, why, sizeof(why))) {
+    console_printf("slate.display: dropped an image card: %s\n", why);
   } else if (verdict == CardVerdict::CANCEL_TIMER) {
     display_cancel_timer();
     console_line("slate.display: timer cancelled");
@@ -617,6 +621,20 @@ static void receive_card(JsonDocument& document, size_t length, const char* inco
     display_set_card(card);
     text_shown = true;
     console_printf("slate.display: card %s\n", document["kind"] | "");
+  }
+}
+
+static void receive_bitmap(JsonDocument& document, size_t length, const char* incoming_turn) {
+  if (!card_turn(incoming_turn)) {
+    console_printf("slate.display: dropped a picture chunk for another turn %s\n", incoming_turn);
+    return;
+  }
+  static BitmapChunk chunk;
+  char why[64] = "frame is over 6 KB";
+  if (length > BITMAP_FRAME_LIMIT ||
+      !bitmap_chunk_parse(document.as<JsonVariantConst>(), chunk, why, sizeof(why)) ||
+      !bitmap_add(chunk, why, sizeof(why))) {
+    console_printf("slate.display: dropped a picture chunk: %s\n", why);
   }
 }
 
@@ -740,6 +758,10 @@ static void receive_text(uint8_t* payload, size_t length) {
     receive_card(document, length, incoming_turn);
     return;
   }
+  if (!strcmp(type, "bitmap")) {
+    receive_bitmap(document, length, incoming_turn);
+    return;
+  }
 #endif
   if (!live.load() && !global_error && (!active_turn || turn_id != incoming_turn)) {
     console_printf("slate.cloud: ignored %s for another turn\n", type);
@@ -811,6 +833,9 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     hello["speaker_buffer_ms"] = speaker_buffer_ms();
 #ifdef SLATE_BOARD_S3
     hello["codec"] = "opus";
+#endif
+#ifdef SLATE_TFT
+    hello["cards"] = 2;
 #endif
     send_json(hello);
     if (slate_get_state() == SLATE_LISTEN) begin_turn();

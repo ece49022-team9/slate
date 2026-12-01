@@ -357,6 +357,16 @@ void parse_image(Check& c, JsonVariantConst data, CardImage& k) {
 
 }
 
+size_t card_frame_limit(JsonVariantConst message) {
+  JsonVariantConst kind = message["kind"];
+  if (kind.is<const char*>()) {
+    for (size_t i = 6; i < 11; ++i) {
+      if (!std::strcmp(kind.as<const char*>(), KINDS[i])) return VISUAL_FRAME_LIMIT;
+    }
+  }
+  return CARD_FRAME_LIMIT;
+}
+
 bool label_parse(JsonVariantConst value, size_t limit, char* out, size_t out_size) {
   char why[8];
   Check c{why, sizeof(why)};

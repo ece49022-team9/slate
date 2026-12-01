@@ -71,7 +71,11 @@ int main() {
       std::string raw;
       serializeJson(message, raw);
       const bool chunk = !std::strcmp(message["type"] | "", "bitmap");
-      if (raw.size() > (chunk ? BITMAP_FRAME_LIMIT : CARD_FRAME_LIMIT)) {
+      const bool glance = !std::strcmp(message["type"] | "", "glance");
+      const size_t limit = chunk    ? BITMAP_FRAME_LIMIT
+                           : glance ? CARD_FRAME_LIMIT
+                                    : card_frame_limit(message);
+      if (raw.size() > limit) {
         verdict = 2;
       } else if (chunk) {
         static BitmapChunk parsed;
@@ -84,7 +88,11 @@ int main() {
         DisplayCard card;
         CardVerdict result = card_parse(message, card, why, sizeof(why));
         verdict = uint32_t(result);
-        if (result == CardVerdict::SHOW) display_set_card(card);
+        if (result == CardVerdict::SHOW && card.kind == CardKind::IMAGE &&
+            !bitmap_attach(card.image, why, sizeof(why))) {
+        } else if (result == CardVerdict::SHOW) {
+          display_set_card(card);
+        }
         if (result == CardVerdict::CANCEL_TIMER) display_cancel_timer();
       }
       put32(verdict);
