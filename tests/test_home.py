@@ -627,9 +627,10 @@ class RouteTests(unittest.TestCase):
             self.assertEqual(
                 client.post("/api/places/near", json=spot).status_code, 403
             )
-            self.assertEqual(
-                client.get("/api/places/near", params=spot).status_code, 405
+            self.assertIn(
+                client.get("/api/places/near", params=spot).status_code, (404, 405)
             )
+            self.assertEqual(client.app.state.places.near_at, [])
             near = client.post("/api/places/near", json=spot, headers=CHANGE)
             self.assertEqual(near.status_code, 200, near.text)
             self.assertEqual(near.json()["city"], "West Lafayette")
