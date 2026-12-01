@@ -204,6 +204,11 @@ async def owner_socket(connection: HTTPConnection) -> bool:
     )
 
 
+async def sign_out_socket(socket: WebSocket) -> None:
+    await socket.send_text(event_text({"type": "signed_out"}))
+    await socket.close(SIGNED_OUT, "Open your Slate setup link to sign in")
+
+
 async def until_closed(socket: WebSocket) -> None:
     while (await socket.receive())["type"] != "websocket.disconnect":
         pass
@@ -228,7 +233,7 @@ async def relay_events(
         waiting.cancel()
         if not await owner_socket(socket):
             logger.info("Closed an events socket after its owner signed out")
-            await socket.close(SIGNED_OUT, "Signed out")
+            await sign_out_socket(socket)
             return
         await socket.send_text(event_text({"type": "ping"}))
 
@@ -238,7 +243,7 @@ async def event_socket(socket: WebSocket) -> None:
     if not await owner_socket(socket):
         await socket.accept()
         logger.info("Closed an events socket without an owner session")
-        await socket.close(SIGNED_OUT, "Open your Slate setup link to sign in")
+        await sign_out_socket(socket)
         return
     async with socket.app.state.events.subscribe() as queue:
         await socket.accept()
