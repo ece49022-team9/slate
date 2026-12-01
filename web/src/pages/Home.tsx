@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { api, NetworkError, type Device } from '../api.ts'
 import { events } from '../events.ts'
 import { readCachedDevices, writeCachedDevices, type PwaState } from '../pwa.ts'
@@ -6,6 +6,8 @@ import { Label } from '../ui/Label.tsx'
 import { useOfflineHint } from '../ui/hint.ts'
 import { InstallPrompt } from '../ui/PwaBar.tsx'
 import { present, seen } from '../seen.ts'
+
+const Approvals = lazy(() => import('../approvals/Approvals.tsx').then(m => ({ default: m.Approvals })))
 
 export function Home({ offline, pwaState, initialDevices, bootReady = true }: { offline: boolean; pwaState: PwaState; initialDevices?: Device[]; bootReady?: boolean }) {
   const [liveDevices, setLiveDevices] = useState<Device[] | undefined>(undefined)
@@ -82,6 +84,7 @@ export function Home({ offline, pwaState, initialDevices, bootReady = true }: { 
   }
   return (
     <>
+      <Suspense fallback={null}><Approvals offline={offline} /></Suspense>
       <Label tone={onlineCount > 0 ? 'good' : 'off'}>
         {devices.length} {devices.length === 1 ? 'Slate' : 'Slates'}{' '}
         <span className="dim">{offline ? 'as last seen' : `${onlineCount} online`}</span>

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { api, NetworkError, type Device } from '../api.ts'
+import { Approvals } from '../approvals/Approvals.tsx'
 import { deviceProblem, type DeviceProblem } from '../deviceProblem.ts'
 import { localTime } from '../setup/home.ts'
 import { homeApi } from '../setup/homeApi.ts'
@@ -127,6 +128,7 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
 
   return (
     <>
+      <Approvals offline={offline} />
       <Label tone={liveOnline ? 'good' : 'off'}>{offline ? 'Status unknown' : seen(device)}</Label>
       {renaming ? (
         <form onSubmit={event => { event.preventDefault(); void rename() }}>

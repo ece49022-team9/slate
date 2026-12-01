@@ -209,3 +209,10 @@ p + .tiles, h1 + .tiles { margin-top: 2rem; }
 form + .tiles { margin-top: 2rem; }
 .home-results { margin-top: 1rem; }
 .tiles > li { min-width: 0; }
+.asks { margin: 0 0 2rem; display: grid; gap: 6px; }
+.ask .status { margin-bottom: 0.75rem; }
+.ask p + p { margin-top: 0.4rem; }
+.ask .what { color: var(--ink-soft); overflow-wrap: anywhere; }
+.ask .actions { margin-top: 1rem; }
+.ask .hint { margin-top: 0.75rem; }
+.ask-note { font-size: 16px; line-height: 22px; }
