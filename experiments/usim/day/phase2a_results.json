@@ -1,0 +1,391 @@
+{
+  "phase": "phase2a_turn_taking_and_memory",
+  "branch": "wip/u-sim-day-combined",
+  "git_sha": "001257e",
+  "url": "https://sudarshan-1--slate-usim-day-slate-serve.us-east.modal.run",
+  "started_at": "2026-12-01T22:02:53.561082+00:00",
+  "voice_settings": {
+    "turn_it_down": {
+      "clip": "bill_vol_down",
+      "origin": "wake",
+      "pad_ms": 800,
+      "turn_id": "0c25630819cb4e66",
+      "transcript": "Turn it down.",
+      "reply": "Turned it down to 80 percent.",
+      "expects_reply": null,
+      "reply_volume": 80,
+      "reply_mute": null,
+      "cancelled": null,
+      "outcome": "completed",
+      "endpoints": [],
+      "first_audio_ms": 11617,
+      "audio_frames": 92
+    },
+    "set_80_pad300ms": {
+      "clip": "bill_vol_80",
+      "origin": "wake",
+      "pad_ms": 300,
+      "turn_id": "9823024dc480498e",
+      "transcript": "set the volume to",
+      "reply": "What volume level would you like?",
+      "expects_reply": true,
+      "reply_volume": null,
+      "reply_mute": null,
+      "cancelled": null,
+      "outcome": "completed",
+      "endpoints": [
+        {
+          "type": "endpoint",
+          "turn_id": "9823024dc480498e",
+          "state": "pending",
+          "received_at": 1796162590.794676
+        }
+      ],
+      "first_audio_ms": 4555,
+      "audio_frames": 86
+    },
+    "set_80_pad800ms": {
+      "clip": "bill_vol_80",
+      "origin": "wake",
+      "pad_ms": 800,
+      "turn_id": "0bad462b759c465e",
+      "transcript": "set the volume to 80%.",
+      "reply": "The volume is already 80 percent.",
+      "expects_reply": null,
+      "reply_volume": 80,
+      "reply_mute": null,
+      "cancelled": null,
+      "outcome": "completed",
+      "endpoints": [
+        {
+          "type": "endpoint",
+          "turn_id": "0bad462b759c465e",
+          "state": "pending",
+          "received_at": 1796162599.6511319
+        }
+      ],
+      "first_audio_ms": 1668,
+      "audio_frames": 121
+    },
+    "mute_yourself": {
+      "clip": "bill_mute",
+      "origin": "wake",
+      "pad_ms": 800,
+      "turn_id": "c5bba44d51f54615",
+      "transcript": "mute yourself.",
+      "reply": "Okay, I'll stop listening. Press the button twice to unmute me.",
+      "expects_reply": null,
+      "reply_volume": null,
+      "reply_mute": true,
+      "cancelled": null,
+      "outcome": "completed",
+      "endpoints": [
+        {
+          "type": "endpoint",
+          "turn_id": "c5bba44d51f54615",
+          "state": "pending",
+          "received_at": 1796162606.403662
+        },
+        {
+          "type": "endpoint",
+          "turn_id": "c5bba44d51f54615",
+          "state": "done",
+          "received_at": 1796162606.841693
+        }
+      ],
+      "first_audio_ms": 1697,
+      "audio_frames": 188
+    },
+    "unmute_while_muted": {
+      "clip": "bill_unmute",
+      "origin": "wake",
+      "pad_ms": 800,
+      "turn_id": "85166a9e068e48c6",
+      "transcript": "Unmute yourself.",
+      "reply": "Only my button can unmute me: press it twice.",
+      "expects_reply": null,
+      "reply_volume": null,
+      "reply_mute": null,
+      "cancelled": null,
+      "outcome": "completed",
+      "endpoints": [
+        {
+          "type": "endpoint",
+          "turn_id": "85166a9e068e48c6",
+          "state": "pending",
+          "received_at": 1796162613.3798451
+        },
+        {
+          "type": "endpoint",
+          "turn_id": "85166a9e068e48c6",
+          "state": "done",
+          "received_at": 1796162613.4077172
+        }
+      ],
+      "first_audio_ms": 1721,
+      "audio_frames": 179
+    }
+  },
+  "followup_tests": {
+    "question_reply_expects_reply": {
+      "clip": "sarah_dentist",
+      "origin": "wake",
+      "pad_ms": 800,
+      "turn_id": "f4de8a41f6be4058",
+      "transcript": "Can you schedule a dentist checkup for Friday at 2 p.m.?",
+      "reply": "Which dentist or dental office should I book with?",
+      "expects_reply": true,
+      "reply_volume": null,
+      "reply_mute": null,
+      "cancelled": null,
+      "outcome": "completed",
+      "endpoints": [
+        {
+          "type": "endpoint",
+          "turn_id": "f4de8a41f6be4058",
+          "state": "pending",
+          "received_at": 1796162619.909622
+        }
+      ],
+      "first_audio_ms": 8744,
+      "audio_frames": 164
+    },
+    "cancel_thanks": {
+      "clip": "liam_followup_thanks",
+      "origin": "follow_up",
+      "pad_ms": 800,
+      "turn_id": "99ac344b3fbc4023",
+      "transcript": "Thanks.",
+      "reply": "",
+      "expects_reply": null,
+      "reply_volume": null,
+      "reply_mute": null,
+      "cancelled": {
+        "type": "cancelled",
+        "turn_id": "99ac344b3fbc4023",
+        "message": "Not for Slate",
+        "received_at": 1796162636.02744
+      },
+      "outcome": null,
+      "endpoints": [
+        {
+          "type": "endpoint",
+          "turn_id": "99ac344b3fbc4023",
+          "state": "done",
+          "received_at": 1796162635.492245
+        }
+      ],
+      "first_audio_ms": null,
+      "audio_frames": 0
+    },
+    "cancel_nevermind": {
+      "clip": "liam_followup_nevermind",
+      "origin": "follow_up",
+      "pad_ms": 800,
+      "turn_id": "ea4c9512c82d4a6e",
+      "transcript": "Never mind.",
+      "reply": "",
+      "expects_reply": null,
+      "reply_volume": null,
+      "reply_mute": null,
+      "cancelled": {
+        "type": "cancelled",
+        "turn_id": "ea4c9512c82d4a6e",
+        "message": "Not for Slate",
+        "received_at": 1796162638.167066
+      },
+      "outcome": null,
+      "endpoints": [
+        {
+          "type": "endpoint",
+          "turn_id": "ea4c9512c82d4a6e",
+          "state": "pending",
+          "received_at": 1796162637.488157
+        },
+        {
+          "type": "endpoint",
+          "turn_id": "ea4c9512c82d4a6e",
+          "state": "done",
+          "received_at": 1796162637.590915
+        }
+      ],
+      "first_audio_ms": null,
+      "audio_frames": 0
+    },
+    "cancel_not_for_slate": {
+      "clip": "liam_followup_not_for_slate",
+      "origin": "follow_up",
+      "pad_ms": 800,
+      "turn_id": "20dc5c5bac8c41b7",
+      "transcript": "John, can you pass the notebook?",
+      "reply": "",
+      "expects_reply": null,
+      "reply_volume": null,
+      "reply_mute": null,
+      "cancelled": {
+        "type": "cancelled",
+        "turn_id": "20dc5c5bac8c41b7",
+        "message": "Not for Slate",
+        "received_at": 1796162641.072095
+      },
+      "outcome": null,
+      "endpoints": [
+        {
+          "type": "endpoint",
+          "turn_id": "20dc5c5bac8c41b7",
+          "state": "pending",
+          "received_at": 1796162639.596029
+        },
+        {
+          "type": "endpoint",
+          "turn_id": "20dc5c5bac8c41b7",
+          "state": "done",
+          "received_at": 1796162640.467206
+        }
+      ],
+      "first_audio_ms": null,
+      "audio_frames": 0
+    }
+  },
+  "handoff_8s": {
+    "sports_turn": {
+      "clip": "liam_sports",
+      "origin": "wake",
+      "pad_ms": 800,
+      "turn_id": "9e94970348294716",
+      "transcript": "who won the last Purdue men's basketball game.",
+      "reply": "This will take a bit. I'll tell you when it's done.",
+      "expects_reply": null,
+      "reply_volume": null,
+      "reply_mute": null,
+      "cancelled": null,
+      "outcome": "completed",
+      "endpoints": [
+        {
+          "type": "endpoint",
+          "turn_id": "9e94970348294716",
+          "state": "pending",
+          "received_at": 1796162642.614835
+        },
+        {
+          "type": "endpoint",
+          "turn_id": "9e94970348294716",
+          "state": "done",
+          "received_at": 1796162644.421623
+        }
+      ],
+      "first_audio_ms": 9929,
+      "audio_frames": 133
+    },
+    "followup_after_handoff": {
+      "clip": "liam_followup_q",
+      "origin": "follow_up",
+      "pad_ms": 800,
+      "turn_id": "afa77630332846c2",
+      "transcript": "When is their next game?",
+      "reply": "Which team do you mean?",
+      "expects_reply": true,
+      "reply_volume": null,
+      "reply_mute": null,
+      "cancelled": null,
+      "outcome": "completed",
+      "endpoints": [
+        {
+          "type": "endpoint",
+          "turn_id": "afa77630332846c2",
+          "state": "pending",
+          "received_at": 1796162657.782439
+        },
+        {
+          "type": "endpoint",
+          "turn_id": "afa77630332846c2",
+          "state": "done",
+          "received_at": 1796162658.3054621
+        }
+      ],
+      "first_audio_ms": 4406,
+      "audio_frames": 65
+    },
+    "task_count_frames": [
+      {
+        "type": "tasks",
+        "running": 3,
+        "received_at": 1796162653.2690072
+      },
+      {
+        "type": "tasks",
+        "running": 2,
+        "received_at": 1796162660.675333
+      }
+    ]
+  },
+  "web_settings_api": {
+    "device_id": "64bc5bf1400ef306",
+    "get_before": {
+      "online": true,
+      "supported": true,
+      "volume": 100,
+      "muted": false
+    },
+    "post_vol_65": {
+      "status": 200,
+      "body": {
+        "online": true,
+        "supported": true,
+        "volume": 65,
+        "muted": false
+      }
+    },
+    "post_mute_true": {
+      "status": 200,
+      "body": {
+        "online": true,
+        "supported": true,
+        "volume": 65,
+        "muted": true
+      }
+    },
+    "post_mute_false_422": {
+      "status": 422
+    },
+    "ws_received_settings": [
+      {
+        "type": "settings",
+        "volume": 65
+      },
+      {
+        "type": "settings",
+        "mute": true
+      }
+    ]
+  },
+  "memory_api": {
+    "overview_status": 200,
+    "initial_notes": 2,
+    "initial_dreams": 0,
+    "put_note_status": 200,
+    "dream_status": 200,
+    "dream_result": {
+      "id": "dream-20261201-220424-ab71f5",
+      "at": "2026-12-01T22:04:24.298321+00:00",
+      "mode": "deterministic",
+      "since": "2026-11-30T22:04:24.298321+00:00",
+      "until": null,
+      "conversations_read": 76,
+      "commit_before": "c46b2a68c170bea6729c6ef9023b692ae6456266",
+      "commit_after": "d5c00a36d78801b4221961e74250488cc2902af3",
+      "summary": "Reviewed memory drive; no changes needed.",
+      "added": [],
+      "merged": [],
+      "dropped": [],
+      "updated_files": [
+        "usim-test.md"
+      ],
+      "reverted": false
+    },
+    "revert_status": 200,
+    "final_notes": 3,
+    "final_dreams": 1
+  },
+  "finished_at": "2026-12-01T22:04:24.823111+00:00"
+}
