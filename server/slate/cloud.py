@@ -334,8 +334,11 @@ def setup() -> None:
         "OPENAI_API_KEY": os.environ["OPENAI_API_KEY"],
         "GEMINI_API_KEY": os.environ["GEMINI_API_KEY"],
     }
+    search = os.environ.get("SLATE_SEARCH") or settings.get("search", "parallel")
+    settings["search"] = search
+    LOCAL.write_text(json.dumps(settings, indent=2))
     search_key = os.environ.get(runtime.SEARCH_KEY)
-    if search_key and os.environ.get("SLATE_SEARCH") != "native":
+    if search_key and search != "native":
         values[runtime.SEARCH_KEY] = search_key
     modal.Secret.objects.delete(SECRET, allow_missing=True)
     modal.Secret.objects.create(SECRET, values)
@@ -365,6 +368,9 @@ def deploy() -> None:
         LOCAL.write_text(json.dumps(settings, indent=2))
         print("slate.cloud: publishing the service URL to the container secret")
         setup()
+        settings = local_settings() | {
+            key: settings[key] for key in ("url", "agent_url", "dashboard_url")
+        }
         subprocess.run(command, check=True)
     LOCAL.write_text(json.dumps(settings, indent=2))
     print(f"slate.cloud: deployed at {url}")
