@@ -1,10 +1,12 @@
 import asyncio
 import logging
+import random
 import unittest
 from unittest.mock import patch
 
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from slate.tasks import service as service_module
 from slate.tasks import speech
 from slate.tasks.judge import RunTrace, judge
 from slate.tasks.ledger import RERUNS, Ledger, LedgerError, MootError
@@ -51,6 +53,10 @@ class Listener:
         self.heard: list[Delivery] = []
         self.cleared: list[str] = []
         self.answers = list(answers or [])
+        self.quiet = float("inf")
+
+    def quiet_seconds(self) -> float:
+        return self.quiet
 
     async def deliver(self, item: Delivery) -> str:
         self.heard.append(item)
@@ -1308,6 +1314,75 @@ class TaskServiceTests(unittest.IsolatedAsyncioTestCase):
         await tasks.deliver_all()
         self.assertEqual(last.heard[0].delivery_id, task.delivery_id + "-13")
         self.assertIsNotNone((await tasks.ledger.task(task.id)).spoken_at)
+
+    async def test_a_talked_over_result_waits_for_quiet_before_it_is_tried_again(self):
+        tasks, _ = self.service(answer("Ok."))
+        token, _ = turn_scope(tasks)
+        task = await tasks.accept(token, "Talked over", "r", True)
+        await settle(tasks)
+        listener = Listener(["cancelled"])
+        tasks.connect(listener)
+        await tasks.deliver_all()
+        for _ in range(140):
+            listener.quiet = 1.0
+            await tasks.deliver_all()
+        self.assertEqual(len(listener.heard), 1)
+        stored = await tasks.ledger.task(task.id)
+        self.assertEqual(stored.delivery_attempts, 1)
+        self.assertIsNone(stored.given_up_at)
+        listener.quiet = service_module.QUIET_SECONDS
+        await tasks.deliver_all()
+        self.assertEqual(
+            [item.delivery_id for item in listener.heard],
+            [task.delivery_id + "-1", task.delivery_id + "-2"],
+        )
+        self.assertIsNotNone((await tasks.ledger.task(task.id)).spoken_at)
+
+    async def test_retries_of_a_talked_over_result_follow_quiet_windows(self):
+        rng = random.Random(20261201)
+        for _ in range(30):
+            tasks, _ = self.service(answer("Ok."))
+            token, _ = turn_scope(tasks)
+            task = await tasks.accept(token, "Busy user", "r", True)
+            await settle(tasks)
+            gaps = [rng.choice([0.0, 2.0, 9.9, 10.0, 30.0]) for _ in range(25)]
+            listener = Listener(["cancelled"] * (len(gaps) + 1))
+            tasks.connect(listener)
+            await tasks.deliver_all()
+            for gap in gaps:
+                listener.quiet = gap
+                await tasks.deliver_all()
+            quiet_windows = sum(1 for gap in gaps if gap >= 10.0)
+            self.assertEqual(len(listener.heard), 1 + quiet_windows)
+            stored = await tasks.ledger.task(task.id)
+            self.assertEqual(stored.delivery_attempts, 1 + quiet_windows)
+            self.assertIsNone(stored.given_up_at)
+
+    async def test_a_talked_over_result_wakes_the_delivery_loop_once_quiet(self):
+        with patch.object(service_module, "QUIET_SECONDS", 0.05):
+            tasks, _ = self.service(answer("Ok."))
+            token, _ = turn_scope(tasks)
+            await tasks.accept(token, "Talked over", "r", True)
+            await settle(tasks)
+            tasks.connect(Listener(["cancelled"]))
+            await tasks.deliver_all()
+            tasks.wake.clear()
+            await asyncio.wait_for(tasks.wake.wait(), 1)
+
+    async def test_a_new_connection_tries_a_talked_over_result_right_away(self):
+        tasks, _ = self.service(answer("Ok."))
+        token, _ = turn_scope(tasks)
+        task = await tasks.accept(token, "Reconnect", "r", True)
+        await settle(tasks)
+        first = Listener(["cancelled"])
+        first.quiet = 0.0
+        tasks.connect(first)
+        await tasks.deliver_all()
+        second = Listener()
+        second.quiet = 0.5
+        tasks.connect(second)
+        await tasks.deliver_all()
+        self.assertEqual(second.heard[0].delivery_id, task.delivery_id + "-2")
 
     async def test_an_occurrence_saved_but_never_started_starts_on_the_next_tick(self):
         clock = Clock()

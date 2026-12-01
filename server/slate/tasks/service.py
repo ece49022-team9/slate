@@ -19,6 +19,7 @@ GATED_TOOL = re.compile(r"<([\w.-]+)>")
 TICK_SECONDS = 1.0
 RETRY_SECONDS = 30.0
 CONNECTION_TRIES = 1
+QUIET_SECONDS = 10.0
 HEARTBEAT_SECONDS = 5.0
 RECOVER_SECONDS = 15.0
 TOUCH_SECONDS = 6 * 3600.0
@@ -71,6 +72,8 @@ class Listener(Protocol):
 
     async def clear(self, request_id: str) -> bool: ...
 
+    def quiet_seconds(self) -> float: ...
+
 
 @dataclass
 class Delivery:
@@ -108,6 +111,13 @@ class Live:
 class Connection:
     listener: Listener
     tries: dict[str, int] = field(default_factory=dict)
+    talked_over: set[str] = field(default_factory=set)
+    waking: asyncio.TimerHandle | None = None
+
+    def held(self, item: "Delivery") -> float:
+        if item.key not in self.talked_over:
+            return 0.0
+        return max(0.0, QUIET_SECONDS - self.listener.quiet_seconds())
 
 
 def gated_tool(event: dict) -> str | None:
@@ -657,11 +667,15 @@ class Tasks:
             if connection.listener.closed:
                 self.connection = None
                 return
-            items = [
+            waiting = [
                 item
                 for item in await self.pending_deliveries()
                 if connection.tries.get(item.key, 0) < CONNECTION_TRIES
             ]
+            items = [item for item in waiting if not connection.held(item)]
+            held = [connection.held(item) for item in waiting if connection.held(item)]
+            if held:
+                self.wake_after(connection, min(held))
             if not items:
                 return
             item = items[0]
@@ -688,7 +702,21 @@ class Tasks:
                 )
             if result == "cancelled":
                 connection.tries.pop(item.key, None)
+                connection.talked_over.add(item.key)
+                logger.info(
+                    "slate.tasks: %s was talked over; it waits for %.0f s of quiet",
+                    item.key,
+                    QUIET_SECONDS,
+                )
+                self.wake_after(connection, QUIET_SECONDS)
                 return
+
+    def wake_after(self, connection: Connection, seconds: float) -> None:
+        if connection.waking is not None:
+            connection.waking.cancel()
+        connection.waking = asyncio.get_running_loop().call_later(
+            seconds, self.wake.set
+        )
 
     async def played(self, delivery_id: str) -> None:
         task_id = owner(delivery_id)
