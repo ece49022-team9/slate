@@ -728,6 +728,24 @@ class RouteTests(unittest.TestCase):
             )
 
 
+class TaskScopeTests(unittest.TestCase):
+    def test_a_background_task_is_told_it_cannot_move_slate(self):
+        with service() as client:
+            client.app.state.places = FakePlaces()
+            client.app.state.tasks.open_scope(
+                "task-scope",
+                Scope(kind="task", trace=RunTrace(read_only=True), task_id="k1"),
+            )
+            refused = client.post(
+                "/api/home",
+                json={"place": "Chicago"},
+                headers={"Authorization": "Bearer task-scope"},
+            )
+            self.assertEqual(refused.status_code, 409)
+            self.assertIn("cannot change where Slate lives", refused.json()["detail"])
+            self.assertEqual(client.app.state.places.asked, [])
+
+
 class Listener:
     closed = False
     device_id = "0123456789abcdef"

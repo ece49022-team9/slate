@@ -122,7 +122,7 @@ async def set_home(
     body: HomeRequest, request: Request, service: Service, token: Scoped
 ) -> dict:
     try:
-        entry = service.require_turn(token)
+        entry = service.require_home_turn(token)
     except LedgerError as error:
         raise HTTPException(409, str(error)) from error
     try:
