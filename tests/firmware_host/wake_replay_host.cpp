@@ -28,6 +28,8 @@ alignas(tflite::MicroInterpreter) uint8_t interp_storage[sizeof(tflite::MicroInt
 std::vector<uint8_t> model_storage;
 FrontendState frontend;
 bool frontend_ready = false;
+unsigned current_step_ms = 10;
+size_t current_hop_samples = WAKE_HOP_SAMPLES;
 tflite::MicroInterpreter* interpreter = nullptr;
 TfLiteTensor* input_tensor = nullptr;
 TfLiteTensor* output_tensor = nullptr;
@@ -68,14 +70,18 @@ tflite::MicroMutableOpResolver<20>& op_resolver() {
   return resolver;
 }
 
-void ensure_frontend() {
-  if (frontend_ready) {
+void ensure_frontend(unsigned step_ms = 10) {
+  if (frontend_ready && current_step_ms == step_ms) {
     FrontendReset(&frontend);
     return;
   }
+  if (frontend_ready) {
+    FrontendFreeStateContents(&frontend);
+    frontend_ready = false;
+  }
   FrontendConfig cfg = {};
   cfg.window.size_ms = 30;
-  cfg.window.step_size_ms = 10;
+  cfg.window.step_size_ms = step_ms;
   cfg.filterbank.num_channels = WAKE_FEATURES;
   cfg.filterbank.lower_band_limit = 125.0f;
   cfg.filterbank.upper_band_limit = 7500.0f;
@@ -91,12 +97,14 @@ void ensure_frontend() {
   cfg.log_scale.scale_shift = 6;
   if (!FrontendPopulateState(&cfg, &frontend, 16000)) exit(3);
   frontend_ready = true;
+  current_step_ms = step_ms;
+  current_hop_samples = size_t(step_ms) * 16;
 }
 
 void reset_all() {
   if (!interpreter) exit(4);
   if (interpreter->Reset() != kTfLiteOk) exit(4);
-  ensure_frontend();
+  ensure_frontend(current_step_ms);
   detector = WakeDetector(detector_settings);
   detector.reset();
   step_pos = 0;
@@ -258,16 +266,27 @@ void cmd_replay_features() {
   }
 }
 
+void cmd_set_step_ms() {
+  unsigned step_ms;
+  if (scanf("%u", &step_ms) != 1 || (step_ms != 10 && step_ms != 20)) {
+    printf("err bad_step_ms\n");
+    return;
+  }
+  ensure_frontend(step_ms);
+  if (interpreter) reset_all();
+  printf("ok %u\n", step_ms);
+}
+
 void cmd_replay_pcm() {
   if (!interpreter) exit(4);
   unsigned count;
   if (scanf("%u", &count) != 1) exit(2);
-  int16_t hop[WAKE_HOP_SAMPLES];
+  int16_t hop[320];
   int8_t quantized[WAKE_FEATURES];
   for (unsigned i = 0; i < count; ++i) {
     unsigned armed, speaking;
     if (scanf("%u %u", &armed, &speaking) != 2) exit(2);
-    for (size_t s = 0; s < WAKE_HOP_SAMPLES; ++s) {
+    for (size_t s = 0; s < current_hop_samples; ++s) {
       int v;
       if (scanf("%d", &v) != 1) exit(2);
       hop[s] = int16_t(v);
@@ -275,7 +294,7 @@ void cmd_replay_pcm() {
     bool valid = false;
     if (!speaking) {
       size_t used = 0;
-      FrontendOutput feat = FrontendProcessSamples(&frontend, hop, WAKE_HOP_SAMPLES, &used);
+      FrontendOutput feat = FrontendProcessSamples(&frontend, hop, current_hop_samples, &used);
       valid = feat.size == WAKE_FEATURES;
       if (valid) {
         for (size_t k = 0; k < WAKE_FEATURES; ++k) quantized[k] = wake_quantize(feat.values[k]);
@@ -356,6 +375,7 @@ int main() {
     std::string name = cmd;
     if (name == "load") cmd_load();
     else if (name == "configure") cmd_configure();
+    else if (name == "set_step_ms") cmd_set_step_ms();
     else if (name == "reset") {
       reset_all();
       printf("ok\n");
