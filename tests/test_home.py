@@ -398,6 +398,10 @@ class LookupTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(seen[0].url.params["lon"], "-86.91")
         self.assertNotIn("40.4258", str(seen[0].url))
         self.assertIn("Slate", seen[0].headers["user-agent"])
+        self.assertIn(
+            "https://github.com/ece49022-team9/slate/issues",
+            seen[0].headers["user-agent"],
+        )
         with self.assertRaises(PlaceError) as caught:
             await lookup.near(95, 0)
         self.assertEqual(caught.exception.status, 400)

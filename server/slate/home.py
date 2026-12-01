@@ -21,7 +21,9 @@ from slate.time_zone import default_zone
 logger = logging.getLogger("slate.home")
 SEARCH = "https://geocoding-api.open-meteo.com/v1/search"
 REVERSE = "https://nominatim.openstreetmap.org/reverse"
-USER_AGENT = "Slate/0.1 (home location lookup)"
+USER_AGENT = (
+    "Slate/0.1 (home location lookup; +https://github.com/ece49022-team9/slate/issues)"
+)
 LOOKUP_SECONDS = 8
 RESULTS = 5
 CANDIDATES = 20
