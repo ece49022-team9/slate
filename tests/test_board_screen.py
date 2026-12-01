@@ -20,7 +20,7 @@ def fake_board(directory: str, answer: bool):
         sent.append(data)
         if data == b"v" and answer:
             counter["frame"] += 1
-            pixels = np.full((240, 320), counter["frame"], np.uint16)
+            pixels = np.full((320, 240), counter["frame"], np.uint16)
             stream = b"slate.state: 1\r\n" + encode(pixels, frame=counter["frame"])
             loop = asyncio.get_running_loop()
             for at in range(0, len(stream), 7):
@@ -50,7 +50,7 @@ class BoardScreenTests(unittest.IsolatedAsyncioTestCase):
                 link.close()
             snapshot = bridge.snapshot()["screen"]
             self.assertGreaterEqual(snapshot["frame"], 3)
-            self.assertEqual((snapshot["width"], snapshot["height"]), (320, 240))
+            self.assertEqual((snapshot["width"], snapshot["height"]), (240, 320))
             self.assertEqual(bridge.state, "listening")
             self.assertEqual(bridge.screen_image(), bridge.screen.png())
             self.assertTrue(bridge.screen_image().startswith(b"\x89PNG"))
