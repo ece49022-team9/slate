@@ -1,7 +1,10 @@
 import logging
+import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from slate.access.devices import Devices
 from slate.access.eduroam import Directory
@@ -43,3 +46,7 @@ app.include_router(voice_router, prefix="/api")
 app.include_router(device_router, prefix="/api")
 app.include_router(tasks_router, prefix="/api")
 app.include_router(access_router, prefix="/api")
+
+web = Path(os.getenv("SLATE_WEB", Path(__file__).resolve().parents[2] / "web/dist"))
+if web.is_dir():
+    app.mount("/", StaticFiles(directory=web, html=True), name="web")
