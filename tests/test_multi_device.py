@@ -1,4 +1,5 @@
 import asyncio
+import contextvars
 import json
 import os
 import random
@@ -27,6 +28,7 @@ B = "b" * 16
 C = "c" * 16
 DEVICES = (A, B, C, None)
 HELLO = json.dumps({"type": "hello", "mcu": "esp32s3"})
+CONNECTING: contextvars.ContextVar = contextvars.ContextVar("connecting", default="")
 
 
 class Agent:
@@ -79,76 +81,112 @@ async def settle(tasks: Tasks) -> None:
     await asyncio.sleep(0)
 
 
-async def route_run(steps):
+class Paced(Listener):
+    def __init__(self, device_id, delays, inflight, overlaps) -> None:
+        super().__init__(device_id)
+        self.delays = delays
+        self.inflight = inflight
+        self.overlaps = overlaps
+
+    async def deliver(self, item):
+        if item.key in self.inflight:
+            self.overlaps.append(item.key)
+        self.inflight.add(item.key)
+        self.heard.append(item)
+        try:
+            await asyncio.sleep(self.delays.pop(0) if self.delays else 0)
+        finally:
+            self.inflight.discard(item.key)
+        return "played"
+
+
+async def route_run(steps, delays):
     tasks = Tasks(Ledger(MemoryStore()), lambda: Agent())
     listeners: dict[str | None, Listener] = {}
     every: list[Listener] = []
     homes: dict[str, str | None] = {}
-    heard: list[tuple[str | None, str | None, bool]] = []
-    for index, (action, device) in enumerate(steps):
-        if action == "connect":
-            listener = Listener(device)
-            listeners[device] = listener
-            every.append(listener)
-            tasks.connect(listener)
-        elif action == "drop" and device in listeners:
-            listeners.pop(device).closed = True
-        elif action == "task":
-            token = scope(tasks, f"s{index}", device)
-            task = await tasks.accept(token, f"T{index}", f"r{index}", True)
-            homes[task.id] = device
-            await settle(tasks)
-        connected = {
-            name for name, listener in listeners.items() if not listener.closed
-        }
-        before = {name: len(listener.heard) for name, listener in listeners.items()}
-        await tasks.deliver_all()
-        for name, listener in listeners.items():
-            for item in listener.heard[before[name] :]:
-                heard.append((name, homes.get(item.task_id), None in connected))
-    for device in DEVICES:
-        if device not in listeners or listeners[device].closed:
-            listeners[device] = Listener(device)
-            every.append(listeners[device])
-            tasks.connect(listeners[device])
-    await tasks.deliver_all()
-    unspoken = [task.id for task in await tasks.ledger.unspoken()]
-    final = {
-        task_id: sorted(
-            {
-                listener.device_id
-                for listener in every
-                if any(item.task_id == task_id for item in listener.heard)
-            },
-            key=str,
-        )
-        for task_id in homes
-    }
-    return heard, homes, unspoken, final
+    unattributed: set[str] = set()
+    retired: set[str] = set()
+    inflight: set[str] = set()
+    overlaps: list[str] = []
+    await tasks.start()
+    try:
+        for index, (action, device) in enumerate(steps):
+            if action == "connect" and device not in retired:
+                listener = Paced(device, list(delays), inflight, overlaps)
+                listeners[device] = listener
+                every.append(listener)
+                tasks.connect(listener)
+            elif action == "drop" and device in listeners:
+                listeners.pop(device).closed = True
+            elif action == "task":
+                token = scope(tasks, f"s{index}", device)
+                task = await tasks.accept(token, f"T{index}", f"r{index}", True)
+                homes[task.id] = device
+            elif action == "old task":
+                task = await tasks.ledger.accept(
+                    title=f"Old {index}", request="r", read_only=True
+                )
+                tasks.launch(task)
+                unattributed.add(task.id)
+            elif action == "remove" and device is not None:
+                retired.add(device)
+                if device in listeners:
+                    listeners.pop(device).closed = True
+                await tasks.retire(device)
+            tasks.kick()
+            await asyncio.sleep(0.002)
+        for device in DEVICES:
+            if device in retired:
+                continue
+            if device not in listeners or listeners[device].closed:
+                listeners[device] = Paced(device, [], inflight, overlaps)
+                every.append(listeners[device])
+                tasks.connect(listeners[device])
+        tasks.kick()
+        for _ in range(400):
+            await asyncio.sleep(0.005)
+            if not await tasks.ledger.unspoken() and not tasks.inflight:
+                break
+        unspoken = [task.id for task in await tasks.ledger.unspoken()]
+    finally:
+        await tasks.close()
+    heard: dict[str, list[str | None]] = {}
+    for listener in every:
+        for item in listener.heard:
+            heard.setdefault(item.task_id, []).append(listener.device_id)
+    return heard, homes, unattributed, retired, unspoken, overlaps
 
 
 class RoutingProperties(unittest.TestCase):
-    @settings(max_examples=150, deadline=None)
+    @settings(max_examples=120, deadline=None)
     @given(
         st.lists(
             st.tuples(
-                st.sampled_from(["connect", "drop", "task"]),
+                st.sampled_from(
+                    ["connect", "connect", "drop", "task", "task", "old task", "remove"]
+                ),
                 st.sampled_from(DEVICES),
             ),
             max_size=25,
-        )
+        ),
+        st.lists(st.sampled_from([0, 0, 0.001, 0.004]), max_size=6),
     )
-    def test_results_reach_only_the_device_whose_turn_made_them(self, steps):
-        heard, homes, unspoken, final = asyncio.run(route_run(steps))
-        for name, home, legacy_online in heard:
-            if home is not None:
-                self.assertEqual(name, home)
-            elif legacy_online:
-                self.assertIsNone(name)
+    def test_results_reach_only_the_device_whose_turn_made_them(self, steps, delays):
+        heard, homes, unattributed, retired, unspoken, overlaps = asyncio.run(
+            route_run(steps, delays)
+        )
+        self.assertEqual(overlaps, [])
         self.assertEqual(unspoken, [])
+        for task_id, devices in heard.items():
+            self.assertEqual(len(devices), 1, task_id)
         for task_id, home in homes.items():
-            if home is not None:
-                self.assertEqual(final[task_id], [home])
+            if home in retired:
+                self.assertTrue(heard.get(task_id), task_id)
+            else:
+                self.assertEqual(set(heard.get(task_id, [])), {home}, task_id)
+        for task_id in unattributed:
+            self.assertTrue(heard.get(task_id), task_id)
 
 
 class HomeTests(unittest.IsolatedAsyncioTestCase):
@@ -168,6 +206,7 @@ class HomeTests(unittest.IsolatedAsyncioTestCase):
             A,
         )
         await settle(tasks)
+        await asyncio.gather(*tasks.writes)
         kinds = {"task/": Task, "job/": Job, "approval/": Approval}
         for prefix, record in kinds.items():
             found = await store.items(prefix)
@@ -292,6 +331,137 @@ class HomeTests(unittest.IsolatedAsyncioTestCase):
             gate.set()
             await tasks.close()
 
+    async def test_an_old_result_in_flight_is_never_spoken_twice(self):
+        gate = asyncio.Event()
+
+        class Held(Listener):
+            async def deliver(self, item):
+                self.heard.append(item)
+                await gate.wait()
+                return "played"
+
+        tasks = Tasks(Ledger(MemoryStore()), lambda: Agent())
+        task = await tasks.ledger.accept(title="Old", request="r", read_only=True)
+        tasks.launch(task)
+        await settle(tasks)
+        holder, newcomer = Held(A), Listener(None)
+        tasks.connect(holder)
+        await tasks.start()
+        try:
+            for _ in range(100):
+                await asyncio.sleep(0.002)
+                if holder.heard:
+                    break
+            tasks.connect(newcomer)
+            for _ in range(50):
+                await asyncio.sleep(0.002)
+            self.assertEqual((len(holder.heard), newcomer.heard), (1, []))
+            gate.set()
+            for _ in range(100):
+                await asyncio.sleep(0.002)
+                if (await tasks.ledger.task(task.id)).spoken_at is not None:
+                    break
+            stored = await tasks.ledger.task(task.id)
+            self.assertEqual(stored.delivery_attempts, 1)
+            self.assertIsNotNone(stored.spoken_at)
+            self.assertEqual(newcomer.heard, [])
+        finally:
+            gate.set()
+            await tasks.close()
+
+    async def test_legacy_results_wait_for_the_legacy_device(self):
+        tasks = Tasks(Ledger(MemoryStore()), lambda: Agent())
+        task = await tasks.accept(scope(tasks, "s1", None), "Mine", "r", True)
+        await settle(tasks)
+        linked = Listener(A)
+        tasks.connect(linked)
+        await tasks.deliver_all()
+        self.assertEqual(linked.heard, [])
+        legacy = Listener(None)
+        tasks.connect(legacy)
+        await tasks.deliver_all()
+        self.assertEqual([item.task_id for item in legacy.heard], [task.id])
+
+    async def test_a_removed_device_hands_its_results_to_another(self):
+        tasks = Tasks(Ledger(MemoryStore()), lambda: Agent())
+        task = await tasks.accept(scope(tasks, "s1", A), "Gone", "r", True)
+        await settle(tasks)
+        other = Listener(B)
+        tasks.connect(other)
+        await tasks.deliver_all()
+        self.assertEqual(other.heard, [])
+        await tasks.retire(A)
+        await tasks.deliver_all()
+        self.assertEqual([item.task_id for item in other.heard], [task.id])
+        fresh = Tasks(tasks.ledger, lambda: Agent())
+        self.assertIsNone(await fresh.task_home(await tasks.ledger.task(task.id)))
+
+    async def test_an_old_approval_is_cleared_where_it_was_asked(self):
+        tasks = Tasks(Ledger(MemoryStore()), lambda: Agent())
+        task = await tasks.ledger.accept(title="Old", request="r", read_only=False)
+        legacy = Listener(None)
+        tasks.connect(legacy)
+        await tasks.requested(
+            {"type": "approval.request", "run_id": "run", "request_id": "ask1"},
+            Agent(),
+            RunTrace(),
+            None,
+            task.id,
+            None,
+        )
+        await tasks.deliver_all()
+        self.assertEqual([item.delivery_id for item in legacy.heard], ["aask1"])
+        legacy.closed = True
+        linked = Listener(A)
+        tasks.connect(linked)
+        tasks.live.pop("ask1", None)
+        await tasks.cancel_approval("ask1", "run ended")
+        self.assertEqual(linked.cleared, [])
+        back = Listener(None)
+        tasks.connect(back)
+        await tasks.deliver_all()
+        self.assertEqual(back.cleared, ["ask1"])
+        self.assertEqual(tasks.clears, {})
+
+    async def test_a_stuck_device_never_holds_up_another(self):
+        hung = asyncio.Event()
+
+        class Stuck(Listener):
+            async def clear(self, request_id):
+                await hung.wait()
+                return True
+
+        tasks = Tasks(Ledger(MemoryStore()), lambda: Agent())
+        stuck, other = Stuck(A), Listener(B)
+        tasks.connect(stuck)
+        tasks.connect(other)
+        held, mine = RunTrace(), RunTrace()
+        for trace, request_id, device in ((held, "askA", A), (mine, "askB", B)):
+            await tasks.requested(
+                {"type": "approval.request", "run_id": "r", "request_id": request_id},
+                Agent(),
+                trace,
+                None,
+                None,
+                "turn",
+                device,
+            )
+        with patch("slate.tasks.service.CLEAR_SECONDS", 0.05):
+            stalled = asyncio.create_task(tasks.release(held))
+            await asyncio.sleep(0.01)
+            async with asyncio.timeout(0.5):
+                await tasks.release(mine)
+            self.assertEqual(other.cleared, ["askB"])
+            await tasks.accept(scope(tasks, "s1", B), "Fast", "r", True)
+            await settle(tasks)
+            async with asyncio.timeout(0.5):
+                await tasks.deliver_to(tasks.connections[B])
+            self.assertEqual(len(other.heard), 1)
+            with self.assertLogs("slate.tasks", "WARNING"):
+                await stalled
+        self.assertIn("askA", tasks.clears)
+        hung.set()
+
 
 class Socket:
     count = 0
@@ -351,6 +521,17 @@ class TurnAgent:
         elif action == "task":
             task = await self.sim.tasks.accept(token, f"T {turn_id}", "count", True)
             self.sim.homes[task.id] = device
+        elif action == "approval":
+            request_id = f"ask-{turn_id}"
+            self.sim.approvals[request_id] = device
+            await progress(
+                {
+                    "type": "approval.request",
+                    "request_id": request_id,
+                    "run_id": f"run-{turn_id}",
+                    "command": "Send a text",
+                }
+            )
         await progress({"type": "reply.delta", "delta": "Done."})
         return "Done."
 
@@ -381,6 +562,9 @@ class Simulation:
         self.violations: list[str] = []
         self.evictions: list[tuple[str | None, int]] = []
         self.played: list[tuple[str | None, str]] = []
+        self.approvals: dict[str, str | None] = {}
+        self.asked: list[tuple[str | None, str]] = []
+        self.cleared: list[tuple[str | None, str]] = []
 
     def name(self, device: str | None) -> str:
         return "legacy" if device is None else device
@@ -408,19 +592,24 @@ class Simulation:
                     "custom": True,
                 }
             )
+        if kind in ("approval", "approval_cleared"):
+            request_id = event.get("request_id")
+            holder = self.approvals.get(request_id, "missing")
+            if holder != socket.device:
+                self.violations.append(
+                    f"{kind} {request_id} of {self.name(holder)} reached "
+                    f"{self.name(socket.device)}"
+                )
+            target = self.asked if kind == "approval" else self.cleared
+            target.append((socket.device, request_id))
         delivery = event.get("delivery_id")
         if isinstance(delivery, str) and delivery.startswith("d"):
             task_id = owner(delivery)
             home = self.homes.get(task_id, "missing")
-            legacy_up = self.up(None)
-            if home is not None and home != socket.device:
+            if home != socket.device:
                 self.violations.append(
                     f"{delivery} of {self.name(home)} reached "
                     f"{self.name(socket.device)}"
-                )
-            if home is None and legacy_up and socket.device is not None:
-                self.violations.append(
-                    f"unattributed {delivery} skipped the legacy device"
                 )
             if kind == "reply" and event.get("final"):
                 self.played.append((socket.device, task_id))
@@ -429,8 +618,7 @@ class Simulation:
     def closed(self, socket: Socket, code: int) -> None:
         if code != 4000:
             return
-        newest = self.sockets.get(socket.device)
-        if newest is None or newest is socket or newest.device != socket.device:
+        if CONNECTING.get() != socket.device or self.sockets[socket.device] is socket:
             self.violations.append(
                 f"socket {socket.number} of {self.name(socket.device)} was evicted "
                 "without a newer connection of its own device"
@@ -442,6 +630,7 @@ class Simulation:
         return socket is not None and not socket.gone
 
     async def connect(self, device: str | None) -> None:
+        CONNECTING.set(device)
         socket = Socket(self, device)
         self.sockets[device] = socket
         session = await self.sessions.connect(socket, Hello(type="hello"), device)
@@ -501,7 +690,16 @@ class Simulation:
         for _ in range(self.random.randint(1, 3)):
             device = self.random.choice(DEVICES)
             move = self.random.choice(
-                ["connect", "connect", "drop", "chat", "command", "task", "task"]
+                [
+                    "connect",
+                    "connect",
+                    "drop",
+                    "chat",
+                    "command",
+                    "task",
+                    "task",
+                    "approval",
+                ]
             )
             moves.append((move, device))
         work = []
@@ -582,7 +780,14 @@ def heard_text(sim: Simulation) -> str:
 class MultiDeviceSimulation(unittest.IsolatedAsyncioTestCase):
     async def test_seeded_devices_never_disturb_each_other(self):
         seeds = int(os.environ.get("SLATE_SIM_SEEDS", "25"))
-        reached = {"commands": 0, "evictions": 0, "linked plays": 0, "legacy plays": 0}
+        reached = {
+            "commands": 0,
+            "evictions": 0,
+            "linked plays": 0,
+            "legacy plays": 0,
+            "approvals": 0,
+            "clears": 0,
+        }
         for seed in range(seeds):
             with self.subTest(seed=seed):
                 sim = await simulate(seed)
@@ -593,6 +798,8 @@ class MultiDeviceSimulation(unittest.IsolatedAsyncioTestCase):
                 )
                 reached["commands"] += len(sim.commands)
                 reached["evictions"] += len(sim.evictions)
+                reached["approvals"] += len(sim.asked)
+                reached["clears"] += len(sim.cleared)
                 for _, task_id in sim.played:
                     if sim.homes.get(task_id) is None:
                         reached["legacy plays"] += 1
