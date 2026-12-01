@@ -14,6 +14,24 @@ DEVICE_TOOLS = (
     "device_show_text",
     "device_get_status",
 )
+AUXILIARY = (
+    "memory",
+    "todo",
+    "todo_list",
+    "skills_list",
+    "skill_view",
+    "session_search",
+    "clarify",
+    "web_extract",
+)
+BROWSER_VIEWS = (
+    "browser_snapshot",
+    "browser_vision",
+    "browser_get_images",
+    "browser_console",
+    "browser_scroll",
+    "browser_wait",
+)
 EVIDENCE_MIN = 6
 REFUSALS = {"expired": "approval_expired", "denied": "approval_denied"}
 VAGUE = {
@@ -290,3 +308,33 @@ def judge(
     if not answer.strip():
         return Outcome(kind="failed", reason="no_answer")
     return None
+
+
+def shortfall(trace: RunTrace) -> Outcome | None:
+    claim = trace.claims[-1] if trace.claims else None
+    if claim is not None:
+        if claim.status == "failed":
+            return Outcome(
+                kind="failed", summary=clipped(claim.summary), reason="reported_failure"
+            )
+        return None
+    work = [
+        each
+        for each in trace.completions
+        if not own(each.tool) and not each.tool.endswith(AUXILIARY)
+    ]
+    primary = [each for each in work if not each.tool.endswith(DEVICE_TOOLS)]
+    work = primary or work
+    if not work:
+        return None
+    opened = [each for each in work if each.tool.endswith("browser_navigate")]
+    blind = bool(opened) and all(each.error for each in opened)
+    if any(
+        not each.error and not (blind and each.tool.endswith(BROWSER_VIEWS))
+        for each in work
+    ):
+        return None
+    failed = [each for each in work if each.error] or work
+    return Outcome(
+        kind="failed", summary=clipped(failed[-1].preview), reason="tools_failed"
+    )

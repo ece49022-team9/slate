@@ -31,7 +31,7 @@ from slate.plain_text import PlainStream, for_display, for_speech
 from slate.screen.cards import verdict
 from slate.screen.compose import compose, schedule_card, task_card
 from slate.tasks import speech
-from slate.tasks.judge import RunTrace, judge
+from slate.tasks.judge import RunTrace, judge, shortfall
 from slate.tasks.ledger import LedgerError, MootError
 from slate.tasks.service import Delivery, Scope, Tasks
 from slate.time_zone import device_time_zone
@@ -174,6 +174,16 @@ def tool_fields(tool: str) -> dict:
         if name.startswith(prefix) or name.endswith(prefix):
             return {"label": label}
     return {"label": WORKING_LABEL}
+
+
+def unheld_kind(trace: RunTrace) -> str:
+    outcome = shortfall(trace)
+    if outcome is None:
+        return "completed"
+    logger.info(
+        "Turn ended %s (%s): %s", outcome.display, outcome.reason, outcome.summary
+    )
+    return outcome.display
 
 
 def pieces(text: str) -> list[str]:
@@ -675,7 +685,7 @@ class VoiceSession:
             extra = "" if prose.rstrip(".!").lower() in ("", "ok", "okay") else prose
             shown = " ".join([*told, answer.strip()]).strip()
             return extra, shown, "completed"
-        return prose, answer, "completed"
+        return prose, answer, unheld_kind(trace)
 
     async def respond(self, turn: Turn, text: str, tts_timing: list) -> tuple[str, str]:
         queue: asyncio.Queue[str | None] = asyncio.Queue()
@@ -850,7 +860,7 @@ class VoiceSession:
                     )
                     turn.timing.mark("reply_text_published")
                 await stream(streamed, final=True)
-                return await self.show_screen(turn, answer), "completed"
+                return await self.show_screen(turn, answer), unheld_kind(trace)
             finally:
                 await queue.put(None)
 

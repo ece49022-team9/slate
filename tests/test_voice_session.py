@@ -1263,6 +1263,66 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(asked), 2, spoken)
         self.assertIn("declined the next OK", " ".join(spoken))
 
+    async def browse(self, steps, answer, report=None):
+        session = self.session()
+        spoken = []
+
+        async def generate(message, progress, *, device_context, place=None):
+            for tool, preview, error in steps:
+                await progress({"type": "tool.started", "tool": tool})
+                await progress(
+                    {
+                        "type": "tool.completed",
+                        "tool": tool,
+                        "preview": preview,
+                        "error": error,
+                    }
+                )
+            if report is not None:
+                session.tasks.report(session.turn.scope, report, "Summary.", "")
+            await progress({"type": "message.delta", "delta": answer})
+            return answer
+
+        async def speak(text, *, timings):
+            spoken.append(text)
+            yield b"\x01\x00"
+
+        session.agent.run = generate
+        with patch("slate.voice.session.speak_stream", speak):
+            reply, kind = await session.respond(session.turn, "request", [])
+        return reply, kind, spoken
+
+    async def test_a_page_that_never_opens_ends_unsuccessful_with_the_honest_answer(
+        self,
+    ):
+        dead = '{"success": false, "error": "net::ERR_NAME_NOT_RESOLVED"}'
+        answer = "I couldn't open that page, so I can't tell you what is on it."
+        reply, kind, spoken = await self.browse(
+            [("browser_navigate", dead, True), ("browser_snapshot", "blank", False)],
+            answer,
+        )
+        self.assertEqual((reply, kind), (answer, "unsuccessful"))
+        self.assertEqual(" ".join(spoken), answer)
+
+    async def test_a_retried_page_and_plain_answers_stay_done(self):
+        dead = '{"success": false, "error": "timeout"}'
+        for steps in (
+            [],
+            [("browser_navigate", dead, True), ("browser_navigate", "Hi", False)],
+            [("browser_navigate", dead, True), ("web_search", "open 6 to 12", False)],
+            [("memory", "store full", True)],
+        ):
+            _, kind, _ = await self.browse(steps, "It opens at six.")
+            self.assertEqual(kind, "completed", steps)
+
+    async def test_a_reported_failure_on_a_read_only_turn_is_unsuccessful(self):
+        _, kind, _ = await self.browse(
+            [("browser_navigate", "Example Domain", False)],
+            "That page had no hours on it.",
+            report="failed",
+        )
+        self.assertEqual(kind, "unsuccessful")
+
 
 def screen_label(label: object) -> bool:
     return (

@@ -6,7 +6,7 @@ from unittest.mock import patch
 from hypothesis import given, settings
 from hypothesis import strategies as st
 from slate.tasks import speech
-from slate.tasks.judge import RunTrace, judge
+from slate.tasks.judge import RunTrace, judge, shortfall
 from slate.tasks.ledger import RERUNS, Ledger, LedgerError, MootError
 from slate.tasks.records import TERMINAL, Outcome
 from slate.tasks.service import Delivery, Scope, Tasks, described
@@ -796,6 +796,129 @@ class JudgeProperties(unittest.TestCase):
         self.assertIsNone(
             judge(RunTrace(read_only=True), status="completed", answer="Hi.")
         )
+
+
+DEAD = (
+    '{"success": false, "error": "net::ERR_NAME_NOT_RESOLVED at non-existent.invalid"}'
+)
+LOOKUPS = [
+    "browser_navigate",
+    "browser_snapshot",
+    "browser_wait",
+    "web_search",
+    "run_python",
+    "mcp__slate_device__get_weather",
+    "memory",
+    "web_extract",
+    "device_show_text",
+    "mcp__slate_device__report_outcome",
+]
+
+
+class ShortfallProperties(unittest.TestCase):
+    def trace(self, steps):
+        trace = RunTrace()
+        for tool, preview, error in steps:
+            trace.tool_started(tool)
+            trace.tool_completed(tool, preview, error)
+        return trace
+
+    def test_a_dead_page_with_no_other_way_in_is_unsuccessful(self):
+        outcome = shortfall(self.trace([("browser_navigate", DEAD, True)]))
+        self.assertEqual(
+            (outcome.kind, outcome.reason, outcome.display),
+            ("failed", "tools_failed", "unsuccessful"),
+        )
+        self.assertIn("ERR_NAME_NOT_RESOLVED", outcome.summary)
+
+    def test_a_snapshot_of_a_page_that_never_opened_is_not_a_result(self):
+        trace = self.trace(
+            [
+                ("browser_navigate", DEAD, True),
+                ("browser_snapshot", "about:blank", False),
+                ("device_show_text", "shown", False),
+                ("memory", "saved", False),
+            ]
+        )
+        self.assertEqual(shortfall(trace).display, "unsuccessful")
+
+    def test_a_retry_that_lands_keeps_the_turn_done(self):
+        for steps in (
+            [("browser_navigate", DEAD, True), ("browser_navigate", "Example", False)],
+            [
+                ("browser_navigate", DEAD, True),
+                ("web_search", "6 am to midnight", False),
+            ],
+            [("run_python", "SyntaxError", True), ("run_python", "391", False)],
+        ):
+            self.assertIsNone(shortfall(self.trace(steps)), steps)
+
+    def test_quick_answers_and_side_tools_never_fail_a_turn(self):
+        self.assertIsNone(shortfall(RunTrace()))
+        self.assertIsNone(shortfall(self.trace([("memory", "full", True)])))
+        self.assertIsNone(
+            shortfall(self.trace([("web_extract", "search-only backend", True)]))
+        )
+
+    def test_the_agents_own_report_wins(self):
+        trace = self.trace([("browser_navigate", "Example Domain", False)])
+        trace.claim("failed", "The page had no hours listed.", "")
+        self.assertEqual(
+            (shortfall(trace).reason, shortfall(trace).display),
+            ("reported_failure", "unsuccessful"),
+        )
+        rescued = self.trace([("browser_navigate", DEAD, True)])
+        rescued.claim("finished", "Found the hours another way.", "")
+        self.assertIsNone(shortfall(rescued))
+
+    def test_a_failed_device_step_alone_is_unsuccessful(self):
+        trace = self.trace([("device_set_orb", "turn_expired", True)])
+        self.assertEqual(shortfall(trace).display, "unsuccessful")
+
+    @settings(max_examples=500, deadline=None)
+    @given(
+        steps=st.lists(
+            st.tuples(
+                st.sampled_from(LOOKUPS),
+                st.sampled_from(["Example Domain", DEAD, ""]),
+                st.booleans(),
+            ),
+            max_size=6,
+        ),
+        report=st.sampled_from([None, "finished", "failed"]),
+    )
+    def test_a_turn_fails_only_when_nothing_it_looked_up_landed(self, steps, report):
+        trace = self.trace(steps)
+        if report is not None:
+            trace.claim(report, "Summary.", "")
+        outcome = shortfall(trace)
+        if report == "failed":
+            self.assertEqual(outcome.reason, "reported_failure")
+            return
+        if report == "finished":
+            self.assertIsNone(outcome)
+            return
+        side = ("memory", "web_extract", "report_outcome")
+        work = [step for step in steps if not step[0].endswith(side)]
+        primary = [step for step in work if not step[0].startswith("device_")]
+        work = primary or work
+        navigations = [step for step in work if step[0] == "browser_navigate"]
+        blind = bool(navigations) and all(step[2] for step in navigations)
+        landed = any(
+            not error and not (blind and tool in ("browser_snapshot", "browser_wait"))
+            for tool, _, error in work
+        )
+        if not work or landed:
+            self.assertIsNone(outcome)
+        else:
+            self.assertEqual(outcome.display, "unsuccessful")
+            self.assertTrue(
+                all(
+                    step[2]
+                    for step in work
+                    if step[0] != "browser_snapshot" and step[0] != "browser_wait"
+                )
+            )
 
 
 WEEK = 7 * 86400

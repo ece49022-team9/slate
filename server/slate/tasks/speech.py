@@ -24,6 +24,7 @@ REASONS = {
     "action_unobserved": "Slate could not see the action finish",
     "run_failed": "the agent stopped with an error",
     "no_answer": "it finished without a result",
+    "tools_failed": "every step it tried failed",
     "refused_step": "it tried a step that a read-only task may not take",
     "no_report": "it never reported a checked result",
     "unverifiable_action": (
