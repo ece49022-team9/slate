@@ -180,6 +180,7 @@ extern const TftIcon* const TFT_WEATHER_32[8];
 constexpr uint8_t TFT_WEATHER_KINDS = 8;
 constexpr uint8_t TFT_WEATHER_CUT_ROLE = 7;
 constexpr uint8_t TFT_MATERIAL_COUNT = 48;
+extern const char* const TFT_MATERIAL_NAMES[48];
 extern const TftIcon* const TFT_MATERIAL_16[48];
 extern const TftIcon* const TFT_MATERIAL_32[48];
 extern const uint16_t TFT_ATAN16[257];
