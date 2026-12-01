@@ -6,6 +6,7 @@ import { runInNewContext } from 'node:vm'
 
 const source = stripTypeScriptTypes(readFileSync(new URL('../src/voice.ts', import.meta.url), 'utf8'))
   .replace('export class VoiceConnection', 'class VoiceConnection')
+  .replace('export function closeMessage', 'function closeMessage')
 
 const flush = async () => { for (let index = 0; index < 12; index++) await Promise.resolve() }
 
@@ -28,7 +29,7 @@ function setup({ endpoint = { url: 'wss://slate.example/api/device/socket', toke
     open() { this.readyState = 1; this.onopen() }
     send(data) { this.sent.push(typeof data === 'string' ? JSON.parse(data) : data) }
     receive(data) { this.onmessage({ data: typeof data === 'string' || data instanceof ArrayBuffer ? data : JSON.stringify(data) }) }
-    close() { this.readyState = 3; this.onclose?.() }
+    close(code) { this.readyState = 3; this.onclose?.(code === undefined ? undefined : { code }) }
     error() { this.onerror() }
   }
   class Context {
@@ -416,6 +417,24 @@ test('display commands receive an explicit unsupported receipt', async t => {
   t.after(() => f.client.disconnect())
   f.socket.receive({ type: 'command', request_id: 'display', operation: 'render', arguments: {} })
   assert.deepEqual(f.socket.sent.at(-1), { type: 'receipt', request_id: 'display', error: 'This client has no display' })
+})
+
+test('a refused socket says why in plain words', async () => {
+  const cases = [
+    [4403, 'This browser is not signed in to your Slate service. Open your setup link to sign in again.'],
+    [4401, 'This Slate was removed from your account. Set it up again to keep using it.'],
+    [4400, 'The Slate service did not accept this connection. Reload the page and connect again.'],
+    [1000, 'Session ended. Connect again to continue.'],
+    [1011, 'Session ended. Connect again to continue.'],
+  ]
+  for (const [code, message] of cases) {
+    const f = await fixture()
+    f.socket.close(code)
+    await flush()
+    assert.ok(f.events.some(([kind, text]) => kind === 'error' && text === message), `${code}`)
+    assert.equal(latestState(f), 'offline')
+    assert.equal(f.track.stopped, true)
+  }
 })
 
 test('unexpected socket closure and error fail the connection with the reconnect message', async () => {

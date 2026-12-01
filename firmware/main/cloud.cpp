@@ -168,6 +168,14 @@ static String turn_id;
 static std::atomic<bool> live{false};
 static std::atomic<bool> provisioned{false};
 static unsigned long retry_ms = 1000;
+static unsigned long refused_retry_ms = 1000;
+static unsigned long connected_at;
+static bool link_unproven;
+static LinkStatus shown_link = LinkStatus::NO_CLOUD;
+static constexpr unsigned long LINK_CONFIRM_MS = 1500;
+static constexpr int CLOSE_BAD_HELLO = 4400;
+static constexpr int CLOSE_REMOVED = 4401;
+static constexpr int CLOSE_REFUSED = 4403;
 static unsigned long finish_at, error_at, turn_heard_at, end_at;
 static size_t reply_bytes;
 static constexpr unsigned long TURN_SILENCE_MS = 120000;
@@ -789,7 +797,9 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     ready.store(true);
     close_code.store(0);
     revoked_heard = false;
+    refused_retry_ms = retry_ms;
     retry_ms = 1000;
+    connected_at = millis();
     socket.setReconnectInterval(retry_ms);
     console_line("slate.cloud: connected");
     JsonDocument hello;
@@ -805,8 +815,14 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     if (slate_get_state() == SLATE_LISTEN) begin_turn();
   } else if (type == WStype_DISCONNECTED) {
     int code = close_code.exchange(0);
-    if (code == 4401 && (revoked_heard || socket.verified())) revoke_requested = true;
+    if (code == CLOSE_REMOVED && (revoked_heard || socket.verified())) revoke_requested = true;
     else if (revoked_heard) console_printf("slate.cloud: kept the token; the revoke ended with close %d\n", code);
+    if (code == CLOSE_REFUSED || code == CLOSE_BAD_HELLO) {
+      link_unproven = true;
+      retry_ms = max(retry_ms, refused_retry_ms);
+      console_printf("slate.cloud: the service refused this device with close %d; keeping the token, next try in %lu ms\n",
+                     code, retry_ms);
+    }
     revoked_heard = false;
     ready.store(false);
     bool interrupted = active_turn || live.load();
@@ -822,6 +838,7 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     if (interrupted) slate_request_remote_state(IDLE);
   } else if (type == WStype_TEXT) {
     receive_text(payload, length);
+    if (!revoked_heard) link_unproven = false;
   } else if (type == WStype_BIN) {
     if (live.load()) {
       note_reply_audio();
@@ -1372,8 +1389,10 @@ static void link_service(const char* origin) {
   }
   url = next;
   token = minted;
+  link_unproven = true;
   memset(minted, 0, sizeof(minted));
   socket.disconnect();
+  revoke_requested = false;
   ready.store(false);
   configured = false;
   retry_ms = 1000;
@@ -1557,8 +1576,10 @@ static bool redeem_pending_claim(const char* address) {
   }
   url = next_ws;
   token = minted;
+  link_unproven = true;
   memset(minted, 0, sizeof(minted));
   socket.disconnect();
+  revoke_requested = false;
   ready.store(false);
   configured = false;
   retry_ms = 1000;
@@ -1839,6 +1860,7 @@ static void provision(char* line) {
     if (!save_preference("url", url)) return;
     if (!save_preference("token", token)) return;
     socket.disconnect();
+    revoke_requested = false;
     ready.store(false);
     configured = false;
     retry_ms = 1000;
@@ -2148,9 +2170,16 @@ static void cloud_task(void* starter) {
       mic_sent_at = 0;
       display_set_mic_live(false);
     }
-    display_set_link(!network_up.load() ? LinkStatus::NO_WIFI
-                     : ready.load()     ? LinkStatus::ONLINE
-                                        : LinkStatus::NO_CLOUD);
+    if (link_unproven && connected && millis() - connected_at >= LINK_CONFIRM_MS) link_unproven = false;
+    bool online = ready.load() && !link_unproven;
+    LinkStatus link = !network_up.load() ? LinkStatus::NO_WIFI : online ? LinkStatus::ONLINE : LinkStatus::NO_CLOUD;
+    if (link != shown_link) {
+      shown_link = link;
+      console_printf("slate.cloud.link: %s\n", link == LinkStatus::ONLINE    ? "online"
+                                               : link == LinkStatus::NO_WIFI ? "no wifi"
+                                                                             : "no cloud");
+    }
+    display_set_link(link);
     if (error_at && int32_t(millis() - error_at) >= 0) {
       error_at = 0;
       slate_request_state_from(SLATE_ERROR, IDLE);

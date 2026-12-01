@@ -111,6 +111,15 @@ def verifier(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+async def logged_after(bench, start: int, text: str, seconds: float = 30) -> str:
+    async with bench.timeout(seconds):
+        while True:
+            for entry in bench.link.lines[start:]:
+                if text in entry:
+                    return entry
+            await bench.sleep(0.05)
+
+
 async def device_socket(sockets: asyncio.Queue, seconds: float = 90):
     async with asyncio.timeout(seconds):
         socket, token = await sockets.get()
@@ -237,6 +246,33 @@ async def run(mtu: int, final: bytes, idle_close: bool) -> dict:
                 )
                 assert first_hello["type"] == "hello"
 
+                await logged_after(bench, 0, "slate.cloud.link: online")
+                refused_from = len(bench.link.lines)
+                attempts = []
+                for code in (4403, 4403, 4400, 4403):
+                    closed_at = len(bench.link.lines)
+                    await socket.close(code, "Unknown device token")
+                    await logged_after(
+                        bench,
+                        closed_at,
+                        "slate.cloud: the service refused this device with "
+                        f"close {code}; keeping the token",
+                    )
+                    socket, refused_token, _ = await device_socket(sockets)
+                    assert refused_token == token, "a refusal changed the token"
+                    attempts.append(bench.now)
+                refused_lines = bench.link.lines[refused_from:]
+                assert not any("erased the device token" in e for e in refused_lines)
+                assert not any(
+                    "slate.cloud.link: online" in e for e in refused_lines
+                ), "the link showed online while the service refused the device"
+                gaps = [
+                    (b - a) / 1e9 for a, b in zip(attempts, attempts[1:], strict=False)
+                ]
+                assert all(b > a for a, b in zip(gaps, gaps[1:], strict=False)), gaps
+                assert gaps[-1] >= 6, gaps
+                await logged_after(bench, refused_from, "slate.cloud.link: online")
+
                 await socket.send(json.dumps({"type": "revoked"}))
                 await socket.close(4401, "revoked")
                 await line(bench.link, "slate.cloud: erased the device token", 30)
@@ -249,9 +285,23 @@ async def run(mtu: int, final: bytes, idle_close: bool) -> dict:
                     (await phone.ask(f"link http://10.0.2.2:{port}", "linked"))[-1]
                 )
                 assert relinked["verifier"] != linked["verifier"]
+                relinked_from = len(bench.link.lines)
                 assert (await phone.ask("finish", "done"))[-1] == "done"
+                pending, pending_token, _ = await device_socket(sockets)
+                assert verifier(pending_token) == relinked["verifier"]
+                await pending.close(4403, "Unknown device token")
+                await logged_after(
+                    bench,
+                    relinked_from,
+                    "slate.cloud: the service refused this device with close 4403",
+                )
                 socket, second_token, _ = await device_socket(sockets)
-                assert verifier(second_token) == relinked["verifier"]
+                assert second_token == pending_token, "a refusal changed the token"
+                assert not any(
+                    "slate.cloud.link: online" in e
+                    for e in bench.link.lines[relinked_from:]
+                ), "a freshly linked token showed online before the service knew it"
+                await logged_after(bench, relinked_from, "slate.cloud.link: online")
 
                 await socket.send(json.dumps({"type": "setup"}))
                 await line(bench.link, "slate.cloud: the service asked to open setup")
@@ -348,6 +398,8 @@ async def check() -> None:
             f"link timeout, link, {timings}, oversized USB and BLE lines, "
             f"captive portal kept setup open, joined {result['final']} online, "
             "bearer matches the verifier, "
+            "refusals kept the token and backed off, "
+            "a refused fresh token never showed online, "
             "revoked erased only the token, relinked, setup frame kept Wi-Fi, forget, "
             f"enterprise join, {'idle close at 5 min, ' if result['idle'] else ''}"
             f"erase; {result['chunks']} notification chunks, "

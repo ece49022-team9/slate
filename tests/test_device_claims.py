@@ -14,6 +14,7 @@ from slate.access.devices import DeviceError, Devices
 from slate.app import WebApp, app
 from slate.tasks.store import MemoryStore
 from starlette.applications import Starlette
+from starlette.websockets import WebSocketDisconnect
 
 BENCH = "bench-token-for-tests"
 CHANGE = {"X-Slate-Request": "1"}
@@ -234,8 +235,19 @@ class ClaimRoutesTests(unittest.TestCase):
             self.assertEqual(redeem.status_code, 202, redeem.text)
             self.assertEqual(redeem.json()["status"], "needs_replace")
 
-            confirmed = client.post(
-                f"/api/devices/claims/{claim['id']}/confirm", headers=CHANGE
+            with client.websocket_connect(
+                "/api/device/socket", headers={"Authorization": f"Bearer {first}"}
+            ) as socket:
+                socket.send_text(HELLO)
+                confirmed = client.post(
+                    f"/api/devices/claims/{claim['id']}/confirm", headers=CHANGE
+                )
+                self.assertEqual(json.loads(socket.receive_text()), {"type": "revoked"})
+                with self.assertRaises(WebSocketDisconnect) as closed:
+                    socket.receive_text()
+            self.assertEqual(
+                (closed.exception.code, closed.exception.reason),
+                (4401, "Linked again"),
             )
             self.assertEqual(confirmed.status_code, 200, confirmed.text)
             self.assertEqual(confirmed.json()["hardware_id"], hw)

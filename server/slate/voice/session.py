@@ -175,6 +175,7 @@ class VoiceSession:
         self.reports: dict[str, dict] = {}
         self.id = uuid4().hex
         self.device_id: str | None = None
+        self.verifier: str | None = None
         self.agent = create_agent()
         self.rate = hello.rate
         self.speaker_rate = hello.speaker_rate

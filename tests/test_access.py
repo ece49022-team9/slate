@@ -204,9 +204,13 @@ class DeviceLinkTests(unittest.TestCase):
             ) as socket:
                 socket.send_text(HELLO)
                 new, second = link(client, hardware_id, replace=True)
+                self.assertEqual(json.loads(socket.receive_text()), {"type": "revoked"})
                 with self.assertRaises(WebSocketDisconnect) as closed:
                     socket.receive_text()
-                self.assertEqual(closed.exception.code, 4401)
+                self.assertEqual(
+                    (closed.exception.code, closed.exception.reason),
+                    (4401, "Linked again"),
+                )
             self.assertEqual(first["id"], second["id"])
             with client.websocket_connect(
                 "/api/device/socket", headers={"Authorization": f"Bearer {old}"}
@@ -219,6 +223,49 @@ class DeviceLinkTests(unittest.TestCase):
                 "/api/device/socket", headers={"Authorization": f"Bearer {new}"}
             ) as socket:
                 socket.send_text(HELLO)
+
+    def test_repeating_a_relink_never_closes_the_session_on_the_new_token(self):
+        with service() as client:
+            signed_in(client)
+            hardware_id = hardware()
+            link(client, hardware_id)
+            new = secrets.token_urlsafe(32)
+            relink = {
+                "verifier": verifier(new),
+                "hardware_id": hardware_id,
+                "name": "Slate-A42F",
+                "replace": True,
+            }
+            first = client.post("/api/devices", json=relink, headers=CHANGE)
+            self.assertEqual(first.status_code, 200, first.text)
+            with client.websocket_connect(
+                "/api/device/socket", headers={"Authorization": f"Bearer {new}"}
+            ) as socket:
+                socket.send_text(HELLO)
+                again = client.post("/api/devices", json=relink, headers=CHANGE)
+                self.assertEqual(again.status_code, 200, again.text)
+                self.assertEqual(again.json()["id"], first.json()["id"])
+                self.assertTrue(again.json()["online"])
+                socket.send_text(json.dumps({"type": "approve"}))
+                self.assertEqual(json.loads(socket.receive_text())["type"], "error")
+
+    def test_a_device_removed_before_its_hello_is_told_and_closed(self):
+        with service() as client:
+            signed_in(client)
+            token, device = link(client)
+            with client.websocket_connect(
+                "/api/device/socket", headers={"Authorization": f"Bearer {token}"}
+            ) as socket:
+                removed = client.delete(f"/api/devices/{device['id']}", headers=CHANGE)
+                self.assertEqual(removed.status_code, 204)
+                socket.send_text(HELLO)
+                self.assertEqual(json.loads(socket.receive_text()), {"type": "revoked"})
+                with self.assertRaises(WebSocketDisconnect) as caught:
+                    socket.receive_text()
+            self.assertEqual(
+                (caught.exception.code, caught.exception.reason),
+                (4401, "Device removed"),
+            )
 
     def test_forgetting_a_device_tells_it_closes_it_and_refuses_it_after(self):
         with service() as client:
@@ -365,13 +412,14 @@ class SocketAuthTests(unittest.TestCase):
                 headers={"Origin": "https://slate.test"},
             ) as socket:
                 socket.send_text(HELLO)
-            with self.assertRaises(WebSocketDisconnect) as caught:
-                with client.websocket_connect(
-                    "wss://slate.test/api/device/socket",
-                    headers={"Origin": "https://evil.test"},
-                ):
-                    pass
-            self.assertEqual(caught.exception.code, 4401)
+            with client.websocket_connect(
+                "wss://slate.test/api/device/socket",
+                headers={"Origin": "https://evil.test"},
+            ) as socket:
+                with self.assertRaises(WebSocketDisconnect) as caught:
+                    socket.receive_text()
+            self.assertEqual(caught.exception.code, 4403)
+            self.assertEqual(caught.exception.reason, "Missing device token")
 
     def test_engines_accept_device_tokens_and_refuse_strangers(self):
         with service() as client:
