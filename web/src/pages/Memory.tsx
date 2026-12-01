@@ -574,15 +574,18 @@ export function Memory({ offline }: { offline: boolean }) {
                         aria-hidden="true"
                         className={`dot ${run.reverted ? 'off' : 'good'}`}
                       />
-                      <span className="grow">{run.summary}</span>
+                      <span className="grow">{shortTime(run.at)}</span>
                       <span className="meta">
                         {run.reverted ? 'Reverted' : formatDreamCounts(run)}
                       </span>
                     </button>
                     {isOpen && (
                       <div className="body">
+                        <p style={{ fontSize: '15px', lineHeight: '21px', marginBottom: '0.5rem' }}>
+                          {run.summary}
+                        </p>
                         <p className="hint" style={{ marginTop: 0 }}>
-                          {shortTime(run.at)} · {run.conversations_read}{' '}
+                          {run.conversations_read}{' '}
                           {run.conversations_read === 1 ? 'conversation' : 'conversations'} ·{' '}
                           {run.mode}
                         </p>
