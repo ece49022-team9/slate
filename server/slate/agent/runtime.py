@@ -135,6 +135,8 @@ def install_delegation() -> None:
     target.mkdir(parents=True, exist_ok=True)
     for name in ("plugin.yaml", "__init__.py"):
         shutil.copyfile(DELEGATION / name, target / name)
+
+
 def write_profile(key: str, host: str = "127.0.0.1") -> None:
     path = PROFILE / "config.yaml"
     config = json.loads(path.read_text()) if path.exists() else {}
