@@ -49,11 +49,18 @@ class Listener:
     def __init__(self, answers=None) -> None:
         self.closed = False
         self.heard: list[Delivery] = []
+        self.cleared: list[str] = []
         self.answers = list(answers or [])
 
     async def deliver(self, item: Delivery) -> str:
         self.heard.append(item)
         return self.answers.pop(0) if self.answers else "played"
+
+    async def clear(self, request_id: str) -> bool:
+        if self.closed:
+            return False
+        self.cleared.append(request_id)
+        return True
 
 
 async def settle(tasks: Tasks) -> None:
@@ -350,6 +357,103 @@ class MootProperties(unittest.TestCase):
             run(scenario())
         finally:
             logging.disable(logging.NOTSET)
+
+
+class Unanswered:
+    run_id = "run"
+
+    async def approve(self, run_id, request_id, choice):
+        pass
+
+
+async def clear_scenario(paths: list[str], mode: str) -> dict:
+    clock = Clock()
+    store = MemoryStore()
+    old = Ledger(store, boot="old", clock=clock)
+    for index, path in enumerate(paths):
+        if path == "restart":
+            await old.open_approval(
+                request_id=f"r{index}", run_id="run", command="c", task_id=f"t{index}"
+            )
+    await old.heartbeat()
+    clock.now += 60
+    tasks = Tasks(Ledger(store, boot="new", clock=clock), lambda: ScriptedAgent(idle))
+    tasks.clock = clock
+    first = Listener()
+    if mode != "away":
+        tasks.connect(first)
+    if mode == "drops":
+        first.closed = True
+    traces = {}
+    for index, path in enumerate(paths):
+        if path == "restart":
+            continue
+        trace = RunTrace(read_only=path == "read_only")
+        traces[index] = trace
+        await tasks.requested(
+            {"type": "approval.request", "run_id": "run", "request_id": f"r{index}"},
+            Unanswered(),
+            trace,
+            None,
+            f"t{index}" if path == "run_ends" else None,
+            f"turn{index}" if path != "run_ends" else None,
+        )
+    for index, path in enumerate(paths):
+        request_id = f"r{index}"
+        if path == "run_ends":
+            tasks.live.pop(request_id, None)
+            await tasks.cancel_approval(request_id, "run ended")
+        elif path == "superseded":
+            await tasks.release(traces[index])
+        elif path == "answered":
+            await tasks.decide(request_id, "run", "deny", "device")
+            await tasks.release(traces[index])
+        elif path == "read_only":
+            await tasks.release(traces[index])
+    await tasks.recover()
+    second = Listener()
+    tasks.connect(second)
+    await tasks.deliver_all()
+    await tasks.deliver_all()
+    return {
+        "first": list(first.cleared),
+        "second": list(second.cleared),
+        "states": {
+            f"r{index}": (await tasks.ledger.approval(f"r{index}")).state
+            for index in range(len(paths))
+        },
+    }
+
+
+class ClearProperties(unittest.TestCase):
+    @settings(max_examples=300, deadline=None)
+    @given(
+        paths=st.lists(
+            st.sampled_from(
+                ["run_ends", "superseded", "restart", "answered", "read_only"]
+            ),
+            min_size=1,
+            max_size=5,
+        ),
+        mode=st.sampled_from(["connected", "away", "drops"]),
+    )
+    def test_every_unanswerable_approval_is_cleared_exactly_once(self, paths, mode):
+        logging.disable(logging.CRITICAL)
+        try:
+            seen = run(clear_scenario(paths, mode))
+        finally:
+            logging.disable(logging.NOTSET)
+        sent = seen["first"] + seen["second"]
+        for index, path in enumerate(paths):
+            request_id = f"r{index}"
+            expected = 1 if path in ("run_ends", "superseded", "restart") else 0
+            self.assertEqual(sent.count(request_id), expected, (path, mode, seen))
+            if expected:
+                self.assertEqual(seen["states"][request_id], "cancelled")
+                if mode == "connected" and path != "restart":
+                    self.assertIn(request_id, seen["first"])
+                if mode in ("away", "drops"):
+                    self.assertIn(request_id, seen["second"])
 
 
 class SlowScan(MemoryStore):
@@ -1155,6 +1259,23 @@ class TaskServiceTests(unittest.IsolatedAsyncioTestCase):
             await tasks.decide("h", agents[0].run_id, "once", "device")
         self.assertEqual((await tasks.ledger.approval("h")).state, "cancelled")
         await settle(tasks)
+
+    async def test_a_background_run_ending_clears_its_approval_on_the_device(self):
+        async def script(agent, progress):
+            await progress(
+                {"type": "approval.request", "run_id": agent.run_id, "request_id": "e"}
+            )
+            return "Gave up."
+
+        tasks, _ = self.service(script)
+        listener = Listener()
+        tasks.connect(listener)
+        token, _ = turn_scope(tasks)
+        await tasks.accept(token, "Act", "r", False)
+        await settle(tasks)
+        await tasks.deliver_all()
+        self.assertEqual(listener.cleared, ["e"])
+        self.assertEqual((await tasks.ledger.approval("e")).state, "cancelled")
 
     async def test_gives_up_loudly_after_many_unconfirmed_connections(self):
         tasks, _ = self.service(answer("Ok."))

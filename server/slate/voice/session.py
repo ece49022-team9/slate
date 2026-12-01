@@ -376,6 +376,21 @@ class VoiceSession:
                 }
             )
 
+    async def clear(self, request_id: str) -> bool:
+        if self.closed:
+            return False
+        try:
+            await self.send({"type": "approval_cleared", "request_id": request_id})
+        except (WebSocketDisconnect, RuntimeError, OSError) as error:
+            logger.warning(
+                "Could not clear approval %s on device %s: %r",
+                request_id,
+                self.id,
+                error,
+            )
+            return False
+        return not self.closed
+
     def played(self, delivery_id: object) -> None:
         if not isinstance(delivery_id, str) or not DELIVERY_ID.fullmatch(delivery_id):
             logger.warning("Ignored a played receipt without a delivery id")

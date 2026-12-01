@@ -627,6 +627,16 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         (moot,) = await session.tasks.ledger.moots()
         self.assertEqual((moot.request_id, moot.by), ("ask-gone", "device"))
 
+    async def test_clearing_an_approval_sends_one_frame_and_fails_when_closed(self):
+        session = self.session()
+        self.assertTrue(await session.clear("ask-1"))
+        self.assertEqual(
+            self.events(session), [{"type": "approval_cleared", "request_id": "ask-1"}]
+        )
+        session.closed = True
+        self.assertFalse(await session.clear("ask-2"))
+        self.assertEqual(len(self.events(session)), 1)
+
     async def test_delivery_without_a_receipt_is_unconfirmed(self):
         session = self.session()
         session.turn = None
