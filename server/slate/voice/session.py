@@ -1,4 +1,5 @@
 import asyncio
+import hmac
 import json
 import logging
 import os
@@ -33,7 +34,7 @@ from slate.screen.compose import compose, schedule_card, task_card
 from slate.tasks import speech
 from slate.tasks.judge import RunTrace, judge, shortfall
 from slate.tasks.ledger import LedgerError, MootError
-from slate.tasks.service import Delivery, Scope, Tasks
+from slate.tasks.service import Delivery, Scope, Tasks, slot_owner
 from slate.time_zone import device_time_zone
 from slate.voice.audio import SAMPLE_BYTES, SAMPLE_RATE
 from slate.voice.client import (
@@ -64,6 +65,7 @@ KEEPALIVE_SECONDS = 30
 TURN_ID = re.compile(r"[0-9A-Za-z-]{1,64}")
 DELIVERY_ID = re.compile(r"[0-9A-Za-z-]{1,80}")
 PLAYED_GRACE_SECONDS = 15
+REPLACED_CLOSE_SECONDS = 5
 TIME_ZONE_GLANCE_SECONDS = 60
 READ_TOOLS = (
     "web_search",
@@ -202,6 +204,7 @@ class VoiceSession:
         hello: Hello,
         tasks: Tasks | None = None,
         latest: dict[str | None, tuple[str, dict]] | None = None,
+        device_id: str | None = None,
         homes: Homes | None = None,
     ) -> None:
         self.socket = socket
@@ -214,7 +217,7 @@ class VoiceSession:
         self.send_timing = hello.profile
         self.reports: dict[str, dict] = {}
         self.id = uuid4().hex
-        self.device_id: str | None = None
+        self.device_id = device_id
         self.verifier: str | None = None
         self.agent = create_agent()
         self.rate = hello.rate
@@ -279,6 +282,9 @@ class VoiceSession:
             logger.error("Session task failed", exc_info=error)
 
     async def serve(self) -> None:
+        if self.closed:
+            logger.info("Device %s was replaced before it started", self.id)
+            return
         for name, backend in speech_backends().items():
             self.spawn(keep_warm(name, backend, self.speech_wanted))
         self.tasks.connect(self)
@@ -456,7 +462,9 @@ class VoiceSession:
             choice = message["choice"]
             if not all(isinstance(each, str) for each in (request_id, run_id, choice)):
                 raise TypeError("Approvals name the run, the request and the choice")
-            await self.tasks.decide(request_id, run_id, choice, "device")
+            await self.tasks.decide(
+                request_id, run_id, choice, "device", slot_owner(self.device_id)
+            )
         except MootError as error:
             logger.warning("Approval %s was moot: %s", message.get("request_id"), error)
             await self.send(
@@ -771,7 +779,9 @@ class VoiceSession:
             nonlocal streamed, held, shown, preamble, preambled
             if self.turn is not turn:
                 return
-            await self.tasks.observe(event, self.agent, trace, notice, None, turn.id)
+            await self.tasks.observe(
+                event, self.agent, trace, notice, None, turn.id, self.device_id
+            )
             kind = event["type"]
             if kind == "tool.started":
                 tool = str(event.get("tool") or "tool")
@@ -1001,7 +1011,7 @@ class VoiceSession:
                 approve=self.live_approve,
                 speak=voice.put_nowait,
                 send=self.send,
-                background=lambda: self.tasks.active,
+                background=lambda: self.tasks.active_for(self.device_id),
                 rate=rate,
             )
             if offer is not None:
@@ -1128,7 +1138,9 @@ class VoiceSession:
             self.reports.pop(next(iter(self.reports)))
 
     async def live_approve(self, run_id: str, request_id: str, choice: str) -> None:
-        await self.tasks.decide(request_id, run_id, choice, "live call")
+        await self.tasks.decide(
+            request_id, run_id, choice, "live call", slot_owner(self.device_id)
+        )
 
     async def handoff(self, request: str, progress: Progress) -> tuple[str, dict]:
         turn = Turn()
@@ -1162,7 +1174,7 @@ class VoiceSession:
         async def relay(event: dict) -> None:
             if self.turn is turn:
                 await self.tasks.observe(
-                    event, self.agent, trace, notice, None, turn.id
+                    event, self.agent, trace, notice, None, turn.id, self.device_id
                 )
                 if event["type"] == "tool.started":
                     tool = str(event.get("tool") or "tool")
@@ -1372,26 +1384,81 @@ class VoiceSessions:
         homes: Homes | None = None,
     ) -> None:
         self.latest: dict[str | None, tuple[str, dict]] = ObservableLatest(events)
-        self.current: VoiceSession | None = None
-        self.lock = asyncio.Lock()
+        self.sessions: dict[str | None, VoiceSession] = {}
+        self.locks: dict[str | None, asyncio.Lock] = {}
+        self.closing: set[asyncio.Task] = set()
         self.tasks = tasks or Tasks.in_memory(create_task_agent)
         self.homes = homes
 
-    async def connect(self, socket: WebSocket, hello: Hello) -> VoiceSession:
-        async with self.lock:
-            previous, self.current = (
-                self.current,
-                VoiceSession(socket, hello, self.tasks, self.latest, self.homes),
+    def session(self, device_id: str | None) -> VoiceSession | None:
+        session = self.sessions.get(device_id)
+        if session is None or session.closed:
+            return None
+        return session
+
+    def open(self) -> list[VoiceSession]:
+        for device_id, session in list(self.sessions.items()):
+            if session.closed:
+                del self.sessions[device_id]
+        return list(self.sessions.values())
+
+    def newest(self) -> VoiceSession | None:
+        found = self.open()
+        return found[-1] if found else None
+
+    def by_scope(self, scope: str) -> VoiceSession | None:
+        found = None
+        for session in self.open():
+            turn = session.turn
+            if turn is not None and hmac.compare_digest(
+                turn.scope.encode(), scope.encode()
+            ):
+                found = session
+        return found
+
+    async def connect(
+        self, socket: WebSocket, hello: Hello, device_id: str | None = None
+    ) -> VoiceSession:
+        lock = self.locks.setdefault(device_id, asyncio.Lock())
+        async with lock:
+            previous = self.sessions.pop(device_id, None)
+            session = VoiceSession(
+                socket, hello, self.tasks, self.latest, device_id, self.homes
             )
+            self.sessions[device_id] = session
             if previous is not None and not previous.closed:
                 logger.warning("Device %s replaced by a new connection", previous.id)
                 await previous.close()
-                try:
-                    await previous.socket.close(4000, "Replaced by a new connection")
-                except (WebSocketDisconnect, RuntimeError):
-                    logger.info("Device %s socket was already gone", previous.id)
-            return self.current
+                await self.close_socket(previous)
+            return session
+
+    async def close_socket(self, previous: VoiceSession) -> None:
+        closing = asyncio.create_task(
+            previous.socket.close(4000, "Replaced by a new connection")
+        )
+        self.closing.add(closing)
+        closing.add_done_callback(self.socket_closed)
+        done, _ = await asyncio.wait({closing}, timeout=REPLACED_CLOSE_SECONDS)
+        if not done:
+            logger.warning(
+                "Device %s socket did not close within %ss; the new connection "
+                "goes ahead",
+                previous.id,
+                REPLACED_CLOSE_SECONDS,
+            )
+
+    def socket_closed(self, closing: asyncio.Task) -> None:
+        self.closing.discard(closing)
+        if closing.cancelled():
+            return
+        error = closing.exception()
+        if isinstance(error, (WebSocketDisconnect, RuntimeError)):
+            logger.info("Replaced device socket was already gone: %r", error)
+        elif error is not None:
+            logger.error("Replaced device socket failed to close", exc_info=error)
 
     async def close(self) -> None:
-        if self.current:
-            await self.current.close()
+        for session in list(self.sessions.values()):
+            await session.close()
+        if self.closing:
+            await asyncio.wait(self.closing, timeout=REPLACED_CLOSE_SECONDS)

@@ -443,6 +443,14 @@ class Ledger:
         logger.info("slate.tasks.ledger: approval %s deciding by %s", request_id, by)
         return approval
 
+    async def set_owner(self, key: str, device_id: str) -> None:
+        await self.store.put(f"owner/{key}", {"device_id": device_id})
+        logger.info("slate.tasks.ledger: %s belongs to device %s", key, device_id)
+
+    async def owner(self, key: str) -> str | None:
+        value = await self.store.get(f"owner/{key}")
+        return value.get("device_id") if value is not None else None
+
     async def touch(self) -> int:
         keys = [
             key for key, value in await self.store.fresh("job/") if value.get("enabled")
@@ -459,6 +467,7 @@ class Ledger:
         ]
         for key in keys:
             await self.store.get(key)
+            await self.store.get(f"owner/{key}")
         return len(keys)
 
     async def close_approval(

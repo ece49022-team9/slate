@@ -899,7 +899,7 @@ class RecordingAgent:
 
 
 class TaskTests(unittest.IsolatedAsyncioTestCase):
-    async def test_background_work_runs_with_the_connected_slates_home(self):
+    async def test_background_work_runs_with_its_own_slates_home(self):
         given: list = []
         asked: list = []
         audiences: list = []
@@ -912,7 +912,10 @@ class TaskTests(unittest.IsolatedAsyncioTestCase):
         tasks.homes = homes
         tasks.connect(Listener())
         trace = RunTrace(read_only=True)
-        tasks.open_scope("s", Scope(kind="turn", trace=trace, turn_id="t"))
+        tasks.open_scope(
+            "s",
+            Scope(kind="turn", trace=trace, turn_id="t", device_id="0123456789abcdef"),
+        )
         task = await tasks.accept("s", "Weather", "What's the weather?", True)
         await asyncio.wait_for(tasks.running[task.id], 5)
         self.assertEqual(given, [LAFAYETTE])
@@ -1094,6 +1097,20 @@ class Resituated:
         self.told.append(text)
 
 
+class Voices:
+    def __init__(self, sessions) -> None:
+        self.sessions = [session for session in sessions if session is not None]
+
+    def open(self) -> list[VoiceSession]:
+        return [session for session in self.sessions if not session.closed]
+
+    def session(self, device_id: str | None) -> VoiceSession | None:
+        return next(
+            (s for s in self.open() if s.device_id == device_id),
+            None,
+        )
+
+
 class SaveHomeTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
         self.clock = Clock()
@@ -1113,10 +1130,8 @@ class SaveHomeTests(unittest.IsolatedAsyncioTestCase):
         session.device_id = device_id
         return session
 
-    def state(self, session: VoiceSession | None) -> SimpleNamespace:
-        return SimpleNamespace(
-            voice=SimpleNamespace(current=session), devices=self.devices
-        )
+    def state(self, *sessions: VoiceSession | None) -> SimpleNamespace:
+        return SimpleNamespace(voice=Voices(sessions), devices=self.devices)
 
     def frames(self, session: VoiceSession) -> list[dict]:
         return [
@@ -1163,6 +1178,14 @@ class SaveHomeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Phoenix, United States", told)
         self.assertIn("America/Phoenix", told)
         self.assertNotIn("set_home_location", told)
+
+    async def test_a_saved_home_reaches_only_its_own_board(self):
+        desk = self.connected(self.desk, "esp32s3")
+        kitchen = self.connected(self.kitchen, "esp32s3")
+        saved = await save_home(self.state(desk, kitchen), self.kitchen, PHOENIX)
+        self.assertTrue(saved["online"])
+        self.assertEqual(self.frames(desk), [])
+        self.assertEqual(self.frames(kitchen)[-1]["tz"], "MST7")
 
     async def test_a_save_with_nobody_connected_or_a_closed_session_still_saves(self):
         saved = await save_home(self.state(None), self.desk, PHOENIX)

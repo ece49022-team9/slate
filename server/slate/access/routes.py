@@ -95,14 +95,7 @@ def service_url(request: Request) -> str:
 
 
 def session_of(request: Request, device_id: str):
-    session = request.app.state.voice.current
-    if (
-        session is not None
-        and not session.closed
-        and getattr(session, "device_id", None) == device_id
-    ):
-        return session
-    return None
+    return request.app.state.voice.session(device_id)
 
 
 async def close_replaced(request: Request, registry: Devices, device_id: str) -> None:
@@ -116,27 +109,27 @@ async def close_replaced(request: Request, registry: Devices, device_id: str) ->
 
 
 async def save_home(state, device_id: str | None, place: Place) -> dict:
-    session = state.voice.current
-    if session is not None and session.closed:
-        session = None
-    before = await session.place() if session is not None else None
+    sessions = state.voice.open()
+    before = [await session.place() for session in sessions]
     if device_id is None:
         device = await state.devices.set_bench_home(place)
     else:
         device = await state.devices.set_home(device_id, place)
-    online = session is not None and getattr(session, "device_id", None) == device_id
-    if session is not None and (online or await session.place() != before):
+    target = state.voice.session(device_id)
+    for session, was in zip(sessions, before, strict=True):
+        if session is not target and await session.place() == was:
+            continue
         try:
             await session.home_changed()
         except Exception:
             logger.exception(
                 "slate.access: could not tell %s its new home",
-                getattr(session, "device_id", None) or "the operator Slate",
+                session.device_id or "the operator Slate",
             )
     events = getattr(state, "events", None)
     if events is not None:
         events.publish({"type": "devices"})
-    return {**device, "online": online}
+    return {**device, "online": target is not None}
 
 
 def place_failed(error: PlaceError) -> HTTPException:
@@ -448,10 +441,13 @@ async def forget(device_id: str, request: Request, registry: Registry) -> Respon
     except DeviceError as error:
         raise failed(error) from error
     session = session_of(request, device_id)
-    if session is not None:
-        await session.send({"type": "revoked"})
-        await session.socket.close(4401, "Device removed")
-        await session.close()
+    try:
+        if session is not None:
+            await session.send({"type": "revoked"})
+            await session.socket.close(4401, "Device removed")
+            await session.close()
+    finally:
+        request.app.state.tasks.retire(device_id)
     publish_event(request, {"type": "devices"})
     return Response(status_code=204)
 

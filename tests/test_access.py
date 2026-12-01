@@ -369,7 +369,7 @@ class DeviceLinkTests(unittest.TestCase):
             ) as socket:
                 socket.send_text(HELLO)
                 self.assertEqual(client.get(path).json(), {"online": True})
-                session = client.app.state.voice.current
+                session = client.app.state.voice.session(device["id"])
                 session.remember("t1", {"transcript": "Hi there", "reply": "Hello."})
                 self.assertEqual(
                     client.get(path).json(),

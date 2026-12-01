@@ -30,7 +30,10 @@ HEARTBEAT_SECONDS = 5.0
 RECOVER_SECONDS = 15.0
 TOUCH_SECONDS = 6 * 3600.0
 WRITE_RETRY_SECONDS = 30.0
+HOME_WRITE_SECONDS = 2.0
 APPROVE_SECONDS = 10.0
+CLEAR_SECONDS = 5.0
+TOKEN_OWNER = "token"
 NOTES_KEPT = 5
 SESSIONS_KEPT = 200
 RECENT_KEPT = 5
@@ -78,6 +81,7 @@ class Agent(Protocol):
 
 class Listener(Protocol):
     closed: bool
+    device_id: str | None
 
     async def deliver(self, item: "Delivery") -> str: ...
 
@@ -95,6 +99,7 @@ class Delivery:
     task_id: str | None = None
     replay: bool = False
     approval: dict | None = None
+    owner: str | None = None
 
     @property
     def key(self) -> str:
@@ -155,6 +160,11 @@ class Connection:
     tries: dict[str, int] = field(default_factory=dict)
     talked_over: dict[str, int] = field(default_factory=dict)
     waking: asyncio.TimerHandle | None = None
+    clearing: asyncio.Lock = field(default_factory=asyncio.Lock)
+
+    @property
+    def device_id(self) -> str | None:
+        return getattr(self.listener, "device_id", None)
 
     def held(self, item: "Delivery") -> float:
         times = self.talked_over.get(item.key, 0)
@@ -169,6 +179,20 @@ class Connection:
         if self.waking is not None:
             self.waking.cancel()
             self.waking = None
+
+
+@dataclass
+class Clear:
+    owner: str | None
+    sent_to: set[str | None] = field(default_factory=set)
+
+
+def slot_owner(device_id: str | None) -> str:
+    return TOKEN_OWNER if device_id is None else device_id
+
+
+async def never_removed(device_id: str) -> bool:
+    return False
 
 
 def gated_tool(event: dict) -> str | None:
@@ -235,11 +259,20 @@ class Tasks:
         self.running: dict[str, asyncio.Task] = {}
         self.loops: list[asyncio.Task] = []
         self.wake = asyncio.Event()
-        self.connection: Connection | None = None
+        self.connections: dict[str | None, Connection] = {}
         self.started = False
         self.notes: list[Delivery] = []
-        self.clears: list[str] = []
-        self.clearing = asyncio.Lock()
+        self.clears: dict[str, Clear] = {}
+        self.owners: dict[str, str | None] = {}
+        self.retired: dict[str, bool] = {}
+        self.asked: dict[str, str] = {}
+        self.inflight: set[str] = set()
+        self.workers: dict[str | None, asyncio.Task] = {}
+        self.again: set[str | None] = set()
+        self.waiting: set[str | None] = set()
+        self.writes: set[asyncio.Task] = set()
+        self.removed: Callable[[str], Awaitable[bool]] = never_removed
+        self.running_owners: dict[str, str | None] = {}
         self.recovered_at = float("-inf")
         self.touched_at = float("-inf")
         self.sessions: dict[str, tuple[str | None, str | None]] = {}
@@ -261,19 +294,30 @@ class Tasks:
             Ledger(store, audits=audits), agent_factory, homes=homes, events=events
         )
 
-    async def home(self) -> Place | None:
+    async def home(self, owner: str | None) -> Place | None:
         if self.homes is None:
             return None
-        listener = self.connection.listener if self.connection else None
+        if owner is None:
+            connection = self.route(None)
+            device_id = connection.device_id if connection is not None else None
+        else:
+            device_id = None if owner == TOKEN_OWNER else owner
         try:
-            return await self.homes(getattr(listener, "device_id", None))
+            return await self.homes(device_id)
         except Exception:
-            logger.exception("slate.tasks: could not read the Slate's home")
+            logger.exception("slate.tasks: could not read the home of %s", device_id)
             return None
 
     @property
     def active(self) -> int:
         return len(self.running)
+
+    def active_for(self, device_id: str | None) -> int:
+        return sum(
+            1
+            for task_id in self.running
+            if self.running_owners.get(task_id) in (None, slot_owner(device_id))
+        )
 
     async def start(self) -> None:
         if self.started:
@@ -334,9 +378,16 @@ class Tasks:
                 )
 
     async def close(self) -> None:
-        if self.connection is not None:
-            self.connection.rest()
-        work = [*self.loops, *self.running.values()]
+        for connection in self.connections.values():
+            connection.rest()
+        if self.writes:
+            await asyncio.wait(set(self.writes), timeout=HOME_WRITE_SECONDS)
+        work = [
+            *self.loops,
+            *self.running.values(),
+            *self.workers.values(),
+            *self.writes,
+        ]
         for task in work:
             task.cancel()
         await asyncio.gather(*work, return_exceptions=True)
@@ -351,16 +402,105 @@ class Tasks:
             self.events.publish({"type": "approvals"})
 
     def connect(self, listener: Listener) -> None:
-        if self.connection is not None:
-            self.connection.rest()
-        self.connection = Connection(listener)
-        logger.info("slate.tasks: a device connected; replaying unspoken results")
+        device_id = getattr(listener, "device_id", None)
+        if listener.closed:
+            logger.warning(
+                "slate.tasks: ignored a closed connection for device %s", device_id
+            )
+            return
+        replaced = self.connections.pop(device_id, None)
+        if replaced is not None:
+            replaced.rest()
+        self.connections[device_id] = Connection(listener)
+        logger.info(
+            "slate.tasks: device %s connected; replaying its unspoken results",
+            device_id or "with the device token",
+        )
         self.kick()
 
     def disconnect(self, listener: Listener) -> None:
-        if self.connection is not None and self.connection.listener is listener:
-            self.connection.rest()
-            self.connection = None
+        for device_id, connection in list(self.connections.items()):
+            if connection.listener is listener:
+                connection.rest()
+                del self.connections[device_id]
+                self.kick()
+
+    def open_connections(self) -> list[Connection]:
+        for device_id, connection in list(self.connections.items()):
+            if connection.listener.closed:
+                connection.rest()
+                del self.connections[device_id]
+        return list(self.connections.values())
+
+    def route(self, owner: str | None) -> Connection | None:
+        connections = [
+            connection
+            for connection in self.open_connections()
+            if not self.retired.get(connection.device_id or "")
+        ]
+        if owner == TOKEN_OWNER:
+            return self.connections.get(None)
+        if owner is not None and not self.retired.get(owner):
+            return self.connections.get(owner)
+        if None in self.connections:
+            return self.connections[None]
+        return connections[-1] if connections else None
+
+    async def owner_of(self, key: str) -> str | None:
+        if key not in self.owners:
+            found = await self.ledger.owner(key)
+            self.owners.setdefault(key, found)
+        return self.owners[key]
+
+    async def live_owner(self, owner: str | None) -> str | None:
+        if owner is None or owner == TOKEN_OWNER:
+            return owner
+        if not self.retired.get(owner) and await self.removed(owner):
+            self.retired[owner] = True
+        return None if self.retired.get(owner) else owner
+
+    async def task_owner(self, task: Task) -> str | None:
+        owner = await self.owner_of(f"task/{task.id}")
+        if owner is None and task.job_id is not None:
+            owner = await self.owner_of(f"job/{task.job_id}")
+        return await self.live_owner(owner)
+
+    async def approval_owner(self, approval: Approval) -> str | None:
+        if approval.task_id is not None:
+            task = await self.ledger.task(approval.task_id)
+            owner = await self.task_owner(task) if task is not None else None
+        else:
+            owner = await self.live_owner(
+                await self.owner_of(f"approval/{approval.request_id}")
+            )
+        return owner or self.asked.get(approval.request_id)
+
+    def set_owner(self, key: str, device_id: str | None) -> None:
+        owner = slot_owner(device_id)
+        self.owners[key] = owner
+        write = asyncio.create_task(self.write_owner(key, owner))
+        self.writes.add(write)
+        write.add_done_callback(self.writes.discard)
+
+    async def write_owner(self, key: str, owner: str) -> None:
+        try:
+            await self.ledger.set_owner(key, owner)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception(
+                "slate.tasks: could not save that %s belongs to %s; after a restart "
+                "it goes to whichever device is connected",
+                key,
+                owner,
+            )
+
+    def retire(self, device_id: str) -> None:
+        self.retired[device_id] = True
+        logger.info(
+            "slate.tasks: device %s was removed; its work goes elsewhere", device_id
+        )
+        self.kick()
 
     def open_scope(self, scope: str, entry: Scope) -> None:
         self.scopes[scope] = entry
@@ -384,6 +524,7 @@ class Tasks:
         )
         if task.id in entry.trace.accepted:
             return task
+        self.set_owner(f"task/{task.id}", entry.device_id)
         entry.trace.accepted.append(task.id)
         self.launch(task)
         if entry.notice is not None:
@@ -414,6 +555,7 @@ class Tasks:
         )
         if job.id in entry.trace.scheduled:
             return job
+        self.set_owner(f"job/{job.id}", entry.device_id)
         entry.trace.scheduled.append(job.id)
         self.kick()
         if entry.notice is not None:
@@ -465,6 +607,13 @@ class Tasks:
 
     async def execute(self, task_id: str) -> None:
         task = await self.ledger.begin(task_id)
+        try:
+            self.running_owners[task.id] = await self.task_owner(task)
+        except Exception:
+            logger.exception(
+                "slate.tasks: could not read which device %s is for", task_id
+            )
+            self.running_owners[task.id] = None
         trace = RunTrace(read_only=task.read_only)
         token = uuid4().hex
         self.open_scope(token, Scope(kind="task", trace=trace, task_id=task.id))
@@ -494,7 +643,7 @@ class Tasks:
                 answer = await agent.run(
                     self.message(task, token),
                     progress,
-                    place=await self.home(),
+                    place=await self.home(self.running_owners.get(task.id)),
                     audience="task",
                 )
                 status, error = "completed", ""
@@ -520,6 +669,7 @@ class Tasks:
         finally:
             self.activity.pop(task.id, None)
             self.close_scope(token)
+            self.running_owners.pop(task.id, None)
             for request_id, live in list(self.live.items()):
                 if live.task_id == task.id:
                     self.live.pop(request_id, None)
@@ -560,6 +710,7 @@ class Tasks:
         notice: Notice | None,
         task_id: str | None,
         turn_id: str | None = None,
+        device_id: str | None = None,
     ) -> None:
         session_id = getattr(agent, "session_id", None)
         if session_id:
@@ -578,7 +729,9 @@ class Tasks:
                 bool(event.get("error")),
             )
         elif kind == "approval.request":
-            await self.requested(event, agent, trace, notice, task_id, turn_id)
+            await self.requested(
+                event, agent, trace, notice, task_id, turn_id, device_id
+            )
 
     async def guarded(self, decision: dict) -> dict:
         session_id = str(decision.get("session_id") or "")
@@ -606,12 +759,15 @@ class Tasks:
         notice: Notice | None,
         task_id: str | None,
         turn_id: str | None,
+        device_id: str | None = None,
     ) -> Approval | None:
         request_id = str(event.get("request_id") or "")
         run_id = str(event.get("run_id") or agent.run_id or "")
         if not request_id or not run_id:
             logger.warning("slate.tasks: approval request without ids: %s", event)
             return None
+        if task_id is None:
+            self.set_owner(f"approval/{request_id}", device_id)
         approval = await self.ledger.open_approval(
             request_id=request_id,
             run_id=run_id,
@@ -635,19 +791,24 @@ class Tasks:
         return approval
 
     async def decide(
-        self, request_id: str, run_id: str, choice: str, by: str
+        self,
+        request_id: str,
+        run_id: str,
+        choice: str,
+        by: str,
+        owner: str | None = None,
     ) -> Approval:
         live = self.live.get(request_id)
         if live is None:
             approval = await self.ledger.approval(request_id)
             state = approval.state if approval else "unknown"
             error = MootError(state, MOOT_WHY.get(state, "nothing was waiting for it"))
-            await self.moot(request_id, run_id, choice, by, error)
+            await self.moot(request_id, run_id, choice, by, error, owner)
             raise error
         try:
             await self.ledger.claim_decision(request_id, run_id, choice, by)
         except MootError as error:
-            await self.moot(request_id, run_id, choice, by, error)
+            await self.moot(request_id, run_id, choice, by, error, owner)
             raise
         state = "approved" if choice == "once" else "denied"
         self.live.pop(request_id, None)
@@ -676,7 +837,13 @@ class Tasks:
         return approval
 
     async def moot(
-        self, request_id: str, run_id: str, choice: str, by: str, error: MootError
+        self,
+        request_id: str,
+        run_id: str,
+        choice: str,
+        by: str,
+        error: MootError,
+        owner: str | None = None,
     ) -> None:
         moot = await self.ledger.record_moot(
             request_id=request_id,
@@ -692,6 +859,7 @@ class Tasks:
                 text=speech.moot(moot),
                 screen=speech.moot(moot),
                 kind=None,
+                owner=owner,
             )
         )
         self.notes = self.notes[-NOTES_KEPT:]
@@ -716,27 +884,57 @@ class Tasks:
 
     async def clear_on_device(self, request_id: str) -> None:
         if request_id not in self.clears:
-            self.clears.append(request_id)
-        await self.flush_clears()
+            approval = await self.ledger.approval(request_id)
+            owner = await self.approval_owner(approval) if approval else None
+            self.clears[request_id] = Clear(owner)
+        await self.send_clears(self.clear_targets(self.clears[request_id]))
 
-    async def flush_clears(self) -> None:
-        async with self.clearing:
-            await self.send_clears()
+    def clear_targets(self, clear: Clear) -> list[Connection]:
+        if clear.owner is not None and not self.retired.get(clear.owner):
+            connection = self.route(clear.owner)
+            return [connection] if connection is not None else []
+        return [
+            connection
+            for connection in self.open_connections()
+            if connection.device_id not in clear.sent_to
+        ]
 
-    async def send_clears(self) -> None:
-        connection = self.connection
-        while self.clears and connection is not None and not connection.listener.closed:
-            request_id = self.clears[0]
-            if not await connection.listener.clear(request_id):
-                logger.warning(
-                    "slate.tasks: could not clear approval %s; it waits for the "
-                    "next connection",
+    async def send_clears(self, connections: list[Connection]) -> None:
+        for connection in connections:
+            await self.send_clears_to(connection)
+
+    async def send_clears_to(self, connection: Connection) -> None:
+        async with connection.clearing:
+            for request_id, clear in list(self.clears.items()):
+                if self.clears.get(request_id) is not clear:
+                    continue
+                if all(
+                    target is not connection for target in self.clear_targets(clear)
+                ):
+                    continue
+                if connection.listener.closed:
+                    return
+                try:
+                    async with asyncio.timeout(CLEAR_SECONDS):
+                        sent = await connection.listener.clear(request_id)
+                except TimeoutError:
+                    sent = False
+                if not sent:
+                    logger.warning(
+                        "slate.tasks: could not clear approval %s on device %s; it "
+                        "waits for the next connection",
+                        request_id,
+                        connection.device_id,
+                    )
+                    return
+                logger.info(
+                    "slate.tasks: cleared approval %s on device %s",
                     request_id,
+                    connection.device_id,
                 )
-                return
-            if self.clears and self.clears[0] == request_id:
-                self.clears.pop(0)
-            logger.info("slate.tasks: cleared approval %s on the device", request_id)
+                clear.sent_to.add(connection.device_id)
+                if clear.owner is not None or not self.clear_targets(clear):
+                    self.clears.pop(request_id, None)
 
     async def tell_hermes(
         self, agent: Agent, run_id: str, request_id: str, choice: str
@@ -773,16 +971,45 @@ class Tasks:
             except TimeoutError:
                 pass
             self.wake.clear()
-            try:
-                await self.deliver_all()
-            except Exception:
-                logger.exception("slate.tasks: delivery pass failed")
+            for connection in self.open_connections():
+                self.start_worker(connection.device_id)
+
+    def start_worker(self, slot: str | None) -> None:
+        worker = self.workers.get(slot)
+        if worker is not None and not worker.done():
+            self.again.add(slot)
+            return
+        if slot not in self.connections:
+            return
+        worker = asyncio.create_task(self.delivery_pass(slot))
+        self.workers[slot] = worker
+        worker.add_done_callback(lambda done, slot=slot: self.pass_ended(slot, done))
+
+    def pass_ended(self, slot: str | None, worker: asyncio.Task) -> None:
+        if self.workers.get(slot) is worker:
+            del self.workers[slot]
+        if slot in self.again:
+            self.again.discard(slot)
+            self.start_worker(slot)
+
+    async def delivery_pass(self, slot: str | None) -> None:
+        connection = self.connections.get(slot)
+        if connection is None:
+            return
+        try:
+            await self.deliver_to(connection)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("slate.tasks: delivery pass failed for device %s", slot)
 
     async def pending_deliveries(self) -> list[Delivery]:
         items = list(self.notes)
         for approval in await self.ledger.pending_approvals():
             if approval.task_id and approval.request_id in self.live:
                 task = await self.ledger.task(approval.task_id)
+                owner = await self.task_owner(task) if task is not None else None
+                owner = owner or self.asked.get(approval.request_id)
                 items.append(
                     Delivery(
                         delivery_id="a" + approval.request_id,
@@ -794,6 +1021,7 @@ class Tasks:
                             "request_id": approval.request_id,
                             "command": approval.command,
                         },
+                        owner=owner,
                     )
                 )
         for task in await self.ledger.unspoken():
@@ -808,21 +1036,28 @@ class Tasks:
                     kind=outcome.display,
                     task_id=task.id,
                     replay=task.delivery_attempts > 0,
+                    owner=await self.task_owner(task),
                 )
             )
         return items
 
     async def deliver_all(self) -> None:
-        await self.flush_clears()
-        while (connection := self.connection) is not None:
-            if connection.listener.closed:
-                connection.rest()
-                self.connection = None
+        await asyncio.gather(
+            *(self.deliver_to(connection) for connection in self.open_connections())
+        )
+
+    async def deliver_to(self, connection: Connection) -> None:
+        await self.send_clears_to(connection)
+        settled: set[str] = set()
+        while not connection.listener.closed:
+            if self.connections.get(connection.device_id) is not connection:
                 return
             waiting = [
                 item
                 for item in await self.pending_deliveries()
                 if connection.tries.get(item.key, 0) < CONNECTION_TRIES
+                and self.route(item.owner) is connection
+                and item.key not in settled
             ]
             holds = {item.key: connection.held(item) for item in waiting}
             items = [item for item in waiting if not holds[item.key]]
@@ -830,33 +1065,24 @@ class Tasks:
                 self.wake_after(
                     connection, min(hold for hold in holds.values() if hold)
                 )
+            if any(item.key in self.inflight for item in items):
+                self.waiting.add(connection.device_id)
+            items = [item for item in items if item.key not in self.inflight]
             if not items:
                 return
             item = items[0]
-            connection.tries[item.key] = CONNECTION_TRIES
-            logger.info("slate.tasks: delivering %s", item.delivery_id)
-            result = await connection.listener.deliver(item)
-            logger.info("slate.tasks: delivery %s ended %s", item.delivery_id, result)
-            if result in ("busy", "closed"):
-                connection.tries.pop(item.key, None)
+            self.inflight.add(item.key)
+            try:
+                if not await self.still_pending(item):
+                    settled.add(item.key)
+                    continue
+                connection.tries[item.key] = CONNECTION_TRIES
+                result = await self.deliver_one(connection, item)
+            finally:
+                self.inflight.discard(item.key)
+                self.wake_waiting(connection.device_id)
+            if result in ("busy", "closed", "cancelled", "dismissed"):
                 return
-            if result in ("cancelled", "dismissed"):
-                await self.talked_over(connection, item, result)
-                return
-            if item in self.notes:
-                self.notes.remove(item)
-            if item.task_id is None:
-                continue
-            task = await self.ledger.note_delivery(item.task_id, result)
-            if result == "played":
-                await self.ledger.mark_spoken(item.task_id, item.delivery_id)
-            elif task is not None and task.given_up_at is not None:
-                logger.error(
-                    "slate.tasks: gave up speaking %s after %d deliveries without "
-                    "a played receipt; it stays in the ledger unspoken",
-                    item.task_id,
-                    task.unconfirmed,
-                )
 
     async def talked_over(
         self, connection: Connection, item: Delivery, result: str
@@ -879,20 +1105,77 @@ class Tasks:
                 return
         wait = connection.held(item) or QUIET_SECONDS
         logger.info(
-            "slate.tasks: %s was talked over %d times; it waits for %.0f s of quiet",
+            "slate.tasks: %s was talked over %d times on device %s; it waits for "
+            "%.0f s of quiet",
             item.key,
             connection.talked_over[item.key],
+            connection.device_id,
             wait,
         )
         self.wake_after(connection, wait)
 
     def wake_after(self, connection: Connection, seconds: float) -> None:
-        if connection is not self.connection or connection.listener.closed:
+        if (
+            self.connections.get(connection.device_id) is not connection
+            or connection.listener.closed
+        ):
             return
         connection.rest()
         connection.waking = asyncio.get_running_loop().call_later(
             seconds, self.wake.set
         )
+
+    def wake_waiting(self, slot: str | None) -> None:
+        waiting, self.waiting = self.waiting - {slot}, self.waiting & {slot}
+        for other in waiting:
+            self.start_worker(other)
+
+    async def still_pending(self, item: Delivery) -> bool:
+        if item.task_id is None:
+            return True
+        task = await self.ledger.task(item.task_id)
+        return (
+            task is not None
+            and task.spoken_at is None
+            and task.given_up_at is None
+            and item.delivery_id == f"{task.delivery_id}-{task.delivery_attempts + 1}"
+        )
+
+    async def deliver_one(self, connection: Connection, item: Delivery) -> str:
+        logger.info(
+            "slate.tasks: delivering %s to device %s",
+            item.delivery_id,
+            connection.device_id,
+        )
+        result = await connection.listener.deliver(item)
+        logger.info("slate.tasks: delivery %s ended %s", item.delivery_id, result)
+        if item.approval is not None and result in (
+            "played",
+            "unconfirmed",
+            "said in call",
+        ):
+            self.asked[item.approval["request_id"]] = slot_owner(connection.device_id)
+        if result in ("busy", "closed"):
+            connection.tries.pop(item.key, None)
+            return result
+        if result in ("cancelled", "dismissed"):
+            await self.talked_over(connection, item, result)
+            return result
+        if item in self.notes:
+            self.notes.remove(item)
+        if item.task_id is None:
+            return result
+        task = await self.ledger.note_delivery(item.task_id, result)
+        if result == "played":
+            await self.ledger.mark_spoken(item.task_id, item.delivery_id)
+        elif task is not None and task.given_up_at is not None:
+            logger.error(
+                "slate.tasks: gave up speaking %s after %d deliveries without "
+                "a played receipt; it stays in the ledger unspoken",
+                item.task_id,
+                task.unconfirmed,
+            )
+        return result
 
     async def played(self, delivery_id: str) -> None:
         task_id = owner(delivery_id)
