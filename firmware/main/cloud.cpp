@@ -172,6 +172,8 @@ static unsigned long finish_at, error_at, turn_heard_at, end_at;
 static size_t reply_bytes;
 static constexpr unsigned long TURN_SILENCE_MS = 120000;
 static constexpr uint32_t LINK_SILENCE_MS = 15000;
+static constexpr int LINK_DRAIN_POLLS = 32;
+static constexpr uint32_t EVENT_DRAIN_MS = 250;
 static uint32_t service_heard_at;
 static bool link_keepalive_heard;
 static constexpr unsigned long END_TAIL_MS = 50;
@@ -2083,10 +2085,22 @@ static void cloud_task(void* starter) {
         if (!configured) console_line("slate.cloud: invalid URL");
       }
       if (configured) socket.poll();
+      for (int i = 0; i < LINK_DRAIN_POLLS && connected && link_keepalive_heard &&
+                      millis() - service_heard_at >= LINK_SILENCE_MS;
+           ++i) {
+        socket.poll();
+      }
+      if (connected && link_keepalive_heard && millis() - service_heard_at >= LINK_SILENCE_MS) {
+        console_printf("slate.cloud: no frame from the service for %lu s; reconnecting\n",
+                       static_cast<unsigned long>((millis() - service_heard_at) / 1000));
+        link_keepalive_heard = false;
+        socket.disconnect();
+      }
     } else if (connected) {
       socket.disconnect();
     }
-    while (xQueueReceive(events, &event, 0) == pdTRUE) {
+    uint32_t drain_started = millis();
+    while (millis() - drain_started < EVENT_DRAIN_MS && xQueueReceive(events, &event, 0) == pdTRUE) {
       if (!connected) continue;
       if (event.answer) {
         answer_approval(event.answer == 1);
@@ -2139,12 +2153,6 @@ static void cloud_task(void* starter) {
       recording = false;
       turn_heard_at = millis();
       send_turn("end");
-    }
-    if (connected && link_keepalive_heard && millis() - service_heard_at >= LINK_SILENCE_MS) {
-      console_printf("slate.cloud: no frame from the service for %lu s; reconnecting\n",
-                     static_cast<unsigned long>((millis() - service_heard_at) / 1000));
-      link_keepalive_heard = false;
-      socket.disconnect();
     }
     SlateState state = slate_get_state();
     if (connected && active_turn && !live.load() &&
