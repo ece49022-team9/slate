@@ -34,9 +34,10 @@ from slate.voice.client import (
     speech_backends,
     transcribe_stream,
 )
-from slate.voice.live import LiveCall, Progress
+from slate.voice.live import BACKEND_CONTEXT, LiveCall, Progress
 from slate.voice.reply import Sentences
 from slate.voice.turn import Turn
+from slate.weather import Forecast, weather_card
 
 logger = logging.getLogger("slate.voice.session")
 SPOKEN_END = "\n---"
@@ -81,7 +82,10 @@ READ_TOOLS = (
     "device_get_status",
     "device_reset_orb",
     "report_outcome",
+    "get_weather",
 )
+WEATHER_TOOL = "get_weather"
+WEATHER_LABEL = "Checking the forecast"
 PROFILE = os.getenv("SLATE_PROFILE") == "1"
 
 
@@ -115,6 +119,12 @@ def spoken_part(text: str, final: bool) -> tuple[str, bool]:
 
 def reads_only(tool: str) -> bool:
     return tool.endswith(READ_TOOLS)
+
+
+def tool_fields(tool: str) -> dict:
+    if tool.endswith(WEATHER_TOOL):
+        return {"label": WEATHER_LABEL}
+    return {}
 
 
 def pieces(text: str) -> list[str]:
@@ -434,6 +444,8 @@ class VoiceSession:
                 return
             if kind in ("accepted", "scheduled"):
                 await say(detail["text"])
+            elif kind == "weather":
+                await self.show_card(turn, weather_card(turn.id, detail["forecasts"]))
             elif kind == "approval":
                 approval = detail["approval"]
                 await self.publish(
@@ -446,6 +458,18 @@ class VoiceSession:
                 await say(speech.approval_question(approval))
 
         return notice
+
+    async def show_card(self, turn: Turn, card: dict | None) -> None:
+        if card is None:
+            logger.error("Turn %s looked up weather that no card can show", turn.id)
+            return
+        if self.closed or self.turn is not turn:
+            return
+        turn.card = card
+        await self.send(card)
+        logger.info(
+            "Sent device %s a %s card for %s", self.id, card["kind"], card["turn_id"]
+        )
 
     async def publish(self, turn: Turn, event_type: str, /, **fields: Any) -> None:
         if self.closed or self.turn is not turn:
@@ -602,7 +626,7 @@ class VoiceSession:
             kind = event["type"]
             if kind == "tool.started":
                 tool = str(event.get("tool") or "tool")
-                await self.publish(turn, "tool", tool=tool)
+                await self.publish(turn, "tool", tool=tool, **tool_fields(tool))
                 if not reads_only(tool):
                     if not held:
                         logger.info(
@@ -722,10 +746,10 @@ class VoiceSession:
                     "stt": stt_timing,
                     "tts": {"segments": tts_timing},
                 }
-                self.remember(
-                    turn.id,
-                    {"transcript": text.strip(), "reply": reply, "timing": timing},
-                )
+                report = {"transcript": text.strip(), "reply": reply, "timing": timing}
+                if turn.card is not None:
+                    report["card"] = turn.card
+                self.remember(turn.id, report)
                 fields = {"timing": timing} if self.send_timing else {}
                 await self.publish(turn, "outcome", kind=kind)
                 await self.publish(
@@ -925,6 +949,9 @@ class VoiceSession:
         spoken_notice = self.turn_notices(turn, say)
 
         async def notice(kind: str, detail: dict) -> None:
+            if kind == "weather":
+                await self.show_call_card(turn, detail["forecasts"])
+                return
             if kind != "approval":
                 await spoken_notice(kind, detail)
                 return
@@ -943,7 +970,10 @@ class VoiceSession:
                     event, self.agent, trace, notice, None, turn.id
                 )
                 if event["type"] == "tool.started":
-                    await self.publish(turn, "tool", tool=event.get("tool", "tool"))
+                    tool = event.get("tool", "tool")
+                    await self.publish(
+                        turn, "tool", tool=tool, **tool_fields(str(tool))
+                    )
             await progress(event)
 
         self.tasks.open_scope(
@@ -967,7 +997,22 @@ class VoiceSession:
         said, _, _ = self.settle(trace, reply, told)
         if not said and told:
             said = "Done."
+        if turn.card is not None:
+            self.remember(
+                turn.id,
+                {
+                    "transcript": request.removeprefix(BACKEND_CONTEXT).strip(),
+                    "reply": for_display(said),
+                    "card": turn.card,
+                },
+            )
         return for_speech(said), details
+
+    async def show_call_card(self, turn: Turn, forecasts: list[Forecast]) -> None:
+        call = self.call
+        if call is None or self.turn is not turn:
+            return
+        await self.show_card(turn, weather_card(call.id, forecasts))
 
     async def deliver(self, item: Delivery) -> str:
         async with self.turn_lock:

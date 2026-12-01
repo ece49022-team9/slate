@@ -274,6 +274,7 @@ class CodeModeTests(DeviceFixture):
                         "start_background_task",
                         "schedule_task",
                         "report_outcome",
+                        "get_weather",
                     },
                 )
                 for tool in tools:

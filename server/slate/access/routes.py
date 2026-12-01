@@ -356,6 +356,7 @@ async def latest_turn(device_id: str, request: Request, registry: Registry) -> d
         "turn_id": turn_id,
         "transcript": report["transcript"],
         "reply": report.get("reply", ""),
+        **({"card": report["card"]} if "card" in report else {}),
     }
 
 

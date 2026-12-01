@@ -204,3 +204,18 @@ ol.howto li { margin-bottom: 0.55rem; line-height: 22px; font-size: 16px; }
 p + .tiles, h1 + .tiles { margin-top: 2rem; }
 .tile.danger { color: var(--danger-ink); }
 form + .tiles { margin-top: 2rem; }
+
+.turn-card { margin: 1.5rem 0 0; padding: 20px 24px 22px; border-radius: 24px; background: var(--tile); max-width: 26rem; }
+.turn-card .card-label { margin-bottom: 0.75rem; }
+.turn-card .dim { color: var(--muted); }
+.turn-card .sky { flex: none; display: block; }
+.weather-now { display: flex; align-items: center; gap: 14px; }
+.weather-temp { font-size: 56px; line-height: 56px; font-weight: 500; letter-spacing: -0.04em; }
+.weather-range { margin-left: auto; display: grid; gap: 2px; text-align: right; font-size: 15px; }
+.weather-text { margin: 0.6rem 0 0; color: var(--ink-soft); }
+.weather-hours { display: grid; grid-template-columns: repeat(4, 1fr); margin: 1rem 0 0; padding: 0.9rem 0 0; border-top: 1px solid var(--line); list-style: none; }
+.weather-hours li { display: grid; justify-items: center; gap: 4px; font-size: 15px; }
+.card-source { margin-top: 0.9rem; font-size: 13px; color: var(--muted); }
+.turn-card.list ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.turn-card.list li { display: grid; gap: 2px; padding-left: 12px; border-left: 3px solid var(--good); }
+.turn-card.list .lead { font-size: 13px; color: var(--good); }

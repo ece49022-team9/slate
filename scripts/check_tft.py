@@ -26,6 +26,7 @@ from slate.screen.screens import Outcome, Scene, render
 from slate.st7789 import HEIGHT, WIDTH, Faults, St7789, png, rgb888
 from slate.voice.device import CLOUD
 from slate.voice.firmware import speak_turn, stereo_pcm
+from slate.weather import forecast_from, weather_card
 from websockets.asyncio.server import serve
 
 ENVIRONMENT = "sim-tft"
@@ -33,6 +34,7 @@ LIBS = ROOT / f"firmware/.pio/libdeps/{ENVIRONMENT}"
 FONT = LIBS / "Adafruit GFX Library@1.12.6/glcdfont.c"
 FONTS = ROOT / "firmware/fonts"
 MOCKUPS = ROOT / ".local/sprint3/design/states"
+WEATHER_RECORDS = ROOT / "tests/fixtures/weather"
 CLOCKS = [26_666_666, 16_000_000, 8_000_000, 40_000_000]
 FRAME_NS = 30_000_000
 PHASES = 240
@@ -1468,12 +1470,128 @@ async def cloud_run(report: "Report") -> None:
                         "82-cloud-glance-clock",
                         "after z the stored glance shows once SNTP set the clock",
                     )
+                    await weather_run(report, bench, socket, clock)
                     report.check(
                         not model.issue_counts,
                         f"the model flagged nothing {dict(model.issue_counts)}",
                     )
                 finally:
                     release.set()
+
+
+def recorded_weather(turn_id: str) -> dict:
+    place = json.loads((WEATHER_RECORDS / "geocode-san-francisco.json").read_text())
+    data = json.loads((WEATHER_RECORDS / "forecast-san-francisco.json").read_text())
+    forecast = forecast_from(place["results"][0], data, "fahrenheit")
+    card = weather_card(turn_id, [forecast])
+    assert card is not None, "the recorded forecast gives no card"
+    return card
+
+
+def card_scene(card: dict) -> dict:
+    return {"kind": card["kind"], **card["data"]}
+
+
+async def weather_run(report: "Report", bench: Breadboard, socket, clock: Clock):
+    bench.link.type("1")
+    turn = (await receive(socket, "start"))["turn_id"]
+    await send(socket, {"type": "turn", "turn_id": turn})
+    bench.link.type("3")
+    await receive(socket, "end")
+    await send(
+        socket,
+        {
+            "type": "transcript",
+            "turn_id": turn,
+            "text": "What's the weather in San Francisco?",
+            "final": True,
+        },
+    )
+    await send(
+        socket,
+        {
+            "type": "tool",
+            "turn_id": turn,
+            "tool": "mcp_slate_device_get_weather",
+            "label": "Checking the forecast",
+        },
+    )
+    await logged(bench, "slate.cloud.tool: mcp_slate_device_get_weather")
+    card = recorded_weather(turn)
+    await send(socket, card)
+    await logged(bench, "slate.display: card weather")
+    await verify_live(
+        report,
+        bench,
+        clock,
+        replace(LIVE, state=3, content="card", card=card_scene(card)),
+        "83-cloud-weather-card",
+        "the server's weather card for the turn while it answers",
+    )
+    await finish_reply(
+        bench,
+        socket,
+        turn,
+        "It's partly cloudy and 57 degrees in San Francisco.",
+        "weather-turn",
+    )
+    await latch(bench, socket, {"turn_id": turn, "kind": "completed"})
+    await verify_live(
+        report,
+        bench,
+        clock,
+        replace(
+            LIVE,
+            content="card",
+            card=card_scene(card),
+            outcome=Outcome("completed"),
+        ),
+        "84-cloud-weather-done",
+        "the weather card stays after the answer with the done orb",
+    )
+
+    bench.link.type("c")
+    await receive(socket, "live")
+    await logged(bench, "slate.live: requested")
+    call = "call-weather-1"
+    await send(
+        socket,
+        {"type": "live", "state": "started", "call_id": call, "transport": "websocket"},
+    )
+    await logged(bench, f"slate.live: started {call}")
+    stale = recorded_weather("turn-before-the-call")
+    await send(socket, stale)
+    await logged(
+        bench, "slate.display: dropped a card for another turn turn-before-the-call"
+    )
+    live_card = recorded_weather(call)
+    shown = asyncio.create_task(wait_line(bench, "slate.display: card weather"))
+    await asyncio.sleep(0)
+    await send(socket, live_card)
+    await shown
+    view = await settle(bench, 0.6)
+    calling = replace(LIVE, state=1, content="card", card=card_scene(live_card))
+    looks = [calling, replace(calling, mic_live=True)]
+    epochs = [clock.epoch(look, view) for look in looks]
+    report.check(
+        any(
+            epoch is not False and Expected(replace(look, epoch=epoch)).matches(view)
+            for look, epoch in zip(looks, epochs, strict=True)
+        ),
+        "a live call shows the weather card sent for its call id, and drops one "
+        "for an earlier turn",
+    )
+    report.save("85-cloud-live-weather", view, "Weather card during a live call")
+    bench.link.type("c")
+    await receive(socket, "hangup")
+    await send(
+        socket, {"type": "live", "state": "ended", "call_id": call, "seconds": 4}
+    )
+    await logged(bench, "slate.live: ended")
+    after = recorded_weather(call)
+    await send(socket, after)
+    await logged(bench, f"slate.display: dropped a card for another turn {call}")
+    report.check(True, "after hanging up a card for the old call is dropped")
 
 
 def write_measurements(out: Path, measured: list[dict]) -> None:

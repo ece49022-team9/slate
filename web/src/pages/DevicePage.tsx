@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { api, NetworkError, type Device } from '../api.ts'
+import { api, NetworkError, type Device, type Turn } from '../api.ts'
 import { events } from '../events.ts'
 import { readCachedDevices } from '../pwa.ts'
 import { useOfflineHint } from '../ui/hint.ts'
 import { Label } from '../ui/Label.tsx'
 import { seen } from '../seen.ts'
+import { TurnCard } from '../ui/TurnCard.tsx'
 
 export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
   const [device, setDevice] = useState<Device | undefined>(() => readCachedDevices()?.devices.find(item => item.id === id))
@@ -12,6 +13,7 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
   const [name, setName] = useState('')
   const [renaming, setRenaming] = useState(false)
   const [confirming, setConfirming] = useState(false)
+  const [turn, setTurn] = useState<Turn>()
 
   useEffect(() => {
     let live = true
@@ -26,18 +28,27 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
         if (failure instanceof NetworkError) return
         setError(String(failure.message))
       })
+    const loadTurn = () => api.turn(id)
+      .then(found => { if (live) setTurn(found) })
+      .catch(failure => console.warn('slate.device: latest turn unavailable', failure))
     load()
+    if (!offline) loadTurn()
     const unsubscribe = events.subscribe(event => {
-      if (event.type === 'device' && event.device_id === id) {
+      if (event.type === 'turn' && event.device_id === id) {
+        setTurn({ online: true, turn_id: event.turn_id, transcript: event.transcript, reply: event.reply, card: event.card })
+      } else if (event.type === 'device' && event.device_id === id) {
         setDevice(current => current
           ? { ...current, online: event.online, last_seen_at: event.online ? Date.now() / 1000 : current.last_seen_at }
           : current)
       } else if (event.type === 'devices' || event.type === 'reconnect') {
         load()
+        if (event.type === 'reconnect') loadTurn()
       }
     })
     const timer = setInterval(() => {
-      if (!events.connected && document.visibilityState === 'visible') load()
+      if (events.connected || document.visibilityState !== 'visible') return
+      load()
+      loadTurn()
     }, 30_000)
     return () => { live = false; unsubscribe(); clearInterval(timer) }
   }, [id, offline])
@@ -98,6 +109,13 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
         {!renaming && <li><button type="button" className="tile" disabled={offline} onClick={() => { setName(device.name); setRenaming(true) }}><span className="grow">Rename</span>{offline && <span className="meta">Needs a connection</span>}</button></li>}
         {!confirming && <li><button type="button" className="tile danger" disabled={offline} onClick={() => setConfirming(true)}><span className="grow">Remove from your account</span>{offline && <span className="meta">Needs a connection</span>}</button></li>}
       </ul>
+      {turn?.card && (
+        <>
+          <h2>Last answer</h2>
+          {turn.transcript && <p className="quiet">{turn.transcript}</p>}
+          <TurnCard card={turn.card} />
+        </>
+      )}
       {confirming && (
         <>
           <p className="quiet" style={{ marginTop: '2rem' }}>{device.name} stops working with your account at once. If it’s online, it forgets its key and waits to be set up again. Its Wi-Fi stays saved.</p>

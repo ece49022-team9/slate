@@ -47,5 +47,6 @@ class ObservableLatest(dict):
                     "transcript": report.get("transcript", ""),
                     "reply": report.get("reply", ""),
                     "online": True,
+                    **({"card": report["card"]} if "card" in report else {}),
                 }
             )

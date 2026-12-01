@@ -10,6 +10,7 @@ from slate.tasks.ledger import LedgerError, MootError
 from slate.tasks.records import REQUEST_LIMIT, SUMMARY_LIMIT, TITLE_LIMIT
 from slate.tasks.service import Tasks
 from slate.voice.routes import require_current
+from slate.weather import Weather, WeatherError, for_agent
 
 logger = logging.getLogger("slate.tasks.api")
 router = APIRouter(tags=["tasks"])
@@ -46,6 +47,11 @@ class OutcomeReport(Body):
     evidence: str = Field(default="", max_length=1000)
 
 
+class WeatherRequest(Body):
+    place: str = Field(min_length=1, max_length=120)
+    unit: Literal["fahrenheit", "celsius"] = "fahrenheit"
+
+
 class ApprovalChoice(Body):
     run_id: str = Field(min_length=1, max_length=256)
     choice: Literal["once", "deny"]
@@ -53,6 +59,10 @@ class ApprovalChoice(Body):
 
 def tasks(request: Request) -> Tasks:
     return request.app.state.tasks
+
+
+def weather(request: Request) -> Weather:
+    return request.app.state.weather
 
 
 def scope(
@@ -109,6 +119,26 @@ async def report_outcome(body: OutcomeReport, service: Service, token: Scoped) -
         "note": "Slate checks the evidence against your tool results before "
         "telling the user.",
     }
+
+
+@router.post("/weather")
+async def look_up_weather(
+    body: WeatherRequest,
+    service: Service,
+    token: Scoped,
+    forecasts: Annotated[Weather, Depends(weather)],
+) -> dict:
+    if service.scope(token) is None:
+        raise HTTPException(409, "This turn or task has ended")
+    try:
+        forecast = await forecasts.lookup(body.place, body.unit)
+    except WeatherError as error:
+        raise HTTPException(422, str(error)) from error
+    try:
+        await service.weather(token, forecast)
+    except LedgerError as error:
+        raise HTTPException(409, str(error)) from error
+    return for_agent(forecast)
 
 
 @router.get("/tasks")
