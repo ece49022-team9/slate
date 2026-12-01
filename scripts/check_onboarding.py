@@ -135,6 +135,10 @@ async def run(mtu: int, final: bytes, idle_close: bool) -> dict:
         try:
             async with breadboard(provision_cloud=False) as bench:
                 await line(bench.link, "slate.ble: advertising")
+                bench.link.send(b"!" + b"x" * 768 + b"\n")
+                await bench.link.wait_for("slate.setup: error length")
+                bench.link.send(b"!hello\n")
+                await bench.link.wait_for("slate.setup: hello v=2")
                 phone = Phone(bench, mtu)
                 await phone.open()
 
@@ -337,8 +341,9 @@ async def check() -> None:
         )
         print(
             f"slate.onboarding.check: MTU {result['mtu']}: hello, scan of 5 with a 5 s "
-            f"link timeout, link, {timings}, line too long, captive portal kept setup "
-            f"open, joined {result['final']} online, bearer matches the verifier, "
+            f"link timeout, link, {timings}, oversized USB and BLE lines, "
+            f"captive portal kept setup open, joined {result['final']} online, "
+            "bearer matches the verifier, "
             "revoked erased only the token, relinked, setup frame kept Wi-Fi, forget, "
             f"enterprise join, {'idle close at 5 min, ' if result['idle'] else ''}"
             f"erase; {result['chunks']} notification chunks, "
