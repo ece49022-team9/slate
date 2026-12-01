@@ -1,0 +1,705 @@
+{
+ "passed": false,
+ "checks": {
+  "wake word detected": false,
+  "decoys rejected": true,
+  "no false accepts during talk": true,
+  "turns start and end on their own": false,
+  "mute blocks the wake word": true,
+  "wake task cpu and audio": false
+ },
+ "wake_detection_rate": 0.375,
+ "decoy_accept_rate": 0.05,
+ "forbidden_decoys_accepted": [],
+ "talk_false_accepts": 0,
+ "good_turns": 0,
+ "muted_detections": 0,
+ "wake_cpu_percent_max": 15.11,
+ "dropped_hops": 0,
+ "trials": [
+  {
+   "kind": "decoy",
+   "text": "hey there",
+   "voice": "Daniel",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374314.519352833,
+   "ended": 1374315.727546125
+  },
+  {
+   "kind": "decoy",
+   "text": "hey state",
+   "voice": "Daniel",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374318.933745708,
+   "ended": 1374320.152037
+  },
+  {
+   "kind": "decoy",
+   "text": "hey late",
+   "voice": "Samantha",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374323.354677208,
+   "ended": 1374324.536612125
+  },
+  {
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Grandpa (English (US))",
+   "rate": 165,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374327.745753291,
+   "ended": 1374329.431204
+  },
+  {
+   "kind": "decoy",
+   "text": "hey Siri",
+   "voice": "Daniel",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374332.637466666,
+   "ended": 1374333.911263708
+  },
+  {
+   "kind": "decoy",
+   "text": "hey Google",
+   "voice": "Samantha",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374337.117163833,
+   "ended": 1374338.447524833
+  },
+  {
+   "kind": "decoy",
+   "text": "hey state",
+   "voice": "Samantha",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374341.653281625,
+   "ended": 1374342.995195416
+  },
+  {
+   "kind": "decoy",
+   "text": "hey Kate",
+   "voice": "Samantha",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374346.203909791,
+   "ended": 1374347.585966583
+  },
+  {
+   "kind": "decoy",
+   "text": "what's the date",
+   "voice": "Samantha",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374350.791412375,
+   "ended": 1374352.277272291
+  },
+  {
+   "kind": "decoy",
+   "text": "Alexa",
+   "voice": "Samantha",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374355.484305458,
+   "ended": 1374356.740877916
+  },
+  {
+   "kind": "decoy",
+   "text": "today's date",
+   "voice": "Daniel",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374359.946467708,
+   "ended": 1374361.337185208
+  },
+  {
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Eddy (English (UK))",
+   "rate": 165,
+   "heard": false,
+   "score": 0.44,
+   "started": 1374364.547326708,
+   "ended": 1374366.189330166
+  },
+  {
+   "kind": "decoy",
+   "text": "hey great",
+   "voice": "Daniel",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374369.397217083,
+   "ended": 1374370.622448833
+  },
+  {
+   "kind": "decoy",
+   "text": "Alexa",
+   "voice": "Daniel",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374373.829616125,
+   "ended": 1374374.972420666
+  },
+  {
+   "kind": "decoy",
+   "text": "stay late",
+   "voice": "Samantha",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374378.178052791,
+   "ended": 1374379.474144291
+  },
+  {
+   "kind": "decoy",
+   "text": "clean slate",
+   "voice": "Daniel",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374382.682743375,
+   "ended": 1374384.029010291
+  },
+  {
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Samantha",
+   "rate": 165,
+   "heard": true,
+   "score": 1.0,
+   "started": 1374387.233672416,
+   "ended": 1374388.596413291
+  },
+  {
+   "kind": "decoy",
+   "text": "hey eight",
+   "voice": "Daniel",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374391.8052825,
+   "ended": 1374392.854977583
+  },
+  {
+   "kind": "decoy",
+   "text": "hey sleigh",
+   "voice": "Daniel",
+   "rate": 185,
+   "heard": false,
+   "score": 0.35,
+   "started": 1374396.056060333,
+   "ended": 1374397.335348083
+  },
+  {
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Daniel",
+   "rate": 165,
+   "heard": true,
+   "score": 1.0,
+   "started": 1374400.53660475,
+   "ended": 1374401.807496208
+  },
+  {
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Rishi",
+   "rate": 165,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374405.01316425,
+   "ended": 1374406.390509375
+  },
+  {
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Tara",
+   "rate": 200,
+   "heard": true,
+   "score": 1.0,
+   "started": 1374409.594220875,
+   "ended": 1374410.837093375
+  },
+  {
+   "kind": "decoy",
+   "text": "hey slay",
+   "voice": "Samantha",
+   "rate": 185,
+   "heard": false,
+   "score": 0.6,
+   "started": 1374414.042301833,
+   "ended": 1374415.425146083
+  },
+  {
+   "kind": "decoy",
+   "text": "hey plate",
+   "voice": "Daniel",
+   "rate": 185,
+   "heard": false,
+   "score": 0.95,
+   "started": 1374418.627096875,
+   "ended": 1374419.803882875
+  },
+  {
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Moira",
+   "rate": 200,
+   "heard": false,
+   "score": 0.38,
+   "started": 1374423.009655666,
+   "ended": 1374424.265304083
+  },
+  {
+   "kind": "decoy",
+   "text": "hey Siri",
+   "voice": "Samantha",
+   "rate": 185,
+   "heard": false,
+   "score": 0.75,
+   "started": 1374427.474612625,
+   "ended": 1374428.791535
+  },
+  {
+   "kind": "decoy",
+   "text": "hey sleigh",
+   "voice": "Samantha",
+   "rate": 185,
+   "heard": true,
+   "score": 1.0,
+   "started": 1374432.001182625,
+   "ended": 1374433.382890208
+  },
+  {
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Eddy (English (UK))",
+   "rate": 200,
+   "heard": false,
+   "score": 0.75,
+   "started": 1374436.589300291,
+   "ended": 1374438.127775541
+  },
+  {
+   "kind": "decoy",
+   "text": "hey there",
+   "voice": "Samantha",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374441.335851791,
+   "ended": 1374442.514021416
+  },
+  {
+   "kind": "decoy",
+   "text": "hello slate",
+   "voice": "Samantha",
+   "rate": 185,
+   "heard": false,
+   "score": 0.35,
+   "started": 1374445.718983041,
+   "ended": 1374447.269419375
+  },
+  {
+   "kind": "decoy",
+   "text": "hey Kate",
+   "voice": "Daniel",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374450.477835791,
+   "ended": 1374451.676863458
+  },
+  {
+   "kind": "decoy",
+   "text": "hey eight",
+   "voice": "Samantha",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374454.882336,
+   "ended": 1374456.134061625
+  },
+  {
+   "kind": "decoy",
+   "text": "slate",
+   "voice": "Daniel",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374459.3442265,
+   "ended": 1374460.388939625
+  },
+  {
+   "kind": "decoy",
+   "text": "what's the date",
+   "voice": "Daniel",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374463.596218875,
+   "ended": 1374464.916302208
+  },
+  {
+   "kind": "decoy",
+   "text": "hey skate",
+   "voice": "Samantha",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374468.126299041,
+   "ended": 1374469.460427416
+  },
+  {
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Tessa",
+   "rate": 165,
+   "heard": false,
+   "score": 0.95,
+   "started": 1374472.666730041,
+   "ended": 1374474.028871666
+  },
+  {
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Aman",
+   "rate": 165,
+   "heard": true,
+   "score": 1.0,
+   "started": 1374477.2390205,
+   "ended": 1374478.43296025
+  },
+  {
+   "kind": "decoy",
+   "text": "slate",
+   "voice": "Samantha",
+   "rate": 185,
+   "heard": false,
+   "score": 0.29,
+   "started": 1374481.64002125,
+   "ended": 1374482.792802041
+  },
+  {
+   "kind": "decoy",
+   "text": "hey Google",
+   "voice": "Daniel",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374485.998311,
+   "ended": 1374487.20176025
+  },
+  {
+   "kind": "decoy",
+   "text": "hey great",
+   "voice": "Samantha",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374490.411882125,
+   "ended": 1374491.670110916
+  },
+  {
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Aman",
+   "rate": 200,
+   "heard": false,
+   "score": 0.6,
+   "started": 1374494.873343083,
+   "ended": 1374495.962193166
+  },
+  {
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Reed (English (US))",
+   "rate": 165,
+   "heard": false,
+   "score": 0.51,
+   "started": 1374499.16433325,
+   "ended": 1374500.884407166
+  },
+  {
+   "kind": "decoy",
+   "text": "hello slate",
+   "voice": "Daniel",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374504.094058166,
+   "ended": 1374505.480331625
+  },
+  {
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Tessa",
+   "rate": 200,
+   "heard": true,
+   "score": 1.0,
+   "started": 1374508.685459625,
+   "ended": 1374509.997234875
+  },
+  {
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Reed (English (US))",
+   "rate": 200,
+   "heard": false,
+   "score": 0.35,
+   "started": 1374513.207887833,
+   "ended": 1374514.811338291
+  },
+  {
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Grandpa (English (US))",
+   "rate": 200,
+   "heard": true,
+   "score": 1.0,
+   "started": 1374518.021483583,
+   "ended": 1374519.566792375
+  },
+  {
+   "kind": "decoy",
+   "text": "hey Nate",
+   "voice": "Samantha",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374522.776569208,
+   "ended": 1374524.03684875
+  },
+  {
+   "kind": "decoy",
+   "text": "hey late",
+   "voice": "Daniel",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374527.245287083,
+   "ended": 1374528.401883958
+  },
+  {
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Tara",
+   "rate": 165,
+   "heard": true,
+   "score": 1.0,
+   "started": 1374531.611064541,
+   "ended": 1374532.935684458
+  },
+  {
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Daniel",
+   "rate": 200,
+   "heard": true,
+   "score": 1.0,
+   "started": 1374536.136304833,
+   "ended": 1374537.340177166
+  },
+  {
+   "kind": "decoy",
+   "text": "today's date",
+   "voice": "Samantha",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374540.555090791,
+   "ended": 1374542.383003291
+  },
+  {
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Flo (English (US))",
+   "rate": 165,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374545.593136833,
+   "ended": 1374547.260451416
+  },
+  {
+   "kind": "decoy",
+   "text": "hey Nate",
+   "voice": "Daniel",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374550.47058675,
+   "ended": 1374551.623083583
+  },
+  {
+   "kind": "decoy",
+   "text": "stay late",
+   "voice": "Daniel",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374554.828802791,
+   "ended": 1374556.145840208
+  },
+  {
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Samantha",
+   "rate": 200,
+   "heard": false,
+   "score": 0.5,
+   "started": 1374559.353330291,
+   "ended": 1374560.659869416
+  },
+  {
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Karen",
+   "rate": 165,
+   "heard": false,
+   "score": 0.63,
+   "started": 1374563.869560041,
+   "ended": 1374565.295791875
+  },
+  {
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Karen",
+   "rate": 200,
+   "heard": true,
+   "score": 1.0,
+   "started": 1374568.50593,
+   "ended": 1374569.843659875
+  },
+  {
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Rishi",
+   "rate": 200,
+   "heard": false,
+   "score": 0.73,
+   "started": 1374573.053357666,
+   "ended": 1374574.525558291
+  },
+  {
+   "kind": "decoy",
+   "text": "hey skate",
+   "voice": "Daniel",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374577.730485208,
+   "ended": 1374579.028984791
+  },
+  {
+   "kind": "decoy",
+   "text": "hey slay",
+   "voice": "Daniel",
+   "rate": 185,
+   "heard": true,
+   "score": 1.0,
+   "started": 1374582.2351095,
+   "ended": 1374583.547699166
+  },
+  {
+   "kind": "decoy",
+   "text": "clean slate",
+   "voice": "Samantha",
+   "rate": 185,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374586.757260208,
+   "ended": 1374588.216847791
+  },
+  {
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Moira",
+   "rate": 165,
+   "heard": false,
+   "score": 0.9,
+   "started": 1374591.422281291,
+   "ended": 1374592.795814208
+  },
+  {
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Flo (English (US))",
+   "rate": 200,
+   "heard": false,
+   "score": 0.0,
+   "started": 1374596.001985375,
+   "ended": 1374597.561620083
+  },
+  {
+   "kind": "decoy",
+   "text": "hey plate",
+   "voice": "Samantha",
+   "rate": 185,
+   "heard": false,
+   "score": 0.27,
+   "started": 1374600.766458583,
+   "ended": 1374602.091766291
+  }
+ ],
+ "turns": [
+  {
+   "voice": "Samantha",
+   "listen_after_wake": null,
+   "ended_after_speech": null,
+   "mic_before_listen": false,
+   "states": []
+  },
+  {
+   "voice": "Daniel",
+   "listen_after_wake": null,
+   "ended_after_speech": null,
+   "mic_before_listen": false,
+   "states": []
+  },
+  {
+   "voice": "Karen",
+   "listen_after_wake": 0.44,
+   "ended_after_speech": null,
+   "mic_before_listen": false,
+   "states": [
+    1,
+    0
+   ]
+  }
+ ],
+ "criteria": {
+  "wake_detected_at_least": 0.75,
+  "decoys_accepted_at_most": 0.05,
+  "never_accepted": [
+   "hey Siri",
+   "hey Google",
+   "Alexa",
+   "today's date",
+   "hey there"
+  ],
+  "talk_false_accepts_at_most": 0,
+  "turns_started": 3,
+  "turn_start_seconds": 1.5,
+  "turn_end_seconds": 3.0,
+  "muted_detections_at_most": 0,
+  "wake_cpu_percent_below": 10.0,
+  "dropped_hops_at_most": 0
+ }
+}

@@ -1,0 +1,344 @@
+From 10d74b2b4a55a088e1aba4a5ce5673349b421861 Mon Sep 17 00:00:00 2001
+From: "blob-cloud[bot]" <335410417+blob-cloud[bot]@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 12:31:04 -0800
+Subject: [PATCH] Add wake pre-frontend PCM gain scaling and PSRAM 40 KB arena
+ placement
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>
+Co-authored-by: Sudarshan Nambiar <122426494+sdrshn-nmbr@users.noreply.github.com>
+Agent-Logs-Url: https://app.blob.cloud/s/k2-lane4-robustness-b9647e9a/42dddf2541c93c1e8b427c77bd8c12d373a1a31434813379cc7fabb6625358e7
+---
+ firmware/main/wake.cpp               | 36 +++++++++++++++++-----------
+ firmware/main/wake_logic.cpp         | 11 +++++++++
+ firmware/main/wake_logic.h           |  1 +
+ firmware/main/wake_model.cpp         |  1 +
+ firmware/main/wake_model.h           |  1 +
+ scripts/wake_model.py                |  6 ++++-
+ server/slate/wake.py                 | 14 +++++++++++
+ server/slate/wake_replay.py          |  2 +-
+ tests/firmware_host/wake_harness.cpp | 16 +++++++++++++
+ tests/test_wake.py                   | 29 +++++++++++++++++++++-
+ 10 files changed, 100 insertions(+), 17 deletions(-)
+
+diff --git a/firmware/main/wake.cpp b/firmware/main/wake.cpp
+index 0c56bcd..50e3584 100644
+--- a/firmware/main/wake.cpp
++++ b/firmware/main/wake.cpp
+@@ -29,8 +29,8 @@
+ #include "wake_model.h"
+ 
+ static constexpr size_t BUFFER_SAMPLES = MIC_SAMPLE_HZ;
+-static constexpr size_t ARENA_BYTES = 32 * 1024;
+-static constexpr size_t VARIABLE_ARENA_BYTES = 1024;
++static constexpr size_t ARENA_BYTES = 40 * 1024;
++static constexpr size_t VARIABLE_ARENA_BYTES = 2048;
+ static constexpr uint32_t REPORT_US = 10000000;
+ static constexpr uint32_t SCORE_US = 500000;
+ static constexpr int64_t TURN_SETTLE_US = 500000;
+@@ -125,13 +125,13 @@ static bool start_model() {
+   }
+   model_crc = wake_crc32(wake_model_data, wake_model_size, 0);
+   const uint8_t* model_bytes = wake_model_data;
+-  bool internal_model = false;
++  bool psram_model = false;
+   uint8_t* copy = static_cast<uint8_t*>(
+-      heap_caps_aligned_alloc(16, wake_model_size, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
++      heap_caps_aligned_alloc(16, wake_model_size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+   if (copy) {
+     memcpy(copy, wake_model_data, wake_model_size);
+     model_bytes = copy;
+-    internal_model = true;
++    psram_model = true;
+   }
+   const tflite::Model* model = tflite::GetModel(model_bytes);
+   if (model->version() != TFLITE_SCHEMA_VERSION) {
+@@ -145,13 +145,13 @@ static bool start_model() {
+     variables = static_cast<uint8_t*>(
+         heap_caps_aligned_alloc(16, VARIABLE_ARENA_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+   }
+-  bool internal_arena = true;
++  bool psram_arena = true;
+   uint8_t* arena = static_cast<uint8_t*>(
+-      heap_caps_aligned_alloc(16, ARENA_BYTES, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
++      heap_caps_aligned_alloc(16, ARENA_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+   if (!arena) {
+-    internal_arena = false;
++    psram_arena = false;
+     arena = static_cast<uint8_t*>(
+-        heap_caps_aligned_alloc(16, ARENA_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
++        heap_caps_aligned_alloc(16, ARENA_BYTES, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+   }
+   if (!variables || !arena) {
+     console_line("slate.wake.error: could not allocate the model arena");
+@@ -180,13 +180,14 @@ static bool start_model() {
+   }
+   stride = uint8_t(input->dims->data[1]);
+   console_printf("slate.wake: model %s %u bytes in %s, arena %u of %u bytes in %s, frontend in %s, "
+-                 "stride %u, cutoff %u, window %u\n",
++                 "stride %u, cutoff %u, window %u, gain %.2f\n",
+                  wake_model_name, unsigned(wake_model_size),
+-                 internal_model ? "internal RAM" : "flash",
++                 psram_model ? "PSRAM" : "flash",
+                  unsigned(interpreter->arena_used_bytes()), unsigned(ARENA_BYTES),
+-                 internal_arena ? "internal RAM" : "PSRAM",
++                 psram_arena ? "PSRAM" : "internal RAM",
+                  internal_frontend ? "internal RAM" : "PSRAM", unsigned(stride),
+-                 unsigned(wake_model_cutoff), unsigned(wake_model_window));
++                 unsigned(wake_model_cutoff), unsigned(wake_model_window),
++                 double(wake_model_gain));
+   return true;
+ }
+ 
+@@ -246,6 +247,7 @@ static void run(void*) {
+   Perf perf;
+   perf.since = esp_timer_get_time();
+   int16_t hop[WAKE_HOP_SAMPLES];
++  int16_t scaled_hop[WAKE_HOP_SAMPLES];
+   int8_t quantized[WAKE_FEATURES];
+   char trace_line[WAKE_TRACE_LINE_MAX];
+   size_t filled = 0;
+@@ -364,7 +366,13 @@ static void run(void*) {
+ 
+       int64_t started = esp_timer_get_time();
+       size_t used = 0;
+-      FrontendOutput features = FrontendProcessSamples(&frontend, hop, WAKE_HOP_SAMPLES, &used);
++      const int16_t* frontend_hop = hop;
++      if (fabsf(wake_model_gain - 1.0f) > 1e-4f) {
++        wake_scale_pcm(hop, scaled_hop, WAKE_HOP_SAMPLES, wake_model_gain);
++        frontend_hop = scaled_hop;
++      }
++      FrontendOutput features =
++          FrontendProcessSamples(&frontend, frontend_hop, WAKE_HOP_SAMPLES, &used);
+       uint32_t frontend_us = uint32_t(esp_timer_get_time() - started);
+       perf.frontend_us += frontend_us;
+       if (frontend_us > perf.frontend_max) perf.frontend_max = frontend_us;
+diff --git a/firmware/main/wake_logic.cpp b/firmware/main/wake_logic.cpp
+index 875277e..920421f 100644
+--- a/firmware/main/wake_logic.cpp
++++ b/firmware/main/wake_logic.cpp
+@@ -10,6 +10,17 @@ int8_t wake_quantize(uint16_t feature) {
+   return int8_t(value);
+ }
+ 
++void wake_scale_pcm(const int16_t* in, int16_t* out, size_t count, float gain) {
++  if (!in || !out || !count) return;
++  if (!isfinite(gain) || gain < 0.0f) gain = 1.0f;
++  for (size_t i = 0; i < count; ++i) {
++    double scaled = double(in[i]) * double(gain);
++    if (scaled > 32767.0) scaled = 32767.0;
++    if (scaled < -32768.0) scaled = -32768.0;
++    out[i] = int16_t(scaled);
++  }
++}
++
+ float wake_level_db(const int16_t* samples, size_t count) {
+   if (!samples || !count) return -120.0f;
+   double energy = 0;
+diff --git a/firmware/main/wake_logic.h b/firmware/main/wake_logic.h
+index b182446..b353b5c 100644
+--- a/firmware/main/wake_logic.h
++++ b/firmware/main/wake_logic.h
+@@ -17,6 +17,7 @@ constexpr uint8_t WAKE_TRACE_PCM = 1 << 4;
+ constexpr uint8_t WAKE_TRACE_SPEAKING = 1 << 5;
+ 
+ int8_t wake_quantize(uint16_t feature);
++void wake_scale_pcm(const int16_t* in, int16_t* out, size_t count, float gain);
+ float wake_level_db(const int16_t* samples, size_t count);
+ uint32_t wake_crc32(const uint8_t* data, size_t size, uint32_t seed = 0);
+ size_t wake_base64_encode(const uint8_t* data, size_t size, char* out, size_t capacity);
+diff --git a/firmware/main/wake_model.cpp b/firmware/main/wake_model.cpp
+index 1213941..f8429d5 100644
+--- a/firmware/main/wake_model.cpp
++++ b/firmware/main/wake_model.cpp
+@@ -4,6 +4,7 @@ const char wake_model_name[] = "hey slate";
+ const size_t wake_model_size = 61496;
+ const uint8_t wake_model_cutoff = 242;
+ const uint8_t wake_model_window = 4;
++const float wake_model_gain = 1.0000f;
+ alignas(16) const uint8_t wake_model_data[] = {
+   0x1c, 0x00, 0x00, 0x00, 0x54, 0x46, 0x4c, 0x33, 0x14, 0x00, 0x20, 0x00, 0x1c, 0x00, 0x18, 0x00,
+   0x14, 0x00, 0x10, 0x00, 0x0c, 0x00, 0x00, 0x00, 0x08, 0x00, 0x04, 0x00, 0x14, 0x00, 0x00, 0x00,
+diff --git a/firmware/main/wake_model.h b/firmware/main/wake_model.h
+index 7211895..887413f 100644
+--- a/firmware/main/wake_model.h
++++ b/firmware/main/wake_model.h
+@@ -7,3 +7,4 @@ extern const size_t wake_model_size;
+ extern const char wake_model_name[];
+ extern const uint8_t wake_model_cutoff;
+ extern const uint8_t wake_model_window;
++extern const float wake_model_gain;
+diff --git a/scripts/wake_model.py b/scripts/wake_model.py
+index f2116d0..673d9c0 100644
+--- a/scripts/wake_model.py
++++ b/scripts/wake_model.py
+@@ -8,7 +8,9 @@ MANIFEST = ROOT / "firmware/wake/hey_slate.json"
+ OUTPUT = ROOT / "firmware/main/wake_model.cpp"
+ 
+ 
+-def render(model: bytes, name: str, cutoff: int, window: int) -> str:
++def render(
++    model: bytes, name: str, cutoff: int, window: int, gain: float = 1.0
++) -> str:
+     rows = []
+     for at in range(0, len(model), 16):
+         rows.append("  " + ", ".join(f"0x{b:02x}" for b in model[at : at + 16]) + ",")
+@@ -19,6 +21,7 @@ def render(model: bytes, name: str, cutoff: int, window: int) -> str:
+         f"const size_t wake_model_size = {len(model)};\n"
+         f"const uint8_t wake_model_cutoff = {cutoff};\n"
+         f"const uint8_t wake_model_window = {window};\n"
++        f"const float wake_model_gain = {float(gain):.4f}f;\n"
+         "alignas(16) const uint8_t wake_model_data[] = {\n"
+         f"{body}\n"
+         "};\n"
+@@ -38,6 +41,7 @@ def main() -> None:
+             manifest["name"],
+             int(manifest["probability_cutoff"]),
+             int(manifest["sliding_window_size"]),
++            float(manifest.get("mic_gain_scale", 1.0)),
+         )
+     )
+     print(f"slate.wake: wrote {args.output} from {args.model}")
+diff --git a/server/slate/wake.py b/server/slate/wake.py
+index 2bdba10..38769b1 100644
+--- a/server/slate/wake.py
++++ b/server/slate/wake.py
+@@ -12,6 +12,20 @@ def quantize(feature: int) -> int:
+     return max(-128, min(127, value))
+ 
+ 
++def scale_pcm(samples, gain: float) -> list[int]:
++    if not math.isfinite(gain) or gain < 0.0:
++        gain = 1.0
++    out = []
++    for sample in samples:
++        scaled = float(sample) * float(gain)
++        if scaled > 32767.0:
++            scaled = 32767.0
++        elif scaled < -32768.0:
++            scaled = -32768.0
++        out.append(int(scaled))
++    return out
++
++
+ def level_db(samples) -> float:
+     if len(samples) == 0:
+         return -120.0
+diff --git a/server/slate/wake_replay.py b/server/slate/wake_replay.py
+index 81ab136..5aeab84 100644
+--- a/server/slate/wake_replay.py
++++ b/server/slate/wake_replay.py
+@@ -25,7 +25,7 @@ import numpy as np
+ ROOT = Path(__file__).resolve().parents[2]
+ FEATURES = 40
+ HOP_SAMPLES = 160
+-BOARD_ARENA_LIMIT = 32768
++BOARD_ARENA_LIMIT = 40960
+ BATCH_HOPS = 128
+ 
+ WAKE_TRACE_VALID = 1 << 0
+diff --git a/tests/firmware_host/wake_harness.cpp b/tests/firmware_host/wake_harness.cpp
+index e19b01d..06dba27 100644
+--- a/tests/firmware_host/wake_harness.cpp
++++ b/tests/firmware_host/wake_harness.cpp
+@@ -144,6 +144,21 @@ static void level() {
+   printf("%.4f\n", wake_level_db(samples.data(), samples.size()));
+ }
+ 
++static void scale_pcm() {
++  float gain;
++  unsigned count;
++  if (scanf("%f %u", &gain, &count) != 2) exit(2);
++  std::vector<int16_t> samples(count);
++  std::vector<int16_t> scaled(count);
++  for (unsigned i = 0; i < count; ++i) {
++    int sample;
++    if (scanf("%d", &sample) != 1) exit(2);
++    samples[i] = int16_t(sample);
++  }
++  wake_scale_pcm(samples.data(), scaled.data(), scaled.size(), gain);
++  for (size_t i = 0; i < scaled.size(); ++i) printf("%d\n", int(scaled[i]));
++}
++
+ static void features() {
+   unsigned count;
+   if (scanf("%u", &count) != 1) exit(2);
+@@ -192,6 +207,7 @@ int main() {
+     else if (name == "gate") gate();
+     else if (name == "energy") energy();
+     else if (name == "level") level();
++    else if (name == "scale_pcm") scale_pcm();
+     else if (name == "features") features();
+     else if (name == "trace_hop") trace_hop();
+     else return 2;
+diff --git a/tests/test_wake.py b/tests/test_wake.py
+index c633bb8..7b7cea7 100644
+--- a/tests/test_wake.py
++++ b/tests/test_wake.py
+@@ -25,6 +25,7 @@ from slate.wake import (
+     WakeSettings,
+     level_db,
+     quantize,
++    scale_pcm,
+ )
+ 
+ ROOT = Path(__file__).resolve().parents[1]
+@@ -440,6 +441,19 @@ class LevelTest(unittest.TestCase):
+         device_level = float(device().run("level", [len(samples), *samples])[0])
+         self.assertAlmostEqual(device_level, level_db(samples), places=2)
+ 
++    @settings(max_examples=120, deadline=None)
++    @given(
++        st.lists(st.integers(-32768, 32767), min_size=1, max_size=160),
++        st.sampled_from([0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 8.0]),
++    )
++    def test_device_scale_pcm_matches_python_with_saturation_guard(
++        self, samples, gain
++    ) -> None:
++        lines = device().run("scale_pcm", [gain, len(samples), *samples])
++        got = [int(v) for v in lines]
++        self.assertEqual(got, scale_pcm(samples, gain))
++        self.assertTrue(all(-32768 <= v <= 32767 for v in got))
++
+     def test_noise_floor_settles_on_the_quiet_level_and_ignores_speech_bursts(
+         self,
+     ) -> None:
+@@ -505,11 +519,12 @@ class ModelGeneratorTest(unittest.TestCase):
+         assert spec is not None and spec.loader is not None
+         module = importlib.util.module_from_spec(spec)
+         spec.loader.exec_module(module)
+-        rendered = module.render(bytes([0, 1, 255, 16]), "hey slate", 242, 5)
++        rendered = module.render(bytes([0, 1, 255, 16]), "hey slate", 242, 5, 2.0)
+         self.assertIn('const char wake_model_name[] = "hey slate";', rendered)
+         self.assertIn("const size_t wake_model_size = 4;", rendered)
+         self.assertIn("const uint8_t wake_model_cutoff = 242;", rendered)
+         self.assertIn("const uint8_t wake_model_window = 5;", rendered)
++        self.assertIn("const float wake_model_gain = 2.0000f;", rendered)
+         self.assertIn("0x00, 0x01, 0xff, 0x10,", rendered)
+ 
+     def test_committed_model_matches_manifest_and_firmware_array(self) -> None:
+@@ -527,10 +542,22 @@ class ModelGeneratorTest(unittest.TestCase):
+             manifest["name"],
+             int(manifest["probability_cutoff"]),
+             int(manifest["sliding_window_size"]),
++            float(manifest.get("mic_gain_scale", 1.0)),
+         )
+         actual = (ROOT / "firmware/main/wake_model.cpp").read_text()
+         self.assertEqual(actual, expected)
+ 
++    def test_wake_firmware_keeps_weights_and_40kb_arena_in_psram_without_touching_mic(
++        self,
++    ) -> None:
++        wake_src = (ROOT / "firmware/main/wake.cpp").read_text()
++        self.assertIn("ARENA_BYTES = 40 * 1024", wake_src)
++        self.assertIn("wake_scale_pcm(", wake_src)
++        self.assertIn("MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT", wake_src)
++        mic_src = (ROOT / "firmware/main/mic.cpp").read_text()
++        self.assertNotIn("wake_model_gain", mic_src)
++        self.assertNotIn("wake_scale_pcm", mic_src)
++
+ 
+ class MicGateSourceTest(unittest.TestCase):
+     def test_wake_opens_the_mic_only_from_idle_and_never_from_cloud(self) -> None:
+-- 
+2.56.1
+

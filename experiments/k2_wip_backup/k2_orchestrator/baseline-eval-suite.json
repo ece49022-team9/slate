@@ -1,0 +1,42 @@
+{
+  "model": "/home/blob/.blob/worktrees/slate-d853c88d/firmware/wake/hey_slate.tflite",
+  "params": {
+    "cutoff": 242,
+    "window": 4,
+    "warmup": 100,
+    "step_ms": 10,
+    "mic_gain_scale": 1.0
+  },
+  "primary_metrics": {
+    "lane1_estimated_cpu_pct": 12.7,
+    "lane2_composite_recall": 0.6875,
+    "lane3_decoy_safety_margin": -0.949,
+    "lane4_stress96_recall": 0.5,
+    "all_gates_pass": false
+  },
+  "live_trace": {
+    "model_size": 61496,
+    "stride": 4,
+    "arena_used": 23600,
+    "live_wake_recall": 0.75,
+    "live_decoy_far": 0.0,
+    "live_forbidden_hits": [],
+    "live_min_wake_score": 0.8863,
+    "live_max_decoy_score": 0.6431,
+    "live_margin": 0.2431
+  },
+  "heldout_and_stress": {
+    "heldout24_recall": 0.625,
+    "heldout40_decoy_far": 0.025,
+    "heldout_forbidden_hits": [],
+    "heldout_min_wake_score": 0.051,
+    "heldout_max_decoy_score": 1.0,
+    "decoy_safety_margin": -0.949,
+    "talk_false_accepts": 0,
+    "stress96_recall": 0.5,
+    "capture16_recall": 0.375,
+    "capture8_decoy_far": 0.0
+  },
+  "ambient_18h": null,
+  "seconds": 13.59
+}

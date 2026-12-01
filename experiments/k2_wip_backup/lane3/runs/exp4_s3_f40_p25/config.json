@@ -1,0 +1,28 @@
+{
+  "args": {
+    "name": "exp4_s3_f40_p25",
+    "stride": 3,
+    "first_conv_filters": 40,
+    "first_conv_kernel_size": 5,
+    "pointwise_filters": "64,64,64,64",
+    "repeat_in_block": "1,1,1,1",
+    "mixconv_kernel_sizes": "[3,5],[7,11],[9,15],[19]",
+    "residual_connection": "0,1,1,1",
+    "clip_duration_ms": 1350,
+    "hard_penalty": 2.5,
+    "steps": 9000,
+    "batch_size": 128,
+    "lr_max": 0.0012,
+    "lr_min": 4e-05,
+    "weight_decay": 0.0001,
+    "focal_gamma": 0.0,
+    "eval_every": 1000,
+    "seed": 404,
+    "init_weights": null,
+    "extra_mined": null,
+    "threads": 6
+  },
+  "spec_len": 189,
+  "fl": 47,
+  "best_score": -0.35640559699622887
+}

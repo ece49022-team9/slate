@@ -1,0 +1,28 @@
+{
+  "args": {
+    "name": "exp2_s3_ms_p6_focal",
+    "stride": 3,
+    "first_conv_filters": 32,
+    "first_conv_kernel_size": 4,
+    "pointwise_filters": "64,72,72,72",
+    "repeat_in_block": "1,1,1,1",
+    "mixconv_kernel_sizes": "[3,5],[7,11],[9,15],[17,21]",
+    "residual_connection": "0,0,0,0",
+    "clip_duration_ms": 1300,
+    "hard_penalty": 6.0,
+    "steps": 9000,
+    "batch_size": 128,
+    "lr_max": 0.0014,
+    "lr_min": 4e-05,
+    "weight_decay": 0.0001,
+    "focal_gamma": 1.0,
+    "eval_every": 1000,
+    "seed": 202,
+    "init_weights": null,
+    "extra_mined": null,
+    "threads": 6
+  },
+  "spec_len": 192,
+  "fl": 45,
+  "best_score": -0.24153311923146248
+}

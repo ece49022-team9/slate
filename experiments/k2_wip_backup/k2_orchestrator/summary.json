@@ -1,0 +1,289 @@
+{
+ "noise": {
+  "seconds": 3.22,
+  "rms_dbfs": -50.0,
+  "p95_dbfs": -46.3,
+  "peak": 403
+ },
+ "sweep": {
+  "seconds": 4.4,
+  "rms_dbfs": -33.2,
+  "p95_dbfs": -28.3,
+  "peak": 2582
+ },
+ "bands_db_rel_1_2khz": {
+  "125-250Hz": 5.0,
+  "250-500Hz": 2.8,
+  "500-1000Hz": 1.6,
+  "1000-2000Hz": 0.0,
+  "2000-4000Hz": 1.4,
+  "4000-6000Hz": -7.4,
+  "6000-7500Hz": -13.5
+ },
+ "clips": [
+  {
+   "file": "wake_00.wav",
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Samantha",
+   "rate": 165,
+   "seconds": 2.5,
+   "rms_dbfs": -39.9,
+   "p95_dbfs": -31.4,
+   "peak": 2129
+  },
+  {
+   "file": "wake_01.wav",
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Samantha",
+   "rate": 200,
+   "seconds": 2.38,
+   "rms_dbfs": -40.3,
+   "p95_dbfs": -31.3,
+   "peak": 2202
+  },
+  {
+   "file": "wake_02.wav",
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Daniel",
+   "rate": 165,
+   "seconds": 2.36,
+   "rms_dbfs": -45.1,
+   "p95_dbfs": -37.4,
+   "peak": 1645
+  },
+  {
+   "file": "wake_03.wav",
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Karen",
+   "rate": 165,
+   "seconds": 2.5,
+   "rms_dbfs": -37.3,
+   "p95_dbfs": -30.3,
+   "peak": 2826
+  },
+  {
+   "file": "wake_04.wav",
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Karen",
+   "rate": 200,
+   "seconds": 2.36,
+   "rms_dbfs": -38.0,
+   "p95_dbfs": -30.9,
+   "peak": 2575
+  },
+  {
+   "file": "wake_05.wav",
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Moira",
+   "rate": 165,
+   "seconds": 2.42,
+   "rms_dbfs": -39.5,
+   "p95_dbfs": -31.1,
+   "peak": 2322
+  },
+  {
+   "file": "wake_06.wav",
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Rishi",
+   "rate": 185,
+   "seconds": 2.4,
+   "rms_dbfs": -38.6,
+   "p95_dbfs": -31.5,
+   "peak": 2518
+  },
+  {
+   "file": "wake_07.wav",
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Tessa",
+   "rate": 165,
+   "seconds": 2.46,
+   "rms_dbfs": -37.7,
+   "p95_dbfs": -31.4,
+   "peak": 2677
+  },
+  {
+   "file": "wake_08.wav",
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Aman",
+   "rate": 165,
+   "seconds": 2.38,
+   "rms_dbfs": -40.3,
+   "p95_dbfs": -33.6,
+   "peak": 2079
+  },
+  {
+   "file": "wake_09.wav",
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Aman",
+   "rate": 200,
+   "seconds": 2.1,
+   "rms_dbfs": -43.5,
+   "p95_dbfs": -35.2,
+   "peak": 2401
+  },
+  {
+   "file": "wake_10.wav",
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Tara",
+   "rate": 165,
+   "seconds": 2.42,
+   "rms_dbfs": -41.5,
+   "p95_dbfs": -34.1,
+   "peak": 1730
+  },
+  {
+   "file": "wake_11.wav",
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Reed (English (US))",
+   "rate": 165,
+   "seconds": 2.76,
+   "rms_dbfs": -41.7,
+   "p95_dbfs": -33.2,
+   "peak": 2058
+  },
+  {
+   "file": "wake_12.wav",
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Reed (English (US))",
+   "rate": 200,
+   "seconds": 2.62,
+   "rms_dbfs": -41.3,
+   "p95_dbfs": -32.7,
+   "peak": 2251
+  },
+  {
+   "file": "wake_13.wav",
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Flo (English (US))",
+   "rate": 185,
+   "seconds": 2.64,
+   "rms_dbfs": -40.2,
+   "p95_dbfs": -32.0,
+   "peak": 2184
+  },
+  {
+   "file": "wake_14.wav",
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Eddy (English (UK))",
+   "rate": 185,
+   "seconds": 2.62,
+   "rms_dbfs": -40.7,
+   "p95_dbfs": -32.3,
+   "peak": 2347
+  },
+  {
+   "file": "wake_15.wav",
+   "kind": "wake",
+   "text": "hey slate",
+   "voice": "Grandpa (English (US))",
+   "rate": 165,
+   "seconds": 2.72,
+   "rms_dbfs": -38.9,
+   "p95_dbfs": -32.6,
+   "peak": 2629
+  },
+  {
+   "file": "decoy_00.wav",
+   "kind": "decoy",
+   "text": "hey slay",
+   "voice": "Samantha",
+   "rate": 185,
+   "seconds": 2.38,
+   "rms_dbfs": -35.9,
+   "p95_dbfs": -28.4,
+   "peak": 3382
+  },
+  {
+   "file": "decoy_01.wav",
+   "kind": "decoy",
+   "text": "hey slay",
+   "voice": "Daniel",
+   "rate": 185,
+   "seconds": 2.32,
+   "rms_dbfs": -39.2,
+   "p95_dbfs": -34.2,
+   "peak": 2402
+  },
+  {
+   "file": "decoy_02.wav",
+   "kind": "decoy",
+   "text": "hey sleigh",
+   "voice": "Samantha",
+   "rate": 185,
+   "seconds": 2.44,
+   "rms_dbfs": -35.9,
+   "p95_dbfs": -28.5,
+   "peak": 3327
+  },
+  {
+   "file": "decoy_03.wav",
+   "kind": "decoy",
+   "text": "hey plate",
+   "voice": "Daniel",
+   "rate": 185,
+   "seconds": 2.24,
+   "rms_dbfs": -38.3,
+   "p95_dbfs": -32.7,
+   "peak": 2266
+  },
+  {
+   "file": "decoy_04.wav",
+   "kind": "decoy",
+   "text": "hey Kate",
+   "voice": "Samantha",
+   "rate": 185,
+   "seconds": 2.4,
+   "rms_dbfs": -34.7,
+   "p95_dbfs": -28.1,
+   "peak": 3770
+  },
+  {
+   "file": "decoy_05.wav",
+   "kind": "decoy",
+   "text": "hey Siri",
+   "voice": "Samantha",
+   "rate": 185,
+   "seconds": 2.34,
+   "rms_dbfs": -35.4,
+   "p95_dbfs": -28.4,
+   "peak": 3058
+  },
+  {
+   "file": "decoy_06.wav",
+   "kind": "decoy",
+   "text": "slate",
+   "voice": "Daniel",
+   "rate": 185,
+   "seconds": 2.12,
+   "rms_dbfs": -39.3,
+   "p95_dbfs": -34.3,
+   "peak": 3956
+  },
+  {
+   "file": "decoy_07.wav",
+   "kind": "decoy",
+   "text": "today's date",
+   "voice": "Samantha",
+   "rate": 185,
+   "seconds": 2.5,
+   "rms_dbfs": -36.1,
+   "p95_dbfs": -28.7,
+   "peak": 3222
+  }
+ ]
+}
