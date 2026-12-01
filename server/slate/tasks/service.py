@@ -344,10 +344,9 @@ class Tasks:
     async def live_home(self, home: str | None) -> str | None:
         if home is None or home == TOKEN_HOME:
             return home
-        if home not in self.retired:
-            removed = await self.removed(home)
-            self.retired[home] = self.retired.get(home, False) or removed
-        return None if self.retired[home] else home
+        if not self.retired.get(home) and await self.removed(home):
+            self.retired[home] = True
+        return None if self.retired.get(home) else home
 
     async def task_home(self, task: Task) -> str | None:
         home = await self.home_of(f"task/{task.id}")
@@ -805,23 +804,25 @@ class Tasks:
                 pass
             self.wake.clear()
             for connection in self.open_connections():
-                slot = connection.device_id
-                worker = self.workers.get(slot)
-                if worker is not None and not worker.done():
-                    self.again.add(slot)
-                    continue
-                worker = asyncio.create_task(self.delivery_pass(slot))
-                self.workers[slot] = worker
-                worker.add_done_callback(
-                    lambda done, slot=slot: self.pass_ended(slot, done)
-                )
+                self.start_worker(connection.device_id)
+
+    def start_worker(self, slot: str | None) -> None:
+        worker = self.workers.get(slot)
+        if worker is not None and not worker.done():
+            self.again.add(slot)
+            return
+        if slot not in self.connections:
+            return
+        worker = asyncio.create_task(self.delivery_pass(slot))
+        self.workers[slot] = worker
+        worker.add_done_callback(lambda done, slot=slot: self.pass_ended(slot, done))
 
     def pass_ended(self, slot: str | None, worker: asyncio.Task) -> None:
         if self.workers.get(slot) is worker:
             del self.workers[slot]
         if slot in self.again:
             self.again.discard(slot)
-            self.kick()
+            self.start_worker(slot)
 
     async def delivery_pass(self, slot: str | None) -> None:
         connection = self.connections.get(slot)
@@ -925,7 +926,11 @@ class Tasks:
         )
         result = await connection.listener.deliver(item)
         logger.info("slate.tasks: delivery %s ended %s", item.delivery_id, result)
-        if item.approval is not None and result not in ("busy", "closed", "failed"):
+        if item.approval is not None and result in (
+            "played",
+            "unconfirmed",
+            "said in call",
+        ):
             self.asked[item.approval["request_id"]] = slot_home(connection.device_id)
         if result in ("busy", "closed"):
             connection.tries.pop(item.key, None)
