@@ -828,6 +828,7 @@ def verify_epoch_bit_exact(
 
     pcm_report = None
     if epoch.hops and all(h.pcm is not None for h in epoch.hops):
+        host.set_step_ms(10)
         host.reset()
         pcm_replayed = host.replay_pcm(
             [(h.armed, h.speaking, h.pcm or []) for h in epoch.hops]

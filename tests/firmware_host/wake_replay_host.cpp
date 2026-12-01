@@ -317,6 +317,7 @@ void cmd_simulate_trace() {
   unsigned long epoch;
   unsigned include_pcm, count;
   if (scanf("%lu %u %u", &epoch, &include_pcm, &count) != 3) exit(2);
+  ensure_frontend(10);
   reset_all();
   printf("slate.wake.trace.begin: epoch=%lu model_crc=%08lx model_size=%zu stride=%u cutoff=%u "
          "window=%u warmup=%u pcm=%u\r\n",

@@ -15,17 +15,15 @@
 #include "cloud.h"
 #include "device_command.h"
 #include "display.h"
-<<<<<<< HEAD
+#ifdef SLATE_WAKE
+#include "wake.h"
+#endif
 #ifdef SLATE_TFT
 #include <WiFi.h>
 #endif
 #ifdef SLATE_DISPLAY_FIXTURES
 #include <ArduinoJson.h>
 #include "display_fixture.h"
-=======
-#ifdef SLATE_WAKE
-#include "wake.h"
->>>>>>> 2663a99 (Integrate on-device hey slate wake word detection on TFT and PCB S3 images with mic gate and mute coexistence)
 #endif
 
 static std::atomic<bool> speaker_test_running{false};
@@ -295,7 +293,7 @@ void loop() {
 #ifdef SLATE_WAKE
     } else if (key == 'w') {
       wake_toggle();
-    } else if (key == 'v') {
+    } else if (key == 'q') {
       wake_toggle_test();
     } else if (key == 'f' || key == 'F') {
       wake_toggle_trace(key == 'F');

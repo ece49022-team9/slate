@@ -70,6 +70,9 @@ class FrameParser:
                 if len(buf) < 3:
                     return
                 size = buf[1] | (buf[2] << 8)
+                if size == 0 or size > 640:
+                    del buf[:1]
+                    continue
                 if len(buf) < 3 + size:
                     return
                 self.audio.append(bytes(buf[3 : 3 + size]))

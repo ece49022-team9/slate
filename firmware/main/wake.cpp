@@ -19,9 +19,11 @@
 #include "tensorflow/lite/micro/micro_mutable_op_resolver.h"
 #include "tensorflow/lite/micro/micro_resource_variable.h"
 #include "tensorflow/lite/schema/schema_generated.h"
+#include "ble_setup.h"
 #include "cloud.h"
 #include "console.h"
 #include "mic.h"
+#include "portal_setup.h"
 #include "slate_state.h"
 #include "speaker.h"
 #include "wake.h"
@@ -135,49 +137,75 @@ static bool start_model() {
   }
   const tflite::Model* model = tflite::GetModel(model_bytes);
   if (model->version() != TFLITE_SCHEMA_VERSION) {
+    if (copy) heap_caps_free(copy);
     console_printf("slate.wake.error: model schema %lu, firmware expects %d\n",
                    static_cast<unsigned long>(model->version()), TFLITE_SCHEMA_VERSION);
     return false;
   }
   uint8_t* variables = static_cast<uint8_t*>(
       heap_caps_aligned_alloc(16, VARIABLE_ARENA_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+  bool psram_arena = true;
+  uint8_t* arena = static_cast<uint8_t*>(
+      heap_caps_aligned_alloc(16, ARENA_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+#ifndef BOARD_HAS_PSRAM
   if (!variables) {
     variables = static_cast<uint8_t*>(
         heap_caps_aligned_alloc(16, VARIABLE_ARENA_BYTES, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
   }
-  bool psram_arena = true;
-  uint8_t* arena = static_cast<uint8_t*>(
-      heap_caps_aligned_alloc(16, ARENA_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
   if (!arena) {
     psram_arena = false;
     arena = static_cast<uint8_t*>(
         heap_caps_aligned_alloc(16, ARENA_BYTES, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
   }
+#endif
   if (!variables || !arena) {
+    if (copy) heap_caps_free(copy);
+    if (variables) heap_caps_free(variables);
+    if (arena) heap_caps_free(arena);
     console_line("slate.wake.error: could not allocate the model arena");
     return false;
   }
   tflite::MicroAllocator* allocator = tflite::MicroAllocator::Create(variables, VARIABLE_ARENA_BYTES);
-  tflite::MicroResourceVariables* resources = tflite::MicroResourceVariables::Create(allocator, 20);
-  interpreter = new (std::nothrow)
-      tflite::MicroInterpreter(model, resolver, arena, ARENA_BYTES, resources);
-  if (!interpreter || interpreter->AllocateTensors() != kTfLiteOk) {
+  tflite::MicroResourceVariables* resources =
+      allocator ? tflite::MicroResourceVariables::Create(allocator, 20) : nullptr;
+  alignas(tflite::MicroInterpreter) static uint8_t interp_buf[sizeof(tflite::MicroInterpreter)];
+  tflite::MicroInterpreter* candidate =
+      (allocator && resources)
+          ? new (interp_buf)
+                tflite::MicroInterpreter(model, resolver, arena, ARENA_BYTES, resources)
+          : nullptr;
+  if (!candidate || candidate->AllocateTensors() != kTfLiteOk) {
+    if (candidate) candidate->~MicroInterpreter();
+    if (copy) heap_caps_free(copy);
+    heap_caps_free(variables);
+    heap_caps_free(arena);
     console_line("slate.wake.error: could not allocate model tensors");
     return false;
   }
-  input = interpreter->input(0);
-  output = interpreter->output(0);
-  bool shape = input->type == kTfLiteInt8 && input->dims->size == 3 && input->dims->data[0] == 1 &&
-               input->dims->data[2] == int(WAKE_FEATURES) && output->type == kTfLiteUInt8 &&
-               output->dims->size == 2 && output->dims->data[1] == 1;
-  float scale = input->params.scale;
-  bool quantized = fabsf(scale - 26.0f / 256.0f) < 0.002f && input->params.zero_point == -128;
+  input = candidate->input(0);
+  output = candidate->output(0);
+  bool shape = input && output && input->type == kTfLiteInt8 && input->dims->size == 3 &&
+               input->dims->data[0] == 1 && input->dims->data[1] >= 1 &&
+               input->dims->data[1] <= 32 && input->dims->data[2] == int(WAKE_FEATURES) &&
+               output->type == kTfLiteUInt8 && output->dims->size == 2 &&
+               output->dims->data[1] == 1;
+  float scale = input ? input->params.scale : 0.0f;
+  bool quantized = input && fabsf(scale - 26.0f / 256.0f) < 0.002f &&
+                   input->params.zero_point == -128;
   if (!shape || !quantized) {
     console_printf("slate.wake.error: model input type=%d dims=%d scale=%.5f zero=%ld does not "
                    "match the feature pipeline\n",
-                   int(input->type), input->dims->size, scale, long(input->params.zero_point));
+                   input ? int(input->type) : -1, input ? input->dims->size : -1, scale,
+                   input ? long(input->params.zero_point) : 0L);
+    candidate->~MicroInterpreter();
+    input = nullptr;
+    output = nullptr;
+    if (copy) heap_caps_free(copy);
+    heap_caps_free(variables);
+    heap_caps_free(arena);
     return false;
   }
+  interpreter = candidate;
   stride = uint8_t(input->dims->data[1]);
   console_printf("slate.wake: model %s %u bytes in %s, arena %u of %u bytes in %s, frontend in %s, "
                  "stride %u, cutoff %u, window %u\n",
@@ -327,7 +355,8 @@ static void run(void*) {
     if (!hop_enabled || state == SLATE_MUTE) continue;
 
     bool speaking = speaker_playing();
-    bool armed = wake_armed({hop_enabled, state, cloud_live(), speaking});
+    bool setup_open = !test_mode.load() && (ble_setup_active() || portal_setup_active());
+    bool armed = wake_armed({hop_enabled && !setup_open, state, cloud_live(), speaking});
     float level = wake_level_db(hop, WAKE_HOP_SAMPLES);
     int64_t now = esp_timer_get_time();
     if (turn && state == SLATE_LISTEN) {
@@ -448,28 +477,40 @@ static void run(void*) {
 }
 
 void wake_start() {
-  configASSERT(!buffer);
+  if (buffer) return;
   stream_lock = xSemaphoreCreateMutex();
   buffer = xStreamBufferCreateWithCaps(BUFFER_SAMPLES * sizeof(int16_t), sizeof(int16_t),
                                        MALLOC_CAP_SPIRAM);
-  configASSERT(stream_lock && buffer);
+  if (!stream_lock || !buffer) {
+    console_line("slate.wake.error: could not allocate stream buffer in PSRAM; wake word off");
+    enabled.store(false);
+    return;
+  }
   if (!start_frontend()) {
     console_line("slate.wake.error: could not start the feature frontend; wake word off");
     enabled.store(false);
     return;
   }
   if (!start_model()) {
+    FrontendFreeStateContents(&frontend);
     console_line("slate.wake.error: wake word off");
     enabled.store(false);
     return;
   }
-  configASSERT(xTaskCreatePinnedToCoreWithCaps(run, "Wake", 12288, nullptr, 2, nullptr, 1,
-                                               MALLOC_CAP_SPIRAM) == pdPASS);
+  if (xTaskCreatePinnedToCoreWithCaps(run, "Wake", 12288, nullptr, 2, nullptr, 1,
+                                      MALLOC_CAP_SPIRAM) != pdPASS) {
+    console_line("slate.wake.error: could not start wake task; wake word off");
+    interpreter = nullptr;
+    enabled.store(false);
+    return;
+  }
   console_line("slate.wake: listening for hey slate on the device only; w toggles it, q toggles test mode, f/F streams features");
 }
 
 void wake_submit(const int16_t* stereo, size_t frames) {
-  if (!stream_lock || !buffer || !feeding.load() || !stereo || !frames) return;
+  if (!feeding.load(std::memory_order_acquire) || !stream_lock || !buffer || !stereo || !frames) {
+    return;
+  }
   MicChannel channel = mic_channel();
   int16_t mono[MIC_FRAME_SAMPLES];
   if (frames > MIC_FRAME_SAMPLES) frames = MIC_FRAME_SAMPLES;

@@ -53,6 +53,7 @@ class TraceSerial:
 
     def _read_loop(self) -> None:
         buf = bytearray()
+        text = bytearray()
         while self.running:
             chunk = self.link.read(16384)
             if not chunk:
@@ -64,19 +65,21 @@ class TraceSerial:
                     if len(buf) < 3:
                         break
                     size = buf[1] | (buf[2] << 8)
+                    if size == 0 or size > 640:
+                        del buf[:1]
+                        continue
                     if len(buf) < 3 + size:
                         break
                     del buf[: 3 + size]
                     continue
                 stops = [i for i in (buf.find(0), buf.find(b"\n")) if i >= 0]
-                if not stops:
-                    break
-                end = min(stops)
-                raw = bytes(buf[:end])
+                end = min(stops, default=len(buf))
+                text += buf[:end]
                 del buf[:end]
                 if buf[:1] == b"\n":
                     del buf[:1]
-                    line = raw.decode(errors="replace").rstrip("\r")
+                    line = text.decode(errors="replace").rstrip("\r")
+                    text.clear()
                     with self.lock:
                         self.lines.append((now, line))
                     if (

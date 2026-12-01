@@ -179,6 +179,17 @@ class VerdictTest(unittest.TestCase):
             link_faults=0,
         )
         self.assertFalse(wake_slowdown["checks"]["screen and wifi unaffected"])
+        missing_baseline = board_test.verdict(
+            wake_trials(22, 24) + decoy_trials([], 40),
+            0,
+            [good_turn() for _ in range(3)],
+            0,
+            [(13.5, 0)],
+            screen_frames=[4800, 5100],
+            wake_off_frames=[],
+            link_faults=0,
+        )
+        self.assertFalse(missing_baseline["checks"]["screen and wifi unaffected"])
         slow_screen = board_test.verdict(
             wake_trials(22, 24) + decoy_trials([], 40),
             0,

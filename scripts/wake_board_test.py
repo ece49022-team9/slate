@@ -25,9 +25,12 @@ SCREEN_PERF = re.compile(
 )
 LINK_FAULTS = (
     "slate.net: down",
+    "slate.cloud: disconnected",
+    "slate.cloud.error:",
     "slate.cloud: audio send failed",
     "slate.cloud: microphone backpressure",
     "slate.cloud: audio queue full",
+    "slate.cloud: opus encode failed",
 )
 
 WAKE_VOICES = [
@@ -299,8 +302,11 @@ def verdict(
     on_p95 = _percentile(screen_frames or [], 0.95)
     off_median = _percentile(wake_off_frames or [], 0.5)
     turn_max = max(turn_frames, default=None) if turn_frames else None
-    ratio_ok = True
-    if on_median is not None and off_median is not None:
+    if wake_off_frames is None:
+        ratio_ok = True
+    elif not wake_off_frames or on_median is None or off_median is None:
+        ratio_ok = False
+    else:
         limit = max(
             int(off_median * PASS["wake_frame_slowdown_ratio_at_most"]) + 3000,
             12000,
@@ -403,19 +409,28 @@ def run(args) -> dict:
     board = Board(args.port)
     try:
         time.sleep(2.5)
-        if any("slate.net: up" in line for _, line in board.since(0)) and not any(
-            "slate.cloud: connected" in line for _, line in board.since(0)
+        boot_lines = [line for _, line in board.since(0)]
+        provisioned_boot = any(
+            "slate.wifi:" in line
+            or "slate.net: up" in line
+            or "slate.cloud: connected" in line
+            for line in boot_lines
+        ) and not any("opening setup" in line for line in boot_lines)
+        if provisioned_boot and not any(
+            "slate.cloud: connected" in line for line in boot_lines
         ):
-            board.wait_for("slate.cloud: connected", 0.0, 6.0)
+            board.wait_for("slate.cloud: connected", 0.0, 15.0)
         board.send("0")
         board.set_toggle("w", "slate.wake: on", "slate.wake: off", False)
+        time.sleep(2.2)
         off_start = time.monotonic()
         time.sleep(4.5)
         off_end = time.monotonic()
+        link_start = time.monotonic()
         board.set_toggle("w", "slate.wake: on", "slate.wake: off", True)
         board.set_toggle("q", "test mode on", "test mode off", True)
         board.send("0")
-        time.sleep(2.0)
+        time.sleep(2.2)
         run_start = time.monotonic()
         trials = plan(args.seed, use_say=args.say, clips_manifest=args.clips)
         mode_desc = "macOS say" if args.say else "Blob natural speech clips"
@@ -456,11 +471,6 @@ def run(args) -> dict:
             f"{idle_end - talk_start:.0f} s of talk",
             flush=True,
         )
-        perf = [
-            (float(m.group(1)), int(m.group(2)))
-            for _, line in board.since(0)
-            if (m := PERF.search(line))
-        ]
         board.send("2")
         time.sleep(1.5)
         mute_start = time.monotonic()
@@ -547,7 +557,9 @@ def run(args) -> dict:
         ]
         internal_free_min = min(internal_samples, default=None)
         fault_lines = [
-            line for _, line in run_lines if any(fault in line for fault in LINK_FAULTS)
+            line
+            for _, line in board.since(link_start)
+            if any(fault in line for fault in LINK_FAULTS)
         ]
         result = verdict(
             trials,
