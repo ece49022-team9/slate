@@ -73,6 +73,9 @@ image = (
             "PYTHONPATH": "/opt/slate/server",
             "SLATE_APP": APP,
             "SLATE_LEDGER": f"modal:{LEDGER}",
+            "SLATE_TIME_ZONE": os.environ.get(
+                "SLATE_TIME_ZONE", "America/Indiana/Indianapolis"
+            ),
             "SLATE_HERMES_HOME": HOME,
             "HERMES_ALLOW_ROOT_GATEWAY": "1",
             "SLATE_DEVICE_URL": "http://127.0.0.1:8000",

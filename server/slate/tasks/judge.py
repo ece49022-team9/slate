@@ -8,6 +8,12 @@ OWN_TOOLS = ("report_outcome", "start_background_task", "schedule_task")
 AUTHORED = re.compile(
     r"terminal|execute|run_python|code|shell|process|write_file|patch|todo|memory"
 )
+DEVICE_TOOLS = (
+    "execute_device_code",
+    "device_set_orb",
+    "device_show_text",
+    "device_get_status",
+)
 EVIDENCE_MIN = 6
 VAGUE = {
     "true",
@@ -139,6 +145,8 @@ def own(tool: str) -> bool:
 
 
 def authored(tool: str) -> bool:
+    if tool.endswith(DEVICE_TOOLS):
+        return False
     return bool(AUTHORED.search(tool.lower()))
 
 

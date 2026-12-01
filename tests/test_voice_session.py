@@ -13,6 +13,7 @@ from opuslib_next import APPLICATION_VOIP, Encoder
 from pydantic import ValidationError
 from slate.app import app
 from slate.device import DeviceRejected, OrbRequest
+from slate.screen.cards import verdict
 from slate.tasks.service import Delivery
 from slate.voice.audio import MAX_AUDIO_SECONDS, SAMPLE_BYTES, SAMPLE_RATE
 from slate.voice.session import Hello, VoiceSession, VoiceSessions
@@ -636,6 +637,114 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         session.closed = True
         self.assertFalse(await session.clear("ask-2"))
         self.assertEqual(len(self.events(session)), 1)
+
+    async def test_a_device_only_turn_speaks_its_answer_and_is_never_unsuccessful(
+        self,
+    ):
+        receipts = (
+            '{"value": [{"request_id": "a", "operation": "get_status", "ok": true}, '
+            '{"request_id": "b", "operation": "show_text", "ok": true}]}'
+        )
+        answer = (
+            "It is 41 degrees and cloudy in West Lafayette right now. "
+            "I put it on the screen too."
+        )
+        for claim in (
+            None,
+            ("finished", "Shown on screen.", "show_text"),
+            (
+                "finished",
+                "Shown on screen.",
+                "made up quote",
+            ),
+        ):
+            with self.subTest(claim=claim):
+                session = self.session()
+                spoken = []
+                done = asyncio.Event()
+
+                async def generate(
+                    message,
+                    progress,
+                    *,
+                    device_context,
+                    claim=claim,
+                    session=session,
+                    done=done,
+                ):
+                    await progress({"type": "tool.started", "tool": "web_search"})
+                    await progress({"type": "tool.completed", "tool": "web_search"})
+                    await progress(
+                        {
+                            "type": "tool.started",
+                            "tool": "mcp_slate_device_execute_device_code",
+                        }
+                    )
+                    await progress(
+                        {
+                            "type": "tool.completed",
+                            "tool": "mcp_slate_device_execute_device_code",
+                            "preview": receipts,
+                        }
+                    )
+                    if claim is not None:
+                        await progress(
+                            {
+                                "type": "tool.started",
+                                "tool": "mcp_slate_device_report_outcome",
+                            }
+                        )
+                        session.tasks.report(session.turn.scope, *claim)
+                    for sentence in answer.split(". "):
+                        await progress(
+                            {"type": "message.delta", "delta": sentence + ". "}
+                        )
+                        await asyncio.sleep(0.01)
+                    done.set()
+                    return answer
+
+                async def speak(text, *, timings, spoken=spoken, done=done):
+                    spoken.append((text, done.is_set()))
+                    yield b"\x01\x00"
+
+                session.agent.run = generate
+                with patch("slate.voice.session.speak_stream", speak):
+                    shown, kind = await session.respond(session.turn, "request", [])
+                self.assertEqual(kind, "completed")
+                self.assertEqual(shown, answer)
+                said = " ".join(text for text, _ in spoken)
+                self.assertIn("41 degrees", said)
+                self.assertNotIn("confirm", said)
+                self.assertFalse(spoken[0][1], "the answer should stream, not wait")
+
+    async def test_a_board_gets_its_time_zone_on_connect_and_others_do_not(self):
+        board = VoiceSession(
+            Mock(send_text=AsyncMock(), send_bytes=AsyncMock(), close=AsyncMock()),
+            Hello(type="hello", mcu="esp32s3"),
+        )
+        await board.send_time_zone()
+        (frame,) = [
+            json.loads(c.args[0]) for c in board.socket.send_text.await_args_list
+        ]
+        self.assertEqual(
+            frame, {"type": "glance", "tz": "EST5EDT,M3.2.0,M11.1.0", "ttl_s": 60}
+        )
+        self.assertEqual(verdict(frame), "show")
+        self.assertTrue(board.board)
+        browser = VoiceSession(Mock(), Hello(type="hello"))
+        self.assertFalse(browser.board)
+        with patch.dict(os.environ, {"SLATE_TIME_ZONE": "America/Los_Angeles"}):
+            await board.send_time_zone()
+        self.assertEqual(
+            json.loads(board.socket.send_text.await_args.args[0])["tz"],
+            "PST8PDT,M3.2.0,M11.1.0",
+        )
+        with (
+            patch.dict(os.environ, {"SLATE_TIME_ZONE": "Nowhere/Zone"}),
+            self.assertLogs("slate.time_zone", "ERROR"),
+        ):
+            await board.send_time_zone()
+        self.assertEqual(board.socket.send_text.await_count, 2)
 
     async def test_delivery_without_a_receipt_is_unconfirmed(self):
         session = self.session()
