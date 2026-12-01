@@ -32,6 +32,7 @@ TOOLSETS = [
     "code_execution",
     "skills",
     "todo",
+    "delegation",
     "connections",
     "mcp-slate-device",
 ]
