@@ -171,6 +171,7 @@ class VoiceSession:
         self.call_output: soxr.ResampleStream | None = None
         self.playhead = 0.0
         self.last_turn = time.monotonic()
+        self.dismissed = False
 
     def speech_wanted(self) -> bool:
         return time.monotonic() - self.last_turn < WARM_IDLE_SECONDS
@@ -264,6 +265,7 @@ class VoiceSession:
             await self.end_turn(device_turn(message))
         elif kind == "cancel":
             self.last_turn = time.monotonic()
+            self.dismissed = self.turn is not None and self.turn.announcement
             await self.abort()
         elif kind == "live":
             await self.live(message.get("sdp"))
@@ -989,10 +991,11 @@ class VoiceSession:
             turn = Turn(announcement=True)
             turn.finish()
             self.turn = turn
+            self.dismissed = False
             work = self.turn_task = self.spawn(self.announce(turn, item))
         await asyncio.wait({work})
         if work.cancelled():
-            return "cancelled"
+            return "dismissed" if self.dismissed else "cancelled"
         if work.exception() is not None:
             return "failed"
         return work.result()

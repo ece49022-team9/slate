@@ -404,6 +404,15 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         await session.control({"type": "cancel"})
         self.assertLess(session.quiet_seconds(), 1)
 
+    async def test_a_cancel_during_an_announcement_marks_it_dismissed(self):
+        session = self.session()
+        session.turn = Turn(announcement=True)
+        await session.control({"type": "cancel"})
+        self.assertTrue(session.dismissed)
+        session.turn = Turn()
+        await session.control({"type": "cancel"})
+        self.assertFalse(session.dismissed)
+
     async def test_a_finished_turn_restarts_the_quiet_clock(self):
         session = self.session()
         session.last_turn = time.monotonic() - 60
