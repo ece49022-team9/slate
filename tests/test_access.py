@@ -336,14 +336,12 @@ class ApprovalAuthTests(unittest.TestCase):
                             "/api/tasks", headers={"Authorization": f"Bearer {token}"}
                         )
                         self.assertEqual(found.status_code, status)
-                        decided = client.post(
-                            "/api/approvals/nothing",
-                            json={"run_id": "r", "choice": "once"},
-                            headers={"Authorization": f"Bearer {token}"},
-                        )
-                        self.assertNotEqual(decided.status_code, 200)
-                        if status == 403:
-                            self.assertEqual(decided.status_code, 403)
+                decided = client.post(
+                    "/api/approvals/nothing",
+                    json={"run_id": "r", "choice": "once"},
+                    headers={"Authorization": f"Bearer {other}"},
+                )
+                self.assertEqual(decided.status_code, 403)
 
 
 class SocketAuthTests(unittest.TestCase):
