@@ -4,6 +4,7 @@ import json
 from check_cloud_link import line, receive
 from slate.bluetooth import COMMAND, SERVICE, STATUS, AttError, PairingError
 from slate.breadboard import breadboard, build_image
+from slate.setup_protocol import ReplyStream
 from websockets.asyncio.server import serve
 
 TOKEN = "slate-ble-fixture"
@@ -57,7 +58,7 @@ async def check() -> None:
                 handles = await phone.discover()
                 assert COMMAND in handles and STATUS in handles
                 try:
-                    await phone.write(handles[COMMAND], b"net eth")
+                    await phone.write(handles[COMMAND], b"net eth\n")
                 except AttError as error:
                     assert error.code in (5, 15), error
                 else:
@@ -86,20 +87,23 @@ async def check() -> None:
                 assert await phone.read(handles[STATUS]) == b"ready"
                 await phone.subscribe(handles[STATUS])
                 statuses = []
+                stream = ReplyStream()
 
                 async def status_until(predicate):
                     async with bench.timeout(30):
                         while not predicate():
                             handle, value = await phone.notifications.get()
                             assert handle == handles[STATUS]
-                            statuses.append(value)
+                            statuses.extend(
+                                entry.encode() for entry in stream.feed(value)
+                            )
 
-                await phone.write(handles[COMMAND], b"net eth")
+                await phone.write(handles[COMMAND], b"net eth\n")
                 await status_until(
                     lambda: any(value.startswith(b"net up ") for value in statuses)
                 )
                 await phone.write(
-                    handles[COMMAND], f"cloud ws://10.0.2.2:{port} {TOKEN}".encode()
+                    handles[COMMAND], f"cloud ws://10.0.2.2:{port} {TOKEN}\n".encode()
                 )
                 await status_until(lambda: b"done" in statuses)
                 assert b"saved net" in statuses, statuses
