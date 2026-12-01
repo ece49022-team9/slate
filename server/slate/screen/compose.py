@@ -11,6 +11,7 @@ from slate.time_zone import DEFAULT_ZONE
 
 logger = logging.getLogger("slate.screen.compose")
 CARD_TTL_SECONDS = 90
+TASK_TTL_SECONDS = 1800
 TIMER_MAX_SECONDS = 86_400
 TIMER_SOON_SECONDS = 3_600
 VALUE_MAX = 10
@@ -27,6 +28,7 @@ class Shown:
     card: dict | None = None
     detail: str | None = None
     structured: bool = False
+    text: str = ""
 
 
 def plain(text: str) -> str:
@@ -54,13 +56,15 @@ def clip(text: str, limit: int) -> str:
     return cut.rstrip(" ,;:-")
 
 
-def card(turn_id: str, kind: str, data: dict, card_id: str) -> dict | None:
+def card(
+    turn_id: str, kind: str, data: dict, card_id: str, ttl: int = CARD_TTL_SECONDS
+) -> dict | None:
     message = {
         "type": "card",
         "turn_id": turn_id,
         "card_id": card_id,
         "kind": kind,
-        "ttl_s": CARD_TTL_SECONDS,
+        "ttl_s": ttl,
         "data": {key: value for key, value in data.items() if value not in ("", None)},
     }
     if verdict(message) != "show":
@@ -89,11 +93,10 @@ def item(line: str) -> dict | None:
         return None
     if len(lead) > ITEM_LIMITS[0]:
         title, lead = f"{lead} {title}", ""
-    return {
-        "lead": lead,
-        "title": clip(title, ITEM_LIMITS[1]),
-        "sub": clip(sub, ITEM_LIMITS[2]),
-    }
+    title = clip(title, ITEM_LIMITS[1])
+    if not title:
+        return None
+    return {"lead": lead, "title": title, "sub": clip(sub, ITEM_LIMITS[2])}
 
 
 def parse(block: str) -> tuple[dict[str, str], list[dict], list[str]]:
@@ -113,6 +116,19 @@ def parse(block: str) -> tuple[dict[str, str], list[dict], list[str]]:
     return fields, items, prose
 
 
+def written(data: dict) -> str:
+    if "items" in data:
+        rows = [
+            " ".join(filter(None, [entry.get("lead"), entry["title"]]))
+            + (f", {entry['sub']}" if entry.get("sub") else "")
+            for entry in data["items"]
+        ]
+        return "\n".join(filter(None, [data.get("label"), *rows]))
+    head = f"{data['label']}: {data['value']}" if data.get("label") else data["value"]
+    tail = [data[key] for key in ("sub", "title") if data.get(key)]
+    return ", ".join([head, *tail])
+
+
 def compose(turn_id: str, block: str) -> Shown:
     fields, items, prose = parse(block)
     if items:
@@ -123,7 +139,7 @@ def compose(turn_id: str, block: str) -> Shown:
         ]
         built = card(turn_id, "list", data, "agent-list")
         if built:
-            return Shown(card=built, structured=True)
+            return Shown(card=built, structured=True, text=written(built["data"]))
     value = plain(fields.get("value", ""))
     if value and len(value) <= VALUE_MAX:
         data = {
@@ -131,15 +147,17 @@ def compose(turn_id: str, block: str) -> Shown:
         }
         built = card(turn_id, "answer", {**data, "value": value}, "agent-answer")
         if built:
-            return Shown(card=built, structured=True)
+            return Shown(card=built, structured=True, text=written(built["data"]))
     if value:
         label = plain(fields.get("label", ""))
         text = f"{label}: {value}" if label else value
         if fields.get("sub"):
             text = f"{text}, {plain(fields['sub'])}"
-        return Shown(detail=screen_detail(text), structured=True)
+        detail = screen_detail(text)
+        return Shown(detail=detail, structured=True, text=detail)
     if fields.get("note"):
-        return Shown(detail=screen_detail(fields["note"]), structured=True)
+        detail = screen_detail(fields["note"])
+        return Shown(detail=detail, structured=True, text=detail)
     if prose:
         return Shown(detail=screen_detail(" ".join(prose)))
     return Shown()
@@ -202,8 +220,8 @@ def schedule_card(
 
 def task_card(turn_id: str, task_id: str, title: str, since: float) -> dict | None:
     data = {
-        "task_id": clip(task_id, 32),
+        "task_id": task_id[-32:],
         "title": clip(title, 32),
         "since": clock(since),
     }
-    return card(turn_id, "task", data, "task")
+    return card(turn_id, "task", data, "task", TASK_TTL_SECONDS)
