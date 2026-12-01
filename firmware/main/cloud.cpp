@@ -461,7 +461,7 @@ static void connect_network() {
   }
 }
 
-static bool ca_parses(const String& pem) {
+__attribute__((noinline)) static bool ca_parses(const String& pem) {
   mbedtls_x509_crt chain;
   mbedtls_x509_crt_init(&chain);
   int result = mbedtls_x509_crt_parse(&chain, reinterpret_cast<const unsigned char*>(pem.c_str()),
@@ -530,28 +530,36 @@ static bool store_ca(const WifiLogin& login) {
 static bool store_record(const char* key, const WifiLogin& login) {
   WifiRecord record = {{login.ssid.c_str(), login.password.c_str(), login.identity.c_str(),
                         login.anonymous.c_str(), login.domain.c_str(), login.ca_key.c_str()}};
-  unsigned char encoded[WIFI_RECORD_MAX];
-  size_t size = encode_wifi_record(record, encoded, sizeof(encoded));
-  bool saved = size > 0 && preferences.putBytes(key, encoded, size) == size;
-  memset(encoded, 0, sizeof(encoded));
+  unsigned char* bytes = static_cast<unsigned char*>(calloc(1, WIFI_RECORD_MAX));
+  if (!bytes) {
+    Serial.printf("slate.net: no memory to save network %s\n", key);
+    return false;
+  }
+  size_t size = encode_wifi_record(record, bytes, WIFI_RECORD_MAX);
+  bool saved = size > 0 && preferences.putBytes(key, bytes, size) == size;
+  memset(bytes, 0, WIFI_RECORD_MAX);
+  free(bytes);
   return saved;
 }
 
 static bool load_record(const char* key, WifiLogin& login) {
   size_t size = blob_length(key);
   if (!size) return false;
-  unsigned char encoded[WIFI_RECORD_MAX];
+  unsigned char* bytes = static_cast<unsigned char*>(calloc(1, WIFI_RECORD_MAX));
   WifiRecord record;
-  const char* problem = size > sizeof(encoded) ? "record too long" : nullptr;
-  if (!problem && preferences.getBytes(key, encoded, size) != size) problem = "read failed";
-  if (!problem) problem = decode_wifi_record(encoded, size, record);
+  const char* problem = !bytes ? "no memory" : size > WIFI_RECORD_MAX ? "record too long" : nullptr;
+  if (!problem && preferences.getBytes(key, bytes, size) != size) problem = "read failed";
+  if (!problem) problem = decode_wifi_record(bytes, size, record);
   if (!problem) {
     login = WifiLogin{record.field[0], record.field[1], record.field[2], record.field[3],
                       record.field[4], "", record.field[5]};
   } else {
     Serial.printf("slate.net: saved network %s unreadable: %s\n", key, problem);
   }
-  memset(encoded, 0, sizeof(encoded));
+  if (bytes) {
+    memset(bytes, 0, WIFI_RECORD_MAX);
+    free(bytes);
+  }
   return !problem;
 }
 
@@ -1067,13 +1075,13 @@ static OpusEncoder* encoder;
 static void encode(void*) {
   int16_t frame[MIC_FRAME_SAMPLES];
   uint8_t packet[MIC_FRAME_SAMPLES * sizeof(int16_t)];
-  uint32_t encoded = 0;
+  uint32_t record_bytes = 0;
   for (;;) {
     xQueueReceive(frames, frame, portMAX_DELAY);
     int bytes = opus_encode(encoder, frame, MIC_FRAME_SAMPLES, packet, sizeof(packet));
     if (bytes > 0) send_audio(packet, bytes);
     else Serial.printf("slate.cloud: opus encode failed %d\n", bytes);
-    if (++encoded == 100) {
+    if (++record_bytes == 100) {
       Serial.printf("slate.cloud: opus %d bytes per 20 ms, stack left %u\n", bytes,
                     unsigned(uxTaskGetStackHighWaterMark(nullptr)));
     }
