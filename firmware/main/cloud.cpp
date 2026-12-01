@@ -170,9 +170,9 @@ static std::atomic<bool> provisioned{false};
 static unsigned long retry_ms = 1000;
 static unsigned long refused_retry_ms = 1000;
 static unsigned long connected_at;
-static bool refused_last;
+static bool heard_since_connect;
 static LinkStatus shown_link = LinkStatus::NO_CLOUD;
-static constexpr unsigned long REFUSED_GRACE_MS = 3000;
+static constexpr unsigned long LINK_CONFIRM_MS = 1500;
 static constexpr int CLOSE_BAD_HELLO = 4400;
 static constexpr int CLOSE_REMOVED = 4401;
 static constexpr int CLOSE_REFUSED = 4403;
@@ -800,6 +800,7 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     refused_retry_ms = retry_ms;
     retry_ms = 1000;
     connected_at = millis();
+    heard_since_connect = false;
     socket.setReconnectInterval(retry_ms);
     console_line("slate.cloud: connected");
     JsonDocument hello;
@@ -818,7 +819,6 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     if (code == CLOSE_REMOVED && (revoked_heard || socket.verified())) revoke_requested = true;
     else if (revoked_heard) console_printf("slate.cloud: kept the token; the revoke ended with close %d\n", code);
     if (code == CLOSE_REFUSED || code == CLOSE_BAD_HELLO) {
-      refused_last = true;
       retry_ms = max(retry_ms, refused_retry_ms);
       console_printf("slate.cloud: the service refused this device with close %d; keeping the token, next try in %lu ms\n",
                      code, retry_ms);
@@ -837,6 +837,7 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     retry_ms = min(retry_ms * 2, 30000UL);
     if (interrupted) slate_request_remote_state(IDLE);
   } else if (type == WStype_TEXT) {
+    heard_since_connect = true;
     receive_text(payload, length);
   } else if (type == WStype_BIN) {
     if (live.load()) {
@@ -2162,8 +2163,7 @@ static void cloud_task(void* starter) {
       mic_sent_at = 0;
       display_set_mic_live(false);
     }
-    if (refused_last && connected && millis() - connected_at >= REFUSED_GRACE_MS) refused_last = false;
-    bool online = ready.load() && !refused_last;
+    bool online = ready.load() && (heard_since_connect || millis() - connected_at >= LINK_CONFIRM_MS);
     LinkStatus link = !network_up.load() ? LinkStatus::NO_WIFI : online ? LinkStatus::ONLINE : LinkStatus::NO_CLOUD;
     if (link != shown_link) {
       shown_link = link;
