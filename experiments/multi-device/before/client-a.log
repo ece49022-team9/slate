@@ -1,0 +1,4 @@
+13:10:45.757 device a id ed8ca800c0f8d85e linked by POST /api/devices
+13:10:46.289 connected (connect #1)
+13:10:46.334 frame {"type": "glance", "tz": "EST5EDT,M3.2.0,M11.1.0", "ttl_s": 60}
+13:13:46.423 probe window over; closing normally

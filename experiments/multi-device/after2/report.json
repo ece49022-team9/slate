@@ -1,0 +1,657 @@
+{
+ "turns": [
+  {
+   "device": "a",
+   "clip": "orb-red",
+   "transcript": "Please make the orb red.",
+   "reply": "The orb is now red.",
+   "reply_audio_bytes": 65920,
+   "seconds": 21.2,
+   "commands": [
+    "slate.device:16b1c9f211b94cdeaae746b1319ae206 {\"request_id\":\"16b1c9f211b94cdeaae746b1319ae206\",\"ok\":true,\"operation\":\"get_status\",\"revision\":13,\"state\":3,\"color\":\"#ffffff\",\"radius\":27,\"custom\":false,\"text_hex\":\"\"}",
+    "slate.device:02df9980182143628798403d544c9e1b {\"request_id\":\"02df9980182143628798403d544c9e1b\",\"ok\":true,\"operation\":\"set_orb\",\"revision\":14,\"state\":3,\"color\":\"#ff0000\",\"radius\":24,\"custom\":true,\"text_hex\":\"\"}"
+   ],
+   "outcomes": [
+    "slate.outcome: completed 3e243817fc4e75e9"
+   ]
+  },
+  {
+   "device": "b",
+   "clip": "orb-blue",
+   "transcript": "please make the orb blue.",
+   "reply": "The orb is now blue.",
+   "reply_audio_bytes": 58560,
+   "seconds": 20.1,
+   "commands": [
+    "slate.device:3a59f908ed27414fb31650da1dcd168f {\"request_id\":\"3a59f908ed27414fb31650da1dcd168f\",\"ok\":true,\"operation\":\"get_status\",\"revision\":8,\"state\":3,\"color\":\"#ffffff\",\"radius\":27,\"custom\":false,\"text_hex\":\"\"}",
+    "slate.device:8f3d3987887b4c23bff8a27286e30dae {\"request_id\":\"8f3d3987887b4c23bff8a27286e30dae\",\"ok\":true,\"operation\":\"set_orb\",\"revision\":9,\"state\":3,\"color\":\"#0000ff\",\"radius\":24,\"custom\":true,\"text_hex\":\"\"}"
+   ],
+   "outcomes": [
+    "slate.outcome: completed cd9df70fdbfcf779"
+   ]
+  },
+  {
+   "device": "a",
+   "clip": "seven-plus-five",
+   "transcript": "What is seven plus five?",
+   "reply": "Seven plus five is twelve.",
+   "reply_audio_bytes": 85440,
+   "seconds": 15.0,
+   "commands": [],
+   "outcomes": [
+    "slate.outcome: completed be56bbd0c44d5d8e"
+   ]
+  },
+  {
+   "device": "b",
+   "clip": "capital",
+   "transcript": "What is the capital of France?",
+   "reply": "The capital of France is Paris.",
+   "reply_audio_bytes": 82240,
+   "seconds": 12.2,
+   "commands": [],
+   "outcomes": [
+    "slate.outcome: completed 577df7e9e450e6e5"
+   ]
+  }
+ ],
+ "a_replay_on_boot": [
+  "slate.reply: Background task done: Tokyo population. Tokyo Metropolitan Government\u2019s latest estimate puts Tokyo Metropolis at 14,292,733 people as of November 1, 2026. Japan\u2019s Statistics Bureau reports about 36.975 million in the wider Tokyo metropolitan area\u2014defined as Tokyo, Kanagawa, Saitama and Chiba\u2014in the October 1, 2025 census."
+ ],
+ "online": [
+  {
+   "at": "14:00:37",
+   "t": 23.5,
+   "a": false,
+   "b": false
+  },
+  {
+   "at": "14:00:42",
+   "t": 28.7,
+   "a": true,
+   "b": false
+  },
+  {
+   "at": "14:00:47",
+   "t": 33.9,
+   "a": true,
+   "b": false
+  },
+  {
+   "at": "14:00:52",
+   "t": 39.0,
+   "a": true,
+   "b": false
+  },
+  {
+   "at": "14:00:58",
+   "t": 44.2,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:01:03",
+   "t": 49.4,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:01:08",
+   "t": 54.6,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:01:13",
+   "t": 59.8,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:01:18",
+   "t": 65.0,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:01:24",
+   "t": 70.2,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:01:29",
+   "t": 75.4,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:01:34",
+   "t": 80.6,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:01:39",
+   "t": 85.8,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:01:44",
+   "t": 91.0,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:01:50",
+   "t": 96.2,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:01:55",
+   "t": 101.4,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:02:00",
+   "t": 106.6,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:02:05",
+   "t": 111.8,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:02:10",
+   "t": 117.0,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:02:16",
+   "t": 122.2,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:02:21",
+   "t": 127.4,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:02:26",
+   "t": 132.6,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:02:31",
+   "t": 137.8,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:02:36",
+   "t": 143.0,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:02:42",
+   "t": 148.2,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:02:47",
+   "t": 153.4,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:02:52",
+   "t": 158.6,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:02:57",
+   "t": 163.8,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:03:02",
+   "t": 169.0,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:03:08",
+   "t": 174.2,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:03:13",
+   "t": 179.4,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:03:18",
+   "t": 184.6,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:03:23",
+   "t": 189.8,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:03:28",
+   "t": 195.0,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:03:34",
+   "t": 200.3,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:03:39",
+   "t": 205.5,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:03:44",
+   "t": 210.7,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:03:49",
+   "t": 215.9,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:03:54",
+   "t": 221.1,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:04:00",
+   "t": 226.3,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:04:05",
+   "t": 231.5,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:04:10",
+   "t": 236.7,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:04:15",
+   "t": 241.9,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:04:20",
+   "t": 247.1,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:04:26",
+   "t": 252.3,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:04:31",
+   "t": 257.5,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:04:36",
+   "t": 262.7,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:04:41",
+   "t": 268.0,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:04:47",
+   "t": 273.2,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:04:52",
+   "t": 278.4,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:04:57",
+   "t": 283.6,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:05:02",
+   "t": 288.8,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:05:07",
+   "t": 294.0,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:05:13",
+   "t": 299.2,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:05:18",
+   "t": 304.4,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:05:23",
+   "t": 309.6,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:05:28",
+   "t": 314.8,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:05:33",
+   "t": 320.0,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:05:39",
+   "t": 325.2,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:05:44",
+   "t": 330.4,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:05:49",
+   "t": 335.6,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:05:54",
+   "t": 340.8,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:05:59",
+   "t": 346.0,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:06:04",
+   "t": 351.2,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:06:10",
+   "t": 356.4,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:06:15",
+   "t": 361.6,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:06:20",
+   "t": 366.8,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:06:25",
+   "t": 372.0,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:06:31",
+   "t": 377.2,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:06:36",
+   "t": 382.4,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:06:41",
+   "t": 387.6,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:06:46",
+   "t": 392.8,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:06:51",
+   "t": 398.0,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:06:56",
+   "t": 403.2,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:07:02",
+   "t": 408.4,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:07:07",
+   "t": 413.6,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:07:12",
+   "t": 418.8,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:07:17",
+   "t": 424.0,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:07:22",
+   "t": 429.2,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:07:28",
+   "t": 434.4,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:07:33",
+   "t": 439.6,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "14:07:38",
+   "t": 444.8,
+   "a": true,
+   "b": true
+  }
+ ],
+ "events": [
+  {
+   "at": "14:00:41",
+   "t": 27.5,
+   "what": "connected",
+   "device": "a",
+   "boot": 1
+  },
+  {
+   "at": "14:00:53",
+   "t": 39.3,
+   "what": "connected",
+   "device": "b",
+   "boot": 1
+  },
+  {
+   "at": "14:01:45",
+   "t": 91.3,
+   "what": "background result spoken",
+   "device": "a",
+   "line": "slate.reply: Background task done: Tokyo population. Tokyo Metropolitan Government\u2019s latest estimate puts Tokyo Metropolis at 14,292,733 people as of November 1"
+  },
+  {
+   "at": "14:02:06",
+   "t": 112.5,
+   "what": "turn",
+   "device": "a",
+   "clip": "orb-red",
+   "transcript": "Please make the orb red.",
+   "reply": "The orb is now red.",
+   "reply_audio_bytes": 65920,
+   "seconds": 21.2,
+   "commands": [
+    "slate.device:16b1c9f211b94cdeaae746b1319ae206 {\"request_id\":\"16b1c9f211b94cdeaae746b1319ae206\",\"ok\":true,\"operation\":\"get_status\",\"revision\":13,\"state\":3,\"color\":\"#ffffff\",\"radius\":27,\"custom\":false,\"text_hex\":\"\"}",
+    "slate.device:02df9980182143628798403d544c9e1b {\"request_id\":\"02df9980182143628798403d544c9e1b\",\"ok\":true,\"operation\":\"set_orb\",\"revision\":14,\"state\":3,\"color\":\"#ff0000\",\"radius\":24,\"custom\":true,\"text_hex\":\"\"}"
+   ],
+   "outcomes": [
+    "slate.outcome: completed 3e243817fc4e75e9"
+   ]
+  },
+  {
+   "at": "14:02:26",
+   "t": 132.7,
+   "what": "turn",
+   "device": "b",
+   "clip": "orb-blue",
+   "transcript": "please make the orb blue.",
+   "reply": "The orb is now blue.",
+   "reply_audio_bytes": 58560,
+   "seconds": 20.1,
+   "commands": [
+    "slate.device:3a59f908ed27414fb31650da1dcd168f {\"request_id\":\"3a59f908ed27414fb31650da1dcd168f\",\"ok\":true,\"operation\":\"get_status\",\"revision\":8,\"state\":3,\"color\":\"#ffffff\",\"radius\":27,\"custom\":false,\"text_hex\":\"\"}",
+    "slate.device:8f3d3987887b4c23bff8a27286e30dae {\"request_id\":\"8f3d3987887b4c23bff8a27286e30dae\",\"ok\":true,\"operation\":\"set_orb\",\"revision\":9,\"state\":3,\"color\":\"#0000ff\",\"radius\":24,\"custom\":true,\"text_hex\":\"\"}"
+   ],
+   "outcomes": [
+    "slate.outcome: completed cd9df70fdbfcf779"
+   ]
+  },
+  {
+   "at": "14:02:41",
+   "t": 147.6,
+   "what": "turn",
+   "device": "a",
+   "clip": "seven-plus-five",
+   "transcript": "What is seven plus five?",
+   "reply": "Seven plus five is twelve.",
+   "reply_audio_bytes": 85440,
+   "seconds": 15.0,
+   "commands": [],
+   "outcomes": [
+    "slate.outcome: completed be56bbd0c44d5d8e"
+   ]
+  },
+  {
+   "at": "14:02:53",
+   "t": 159.9,
+   "what": "turn",
+   "device": "b",
+   "clip": "capital",
+   "transcript": "What is the capital of France?",
+   "reply": "The capital of France is Paris.",
+   "reply_audio_bytes": 82240,
+   "seconds": 12.2,
+   "commands": [],
+   "outcomes": [
+    "slate.outcome: completed 577df7e9e450e6e5"
+   ]
+  },
+  {
+   "at": "14:07:43",
+   "t": 449.6,
+   "what": "powered off",
+   "device": "a"
+  },
+  {
+   "at": "14:07:43",
+   "t": 449.6,
+   "what": "powered off",
+   "device": "b"
+  }
+ ],
+ "seconds": 450
+}

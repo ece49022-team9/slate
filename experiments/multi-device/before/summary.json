@@ -1,0 +1,17 @@
+{
+  "seconds": 180.0,
+  "devices": {
+    "a": {
+      "connects": 1,
+      "closes": [],
+      "errors": []
+    },
+    "b": {
+      "connects": 1,
+      "closes": [],
+      "errors": []
+    }
+  },
+  "owner_samples": 35,
+  "samples_with_every_device_online": 0
+}

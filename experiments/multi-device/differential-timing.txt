@@ -1,0 +1,10 @@
+new 3.69
+new 3.57
+new 3.77
+new 3.73
+new 3.54
+old 3.78
+old 2.56
+old 4.44
+old 4.26
+old 2.88

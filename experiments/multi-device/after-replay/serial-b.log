@@ -1,0 +1,152 @@
+ets Jul 29 2019 12:21:46
+
+rst:0x1 (POWERON_RESET),boot:0x12 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:4640
+load:0x40078000,len:15632
+load:0x40080400,len:3164
+entry 0x4008059c
+slate.pdm: I2S0 PDM capture on CLK=26 DATA=36 at 16000 Hz
+slate.boot: esp32-wroom-32 PDM mic on CLK=26 DATA=36
+slate.net: simulated Wi-Fi radio
+slate.boot: OLED on CLK=18 MOSI=23 CS=5 DC=16 RESET=17 at 8000000 Hz
+slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, y or n to answer an approval, z to clear the display
+slate.state: 0
+slate.mic.check: left min=0 max=0 ac_rms=0.0 flat, right min=0 max=0 ac_rms=0.0 flat
+slate.setup: saved net
+E (2101) esp_eth: esp_eth_ioctl(539): remove mac address from filter not supported
+E (2101) esp_eth.netif.netif_glue: eth_set_mac_filter(58): failed to delete mac filter
+E (2101) esp_netif_lwip: Failed to remove multicast filter for IPv4
+slate.oled: 51 frames in 2038 ms (25.0 fps)
+slate.perf: render_us=1676/1827 spi_us=35198/38070 audio_us=2/4 heap_free=70112 heap_min=68296 heap_block=65524 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=3396 stack_pdm=4984 stack_cloud=4564 stack_speaker=2768 stack_eth=3264 stack_tcpip=3476 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=70112 heap_internal_block=65524
+slate.net: up 10.0.2.15
+slate.setup: net up 10.0.2.15
+slate.cloud: TLS verified
+slate.cloud: disconnected 
+slate.cloud: provisioned
+slate.setup: saved cloud
+slate.setup: done
+slate.oled: 32 frames in 2012 ms (15.9 fps)
+slate.perf: render_us=2143/3037 spi_us=58590/88134 audio_us=2/3 heap_free=26800 heap_min=24240 heap_block=24564 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1908 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=26800 heap_internal_block=24564
+slate.cloud: connected
+slate.cloud: ignored glance for another turn
+slate.oled: 36 frames in 2015 ms (17.9 fps)
+slate.perf: render_us=1985/3181 spi_us=51856/88065 audio_us=2/3 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35697/35762 audio_us=2/2 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1606 spi_us=35704/35852 audio_us=2/3 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1606 spi_us=35698/35762 audio_us=2/3 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35698/35762 audio_us=2/2 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35697/35762 audio_us=2/2 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1604/1605 spi_us=35697/35763 audio_us=2/3 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1606 spi_us=35698/35762 audio_us=2/3 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1606 spi_us=35698/35762 audio_us=2/2 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35697/35762 audio_us=2/2 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1604/1605 spi_us=35704/35896 audio_us=2/3 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1606 spi_us=35698/35762 audio_us=2/3 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35698/35762 audio_us=2/2 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35698/35762 audio_us=2/2 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35697/35762 audio_us=2/3 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1606 spi_us=35698/35762 audio_us=2/3 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35698/35762 audio_us=2/2 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35706/36098 audio_us=2/2 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35697/35762 audio_us=2/3 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1606 spi_us=35698/35762 audio_us=3/3 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1606 spi_us=35698/35762 audio_us=2/3 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35698/35762 audio_us=2/2 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35697/35762 audio_us=2/2 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1606 spi_us=35697/35761 audio_us=2/3 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1606 spi_us=35698/35762 audio_us=2/3 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35706/35933 audio_us=2/2 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35697/35762 audio_us=2/2 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35697/35762 audio_us=2/3 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35698/35762 audio_us=2/3 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35698/35762 audio_us=2/2 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35697/35762 audio_us=2/2 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1604/1605 spi_us=35697/35762 audio_us=2/3 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1606 spi_us=35705/35897 audio_us=2/3 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1606 spi_us=35698/35762 audio_us=2/2 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35698/35762 audio_us=2/2 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1604/1605 spi_us=35698/35763 audio_us=2/3 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1606 spi_us=35697/35761 audio_us=2/3 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1606 spi_us=35698/35762 audio_us=2/2 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35698/35762 audio_us=2/2 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35697/35762 audio_us=2/3 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1606 spi_us=35705/35896 audio_us=3/3 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35698/35762 audio_us=2/3 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35698/35762 audio_us=2/2 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35697/35762 audio_us=2/2 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1606 spi_us=35697/35762 audio_us=2/3 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1606 spi_us=35698/35762 audio_us=2/3 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35698/35762 audio_us=2/2 heap_free=35084 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35084 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35700/35829 audio_us=2/2 heap_free=33448 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=33448 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1604/1605 spi_us=35704/35829 audio_us=2/3 heap_free=35116 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35116 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1606 spi_us=35698/35762 audio_us=2/3 heap_free=35116 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35116 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35698/35762 audio_us=2/2 heap_free=35116 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35116 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35697/35762 audio_us=2/2 heap_free=35116 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35116 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35697/35762 audio_us=2/3 heap_free=35116 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35116 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1606 spi_us=35698/35762 audio_us=2/3 heap_free=35116 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35116 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35698/35762 audio_us=2/2 heap_free=35116 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35116 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1609/1847 spi_us=35701/35829 audio_us=2/2 heap_free=35116 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35116 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1605 spi_us=35697/35762 audio_us=2/3 heap_free=35116 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35116 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1606 spi_us=35698/35762 audio_us=2/3 heap_free=35116 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35116 heap_internal_block=28660
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1605/1606 spi_us=35698/35762 audio_us=2/2 heap_free=35148 heap_min=24184 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1844 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35148 heap_internal_block=28660

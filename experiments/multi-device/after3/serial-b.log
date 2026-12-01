@@ -1,0 +1,421 @@
+[boot 1] ets Jul 29 2019 12:21:46
+[boot 1] 
+[boot 1] rst:0x1 (POWERON_RESET),boot:0x12 (SPI_FAST_FLASH_BOOT)
+[boot 1] configsip: 0, SPIWP:0xee
+[boot 1] clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+[boot 1] mode:DIO, clock div:2
+[boot 1] load:0x3fff0030,len:4640
+[boot 1] load:0x40078000,len:15632
+[boot 1] load:0x40080400,len:3164
+[boot 1] entry 0x4008059c
+[boot 1] slate.pdm: I2S0 PDM capture on CLK=26 DATA=36 at 16000 Hz
+[boot 1] slate.boot: esp32-wroom-32 PDM mic on CLK=26 DATA=36
+[boot 1] slate.net: simulated Wi-Fi radio
+[boot 1] slate.boot: OLED on CLK=18 MOSI=23 CS=5 DC=16 RESET=17 at 8000000 Hz
+[boot 1] slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, y or n to answer an approval, z to clear the display
+[boot 1] slate.state: 0
+[boot 1] slate.mic.check: left min=0 max=0 ac_rms=0.0 flat, right min=0 max=0 ac_rms=0.0 flat
+[boot 1] slate.setup: saved net
+[boot 1] E (2097) esp_eth: esp_eth_ioctl(539): remove mac address from filter not supported
+[boot 1] E (2097) esp_eth.netif.netif_glue: eth_set_mac_filter(58): failed to delete mac filter
+[boot 1] E (2097) esp_netif_lwip: Failed to remove multicast filter for IPv4
+[boot 1] slate.net: up 10.0.2.15
+[boot 1] slate.setup: net up 10.0.2.15
+[boot 1] slate.oled: 39 frames in 2048 ms (19.0 fps)
+[boot 1] slate.perf: render_us=1861/3207 spi_us=48325/89297 audio_us=3/132 heap_free=27464 heap_min=24492 heap_block=26612 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=3380 stack_pdm=4984 stack_cloud=4564 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=27464 heap_internal_block=26612
+[boot 1] slate.cloud: TLS verified
+[boot 1] slate.cloud: disconnected 
+[boot 1] slate.cloud: provisioned
+[boot 1] slate.setup: saved cloud
+[boot 1] slate.setup: done
+[boot 1] slate.cloud: connected
+[boot 1] slate.cloud: ignored glance for another turn
+[boot 1] slate.oled: 30 frames in 2024 ms (14.8 fps)
+[boot 1] slate.perf: render_us=2254/3267 spi_us=63441/88758 audio_us=3/133 heap_free=35044 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1892 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35044 heap_internal_block=26612
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1602/1602 spi_us=35317/35446 audio_us=2/2 heap_free=35044 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1892 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35044 heap_internal_block=26612
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1601/1602 spi_us=35318/35379 audio_us=2/3 heap_free=35044 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1892 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35044 heap_internal_block=26612
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1601/1602 spi_us=35323/35581 audio_us=2/3 heap_free=35044 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1892 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35044 heap_internal_block=26612
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1602/1602 spi_us=35316/35379 audio_us=2/2 heap_free=35044 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1892 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35044 heap_internal_block=26612
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1601/1602 spi_us=35316/35379 audio_us=2/2 heap_free=35044 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1892 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35044 heap_internal_block=26612
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1601/1601 spi_us=35317/35379 audio_us=2/3 heap_free=35044 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1892 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35044 heap_internal_block=26612
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1601/1602 spi_us=35317/35379 audio_us=2/3 heap_free=35044 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1892 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35044 heap_internal_block=26612
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1602/1602 spi_us=35316/35379 audio_us=2/2 heap_free=35044 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1892 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35044 heap_internal_block=26612
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1601/1602 spi_us=35317/35379 audio_us=2/2 heap_free=35044 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1892 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35044 heap_internal_block=26612
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1601/1602 spi_us=35325/35715 audio_us=2/3 heap_free=35044 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1892 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35044 heap_internal_block=26612
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1601/1602 spi_us=35317/35379 audio_us=2/3 heap_free=35044 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1892 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35044 heap_internal_block=26612
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1601/1602 spi_us=35317/35379 audio_us=2/2 heap_free=35044 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1892 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35044 heap_internal_block=26612
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1601/1602 spi_us=35316/35379 audio_us=2/2 heap_free=35044 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1892 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35044 heap_internal_block=26612
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1601/1602 spi_us=35317/35379 audio_us=2/3 heap_free=35044 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1892 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35044 heap_internal_block=26612
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1601/1602 spi_us=35317/35379 audio_us=3/3 heap_free=35044 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1892 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35044 heap_internal_block=26612
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1602/1602 spi_us=35317/35379 audio_us=2/3 heap_free=35044 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1892 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35044 heap_internal_block=26612
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1602/1602 spi_us=35316/35379 audio_us=2/2 heap_free=35044 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1892 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35044 heap_internal_block=26612
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1601/1602 spi_us=35323/35514 audio_us=2/2 heap_free=35044 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1892 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35044 heap_internal_block=26612
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1601/1602 spi_us=35317/35379 audio_us=2/3 heap_free=35044 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1892 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35044 heap_internal_block=26612
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1602/1602 spi_us=35316/35379 audio_us=2/3 heap_free=35044 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1892 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35044 heap_internal_block=26612
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1601/1602 spi_us=35313/35379 audio_us=2/2 heap_free=35076 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1892 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35076 heap_internal_block=26612
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1601/1602 spi_us=35314/35379 audio_us=2/2 heap_free=35076 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1892 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35076 heap_internal_block=26612
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1601/1601 spi_us=35314/35379 audio_us=2/3 heap_free=35076 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1892 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=35076 heap_internal_block=26612
+[boot 1] slate.mic.channel: l selected
+[boot 1] slate.state: 1
+[boot 1] slate.mic: 7680 samples, rms=6954, peak=23934
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1606/1623 spi_us=35535/35887 audio_us=25/54 heap_free=34708 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.mic: 8320 samples, rms=7650, peak=26797
+[boot 1] slate.mic: 8320 samples, rms=4652, peak=19855
+[boot 1] slate.state: 3
+[boot 1] slate.mic: 7680 samples, rms=1199, peak=7348
+[boot 1] slate.transcript: please make the orb blue.
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1617/1726 spi_us=35645/36051 audio_us=30/54 heap_free=34708 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1605/1606 spi_us=35376/35442 audio_us=2/2 heap_free=34708 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.cloud.tool: mcp__slate_device__execute_device_code
+[boot 1] slate.device:79e3115d2e3b49e2a92bc6a400c7d40d {"request_id":"79e3115d2e3b49e2a92bc6a400c7d40d","ok":true,"operation":"get_status","revision":8,"state":3,"color":"#ffffff","radius":27,"custom":false,"text_hex":""}
+[boot 1] slate.device:521452fd3ad74f1aa9bef15d235f04fb {"request_id":"521452fd3ad74f1aa9bef15d235f04fb","ok":true,"operation":"set_orb","revision":9,"state":3,"color":"#0000ff","radius":24,"custom":true,"text_hex":""}
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1607/1738 spi_us=35475/36116 audio_us=2/3 heap_free=34708 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1605/1606 spi_us=35511/35577 audio_us=2/3 heap_free=34708 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.cloud.tool: mcp__slate_device__report_outcome
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1606/1606 spi_us=35517/35845 audio_us=2/2 heap_free=34708 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.state: 4
+[boot 1] slate.speaker: reply audio
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1611/1702 spi_us=35574/37862 audio_us=2/3 heap_free=29956 heap_min=24100 heap_block=25588 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=29956 heap_internal_block=25588
+[boot 1] slate.outcome: completed cd9df70fdbfcf779
+[boot 1] slate.reply: The orb is now blue.
+[boot 1] slate.display.detail: The orb is now blue.
+[boot 1] slate.reply.audio: 60480 bytes
+[boot 1] slate.state: 0
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1690/1949 spi_us=35479/35861 audio_us=2/47 heap_free=34708 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1725/1726 spi_us=35532/35532 audio_us=2/3 heap_free=34708 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1726/1726 spi_us=35537/35802 audio_us=2/2 heap_free=34708 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1725/1726 spi_us=35532/35533 audio_us=2/2 heap_free=34708 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1725/1726 spi_us=35532/35533 audio_us=2/3 heap_free=34708 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1725/1726 spi_us=35532/35532 audio_us=2/3 heap_free=34708 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1725/1726 spi_us=35532/35533 audio_us=2/2 heap_free=34708 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1725/1726 spi_us=35532/35533 audio_us=2/2 heap_free=34708 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.mic.channel: l selected
+[boot 1] slate.state: 1
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1706/1726 spi_us=35688/36532 audio_us=11/68 heap_free=34708 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.mic: 7680 samples, rms=6410, peak=27703
+[boot 1] slate.mic: 8320 samples, rms=6157, peak=29084
+[boot 1] slate.mic: 8320 samples, rms=5457, peak=27475
+[boot 1] slate.mic: 8320 samples, rms=1106, peak=9180
+[boot 1] slate.state: 3
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1611/1613 spi_us=36298/36639 audio_us=49/167 heap_free=34708 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.transcript: What is the capital of France?
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1606/1606 spi_us=35667/35922 audio_us=3/100 heap_free=34708 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.state: 4
+[boot 1] slate.speaker: reply audio
+[boot 1] slate.oled: 51 frames in 2040 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1615/1738 spi_us=35635/37314 audio_us=5/108 heap_free=28852 heap_min=24100 heap_block=23540 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=28852 heap_internal_block=23540
+[boot 1] slate.outcome: completed 577df7e9e450e6e5
+[boot 1] slate.reply: The capital of France is Paris.
+[boot 1] slate.display.detail: The capital of France is Paris.
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1726/1996 spi_us=35396/35788 audio_us=2/3 heap_free=34708 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.reply.audio: 81920 bytes
+[boot 1] slate.state: 0
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1862/1863 spi_us=35536/35730 audio_us=2/3 heap_free=34708 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.mic.channel: l selected
+[boot 1] slate.state: 1
+[boot 1] slate.mic: 7680 samples, rms=8685, peak=28894
+[boot 1] slate.mic: 8000 samples, rms=7125, peak=28005
+[boot 1] slate.mic: 8000 samples, rms=6477, peak=28166
+[boot 1] slate.oled: 50 frames in 2001 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1746/1862 spi_us=36265/36506 audio_us=53/54 heap_free=34708 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.mic: 8000 samples, rms=6252, peak=28700
+[boot 1] slate.mic: 8000 samples, rms=4513, peak=17800
+[boot 1] slate.mic: 8000 samples, rms=2810, peak=25214
+[boot 1] slate.mic: 8000 samples, rms=1470, peak=12567
+[boot 1] slate.mic: 8000 samples, rms=4963, peak=26463
+[boot 1] slate.oled: 51 frames in 2040 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1717/2049 spi_us=36313/36842 audio_us=53/54 heap_free=34708 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3184 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.mic: 8000 samples, rms=5195, peak=19379
+[boot 1] slate.mic: 8000 samples, rms=3166, peak=14561
+[boot 1] slate.state: 3
+[boot 1] slate.transcript: In the background, look up the population of Tokyo. And tell me when you are done.
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1609/1612 spi_us=36097/36842 audio_us=31/54 heap_free=34708 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3184 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1605/1606 spi_us=35528/35719 audio_us=2/3 heap_free=34708 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3184 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1606/1606 spi_us=35519/35584 audio_us=2/3 heap_free=34708 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3184 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1605/1606 spi_us=35519/35584 audio_us=2/2 heap_free=34708 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3184 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.cloud.tool: mcp__slate_device__start_background_task
+[boot 1] slate.state: 4
+[boot 1] slate.speaker: reply audio
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1612/1857 spi_us=35568/37468 audio_us=2/2 heap_free=29952 heap_min=24100 heap_block=23540 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=29952 heap_internal_block=23540
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1623/1757 spi_us=35318/35855 audio_us=2/3 heap_free=27248 heap_min=23664 heap_block=23540 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=27248 heap_internal_block=23540
+[boot 1] slate.outcome: completed 0666ba3d2981da50
+[boot 1] slate.reply: Started in the background: Tokyo population. I'll tell you when it's done. OK.
+[boot 1] slate.display.detail: Started in the background: Tokyo population.
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1689/1854 spi_us=35345/35854 audio_us=2/3 heap_free=34708 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.reply.audio: 138240 bytes
+[boot 1] slate.state: 0
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1746/1747 spi_us=35458/35721 audio_us=2/2 heap_free=34708 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1746/1747 spi_us=35458/35720 audio_us=2/2 heap_free=34708 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1747/1748 spi_us=35451/35517 audio_us=2/3 heap_free=34708 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1747/1748 spi_us=35452/35517 audio_us=2/3 heap_free=34708 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34708 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1747/1747 spi_us=35452/35517 audio_us=2/2 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1746/1747 spi_us=35452/35517 audio_us=2/2 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1746/1747 spi_us=35451/35517 audio_us=2/3 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1746/1747 spi_us=35452/35517 audio_us=2/3 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1747/1748 spi_us=35452/35517 audio_us=2/2 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1746/1747 spi_us=35460/35855 audio_us=2/2 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1746/1747 spi_us=35451/35517 audio_us=2/3 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1747/1748 spi_us=35452/35517 audio_us=2/3 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1747/1747 spi_us=35452/35517 audio_us=2/2 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1746/1747 spi_us=35452/35517 audio_us=2/2 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1746/1747 spi_us=35451/35517 audio_us=2/3 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1747/1748 spi_us=35452/35517 audio_us=3/3 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1746/1747 spi_us=35460/35855 audio_us=2/3 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1747/1747 spi_us=35452/35517 audio_us=2/2 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1746/1747 spi_us=35452/35517 audio_us=2/2 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1747/1748 spi_us=35452/35516 audio_us=2/3 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1747/1748 spi_us=35452/35517 audio_us=2/3 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1747/1747 spi_us=35452/35517 audio_us=2/2 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1746/1747 spi_us=35452/35517 audio_us=2/2 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1747/1748 spi_us=35451/35517 audio_us=2/3 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1747/1748 spi_us=35459/35653 audio_us=2/3 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1746/1747 spi_us=35452/35517 audio_us=2/2 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1746/1747 spi_us=35452/35517 audio_us=2/2 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1746/1747 spi_us=35451/35517 audio_us=2/3 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1746/1747 spi_us=35452/35517 audio_us=2/3 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1747/1747 spi_us=35452/35517 audio_us=2/2 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1746/1747 spi_us=35452/35517 audio_us=2/2 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1746/1747 spi_us=35461/35720 audio_us=2/3 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1746/1747 spi_us=35452/35517 audio_us=2/3 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1747/1748 spi_us=35452/35517 audio_us=2/2 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1746/1747 spi_us=35452/35517 audio_us=2/2 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1746/1747 spi_us=35451/35517 audio_us=2/3 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1747/1748 spi_us=35452/35517 audio_us=3/3 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1747/1748 spi_us=35452/35517 audio_us=2/3 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1746/1747 spi_us=35452/35517 audio_us=2/2 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1746/1747 spi_us=35461/35922 audio_us=2/3 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1747/1748 spi_us=35451/35516 audio_us=2/3 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1747/1748 spi_us=35452/35517 audio_us=2/3 heap_free=34736 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34736 heap_internal_block=26612
+[boot 1] slate.state: 4
+[boot 1] slate.speaker: reply audio
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1747/1748 spi_us=35549/37103 audio_us=2/2 heap_free=28308 heap_min=23664 heap_block=23540 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=28308 heap_internal_block=23540
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1784/1992 spi_us=35313/35890 audio_us=2/2 heap_free=27224 heap_min=23664 heap_block=23540 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=27224 heap_internal_block=23540
+[boot 1] slate.oled: 51 frames in 2038 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1774/2075 spi_us=35310/35847 audio_us=2/3 heap_free=27192 heap_min=23664 heap_block=23540 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=27192 heap_internal_block=23540
+[boot 1] slate.oled: 51 frames in 2040 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1782/2097 spi_us=35295/35848 audio_us=2/3 heap_free=27192 heap_min=23664 heap_block=23540 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=27192 heap_internal_block=23540
+[boot 1] slate.oled: 51 frames in 2040 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1783/1991 spi_us=35294/35890 audio_us=2/2 heap_free=27224 heap_min=23664 heap_block=23540 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=27224 heap_internal_block=23540
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1775/1992 spi_us=35303/35847 audio_us=2/2 heap_free=28308 heap_min=23664 heap_block=23540 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=28308 heap_internal_block=23540
+[boot 1] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1776/1991 spi_us=35316/35890 audio_us=2/3 heap_free=27224 heap_min=23664 heap_block=23540 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=27224 heap_internal_block=23540
+[boot 1] slate.oled: 50 frames in 2003 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1754/1840 spi_us=35473/39418 audio_us=2/3 heap_free=27224 heap_min=23664 heap_block=23540 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=27224 heap_internal_block=23540
+[boot 1] slate.oled: 50 frames in 2001 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1750/1845 spi_us=35480/39434 audio_us=2/2 heap_free=27192 heap_min=23664 heap_block=23540 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=27192 heap_internal_block=23540
+[boot 1] slate.oled: 50 frames in 2004 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1776/1922 spi_us=35418/39461 audio_us=2/2 heap_free=28308 heap_min=23664 heap_block=23540 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=28308 heap_internal_block=23540
+[boot 1] slate.oled: 51 frames in 2040 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1747/1748 spi_us=35485/36150 audio_us=2/3 heap_free=29900 heap_min=23664 heap_block=23540 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=29900 heap_internal_block=23540
+[boot 1] slate.oled: 50 frames in 2006 ms (24.9 fps)
+[boot 1] slate.perf: render_us=1829/2134 spi_us=35441/39400 audio_us=2/3 heap_free=27192 heap_min=23664 heap_block=23540 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=27192 heap_internal_block=23540
+[boot 1] slate.oled: 50 frames in 2007 ms (24.9 fps)
+[boot 1] slate.perf: render_us=1784/1922 spi_us=35458/39589 audio_us=2/2 heap_free=28308 heap_min=23664 heap_block=23540 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=28308 heap_internal_block=23540
+[boot 1] slate.oled: 50 frames in 2008 ms (24.9 fps)
+[boot 1] slate.perf: render_us=1804/1921 spi_us=35448/39596 audio_us=2/3 heap_free=28308 heap_min=23664 heap_block=23540 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=28308 heap_internal_block=23540
+[boot 1] slate.oled: 50 frames in 2007 ms (24.9 fps)
+[boot 1] slate.perf: render_us=1761/1839 spi_us=35465/39479 audio_us=2/3 heap_free=27224 heap_min=23664 heap_block=23540 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=27224 heap_internal_block=23540
+[boot 1] slate.oled: 50 frames in 2001 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1858/3634 spi_us=35335/39534 audio_us=2/3 heap_free=28308 heap_min=23664 heap_block=23540 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=28308 heap_internal_block=23540
+[boot 1] slate.outcome: completed 94c62a556e784b0c9130cf0263cfa81e
+[boot 1] slate.reply: Background task done: Tokyo population. Tokyo Metropolis’s latest official estimate is 14,292,733 residents as of November 1, 2026, published November 30 by the Tokyo government. Greater Tokyo, defined as Tokyo plus Kanagawa, Saitama and Chiba prefectures, had about 36.98 million residents as of October 1, 2025, calculated from Japan’s final census totals.
+[boot 1] slate.display.detail: Background task done: Tokyo population.
+[boot 1] slate.oled: 50 frames in 2006 ms (24.9 fps)
+[boot 1] slate.perf: render_us=1794/2843 spi_us=35368/39531 audio_us=2/2 heap_free=34660 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34660 heap_internal_block=26612
+[boot 1] slate.reply.audio: 1040960 bytes
+[boot 1] slate.state: 0
+[boot 1] slate.delivery: played dt3c7a005bbac54b97abef8b3b77070bc6-1
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1929/1936 spi_us=35286/35542 audio_us=2/2 heap_free=34660 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34660 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1931/1932 spi_us=35277/35342 audio_us=2/3 heap_free=34660 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34660 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1932/1933 spi_us=35277/35342 audio_us=2/3 heap_free=34660 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34660 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1932/1933 spi_us=35277/35342 audio_us=2/2 heap_free=34660 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34660 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1931/1932 spi_us=35277/35342 audio_us=2/2 heap_free=34660 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34660 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1931/1932 spi_us=35284/35477 audio_us=2/3 heap_free=34660 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34660 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1931/1932 spi_us=35277/35342 audio_us=2/3 heap_free=34660 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34660 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1931/1932 spi_us=35277/35342 audio_us=2/2 heap_free=34660 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34660 heap_internal_block=26612
+[boot 1] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 1] slate.perf: render_us=1931/1932 spi_us=35277/35342 audio_us=2/2 heap_free=34660 heap_min=23664 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1892 stack_pdm=4984 stack_cloud=2256 stack_speaker=2640 stack_eth=3124 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34660 heap_internal_block=26612
+[boot 2] ets Jul 29 2019 12:21:46
+[boot 2] 
+[boot 2] rst:0x1 (POWERON_RESET),boot:0x12 (SPI_FAST_FLASH_BOOT)
+[boot 2] configsip: 0, SPIWP:0xee
+[boot 2] clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+[boot 2] mode:DIO, clock div:2
+[boot 2] load:0x3fff0030,len:4640
+[boot 2] load:0x40078000,len:15632
+[boot 2] load:0x40080400,len:3164
+[boot 2] entry 0x4008059c
+[boot 2] slate.pdm: I2S0 PDM capture on CLK=26 DATA=36 at 16000 Hz
+[boot 2] slate.boot: esp32-wroom-32 PDM mic on CLK=26 DATA=36
+[boot 2] slate.net: simulated Wi-Fi radio
+[boot 2] slate.boot: OLED on CLK=18 MOSI=23 CS=5 DC=16 RESET=17 at 8000000 Hz
+[boot 2] slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, y or n to answer an approval, z to clear the display
+[boot 2] slate.state: 0
+[boot 2] slate.mic.check: left min=0 max=0 ac_rms=0.0 flat, right min=0 max=0 ac_rms=0.0 flat
+[boot 2] slate.setup: saved net
+[boot 2] E (2103) esp_eth: esp_eth_ioctl(539): remove mac address from filter not supported
+[boot 2] E (2103) esp_eth.netif.netif_glue: eth_set_mac_filter(58): failed to delete mac filter
+[boot 2] E (2103) esp_netif_lwip: Failed to remove multicast filter for IPv4
+[boot 2] slate.net: up 10.0.2.15
+[boot 2] slate.setup: net up 10.0.2.15
+[boot 2] slate.oled: 39 frames in 2046 ms (19.1 fps)
+[boot 2] slate.perf: render_us=1922/3182 spi_us=47996/87429 audio_us=2/4 heap_free=27464 heap_min=24492 heap_block=26612 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=3396 stack_pdm=4984 stack_cloud=4564 stack_speaker=2768 stack_eth=3264 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=27464 heap_internal_block=26612
+[boot 2] slate.cloud: TLS verified
+[boot 2] slate.cloud: disconnected 
+[boot 2] slate.cloud: provisioned
+[boot 2] slate.setup: saved cloud
+[boot 2] slate.setup: done
+[boot 2] slate.cloud: connected
+[boot 2] slate.mic.channel: l selected
+[boot 2] slate.state: 1
+[boot 2] slate.cloud: ignored glance for another turn
+[boot 2] slate.oled: 30 frames in 2022 ms (14.8 fps)
+[boot 2] slate.perf: render_us=2181/3209 spi_us=63613/88283 audio_us=5/54 heap_free=34936 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=5208 stack_control=3096 stack_oled=1908 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34936 heap_internal_block=26612
+[boot 2] slate.mic: 7680 samples, rms=5767, peak=27386
+[boot 2] slate.mic: 8000 samples, rms=6227, peak=28191
+[boot 2] slate.mic: 8000 samples, rms=4084, peak=19729
+[boot 2] slate.mic: 8000 samples, rms=2935, peak=18030
+[boot 2] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 2] slate.perf: render_us=1611/1612 spi_us=36383/36654 audio_us=53/54 heap_free=34668 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1908 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34668 heap_internal_block=26612
+[boot 2] slate.state: 3
+[boot 2] slate.transcript: What is seven plus five?
+[boot 2] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 2] slate.perf: render_us=1606/1612 spi_us=35688/36654 audio_us=8/54 heap_free=34668 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1908 stack_pdm=4984 stack_cloud=2480 stack_speaker=2768 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34668 heap_internal_block=26612
+[boot 2] slate.state: 4
+[boot 2] slate.speaker: reply audio
+[boot 2] slate.oled: 50 frames in 2001 ms (25.0 fps)
+[boot 2] slate.perf: render_us=1650/2675 spi_us=35627/37333 audio_us=2/3 heap_free=28824 heap_min=24100 heap_block=25588 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1908 stack_pdm=4984 stack_cloud=2480 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=28824 heap_internal_block=25588
+[boot 2] slate.outcome: completed cd9df70fdbfcf779
+[boot 2] slate.reply: Seven plus five is twelve.
+[boot 2] slate.display.detail: Seven plus five is twelve.
+[boot 2] slate.oled: 51 frames in 2039 ms (25.0 fps)
+[boot 2] slate.perf: render_us=1722/2599 spi_us=35345/36102 audio_us=3/123 heap_free=34668 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1908 stack_pdm=4984 stack_cloud=2480 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34668 heap_internal_block=26612
+[boot 2] slate.reply.audio: 81280 bytes
+[boot 2] slate.state: 0
+[boot 2] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 2] slate.perf: render_us=1730/1731 spi_us=35562/35699 audio_us=2/28 heap_free=34668 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1908 stack_pdm=4984 stack_cloud=2480 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34668 heap_internal_block=26612
+[boot 2] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 2] slate.perf: render_us=1730/1731 spi_us=35566/35590 audio_us=2/3 heap_free=34668 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1908 stack_pdm=4984 stack_cloud=2480 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34668 heap_internal_block=26612
+[boot 2] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 2] slate.perf: render_us=1730/1731 spi_us=35566/35589 audio_us=2/3 heap_free=34668 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1908 stack_pdm=4984 stack_cloud=2480 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34668 heap_internal_block=26612
+[boot 2] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 2] slate.perf: render_us=1731/1731 spi_us=35565/35589 audio_us=2/2 heap_free=34668 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1908 stack_pdm=4984 stack_cloud=2480 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34668 heap_internal_block=26612
+[boot 2] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 2] slate.perf: render_us=1730/1731 spi_us=35566/35590 audio_us=2/2 heap_free=34668 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1908 stack_pdm=4984 stack_cloud=2480 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34668 heap_internal_block=26612
+[boot 2] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 2] slate.perf: render_us=1730/1731 spi_us=35566/35588 audio_us=2/3 heap_free=34668 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1908 stack_pdm=4984 stack_cloud=2480 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34668 heap_internal_block=26612
+[boot 2] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 2] slate.perf: render_us=1730/1731 spi_us=35576/36049 audio_us=2/3 heap_free=34668 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1908 stack_pdm=4984 stack_cloud=2480 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34668 heap_internal_block=26612
+[boot 2] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 2] slate.perf: render_us=1731/1731 spi_us=35565/35589 audio_us=2/2 heap_free=34668 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1908 stack_pdm=4984 stack_cloud=2480 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34668 heap_internal_block=26612
+[boot 2] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 2] slate.perf: render_us=1731/1731 spi_us=35565/35589 audio_us=2/2 heap_free=34668 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1908 stack_pdm=4984 stack_cloud=2480 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34668 heap_internal_block=26612
+[boot 2] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 2] slate.perf: render_us=1730/1731 spi_us=35566/35589 audio_us=2/3 heap_free=34668 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1908 stack_pdm=4984 stack_cloud=2480 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34668 heap_internal_block=26612
+[boot 2] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 2] slate.perf: render_us=1730/1731 spi_us=35566/35589 audio_us=2/3 heap_free=34668 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1908 stack_pdm=4984 stack_cloud=2480 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34668 heap_internal_block=26612
+[boot 2] slate.oled: 50 frames in 2000 ms (25.0 fps)
+[boot 2] slate.perf: render_us=1731/1731 spi_us=35566/35589 audio_us=2/2 heap_free=34668 heap_min=24100 heap_block=26612 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1908 stack_pdm=4984 stack_cloud=2480 stack_speaker=2640 stack_eth=3220 stack_tcpip=3344 stack_events=3288 stack_sys_event=2024 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=34668 heap_internal_block=26612

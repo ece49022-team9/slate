@@ -1,0 +1,19 @@
+{
+ "a": {
+  "background_replies": [],
+  "disconnects": [
+   "slate.cloud: disconnected ",
+   "slate.cloud: disconnected "
+  ],
+  "outcomes": [
+   "slate.outcome: interrupted 689342f0aa8b46208fb3c689b8189bc1 cloud link lost"
+  ]
+ },
+ "b": {
+  "background_replies": [],
+  "disconnects": [
+   "slate.cloud: disconnected "
+  ],
+  "outcomes": []
+ }
+}

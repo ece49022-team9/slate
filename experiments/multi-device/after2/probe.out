@@ -1,0 +1,40 @@
+{"at": "14:00:41", "t": 27.5, "what": "connected", "device": "a", "boot": 1}
+{"at": "14:00:53", "t": 39.3, "what": "connected", "device": "b", "boot": 1}
+{"at": "14:01:45", "t": 91.3, "what": "background result spoken", "device": "a", "line": "slate.reply: Background task done: Tokyo population. Tokyo Metropolitan Government\u2019s latest estimate puts Tokyo Metropolis at 14,292,733 people as of November 1"}
+{"at": "14:02:06", "t": 112.5, "what": "turn", "device": "a", "clip": "orb-red", "transcript": "Please make the orb red.", "reply": "The orb is now red.", "reply_audio_bytes": 65920, "seconds": 21.2, "commands": ["slate.device:16b1c9f211b94cdeaae746b1319ae206 {\"request_id\":\"16b1c9f211b94cdeaae746b1319ae206\",\"ok\":true,\"operation\":\"get_status\",\"revision\":13,\"state\":3,\"color\":\"#ffffff\",\"radius\":27,\"custom\":false,\"text_hex\":\"\"}", "slate.device:02df9980182143628798403d544c9e1b {\"request_id\":\"02df9980182143628798403d544c9e1b\",\"ok\":true,\"operation\":\"set_orb\",\"revision\":14,\"state\":3,\"color\":\"#ff0000\",\"radius\":24,\"custom\":true,\"text_hex\":\"\"}"], "outcomes": ["slate.outcome: completed 3e243817fc4e75e9"]}
+{"at": "14:02:26", "t": 132.7, "what": "turn", "device": "b", "clip": "orb-blue", "transcript": "please make the orb blue.", "reply": "The orb is now blue.", "reply_audio_bytes": 58560, "seconds": 20.1, "commands": ["slate.device:3a59f908ed27414fb31650da1dcd168f {\"request_id\":\"3a59f908ed27414fb31650da1dcd168f\",\"ok\":true,\"operation\":\"get_status\",\"revision\":8,\"state\":3,\"color\":\"#ffffff\",\"radius\":27,\"custom\":false,\"text_hex\":\"\"}", "slate.device:8f3d3987887b4c23bff8a27286e30dae {\"request_id\":\"8f3d3987887b4c23bff8a27286e30dae\",\"ok\":true,\"operation\":\"set_orb\",\"revision\":9,\"state\":3,\"color\":\"#0000ff\",\"radius\":24,\"custom\":true,\"text_hex\":\"\"}"], "outcomes": ["slate.outcome: completed cd9df70fdbfcf779"]}
+{"at": "14:02:41", "t": 147.6, "what": "turn", "device": "a", "clip": "seven-plus-five", "transcript": "What is seven plus five?", "reply": "Seven plus five is twelve.", "reply_audio_bytes": 85440, "seconds": 15.0, "commands": [], "outcomes": ["slate.outcome: completed be56bbd0c44d5d8e"]}
+{"at": "14:02:53", "t": 159.9, "what": "turn", "device": "b", "clip": "capital", "transcript": "What is the capital of France?", "reply": "The capital of France is Paris.", "reply_audio_bytes": 82240, "seconds": 12.2, "commands": [], "outcomes": ["slate.outcome: completed 577df7e9e450e6e5"]}
+{"at": "14:07:43", "t": 449.6, "what": "powered off", "device": "a"}
+{"at": "14:07:43", "t": 449.6, "what": "powered off", "device": "b"}
+wrote /Users/sudarshan/Code/slate/.local/sprint3/multi-device/after2/report.json
+Traceback (most recent call last):
+  File "/Users/sudarshan/Code/slate/.local/sprint3/multi-device/probe.py", line 170, in <module>
+    asyncio.run(main())
+  File "/Users/sudarshan/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/Users/sudarshan/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sudarshan/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/Users/sudarshan/Code/slate/.local/sprint3/multi-device/probe.py", line 138, in main
+    report["turns"].append(await b.turn("background"))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sudarshan/Code/slate/.local/sprint3/multi-device/probe.py", line 72, in turn
+    result = await speak_turn(self.bench.link, "left", self.bench.play(stereo))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sudarshan/.blob/worktrees/slate-3630fd86/server/slate/voice/firmware.py", line 82, in speak_turn
+    heard = (await transcript).split("slate.transcript:", 1)[1].strip()
+             ^^^^^^^^^^^^^^^^
+  File "/Users/sudarshan/.blob/worktrees/slate-3630fd86/server/slate/link.py", line 126, in wait_for
+    async with self.timeout(seconds):
+               ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sudarshan/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/contextlib.py", line 231, in __aexit__
+    await self.gen.athrow(value)
+  File "/Users/sudarshan/.blob/worktrees/slate-3630fd86/server/slate/breadboard.py", line 275, in timeout
+    raise TimeoutError(f"slate.breadboard: waited {seconds}s") from None
+TimeoutError: slate.breadboard: waited 180s
+exit=1

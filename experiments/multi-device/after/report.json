@@ -1,0 +1,909 @@
+{
+ "turns": [
+  {
+   "device": "a",
+   "clip": "orb-red",
+   "transcript": "Please make the orb red.",
+   "reply": "The orb is now red.",
+   "reply_audio_bytes": 72960,
+   "seconds": 27.5,
+   "commands": [
+    "slate.device:482b135f601f42f8b47bb7e14b48498a {\"request_id\":\"482b135f601f42f8b47bb7e14b48498a\",\"ok\":true,\"operation\":\"get_status\",\"revision\":9,\"state\":3,\"color\":\"#ffffff\",\"radius\":27,\"custom\":false,\"text_hex\":\"\"}",
+    "slate.device:d1d4abf1801b4a609c4099d38f0dfec1 {\"request_id\":\"d1d4abf1801b4a609c4099d38f0dfec1\",\"ok\":true,\"operation\":\"set_orb\",\"revision\":10,\"state\":3,\"color\":\"#ff0000\",\"radius\":24,\"custom\":true,\"text_hex\":\"\"}"
+   ],
+   "outcomes": [
+    "slate.outcome: completed 31bc8642bbb05587"
+   ]
+  },
+  {
+   "device": "b",
+   "clip": "orb-blue",
+   "transcript": "please make the orb blue.",
+   "reply": "The orb is blue.",
+   "reply_audio_bytes": 49920,
+   "seconds": 34.7,
+   "commands": [
+    "slate.device:036e2839a5f9450ead14499061a06f31 {\"request_id\":\"036e2839a5f9450ead14499061a06f31\",\"ok\":true,\"operation\":\"get_status\",\"revision\":8,\"state\":3,\"color\":\"#ffffff\",\"radius\":27,\"custom\":false,\"text_hex\":\"\"}",
+    "slate.device:b0fbf4a76e644238be26c3b139038a74 {\"request_id\":\"b0fbf4a76e644238be26c3b139038a74\",\"ok\":true,\"operation\":\"set_orb\",\"revision\":9,\"state\":3,\"color\":\"#0000ff\",\"radius\":24,\"custom\":true,\"text_hex\":\"\"}"
+   ],
+   "outcomes": [
+    "slate.outcome: completed cd9df70fdbfcf779"
+   ]
+  },
+  {
+   "device": "a",
+   "clip": "seven-plus-five",
+   "transcript": "What is seven plus five?",
+   "reply": "Seven plus five is twelve.",
+   "reply_audio_bytes": 63680,
+   "seconds": 22.6,
+   "commands": [],
+   "outcomes": [
+    "slate.outcome: completed d56c9b474eee9874"
+   ]
+  },
+  {
+   "device": "b",
+   "clip": "capital",
+   "transcript": "What is the capital of France?",
+   "reply": "The capital of France is Paris.",
+   "reply_audio_bytes": 90560,
+   "seconds": 27.0,
+   "commands": [],
+   "outcomes": [
+    "slate.outcome: completed 577df7e9e450e6e5"
+   ]
+  },
+  {
+   "device": "a",
+   "clip": "background",
+   "transcript": "In the background, look up the population of Tokyo. And tell me when you are done.",
+   "reply": "Started in the background: Tokyo population. I'll tell you when it's done. OK.",
+   "reply_audio_bytes": 169280,
+   "seconds": 21.0,
+   "commands": [],
+   "outcomes": [
+    "slate.outcome: completed 28766d06be703f95"
+   ]
+  },
+  {
+   "device": "b",
+   "clip": "seven-plus-five",
+   "transcript": "What is seven plus five?",
+   "reply": "Seven plus five is twelve.",
+   "reply_audio_bytes": 70400,
+   "seconds": 21.7,
+   "commands": [],
+   "outcomes": [
+    "slate.outcome: completed cd9df70fdbfcf779"
+   ]
+  },
+  {
+   "device": "a",
+   "clip": "orb-blue",
+   "transcript": "please make the orb blue.",
+   "reply": "The orb is now blue.",
+   "reply_audio_bytes": 1066880,
+   "seconds": 72.4,
+   "commands": [
+    "slate.device:d45a73d4fb3c455e8905687b6a717a0b {\"request_id\":\"d45a73d4fb3c455e8905687b6a717a0b\",\"ok\":true,\"operation\":\"get_status\",\"revision\":36,\"state\":3,\"color\":\"#ffffff\",\"radius\":27,\"custom\":false,\"text_hex\":\"\"}",
+    "slate.device:2d66b52941414008be8d1e9c59c98912 {\"request_id\":\"2d66b52941414008be8d1e9c59c98912\",\"ok\":true,\"operation\":\"set_orb\",\"revision\":37,\"state\":3,\"color\":\"#0000ff\",\"radius\":24,\"custom\":true,\"text_hex\":\"\"}"
+   ],
+   "outcomes": [
+    "slate.outcome: completed a0d3a57e9a272715",
+    "slate.outcome: ignored completed for turn c7f87ab4066b4c69b9948f194fa4b2e1, which this board did not run"
+   ]
+  }
+ ],
+ "a_disconnects_before_drop": [],
+ "a_disconnects": [],
+ "b_disconnects": [
+  "[boot 1] slate.cloud: disconnected ",
+  "slate.cloud: disconnected "
+ ],
+ "a_background_announcements": [],
+ "b_background_announcements": [],
+ "a_serial_lines": 363,
+ "b_serial_lines": 338,
+ "online": [
+  {
+   "at": "13:34:51",
+   "t": 0.5,
+   "a": false,
+   "b": false
+  },
+  {
+   "at": "13:34:56",
+   "t": 5.6,
+   "a": false,
+   "b": false
+  },
+  {
+   "at": "13:35:01",
+   "t": 10.7,
+   "a": false,
+   "b": false
+  },
+  {
+   "at": "13:35:06",
+   "t": 15.8,
+   "a": false,
+   "b": false
+  },
+  {
+   "at": "13:35:11",
+   "t": 21.0,
+   "a": false,
+   "b": false
+  },
+  {
+   "at": "13:35:16",
+   "t": 26.1,
+   "a": true,
+   "b": false
+  },
+  {
+   "at": "13:35:21",
+   "t": 31.2,
+   "a": true,
+   "b": false
+  },
+  {
+   "at": "13:35:27",
+   "t": 36.4,
+   "a": true,
+   "b": false
+  },
+  {
+   "at": "13:35:32",
+   "t": 41.5,
+   "a": true,
+   "b": false
+  },
+  {
+   "at": "13:35:37",
+   "t": 46.6,
+   "a": true,
+   "b": false
+  },
+  {
+   "at": "13:35:42",
+   "t": 51.7,
+   "a": true,
+   "b": false
+  },
+  {
+   "at": "13:35:47",
+   "t": 56.9,
+   "a": true,
+   "b": false
+  },
+  {
+   "at": "13:35:52",
+   "t": 62.0,
+   "a": true,
+   "b": false
+  },
+  {
+   "at": "13:35:57",
+   "t": 67.1,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:36:02",
+   "t": 72.3,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:36:08",
+   "t": 77.5,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:36:13",
+   "t": 82.6,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:36:18",
+   "t": 87.7,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:36:23",
+   "t": 92.9,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:36:28",
+   "t": 98.0,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:36:33",
+   "t": 103.1,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:36:38",
+   "t": 108.3,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:36:44",
+   "t": 113.4,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:36:49",
+   "t": 118.5,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:36:54",
+   "t": 123.9,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:36:59",
+   "t": 129.0,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:37:04",
+   "t": 134.2,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:37:10",
+   "t": 139.3,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:37:15",
+   "t": 144.4,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:37:20",
+   "t": 149.6,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:37:25",
+   "t": 154.7,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:37:30",
+   "t": 160.1,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:37:35",
+   "t": 165.2,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:37:41",
+   "t": 170.3,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:37:54",
+   "t": 184.1,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:37:59",
+   "t": 189.2,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:38:05",
+   "t": 194.4,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:38:10",
+   "t": 199.5,
+   "a": true,
+   "b": false
+  },
+  {
+   "at": "13:38:15",
+   "t": 204.6,
+   "a": true,
+   "b": false
+  },
+  {
+   "at": "13:38:20",
+   "t": 209.7,
+   "a": true,
+   "b": false
+  },
+  {
+   "at": "13:38:25",
+   "t": 214.9,
+   "a": true,
+   "b": false
+  },
+  {
+   "at": "13:38:30",
+   "t": 220.0,
+   "a": true,
+   "b": false
+  },
+  {
+   "at": "13:38:35",
+   "t": 225.2,
+   "a": true,
+   "b": false
+  },
+  {
+   "at": "13:38:41",
+   "t": 230.5,
+   "a": true,
+   "b": false
+  },
+  {
+   "at": "13:38:46",
+   "t": 235.7,
+   "a": true,
+   "b": false
+  },
+  {
+   "at": "13:38:51",
+   "t": 240.9,
+   "a": true,
+   "b": false
+  },
+  {
+   "at": "13:38:56",
+   "t": 246.1,
+   "a": true,
+   "b": false
+  },
+  {
+   "at": "13:39:01",
+   "t": 251.3,
+   "a": true,
+   "b": false
+  },
+  {
+   "at": "13:39:07",
+   "t": 256.4,
+   "a": true,
+   "b": false
+  },
+  {
+   "at": "13:39:12",
+   "t": 261.6,
+   "a": true,
+   "b": false
+  },
+  {
+   "at": "13:39:17",
+   "t": 266.7,
+   "a": true,
+   "b": false
+  },
+  {
+   "at": "13:39:22",
+   "t": 271.9,
+   "a": true,
+   "b": false
+  },
+  {
+   "at": "13:39:27",
+   "t": 277.0,
+   "a": true,
+   "b": false
+  },
+  {
+   "at": "13:39:32",
+   "t": 282.1,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:39:37",
+   "t": 287.3,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:39:43",
+   "t": 292.4,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:39:48",
+   "t": 297.5,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:39:53",
+   "t": 302.7,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:39:58",
+   "t": 307.8,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:40:03",
+   "t": 312.9,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:40:08",
+   "t": 318.1,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:40:13",
+   "t": 323.2,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:40:18",
+   "t": 328.3,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:40:24",
+   "t": 333.4,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:40:29",
+   "t": 338.5,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:40:34",
+   "t": 343.6,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:40:39",
+   "t": 348.8,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:40:44",
+   "t": 353.9,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:40:49",
+   "t": 359.0,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:40:54",
+   "t": 364.1,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:40:59",
+   "t": 369.3,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:41:05",
+   "t": 374.4,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:41:10",
+   "t": 379.5,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:41:15",
+   "t": 384.7,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:41:20",
+   "t": 389.8,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:41:25",
+   "t": 394.9,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:41:30",
+   "t": 400.0,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:41:35",
+   "t": 405.1,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:41:40",
+   "t": 410.3,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:41:46",
+   "t": 415.4,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:41:51",
+   "t": 420.6,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:41:56",
+   "t": 425.7,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:42:01",
+   "t": 430.8,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:42:06",
+   "t": 436.0,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:42:11",
+   "t": 441.1,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:42:16",
+   "t": 446.3,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:42:22",
+   "t": 451.4,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:42:27",
+   "t": 456.5,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:42:32",
+   "t": 461.6,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:42:37",
+   "t": 466.7,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:42:42",
+   "t": 471.9,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:42:47",
+   "t": 477.0,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:42:52",
+   "t": 482.1,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:42:57",
+   "t": 487.2,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:43:03",
+   "t": 492.3,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:43:08",
+   "t": 497.5,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:43:13",
+   "t": 502.6,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:43:18",
+   "t": 507.8,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:43:23",
+   "t": 512.9,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:43:28",
+   "t": 518.0,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:43:33",
+   "t": 523.1,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:43:38",
+   "t": 528.3,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:43:44",
+   "t": 533.4,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:43:49",
+   "t": 538.5,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:43:54",
+   "t": 543.7,
+   "a": true,
+   "b": true
+  },
+  {
+   "at": "13:43:59",
+   "t": 548.8,
+   "a": true,
+   "b": true
+  }
+ ],
+ "events": [
+  {
+   "at": "13:35:13",
+   "t": 23.0,
+   "what": "connected",
+   "device": "a",
+   "boot": 1
+  },
+  {
+   "at": "13:35:57",
+   "t": 66.3,
+   "what": "connected",
+   "device": "b",
+   "boot": 1
+  },
+  {
+   "at": "13:36:24",
+   "t": 93.8,
+   "what": "turn",
+   "device": "a",
+   "clip": "orb-red",
+   "transcript": "Please make the orb red.",
+   "reply": "The orb is now red.",
+   "reply_audio_bytes": 72960,
+   "seconds": 27.5,
+   "commands": [
+    "slate.device:482b135f601f42f8b47bb7e14b48498a {\"request_id\":\"482b135f601f42f8b47bb7e14b48498a\",\"ok\":true,\"operation\":\"get_status\",\"revision\":9,\"state\":3,\"color\":\"#ffffff\",\"radius\":27,\"custom\":false,\"text_hex\":\"\"}",
+    "slate.device:d1d4abf1801b4a609c4099d38f0dfec1 {\"request_id\":\"d1d4abf1801b4a609c4099d38f0dfec1\",\"ok\":true,\"operation\":\"set_orb\",\"revision\":10,\"state\":3,\"color\":\"#ff0000\",\"radius\":24,\"custom\":true,\"text_hex\":\"\"}"
+   ],
+   "outcomes": [
+    "slate.outcome: completed 31bc8642bbb05587"
+   ]
+  },
+  {
+   "at": "13:36:59",
+   "t": 128.5,
+   "what": "turn",
+   "device": "b",
+   "clip": "orb-blue",
+   "transcript": "please make the orb blue.",
+   "reply": "The orb is blue.",
+   "reply_audio_bytes": 49920,
+   "seconds": 34.7,
+   "commands": [
+    "slate.device:036e2839a5f9450ead14499061a06f31 {\"request_id\":\"036e2839a5f9450ead14499061a06f31\",\"ok\":true,\"operation\":\"get_status\",\"revision\":8,\"state\":3,\"color\":\"#ffffff\",\"radius\":27,\"custom\":false,\"text_hex\":\"\"}",
+    "slate.device:b0fbf4a76e644238be26c3b139038a74 {\"request_id\":\"b0fbf4a76e644238be26c3b139038a74\",\"ok\":true,\"operation\":\"set_orb\",\"revision\":9,\"state\":3,\"color\":\"#0000ff\",\"radius\":24,\"custom\":true,\"text_hex\":\"\"}"
+   ],
+   "outcomes": [
+    "slate.outcome: completed cd9df70fdbfcf779"
+   ]
+  },
+  {
+   "at": "13:37:21",
+   "t": 151.1,
+   "what": "turn",
+   "device": "a",
+   "clip": "seven-plus-five",
+   "transcript": "What is seven plus five?",
+   "reply": "Seven plus five is twelve.",
+   "reply_audio_bytes": 63680,
+   "seconds": 22.6,
+   "commands": [],
+   "outcomes": [
+    "slate.outcome: completed d56c9b474eee9874"
+   ]
+  },
+  {
+   "at": "13:37:48",
+   "t": 178.1,
+   "what": "turn",
+   "device": "b",
+   "clip": "capital",
+   "transcript": "What is the capital of France?",
+   "reply": "The capital of France is Paris.",
+   "reply_audio_bytes": 90560,
+   "seconds": 27.0,
+   "commands": [],
+   "outcomes": [
+    "slate.outcome: completed 577df7e9e450e6e5"
+   ]
+  },
+  {
+   "at": "13:38:09",
+   "t": 199.1,
+   "what": "turn",
+   "device": "a",
+   "clip": "background",
+   "transcript": "In the background, look up the population of Tokyo. And tell me when you are done.",
+   "reply": "Started in the background: Tokyo population. I'll tell you when it's done. OK.",
+   "reply_audio_bytes": 169280,
+   "seconds": 21.0,
+   "commands": [],
+   "outcomes": [
+    "slate.outcome: completed 28766d06be703f95"
+   ]
+  },
+  {
+   "at": "13:38:09",
+   "t": 199.1,
+   "what": "powered off",
+   "device": "b"
+  },
+  {
+   "at": "13:39:27",
+   "t": 277.2,
+   "what": "connected",
+   "device": "b",
+   "boot": 2
+  },
+  {
+   "at": "13:39:49",
+   "t": 298.9,
+   "what": "turn",
+   "device": "b",
+   "clip": "seven-plus-five",
+   "transcript": "What is seven plus five?",
+   "reply": "Seven plus five is twelve.",
+   "reply_audio_bytes": 70400,
+   "seconds": 21.7,
+   "commands": [],
+   "outcomes": [
+    "slate.outcome: completed cd9df70fdbfcf779"
+   ]
+  },
+  {
+   "at": "13:41:02",
+   "t": 371.4,
+   "what": "turn",
+   "device": "a",
+   "clip": "orb-blue",
+   "transcript": "please make the orb blue.",
+   "reply": "The orb is now blue.",
+   "reply_audio_bytes": 1066880,
+   "seconds": 72.4,
+   "commands": [
+    "slate.device:d45a73d4fb3c455e8905687b6a717a0b {\"request_id\":\"d45a73d4fb3c455e8905687b6a717a0b\",\"ok\":true,\"operation\":\"get_status\",\"revision\":36,\"state\":3,\"color\":\"#ffffff\",\"radius\":27,\"custom\":false,\"text_hex\":\"\"}",
+    "slate.device:2d66b52941414008be8d1e9c59c98912 {\"request_id\":\"2d66b52941414008be8d1e9c59c98912\",\"ok\":true,\"operation\":\"set_orb\",\"revision\":37,\"state\":3,\"color\":\"#0000ff\",\"radius\":24,\"custom\":true,\"text_hex\":\"\"}"
+   ],
+   "outcomes": [
+    "slate.outcome: completed a0d3a57e9a272715",
+    "slate.outcome: ignored completed for turn c7f87ab4066b4c69b9948f194fa4b2e1, which this board did not run"
+   ]
+  },
+  {
+   "at": "13:41:02",
+   "t": 371.4,
+   "what": "holding both online",
+   "seconds": 0
+  },
+  {
+   "at": "13:44:02",
+   "t": 551.4,
+   "what": "powered off",
+   "device": "a"
+  },
+  {
+   "at": "13:44:02",
+   "t": 551.4,
+   "what": "powered off",
+   "device": "b"
+  }
+ ],
+ "seconds": 551
+}

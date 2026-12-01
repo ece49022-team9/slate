@@ -1,0 +1,116 @@
+Building image im-FYTOoM1xbWSp9LtGleyoah
+
+=> Step 0: FROM base
+
+=> Step 1: ENV PYTHONPATH=/opt/slate/server
+
+=> Step 2: ENV SLATE_APP=slate-mdev-exp
+
+=> Step 3: ENV SLATE_LEDGER=modal:slate-mdev-exp-ledger
+
+=> Step 4: ENV SLATE_TIME_ZONE=America/Indiana/Indianapolis
+
+=> Step 5: ENV SLATE_DEVICES=file:/data/slate/devices.json
+
+=> Step 6: ENV SLATE_WEB=/opt/slate/web
+
+=> Step 7: ENV SLATE_HERMES_HOME=/root/hermes-home
+
+=> Step 8: ENV HERMES_ALLOW_ROOT_GATEWAY=1
+
+=> Step 9: ENV SLATE_DEVICE_URL=http://127.0.0.1:8000
+
+=> Step 10: ENV SLATE_DEVICE_MODE=monty
+
+=> Step 11: ENV SLATE_TTS=gemini
+
+=> Step 12: ENV HERMES_WEB_DIST=/opt/hermes-web
+Saving image...
+Image saved, took 3.06s
+
+Built image im-FYTOoM1xbWSp9LtGleyoah in 4.79s
+
+
+Function fu-Kkc6lWqtqGQY6AFQlxBO3w failed during startup.
+Runner failed with exception: failed to resolve secret st-d33hqCkvblGHwjYBOlnMf3: code: 'Some requested entity was not found', message: "Secret 'st-d33hqCkvblGHwjYBOlnMf3' not found"
+Runner failed with exception: failed to resolve secret st-d33hqCkvblGHwjYBOlnMf3: code: 'Some requested entity was not found', message: "Secret 'st-d33hqCkvblGHwjYBOlnMf3' not found"
+/pkg/modal/client.py:278: UserWarning: The following credential settings are ignored inside containers: MODAL_TOKEN_ID, MODAL_TOKEN_SECRET
+  warnings.warn(
+INFO:slate.cloud:slate.cloud: restored Hermes state from the volume
+⚠ install out of sync (ffmpeg: not installed or outdated; node: not installed or outdated; npm: not installed or outdated; ripgrep: not installed or outdated) — this unknown-managed install must rebuild the artifact to fix
+/pkg/modal/client.py:278: UserWarning: The following credential settings are ignored inside containers: MODAL_TOKEN_ID, MODAL_TOKEN_SECRET
+  warnings.warn(
+INFO:httpx:HTTP Request: GET https://a-ta-01m8scrw60sxdhrhbvsy9294ds-jjfyt-50j5saww8v8uu1xi1zu6ym3ly.w.modal.host/json/version "HTTP/1.1 401 Unauthorized"
+INFO:httpx:HTTP Request: GET https://a-ta-01m8scrw60sxdhrhbvsy9294ds-jjfyt-50j5saww8v8uu1xi1zu6ym3ly.w.modal.host/json/version "HTTP/1.1 200 OK"
+┌─────────────────────────────────────────────────────────┐
+│           ☤ Hermes Gateway Starting...                 │
+├─────────────────────────────────────────────────────────┤
+│  Messaging platforms + cron scheduler                    │
+│  Press Ctrl+C to stop                                   │
+└─────────────────────────────────────────────────────────┘
+
+INFO:slate.cloud:slate.cloud: Hermes gateway ready
+INFO:httpx:HTTP Request: POST http://127.0.0.1:8642/api/sessions "HTTP/1.1 201 Created"
+INFO:httpx:HTTP Request: POST http://127.0.0.1:8642/v1/runs "HTTP/1.1 202 Accepted"
+INFO:slate.agent:Run run_d22dc18ea4c7413690cd7340b09493ab started: session=api_1796148607_aaadab2f provider=openai-codex model=gpt-6.1-sol
+⚠ install out of sync (ffmpeg: not installed or outdated; node: not installed or outdated; npm: not installed or outdated; ripgrep: not installed or outdated) — this unknown-managed install must rebuild the artifact to fix
+→ Using web dist from HERMES_WEB_DIST: /opt/hermes-web
+HERMES_DASHBOARD_READY port=9119
+INFO:httpx:HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_d22dc18ea4c7413690cd7340b09493ab/events "HTTP/1.1 200 OK"
+INFO:slate.agent:Run run_d22dc18ea4c7413690cd7340b09493ab: message.delta
+INFO:slate.agent:Run run_d22dc18ea4c7413690cd7340b09493ab: reasoning.available
+INFO:slate.agent:Run run_d22dc18ea4c7413690cd7340b09493ab: run.completed
+INFO:httpx:HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_d22dc18ea4c7413690cd7340b09493ab "HTTP/1.1 200 OK"
+INFO:slate.cloud:slate.cloud: Hermes warm-up took 16.8 s
+INFO:     Started server process [253]
+INFO:     Waiting for application startup.
+INFO slate.tasks.store: slate.tasks.store: ledger in Modal Dict slate-mdev-exp-ledger
+/pkg/modal/client.py:278: UserWarning: The following credential settings are ignored inside containers: MODAL_TOKEN_ID, MODAL_TOKEN_SECRET
+  warnings.warn(
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot db8eb3d8fded4360a8f83c2ce9449d67
+INFO slate.tasks.store: slate.tasks.store: ledger in file /data/slate/devices.json
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+INFO:slate.cloud:slate.cloud: exposing the Hermes API behind its key
+INFO:slate.cloud:slate.cloud: exposing the Hermes dashboard behind its login
+INFO slate.devices: slate.devices: owner invite created
+INFO:     172.20.50.178:29038 - "POST /api/owner/invites HTTP/1.1" 200 OK
+   POST /api/owner/invites -> 200 OK  (duration: 45.5 s, execution: 105.1 ms)
+INFO:     172.20.50.178:64218 - "POST /api/owner/session HTTP/1.1" 204 No Content
+INFO slate.devices: slate.devices: owner signed in with a setup link
+   POST /api/owner/session -> 204 No Content  (duration: 56.7 ms, execution: 32.6 ms)
+INFO slate.devices: slate.devices: Probe Slate A linked as ed8ca800c0f8d85e
+INFO:     172.20.50.178:35491 - "POST /api/devices HTTP/1.1" 200 OK
+INFO slate.devices: slate.devices: setup claim ab9e9822c9bff732 created
+INFO:     172.20.50.178:26553 - "POST /api/devices/claims HTTP/1.1" 200 OK
+   POST /api/devices -> 200 OK  (duration: 69.3 ms, execution: 40.4 ms)
+   POST /api/devices/claims -> 200 OK  (duration: 56.8 ms, execution: 35.8 ms)
+INFO slate.devices: slate.devices: Probe Slate B linked as 72c91d6ed5365d02
+INFO slate.devices: slate.devices: setup claim ab9e9822c9bff732 linked 72c91d6ed5365d02
+INFO:     172.20.50.178:21936 - "POST /api/devices/claim HTTP/1.1" 200 OK
+INFO:     172.20.50.178:51955 - "GET /api/devices/claims/ab9e9822c9bff732 HTTP/1.1" 200 OK
+   POST /api/devices/claim -> 200 OK  (duration: 78.9 ms, execution: 56.1 ms)
+INFO:     172.20.50.178:18822 - "GET /api/devices HTTP/1.1" 200 OK
+    GET /api/devices/claims/ab9e9822c9bff732 -> 200 OK  (duration: 46.5 ms, execution: 25.4 ms)
+    GET /api/devices -> 200 OK  (duration: 47.2 ms, execution: 24.8 ms)
+INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+INFO:     172.20.50.178:43650 - "WebSocket /api/device/socket" [accepted]
+INFO:     connection open
+INFO:     172.20.50.178:45937 - "GET /api/devices HTTP/1.1" 200 OK
+INFO:     172.20.50.178:57177 - "WebSocket /api/device/socket" [accepted]
+INFO:     connection open
+INFO slate.voice.api: Device 23d74a1a31ab4299a11d99f58dce4ffc connected at 16000 Hz with pcm audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.voice.session: Sent device 23d74a1a31ab4299a11d99f58dce4ffc its time zone EST5EDT,M3.2.0,M11.1.0
+    GET /api/devices -> 200 OK  (duration: 58.2 ms, execution: 27.9 ms)
+WARNING slate.voice.session: Device 23d74a1a31ab4299a11d99f58dce4ffc replaced by a new connection
+WARNING slate.voice.client: slate.voice.warm: ping to slate-mdev-exp-stt failed
+Traceback (most recent call last):
+  File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+    await backend.warm.remote.aio()
+  File "/pkg/modal/_object.py", line 45, in wrapped
+    await self.hydrate()
+  File "/pkg/modal/cls.py", line 710, in _load_remote
+    raise NotFoundError(
+modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-mdev-exp-stt' app (in the 'main' environment): App 'slate-mdev-exp-stt' not found in environment 'main'.

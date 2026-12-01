@@ -1,0 +1,5 @@
+register A 200 {'id': 'ed8ca800c0f8d85e', 'name': 'Probe Slate A', 'hardware_id': 'b79c2eee2d58', 'created_at': 1796148629.07274, 'linked_at': 1796148629.0727403, 'last_seen_at': None, 'online': False}
+claim 200
+redeem B 200 {'status': 'claimed', 'device_id': '72c91d6ed5365d02'}
+claim status {'id': 'ab9e9822c9bff732', 'status': 'claimed', 'expires_at': 1796149229.1402938, 'hardware_id': 'f1e626832bbb', 'name': 'Probe Slate B', 'device': {'id': '72c91d6ed5365d02', 'name': 'Probe Slate B', 'hardware_id': 'f1e626832bbb', 'created_at': 1796148629.2980993, 'linked_at': 1796148629.2981, 'last_seen_at': None, 'online': False}}
+devices [{'id': 'ed8ca800c0f8d85e', 'name': 'Probe Slate A', 'online': False}, {'id': '72c91d6ed5365d02', 'name': 'Probe Slate B', 'online': False}]
