@@ -1,0 +1,48 @@
+Traceback (most recent call last):
+  File "/Users/sudarshan/.blob/worktrees/slate-e76158c7/.venv/lib/python3.12/site-packages/websockets/asyncio/client.py", line 526, in connect
+    await connection.handshake(
+  File "/Users/sudarshan/.blob/worktrees/slate-e76158c7/.venv/lib/python3.12/site-packages/websockets/asyncio/client.py", line 103, in handshake
+    await asyncio.wait(
+  File "/Users/sudarshan/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/asyncio/tasks.py", line 464, in wait
+    return await _wait(fs, timeout, return_when, loop)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sudarshan/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/asyncio/tasks.py", line 550, in _wait
+    await waiter
+asyncio.exceptions.CancelledError
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/sudarshan/.blob/worktrees/slate-e76158c7/.venv/lib/python3.12/site-packages/websockets/asyncio/client.py", line 522, in connect
+    async with asyncio.timeout(self.open_timeout):
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sudarshan/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/asyncio/timeouts.py", line 115, in __aexit__
+    raise TimeoutError from exc_val
+TimeoutError
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/fix-s12-scratch/harness/live_probe.py", line 247, in <module>
+    asyncio.run(main())
+  File "/Users/sudarshan/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/Users/sudarshan/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sudarshan/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/tmp/fix-s12-scratch/harness/live_probe.py", line 227, in main
+    run = await line.run(clip_pcm(Path(args.clip)), args.settle, args.limit)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/fix-s12-scratch/harness/live_probe.py", line 46, in run
+    async with websockets.connect(
+               ^^^^^^^^^^^^^^^^^^^
+  File "/Users/sudarshan/.blob/worktrees/slate-e76158c7/.venv/lib/python3.12/site-packages/websockets/asyncio/client.py", line 576, in __aenter__
+    self.connection = await self
+                      ^^^^^^^^^^
+  File "/Users/sudarshan/.blob/worktrees/slate-e76158c7/.venv/lib/python3.12/site-packages/websockets/asyncio/client.py", line 563, in connect
+    raise TimeoutError("timed out during opening handshake") from exc
+TimeoutError: timed out during opening handshake

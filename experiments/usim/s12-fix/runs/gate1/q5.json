@@ -1,0 +1,244 @@
+{
+  "question": "How many days are in a leap year?",
+  "call_id": "8f09dd6d815c44e5b385a705ca5739cd",
+  "user_heard": "How many days are in a leap year",
+  "slate_spoken": "Three hundred sixty-six.",
+  "first_audio_ms": 1469,
+  "complete_audio_ms": 2571,
+  "delegations": 0,
+  "delegation_requests": [],
+  "delegation_replies": [],
+  "delegation_errors": [],
+  "correct": true,
+  "speech_end_found": true,
+  "report_seconds": 17.0,
+  "report": {
+    "call_id": "8f09dd6d815c44e5b385a705ca5739cd",
+    "transport": "websocket",
+    "session_id": null,
+    "rate": 16000,
+    "seconds": 17.0,
+    "server": {
+      "host": "modal",
+      "marks_ns": {
+        "connect_requested": 66064523212,
+        "live_started": 66599929997,
+        "greeted": 66600147736,
+        "output_first_audio": 66681017594,
+        "mic_first_sent": 66720148958,
+        "hangup": 84339880558,
+        "live_closed": 84973566988
+      }
+    },
+    "delegations": [],
+    "updates": [
+      {
+        "text": "They're on the line now.",
+        "given_ns": 66600149569
+      }
+    ],
+    "notes": [
+      {
+        "text": "The time now: 5:55 PM EST on Tuesday, December 1, 2026.",
+        "given_ns": 71737555760
+      }
+    ],
+    "words": [
+      {
+        "role": "Slate",
+        "start_ms": 0,
+        "end_ms": 200,
+        "text": " Hey,"
+      },
+      {
+        "role": "Slate",
+        "start_ms": 200,
+        "end_ms": 400,
+        "text": " what's"
+      },
+      {
+        "role": "Slate",
+        "start_ms": 400,
+        "end_ms": 600,
+        "text": " up?"
+      },
+      {
+        "role": "User",
+        "start_ms": 3800,
+        "end_ms": 4000,
+        "text": " How many"
+      },
+      {
+        "role": "User",
+        "start_ms": 4400,
+        "end_ms": 4600,
+        "text": " days"
+      },
+      {
+        "role": "User",
+        "start_ms": 4600,
+        "end_ms": 4800,
+        "text": " are in a"
+      },
+      {
+        "role": "User",
+        "start_ms": 5000,
+        "end_ms": 5200,
+        "text": " leap"
+      },
+      {
+        "role": "User",
+        "start_ms": 5400,
+        "end_ms": 5600,
+        "text": " year"
+      },
+      {
+        "role": "Slate",
+        "start_ms": 5400,
+        "end_ms": 5600,
+        "text": " Three"
+      },
+      {
+        "role": "Slate",
+        "start_ms": 5600,
+        "end_ms": 5800,
+        "text": " hundred"
+      },
+      {
+        "role": "Slate",
+        "start_ms": 5800,
+        "end_ms": 6000,
+        "text": " sixty-six"
+      },
+      {
+        "role": "Slate",
+        "start_ms": 6000,
+        "end_ms": 6200,
+        "text": "."
+      }
+    ]
+  },
+  "events": [
+    {
+      "type": "live",
+      "call_id": "8f09dd6d815c44e5b385a705ca5739cd",
+      "state": "started",
+      "transport": "websocket",
+      "received_ns": 26913699304333
+    },
+    {
+      "type": "live",
+      "state": "ended",
+      "call_id": "8f09dd6d815c44e5b385a705ca5739cd",
+      "seconds": 17.0,
+      "report": {
+        "call_id": "8f09dd6d815c44e5b385a705ca5739cd",
+        "transport": "websocket",
+        "session_id": null,
+        "rate": 16000,
+        "seconds": 17.0,
+        "server": {
+          "host": "modal",
+          "marks_ns": {
+            "connect_requested": 66064523212,
+            "live_started": 66599929997,
+            "greeted": 66600147736,
+            "output_first_audio": 66681017594,
+            "mic_first_sent": 66720148958,
+            "hangup": 84339880558,
+            "live_closed": 84973566988
+          }
+        },
+        "delegations": [],
+        "updates": [
+          {
+            "text": "They're on the line now.",
+            "given_ns": 66600149569
+          }
+        ],
+        "notes": [
+          {
+            "text": "The time now: 5:55 PM EST on Tuesday, December 1, 2026.",
+            "given_ns": 71737555760
+          }
+        ],
+        "words": [
+          {
+            "role": "Slate",
+            "start_ms": 0,
+            "end_ms": 200,
+            "text": " Hey,"
+          },
+          {
+            "role": "Slate",
+            "start_ms": 200,
+            "end_ms": 400,
+            "text": " what's"
+          },
+          {
+            "role": "Slate",
+            "start_ms": 400,
+            "end_ms": 600,
+            "text": " up?"
+          },
+          {
+            "role": "User",
+            "start_ms": 3800,
+            "end_ms": 4000,
+            "text": " How many"
+          },
+          {
+            "role": "User",
+            "start_ms": 4400,
+            "end_ms": 4600,
+            "text": " days"
+          },
+          {
+            "role": "User",
+            "start_ms": 4600,
+            "end_ms": 4800,
+            "text": " are in a"
+          },
+          {
+            "role": "User",
+            "start_ms": 5000,
+            "end_ms": 5200,
+            "text": " leap"
+          },
+          {
+            "role": "User",
+            "start_ms": 5400,
+            "end_ms": 5600,
+            "text": " year"
+          },
+          {
+            "role": "Slate",
+            "start_ms": 5400,
+            "end_ms": 5600,
+            "text": " Three"
+          },
+          {
+            "role": "Slate",
+            "start_ms": 5600,
+            "end_ms": 5800,
+            "text": " hundred"
+          },
+          {
+            "role": "Slate",
+            "start_ms": 5800,
+            "end_ms": 6000,
+            "text": " sixty-six"
+          },
+          {
+            "role": "Slate",
+            "start_ms": 6000,
+            "end_ms": 6200,
+            "text": "."
+          }
+        ]
+      },
+      "received_ns": 26933995936583
+    }
+  ],
+  "at": "2026-12-01T22:55:15.850381+00:00"
+}

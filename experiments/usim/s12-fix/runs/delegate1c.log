@@ -1,0 +1,4 @@
+Tue Dec  1 18:12:09 EST 2026
+d3 attempt 1 {"question": "What is my test pin?", "user_heard": "What is my test pin", "slate_spoken": "Checking. Your test PIN is eight four one two.", "first_audio_ms": 1587, "complete_audio_ms": 7357, "delegations": 1, "correct": true}
+d4 attempt 1 {"question": "Look up who won the most recent Super Bowl.", "user_heard": "Look up who won the most recent Super Bowl", "slate_spoken": "Checking. The Seattle Seahawks won the most recent Super Bowl, beating the New England Patriots twenty nine to thirteen on February eighth, twenty twenty six.", "first_audio_ms": 1709, "complete_audio_ms": 20449, "delegations": 1, "correct": true}
+Tue Dec  1 18:13:52 EST 2026

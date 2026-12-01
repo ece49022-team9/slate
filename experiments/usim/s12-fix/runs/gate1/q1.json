@@ -1,0 +1,234 @@
+{
+  "question": "What is seven plus five?",
+  "call_id": "bd81610d13044ba98501ef9172cab180",
+  "user_heard": "What is seven plus five",
+  "slate_spoken": "Seven plus five is twelve.",
+  "first_audio_ms": 4891,
+  "complete_audio_ms": 6831,
+  "delegations": 0,
+  "delegation_requests": [],
+  "delegation_replies": [],
+  "delegation_errors": [],
+  "correct": true,
+  "speech_end_found": true,
+  "report_seconds": 28.0,
+  "report": {
+    "call_id": "bd81610d13044ba98501ef9172cab180",
+    "transport": "websocket",
+    "session_id": null,
+    "rate": 16000,
+    "seconds": 28.0,
+    "server": {
+      "host": "modal",
+      "marks_ns": {
+        "connect_requested": 108920729486,
+        "live_started": 110938609459,
+        "greeted": 110938939529,
+        "output_first_audio": 111029565926,
+        "mic_first_sent": 111052402055,
+        "hangup": 134064896326,
+        "live_closed": 134809101191
+      }
+    },
+    "delegations": [],
+    "updates": [
+      {
+        "text": "They're on the line now.",
+        "given_ns": 110938946692
+      }
+    ],
+    "notes": [],
+    "words": [
+      {
+        "role": "Slate",
+        "start_ms": 0,
+        "end_ms": 200,
+        "text": " Hey,"
+      },
+      {
+        "role": "Slate",
+        "start_ms": 200,
+        "end_ms": 400,
+        "text": " what's"
+      },
+      {
+        "role": "Slate",
+        "start_ms": 400,
+        "end_ms": 600,
+        "text": " up?"
+      },
+      {
+        "role": "User",
+        "start_ms": 8000,
+        "end_ms": 8200,
+        "text": " What is"
+      },
+      {
+        "role": "User",
+        "start_ms": 9000,
+        "end_ms": 9200,
+        "text": " seven"
+      },
+      {
+        "role": "User",
+        "start_ms": 9400,
+        "end_ms": 9600,
+        "text": " plus"
+      },
+      {
+        "role": "Slate",
+        "start_ms": 9600,
+        "end_ms": 9800,
+        "text": " Seven"
+      },
+      {
+        "role": "Slate",
+        "start_ms": 10200,
+        "end_ms": 10400,
+        "text": " plus"
+      },
+      {
+        "role": "User",
+        "start_ms": 10400,
+        "end_ms": 10600,
+        "text": " five"
+      },
+      {
+        "role": "Slate",
+        "start_ms": 10400,
+        "end_ms": 10600,
+        "text": " five"
+      },
+      {
+        "role": "Slate",
+        "start_ms": 10800,
+        "end_ms": 11000,
+        "text": " is"
+      },
+      {
+        "role": "Slate",
+        "start_ms": 11000,
+        "end_ms": 11200,
+        "text": " twelve."
+      }
+    ]
+  },
+  "events": [
+    {
+      "type": "live",
+      "call_id": "bd81610d13044ba98501ef9172cab180",
+      "state": "started",
+      "transport": "websocket",
+      "received_ns": 26807324427125
+    },
+    {
+      "type": "live",
+      "state": "ended",
+      "call_id": "bd81610d13044ba98501ef9172cab180",
+      "seconds": 28.0,
+      "report": {
+        "call_id": "bd81610d13044ba98501ef9172cab180",
+        "transport": "websocket",
+        "session_id": null,
+        "rate": 16000,
+        "seconds": 28.0,
+        "server": {
+          "host": "modal",
+          "marks_ns": {
+            "connect_requested": 108920729486,
+            "live_started": 110938609459,
+            "greeted": 110938939529,
+            "output_first_audio": 111029565926,
+            "mic_first_sent": 111052402055,
+            "hangup": 134064896326,
+            "live_closed": 134809101191
+          }
+        },
+        "delegations": [],
+        "updates": [
+          {
+            "text": "They're on the line now.",
+            "given_ns": 110938946692
+          }
+        ],
+        "notes": [],
+        "words": [
+          {
+            "role": "Slate",
+            "start_ms": 0,
+            "end_ms": 200,
+            "text": " Hey,"
+          },
+          {
+            "role": "Slate",
+            "start_ms": 200,
+            "end_ms": 400,
+            "text": " what's"
+          },
+          {
+            "role": "Slate",
+            "start_ms": 400,
+            "end_ms": 600,
+            "text": " up?"
+          },
+          {
+            "role": "User",
+            "start_ms": 8000,
+            "end_ms": 8200,
+            "text": " What is"
+          },
+          {
+            "role": "User",
+            "start_ms": 9000,
+            "end_ms": 9200,
+            "text": " seven"
+          },
+          {
+            "role": "User",
+            "start_ms": 9400,
+            "end_ms": 9600,
+            "text": " plus"
+          },
+          {
+            "role": "Slate",
+            "start_ms": 9600,
+            "end_ms": 9800,
+            "text": " Seven"
+          },
+          {
+            "role": "Slate",
+            "start_ms": 10200,
+            "end_ms": 10400,
+            "text": " plus"
+          },
+          {
+            "role": "User",
+            "start_ms": 10400,
+            "end_ms": 10600,
+            "text": " five"
+          },
+          {
+            "role": "Slate",
+            "start_ms": 10400,
+            "end_ms": 10600,
+            "text": " five"
+          },
+          {
+            "role": "Slate",
+            "start_ms": 10800,
+            "end_ms": 11000,
+            "text": " is"
+          },
+          {
+            "role": "Slate",
+            "start_ms": 11000,
+            "end_ms": 11200,
+            "text": " twelve."
+          }
+        ]
+      },
+      "received_ns": 26833192523375
+    }
+  ],
+  "at": "2026-12-01T22:53:35.098163+00:00"
+}

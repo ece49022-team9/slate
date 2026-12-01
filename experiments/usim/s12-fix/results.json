@@ -1,0 +1,311 @@
+{
+  "app": "slate-fix-s12",
+  "branch": "fix/live-call-s12-latency",
+  "fix_head": "d9485dd",
+  "deploy": "fix head plus 4bbab9f (isolated speech volumes)",
+  "voice": "Liam via blob media speech, ffmpeg to 16 kHz mono s16",
+  "definition": "speech end is the end of the last 20 ms mic frame with peak above 300 sent over the device socket; first audio is the modelled device playout start of the first reply chunk with peak above 96 after it; complete is the playout end of the last audible reply chunk after it; playout of each chunk starts at max(arrival, end of previous chunk), all on one monotonic clock on the Mac; one call per question",
+  "passes": {
+    "gate2": [
+      {
+        "question": "What is seven plus five?",
+        "call_id": "ecbaa6cdc7d24a2c98f20118e0637142",
+        "user_heard": "What is seven plus five",
+        "slate_spoken": "Seven plus five is twelve.",
+        "first_audio_ms": 1080,
+        "complete_audio_ms": 2372,
+        "delegations": 0,
+        "delegation_requests": [],
+        "delegation_replies": [],
+        "delegation_errors": [],
+        "correct": true,
+        "at": "2026-12-01T22:58:02.784292+00:00",
+        "tools": []
+      },
+      {
+        "question": "What is the capital of France?",
+        "call_id": "7fff4bb590214c19bb10d464fb79f4aa",
+        "user_heard": "What is the capital of France?",
+        "slate_spoken": "Paris.",
+        "first_audio_ms": 1045,
+        "complete_audio_ms": 1605,
+        "delegations": 0,
+        "delegation_requests": [],
+        "delegation_replies": [],
+        "delegation_errors": [],
+        "correct": true,
+        "at": "2026-12-01T22:58:26.448891+00:00",
+        "tools": []
+      },
+      {
+        "question": "How many ounces are in a pound?",
+        "call_id": "05014225fdba4e28b1728d659c393b0b",
+        "user_heard": "How many ounces are in a pound",
+        "slate_spoken": "Sixteen.",
+        "first_audio_ms": 1152,
+        "complete_audio_ms": 2137,
+        "delegations": 0,
+        "delegation_requests": [],
+        "delegation_replies": [],
+        "delegation_errors": [],
+        "correct": true,
+        "at": "2026-12-01T22:58:49.746362+00:00",
+        "tools": []
+      },
+      {
+        "question": "What is ten times twelve?",
+        "call_id": "28a47a2e01ea4957a39105457d725cda",
+        "user_heard": "What is ten times twelve",
+        "slate_spoken": "That's one hundred twenty.",
+        "first_audio_ms": 1107,
+        "complete_audio_ms": 2327,
+        "delegations": 0,
+        "delegation_requests": [],
+        "delegation_replies": [],
+        "delegation_errors": [],
+        "correct": true,
+        "at": "2026-12-01T22:59:13.233205+00:00",
+        "tools": []
+      },
+      {
+        "question": "How many days are in a leap year?",
+        "call_id": "4b22a83b2de449c2b0ebbff8a2a4ea1d",
+        "user_heard": "How many days are in a leap year",
+        "slate_spoken": "Three hundred sixty-six.",
+        "first_audio_ms": 1133,
+        "complete_audio_ms": 2493,
+        "delegations": 0,
+        "delegation_requests": [],
+        "delegation_replies": [],
+        "delegation_errors": [],
+        "correct": true,
+        "at": "2026-12-01T22:59:37.714072+00:00",
+        "tools": []
+      },
+      {
+        "question": "What day of the week is it today?",
+        "call_id": "83b761918d8e4fb8ae8dfc188ad9c7b6",
+        "user_heard": "What day of the week is it today",
+        "slate_spoken": "It'sTuesday.",
+        "first_audio_ms": 1123,
+        "complete_audio_ms": 1723,
+        "delegations": 0,
+        "delegation_requests": [],
+        "delegation_replies": [],
+        "delegation_errors": [],
+        "correct": true,
+        "at": "2026-12-01T23:00:00.661156+00:00",
+        "tools": []
+      },
+      {
+        "question": "What time is it right now?",
+        "call_id": "1de7962ff3724672befbcdea6d671649",
+        "user_heard": "What time is it right now",
+        "slate_spoken": "Six PM.",
+        "first_audio_ms": 1234,
+        "complete_audio_ms": 1894,
+        "delegations": 0,
+        "delegation_requests": [],
+        "delegation_replies": [],
+        "delegation_errors": [],
+        "correct": true,
+        "at": "2026-12-01T23:00:23.917410+00:00",
+        "tools": []
+      }
+    ],
+    "gate3": [
+      {
+        "question": "What is seven plus five?",
+        "call_id": "06223c129aa146bda3f0268533b1e898",
+        "user_heard": "What is seven plus five?",
+        "slate_spoken": "Seven plus five is twelve.",
+        "first_audio_ms": 1303,
+        "complete_audio_ms": 3116,
+        "delegations": 0,
+        "delegation_requests": [],
+        "delegation_replies": [],
+        "delegation_errors": [],
+        "correct": true,
+        "at": "2026-12-01T23:14:20.455984+00:00",
+        "tools": []
+      },
+      {
+        "question": "What is the capital of France?",
+        "call_id": "7cae2535b5e6418287b12df7c3e2b68e",
+        "user_heard": "What is the capital of France?",
+        "slate_spoken": "Paris.",
+        "first_audio_ms": 1366,
+        "complete_audio_ms": 1866,
+        "delegations": 0,
+        "delegation_requests": [],
+        "delegation_replies": [],
+        "delegation_errors": [],
+        "correct": true,
+        "at": "2026-12-01T23:14:44.147340+00:00",
+        "tools": []
+      },
+      {
+        "question": "How many ounces are in a pound?",
+        "call_id": "df224a6e35784d57a4b6aa174167bb85",
+        "user_heard": "How many ounces are in a pound",
+        "slate_spoken": "Sixteen ounces, in a pound.",
+        "first_audio_ms": 988,
+        "complete_audio_ms": 2468,
+        "delegations": 0,
+        "delegation_requests": [],
+        "delegation_replies": [],
+        "delegation_errors": [],
+        "correct": true,
+        "at": "2026-12-01T23:15:07.685678+00:00",
+        "tools": []
+      },
+      {
+        "question": "What is ten times twelve?",
+        "call_id": "50a30e2a0ee94db188e6fa92dd8fddbf",
+        "user_heard": "What is ten times twelve",
+        "slate_spoken": "Ten times twelve is one hundred twenty.",
+        "first_audio_ms": 1253,
+        "complete_audio_ms": 3213,
+        "delegations": 0,
+        "delegation_requests": [],
+        "delegation_replies": [],
+        "delegation_errors": [],
+        "correct": true,
+        "at": "2026-12-01T23:15:32.153081+00:00",
+        "tools": []
+      },
+      {
+        "question": "How many days are in a leap year?",
+        "call_id": "49ffea910bf34661a5d6db1a1ece5510",
+        "user_heard": "How many days are in a leap year",
+        "slate_spoken": "Three hundred sixty six days.",
+        "first_audio_ms": 1175,
+        "complete_audio_ms": 2885,
+        "delegations": 0,
+        "delegation_requests": [],
+        "delegation_replies": [],
+        "delegation_errors": [],
+        "correct": true,
+        "at": "2026-12-01T23:15:56.765011+00:00",
+        "tools": []
+      },
+      {
+        "question": "What day of the week is it today?",
+        "call_id": "9db50f506f7641c581f51b1233bfdb40",
+        "user_heard": "What day of the week is it today",
+        "slate_spoken": "It's Tuesday.",
+        "first_audio_ms": 1503,
+        "complete_audio_ms": 2163,
+        "delegations": 0,
+        "delegation_requests": [],
+        "delegation_replies": [],
+        "delegation_errors": [],
+        "correct": true,
+        "at": "2026-12-01T23:16:20.240824+00:00",
+        "tools": []
+      },
+      {
+        "question": "What time is it right now?",
+        "call_id": "0d02181ddbae49bab0c96a1fac22042f",
+        "user_heard": "What time is it right now",
+        "slate_spoken": "It’s six sixteen PM.",
+        "first_audio_ms": 1164,
+        "complete_audio_ms": 2724,
+        "delegations": 0,
+        "delegation_requests": [],
+        "delegation_replies": [],
+        "delegation_errors": [],
+        "correct": true,
+        "at": "2026-12-01T23:16:44.520872+00:00",
+        "tools": []
+      }
+    ],
+    "delegate1": [
+      {
+        "question": "What is the weather in West Lafayette right now?",
+        "call_id": "856dc64ee2aa4108a44dd28ef7fb6ece",
+        "user_heard": "What is the weather in West Lafayette right now",
+        "slate_spoken": "Checking.It’s clear and forty six degrees Fahrenheit in West Lafayette right now.",
+        "first_audio_ms": 1337,
+        "complete_audio_ms": 11770,
+        "delegations": 1,
+        "delegation_requests": [
+          "What is the weather in West Lafayette right now"
+        ],
+        "delegation_replies": [
+          "It’s clear and 46 degrees Fahrenheit in West Lafayette right now."
+        ],
+        "delegation_errors": [],
+        "correct": true,
+        "at": "2026-12-01T23:01:27.999898+00:00",
+        "tools": [
+          "slate agent"
+        ]
+      },
+      {
+        "question": "Remember that my test pin is 8412.",
+        "call_id": "b2fce100d3f94c14b0eaca4e640173fa",
+        "user_heard": "Remember that my test PIN is eight four one two",
+        "slate_spoken": "Okay, I’ll save that. Saved your test PIN.",
+        "first_audio_ms": 1547,
+        "complete_audio_ms": 10547,
+        "delegations": 1,
+        "delegation_requests": [
+          "Remember that my test PIN is eight four one two"
+        ],
+        "delegation_replies": [
+          "Saved your test PIN."
+        ],
+        "delegation_errors": [],
+        "correct": true,
+        "at": "2026-12-01T23:12:04.295063+00:00",
+        "tools": [
+          "slate agent",
+          "memory"
+        ]
+      },
+      {
+        "question": "What is my test pin?",
+        "call_id": "882d4e9e7b084050abfdb11f45b78f8c",
+        "user_heard": "What is my test pin",
+        "slate_spoken": "Checking. Your test PIN is eight four one two.",
+        "first_audio_ms": 1587,
+        "complete_audio_ms": 7357,
+        "delegations": 1,
+        "delegation_requests": [
+          "What is my test pin"
+        ],
+        "delegation_replies": [
+          "Your test PIN is 8412."
+        ],
+        "delegation_errors": [],
+        "correct": true,
+        "at": "2026-12-01T23:12:50.330406+00:00",
+        "tools": [
+          "slate agent"
+        ]
+      },
+      {
+        "question": "Look up who won the most recent Super Bowl.",
+        "call_id": "61e87eae760e48b5a03ddcae28b0b3a9",
+        "user_heard": "Look up who won the most recent Super Bowl",
+        "slate_spoken": "Checking. The Seattle Seahawks won the most recent Super Bowl, beating the New England Patriots twenty nine to thirteen on February eighth, twenty twenty six.",
+        "first_audio_ms": 1709,
+        "complete_audio_ms": 20449,
+        "delegations": 1,
+        "delegation_requests": [
+          "Look up who won the most recent Super Bowl"
+        ],
+        "delegation_replies": [
+          "The Seattle Seahawks won the most recent Super Bowl, beating the New England Patriots 29 to 13 on February 8, 2026."
+        ],
+        "delegation_errors": [],
+        "correct": true,
+        "at": "2026-12-01T23:13:49.636885+00:00",
+        "tools": [
+          "slate agent"
+        ]
+      }
+    ]
+  }
+}

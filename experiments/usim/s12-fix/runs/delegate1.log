@@ -1,0 +1,3 @@
+Tue Dec  1 18:00:42 EST 2026
+/tmp/fix-s12-scratch/harness/run_set.sh:14: character not in range
+d1 attempt 1 {"question": "What is the weather in West Lafayette right now?", "user_heard": "What is the weather in West Lafayette right now", "slate_spoken": "Checking.It

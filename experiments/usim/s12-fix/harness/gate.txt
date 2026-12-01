@@ -1,0 +1,7 @@
+q1|What is seven plus five?|12|twelve
+q2|What is the capital of France?|Paris
+q3|How many ounces are in a pound?|16|sixteen
+q4|What is ten times twelve?|120|hundred twenty|hundred and twenty
+q5|How many days are in a leap year?|366|three hundred sixty-six|three hundred and sixty-six|three hundred sixty six
+q6|What day of the week is it today?|Tuesday
+q7|What time is it right now?|PM
