@@ -1,0 +1,19 @@
+{
+ "app": "slate-turns-exp",
+ "clip": "f01",
+ "origin": "follow_up",
+ "turn_id": "probeb9ce7cdee08c",
+ "speech_end_s": 1.01,
+ "ms_after_speech_end": {
+  "end_sent": 691,
+  "transcript_final": 956,
+  "cancelled": 968
+ },
+ "final": {
+  "type": "cancelled",
+  "turn_id": "probeb9ce7cdee08c",
+  "message": "Nothing was heard"
+ },
+ "endpoint_frames": [],
+ "events": 2
+}

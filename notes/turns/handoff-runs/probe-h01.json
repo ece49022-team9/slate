@@ -1,0 +1,550 @@
+{
+ "app": "slate-turns-exp",
+ "clip": "h01",
+ "turn_id": "handoffbe953a1fc165",
+ "seconds_from_start": {
+  "audio_start": 1.301,
+  "end_sent": 11.563,
+  "transcript_final": 17.15,
+  "turn_audio": 25.626,
+  "turn_final": 28.333,
+  "tasks_zero": 82.027,
+  "rested": 85.028,
+  "announce_first_frame": 85.071,
+  "announce_first_audio": 85.459,
+  "announce_final": 107.122
+ },
+ "seconds_after_final_transcript": {
+  "audio_start": -15.849,
+  "end_sent": -5.587,
+  "transcript_final": 0.0,
+  "turn_audio": 8.476,
+  "turn_final": 11.183,
+  "tasks_zero": 64.877,
+  "rested": 67.878,
+  "announce_first_frame": 67.921,
+  "announce_first_audio": 68.309,
+  "announce_final": 89.972
+ },
+ "turn_reply": {
+  "type": "reply",
+  "turn_id": "handoffbe953a1fc165",
+  "text": "This will take a bit. I'll tell you when it's done.",
+  "final": true
+ },
+ "announcement": {
+  "type": "reply",
+  "turn_id": "2ced8c272a37468fa04b75725086c7d9",
+  "text": "Background task done: Search the web for the current populations of Tokyo, Delhi, Shanghai, and... Tokyo is the largest of the four, with about 33.41 million people\u2014roughly 3.19 million more than Delhi, the runner-up, using the UN\u2019s latest comparable 2025 estimates.",
+  "final": true,
+  "delivery_id": "dt112102a9c143f354b668769e6127ea43-1",
+  "announcement": true
+ },
+ "tasks_frames": [
+  [
+   0.047,
+   0
+  ],
+  [
+   25.159,
+   1
+  ],
+  [
+   82.027,
+   0
+  ]
+ ],
+ "frames": [
+  [
+   0.047,
+   {
+    "type": "tasks",
+    "running": 0
+   }
+  ],
+  [
+   1.04,
+   {
+    "type": "turn",
+    "turn_id": "handoffbe953a1fc165"
+   }
+  ],
+  [
+   14.714,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Se",
+    "final": false
+   }
+  ],
+  [
+   14.721,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search",
+    "final": false
+   }
+  ],
+  [
+   14.721,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the",
+    "final": false
+   }
+  ],
+  [
+   14.721,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web",
+    "final": false
+   }
+  ],
+  [
+   14.721,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for",
+    "final": false
+   }
+  ],
+  [
+   14.902,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the",
+    "final": false
+   }
+  ],
+  [
+   14.909,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the c",
+    "final": false
+   }
+  ],
+  [
+   14.909,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current",
+    "final": false
+   }
+  ],
+  [
+   15.087,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current popul",
+    "final": false
+   }
+  ],
+  [
+   15.094,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations",
+    "final": false
+   }
+  ],
+  [
+   15.094,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of",
+    "final": false
+   }
+  ],
+  [
+   15.26,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of To",
+    "final": false
+   }
+  ],
+  [
+   15.272,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Toky",
+    "final": false
+   }
+  ],
+  [
+   15.279,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo",
+    "final": false
+   }
+  ],
+  [
+   15.279,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo,",
+    "final": false
+   }
+  ],
+  [
+   15.279,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Del",
+    "final": false
+   }
+  ],
+  [
+   15.445,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Delhi",
+    "final": false
+   }
+  ],
+  [
+   15.466,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Delhi,",
+    "final": false
+   }
+  ],
+  [
+   15.655,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Delhi, Sha",
+    "final": false
+   }
+  ],
+  [
+   15.828,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Delhi, Shang",
+    "final": false
+   }
+  ],
+  [
+   15.842,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Delhi, Shangh",
+    "final": false
+   }
+  ],
+  [
+   15.849,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Delhi, Shanghai",
+    "final": false
+   }
+  ],
+  [
+   15.849,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Delhi, Shanghai,",
+    "final": false
+   }
+  ],
+  [
+   15.849,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Delhi, Shanghai, and",
+    "final": false
+   }
+  ],
+  [
+   15.849,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Delhi, Shanghai, and Sa",
+    "final": false
+   }
+  ],
+  [
+   15.849,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Delhi, Shanghai, and Sao",
+    "final": false
+   }
+  ],
+  [
+   16.032,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Delhi, Shanghai, and Sao Paul",
+    "final": false
+   }
+  ],
+  [
+   16.04,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Delhi, Shanghai, and Sao Paulo",
+    "final": false
+   }
+  ],
+  [
+   16.04,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Delhi, Shanghai, and Sao Paulo,",
+    "final": false
+   }
+  ],
+  [
+   16.04,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Delhi, Shanghai, and Sao Paulo, and",
+    "final": false
+   }
+  ],
+  [
+   16.204,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Delhi, Shanghai, and Sao Paulo, and tell",
+    "final": false
+   }
+  ],
+  [
+   16.221,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Delhi, Shanghai, and Sao Paulo, and tell me",
+    "final": false
+   }
+  ],
+  [
+   16.227,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Delhi, Shanghai, and Sao Paulo, and tell me which",
+    "final": false
+   }
+  ],
+  [
+   16.227,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Delhi, Shanghai, and Sao Paulo, and tell me which one",
+    "final": false
+   }
+  ],
+  [
+   16.227,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Delhi, Shanghai, and Sao Paulo, and tell me which one is",
+    "final": false
+   }
+  ],
+  [
+   16.422,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Delhi, Shanghai, and Sao Paulo, and tell me which one is the",
+    "final": false
+   }
+  ],
+  [
+   16.426,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Delhi, Shanghai, and Sao Paulo, and tell me which one is the large",
+    "final": false
+   }
+  ],
+  [
+   16.426,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Delhi, Shanghai, and Sao Paulo, and tell me which one is the larges",
+    "final": false
+   }
+  ],
+  [
+   16.426,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Delhi, Shanghai, and Sao Paulo, and tell me which one is the largest",
+    "final": false
+   }
+  ],
+  [
+   16.588,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Delhi, Shanghai, and Sao Paulo, and tell me which one is the largest and",
+    "final": false
+   }
+  ],
+  [
+   16.595,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Delhi, Shanghai, and Sao Paulo, and tell me which one is the largest and by",
+    "final": false
+   }
+  ],
+  [
+   16.595,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Delhi, Shanghai, and Sao Paulo, and tell me which one is the largest and by how",
+    "final": false
+   }
+  ],
+  [
+   16.758,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Delhi, Shanghai, and Sao Paulo, and tell me which one is the largest and by how much",
+    "final": false
+   }
+  ],
+  [
+   16.771,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Delhi, Shanghai, and Sao Paulo, and tell me which one is the largest and by how much.",
+    "final": false
+   }
+  ],
+  [
+   17.15,
+   {
+    "type": "transcript",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "Search the web for the current populations of Tokyo, Delhi, Shanghai, and Sao Paulo, and tell me which one is the largest and by how much.",
+    "final": true
+   }
+  ],
+  [
+   25.159,
+   {
+    "type": "tasks",
+    "running": 1
+   }
+  ],
+  [
+   25.316,
+   {
+    "type": "reply",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "This will take a bit. I'll tell you when it's done.",
+    "final": false
+   }
+  ],
+  [
+   28.33,
+   {
+    "type": "outcome",
+    "turn_id": "handoffbe953a1fc165",
+    "kind": "completed"
+   }
+  ],
+  [
+   28.333,
+   {
+    "type": "reply",
+    "turn_id": "handoffbe953a1fc165",
+    "text": "This will take a bit. I'll tell you when it's done.",
+    "final": true
+   }
+  ],
+  [
+   82.027,
+   {
+    "type": "tasks",
+    "running": 0
+   }
+  ],
+  [
+   85.071,
+   {
+    "type": "reply",
+    "turn_id": "2ced8c272a37468fa04b75725086c7d9",
+    "text": "Background task done: Search the web for the current populations of Tokyo, Delhi, Shanghai, and... Tokyo is the largest of the four, with about 33.41 million people\u2014roughly 3.19 million more than Delhi, the runner-up, using the UN\u2019s latest comparable 2025",
+    "final": false,
+    "delivery_id": "dt112102a9c143f354b668769e6127ea43-1",
+    "announcement": true
+   }
+  ],
+  [
+   107.113,
+   {
+    "type": "outcome",
+    "turn_id": "2ced8c272a37468fa04b75725086c7d9",
+    "kind": "completed",
+    "delivery_id": "dt112102a9c143f354b668769e6127ea43-1",
+    "announcement": true
+   }
+  ],
+  [
+   107.122,
+   {
+    "type": "reply",
+    "turn_id": "2ced8c272a37468fa04b75725086c7d9",
+    "text": "Background task done: Search the web for the current populations of Tokyo, Delhi, Shanghai, and... Tokyo is the largest of the four, with about 33.41 million people\u2014roughly 3.19 million more than Delhi, the runner-up, using the UN\u2019s latest comparable 2025 estimates.",
+    "final": true,
+    "delivery_id": "dt112102a9c143f354b668769e6127ea43-1",
+    "announcement": true
+   }
+  ]
+ ]
+}

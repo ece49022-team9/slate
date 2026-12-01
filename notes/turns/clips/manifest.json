@@ -1,0 +1,432 @@
+{
+ "voices": [
+  "Bella",
+  "Daniel",
+  "Charlie",
+  "River",
+  "Lily",
+  "Brian"
+ ],
+ "clips": [
+  {
+   "kind": "wake_request",
+   "voice": "Bella",
+   "text": "Hey Slate, what time is it right now?",
+   "file": "wake_request-bella.mp3",
+   "heard": "Hey, Slate. What time is it right now?",
+   "speech_start_s": 0.14,
+   "speech_end_s": 2.36,
+   "ok": true
+  },
+  {
+   "kind": "follow_up",
+   "voice": "Bella",
+   "text": "And what about tomorrow morning?",
+   "file": "follow_up-bella.mp3",
+   "heard": "And what about tomorrow morning?",
+   "speech_start_s": 0.12,
+   "speech_end_s": 1.34,
+   "ok": true
+  },
+  {
+   "kind": "wake_again",
+   "voice": "Bella",
+   "text": "Hey Slate, set a timer for two minutes.",
+   "file": "wake_again-bella.mp3",
+   "heard": "Hey, Slate, set a timer for two minutes.",
+   "speech_start_s": 0.1,
+   "speech_end_s": 2.2,
+   "ok": true
+  },
+  {
+   "kind": "question_answer",
+   "voice": "Bella",
+   "text": "Make it the blue one please.",
+   "file": "question_answer-bella.mp3",
+   "heard": "Make it the blue one, please.",
+   "speech_start_s": 0.1,
+   "speech_end_s": 1.22,
+   "ok": true
+  },
+  {
+   "kind": "first_half",
+   "voice": "Bella",
+   "text": "Remind me to call my sister after dinner and",
+   "file": "first_half-bella.mp3",
+   "heard": "Remind me to call my sister after dinner and...",
+   "speech_start_s": 0.14,
+   "speech_end_s": 2.38,
+   "ok": true
+  },
+  {
+   "kind": "second_half",
+   "voice": "Bella",
+   "text": "pick up the groceries on the way home.",
+   "file": "second_half-bella.mp3",
+   "heard": "Pick up the groceries on the way home.",
+   "speech_start_s": 0.1,
+   "speech_end_s": 1.82,
+   "ok": true
+  },
+  {
+   "kind": "room_talk",
+   "voice": "Bella",
+   "text": "Did you see the game last night, it went to overtime.",
+   "file": "room_talk-bella.mp3",
+   "heard": "Did you see the game last night? It went to overtime.",
+   "speech_start_s": 0.12,
+   "speech_end_s": 2.46,
+   "ok": true
+  },
+  {
+   "kind": "wake_request",
+   "voice": "Daniel",
+   "text": "Hey Slate, what time is it right now?",
+   "file": "wake_request-daniel.mp3",
+   "heard": "Hey, Slate. What time is it right now?",
+   "speech_start_s": 0.1,
+   "speech_end_s": 2.44,
+   "ok": true
+  },
+  {
+   "kind": "follow_up",
+   "voice": "Daniel",
+   "text": "And what about tomorrow morning?",
+   "file": "follow_up-daniel.mp3",
+   "heard": "And what about tomorrow morning?",
+   "speech_start_s": 0.1,
+   "speech_end_s": 1.36,
+   "ok": true
+  },
+  {
+   "kind": "wake_again",
+   "voice": "Daniel",
+   "text": "Hey Slate, set a timer for two minutes.",
+   "file": "wake_again-daniel.mp3",
+   "heard": "Hey, Slate. Set a timer for two minutes.",
+   "speech_start_s": 0.16,
+   "speech_end_s": 2.72,
+   "ok": true
+  },
+  {
+   "kind": "question_answer",
+   "voice": "Daniel",
+   "text": "Make it the blue one please.",
+   "file": "question_answer-daniel.mp3",
+   "heard": "Make it the blue one, please.",
+   "speech_start_s": 0.14,
+   "speech_end_s": 1.46,
+   "ok": true
+  },
+  {
+   "kind": "first_half",
+   "voice": "Daniel",
+   "text": "Remind me to call my sister after dinner and",
+   "file": "first_half-daniel.mp3",
+   "heard": "Remind me to call my sister after dinner and...",
+   "speech_start_s": 0.14,
+   "speech_end_s": 2.28,
+   "ok": true
+  },
+  {
+   "kind": "second_half",
+   "voice": "Daniel",
+   "text": "pick up the groceries on the way home.",
+   "file": "second_half-daniel.mp3",
+   "heard": "Pick up the groceries on the way home.",
+   "speech_start_s": 0.08,
+   "speech_end_s": 1.76,
+   "ok": true
+  },
+  {
+   "kind": "room_talk",
+   "voice": "Daniel",
+   "text": "Did you see the game last night, it went to overtime.",
+   "file": "room_talk-daniel.mp3",
+   "heard": "Did you see the game last night? It went to overtime.",
+   "speech_start_s": 0.1,
+   "speech_end_s": 2.52,
+   "ok": true
+  },
+  {
+   "kind": "wake_request",
+   "voice": "Charlie",
+   "text": "Hey Slate, what time is it right now?",
+   "file": "wake_request-charlie.mp3",
+   "heard": "Hey, Slate. What time is it right now?",
+   "speech_start_s": 0.16,
+   "speech_end_s": 2.08,
+   "ok": true
+  },
+  {
+   "kind": "follow_up",
+   "voice": "Charlie",
+   "text": "And what about tomorrow morning?",
+   "file": "follow_up-charlie.mp3",
+   "heard": "And what about tomorrow morning?",
+   "speech_start_s": 0.18,
+   "speech_end_s": 1.56,
+   "ok": true
+  },
+  {
+   "kind": "wake_again",
+   "voice": "Charlie",
+   "text": "Hey Slate, set a timer for two minutes.",
+   "file": "wake_again-charlie.mp3",
+   "heard": "Hey, Slate. Set a timer for two minutes.",
+   "speech_start_s": 0.14,
+   "speech_end_s": 2.6,
+   "ok": true
+  },
+  {
+   "kind": "question_answer",
+   "voice": "Charlie",
+   "text": "Make it the blue one please.",
+   "file": "question_answer-charlie.mp3",
+   "heard": "Make it the blue one, please.",
+   "speech_start_s": 0.24,
+   "speech_end_s": 1.36,
+   "ok": true
+  },
+  {
+   "kind": "first_half",
+   "voice": "Charlie",
+   "text": "Remind me to call my sister after dinner and",
+   "file": "first_half-charlie.mp3",
+   "heard": "Remind me to call my sister after dinner and...",
+   "speech_start_s": 0.18,
+   "speech_end_s": 2.82,
+   "ok": true
+  },
+  {
+   "kind": "second_half",
+   "voice": "Charlie",
+   "text": "pick up the groceries on the way home.",
+   "file": "second_half-charlie.mp3",
+   "heard": "Pick up the groceries on the way home.",
+   "speech_start_s": 0.18,
+   "speech_end_s": 1.78,
+   "ok": true
+  },
+  {
+   "kind": "room_talk",
+   "voice": "Charlie",
+   "text": "Did you see the game last night, it went to overtime.",
+   "file": "room_talk-charlie.mp3",
+   "heard": "Did you see the game last night? It went to overtime.",
+   "speech_start_s": 0.16,
+   "speech_end_s": 3,
+   "ok": true
+  },
+  {
+   "kind": "wake_request",
+   "voice": "River",
+   "text": "Hey Slate, what time is it right now?",
+   "file": "wake_request-river.mp3",
+   "heard": "Hey, Slate. What time is it right now?",
+   "speech_start_s": 0.1,
+   "speech_end_s": 2.04,
+   "ok": true
+  },
+  {
+   "kind": "follow_up",
+   "voice": "River",
+   "text": "And what about tomorrow morning?",
+   "file": "follow_up-river.mp3",
+   "heard": "And what about tomorrow morning?",
+   "speech_start_s": 0.16,
+   "speech_end_s": 1.58,
+   "ok": true
+  },
+  {
+   "kind": "wake_again",
+   "voice": "River",
+   "text": "Hey Slate, set a timer for two minutes.",
+   "file": "wake_again-river.mp3",
+   "heard": "Hey, Slate. Set a timer for two minutes.",
+   "speech_start_s": 0.1,
+   "speech_end_s": 2.36,
+   "ok": true
+  },
+  {
+   "kind": "question_answer",
+   "voice": "River",
+   "text": "Make it the blue one please.",
+   "file": "question_answer-river.mp3",
+   "heard": "Make it the blue one, please.",
+   "speech_start_s": 0.2,
+   "speech_end_s": 1.4,
+   "ok": true
+  },
+  {
+   "kind": "first_half",
+   "voice": "River",
+   "text": "Remind me to call my sister after dinner and",
+   "file": "first_half-river.mp3",
+   "heard": "Remind me to call my sister after dinner and...",
+   "speech_start_s": 0.16,
+   "speech_end_s": 2.48,
+   "ok": true
+  },
+  {
+   "kind": "second_half",
+   "voice": "River",
+   "text": "pick up the groceries on the way home.",
+   "file": "second_half-river.mp3",
+   "heard": "Pick up the groceries on the way home.",
+   "speech_start_s": 0.16,
+   "speech_end_s": 1.8,
+   "ok": true
+  },
+  {
+   "kind": "room_talk",
+   "voice": "River",
+   "text": "Did you see the game last night, it went to overtime.",
+   "file": "room_talk-river.mp3",
+   "heard": "Did you see the game last night? It went to overtime.",
+   "speech_start_s": 0.16,
+   "speech_end_s": 2.46,
+   "ok": true
+  },
+  {
+   "kind": "wake_request",
+   "voice": "Lily",
+   "text": "Hey Slate, what time is it right now?",
+   "file": "wake_request-lily.mp3",
+   "heard": "Hey, Slate. What time is it right now?",
+   "speech_start_s": 0.12,
+   "speech_end_s": 2.44,
+   "ok": true
+  },
+  {
+   "kind": "follow_up",
+   "voice": "Lily",
+   "text": "And what about tomorrow morning?",
+   "file": "follow_up-lily.mp3",
+   "heard": "And what about tomorrow morning?",
+   "speech_start_s": 0.18,
+   "speech_end_s": 1.58,
+   "ok": true
+  },
+  {
+   "kind": "wake_again",
+   "voice": "Lily",
+   "text": "Hey Slate, set a timer for two minutes.",
+   "file": "wake_again-lily.mp3",
+   "heard": "Hey, Slate. Set a timer for two minutes.",
+   "speech_start_s": 0.1,
+   "speech_end_s": 3,
+   "ok": true
+  },
+  {
+   "kind": "question_answer",
+   "voice": "Lily",
+   "text": "Make it the blue one please.",
+   "file": "question_answer-lily.mp3",
+   "heard": "Make it the blue one, please.",
+   "speech_start_s": 0.14,
+   "speech_end_s": 1.44,
+   "ok": true
+  },
+  {
+   "kind": "first_half",
+   "voice": "Lily",
+   "text": "Remind me to call my sister after dinner and",
+   "file": "first_half-lily.mp3",
+   "heard": "Remind me to call my sister after dinner and-",
+   "speech_start_s": 0.12,
+   "speech_end_s": 2.94,
+   "ok": true
+  },
+  {
+   "kind": "second_half",
+   "voice": "Lily",
+   "text": "pick up the groceries on the way home.",
+   "file": "second_half-lily.mp3",
+   "heard": "Pick up the groceries on the way home.",
+   "speech_start_s": 0.16,
+   "speech_end_s": 2.08,
+   "ok": true
+  },
+  {
+   "kind": "room_talk",
+   "voice": "Lily",
+   "text": "Did you see the game last night, it went to overtime.",
+   "file": "room_talk-lily.mp3",
+   "heard": "Did you see the game last night? It went to overtime.",
+   "speech_start_s": 0.14,
+   "speech_end_s": 2.72,
+   "ok": true
+  },
+  {
+   "kind": "wake_request",
+   "voice": "Brian",
+   "text": "Hey Slate, what time is it right now?",
+   "file": "wake_request-brian.mp3",
+   "heard": "Hey, Slate. What time is it right now?",
+   "speech_start_s": 0.14,
+   "speech_end_s": 2.3,
+   "ok": true
+  },
+  {
+   "kind": "follow_up",
+   "voice": "Brian",
+   "text": "And what about tomorrow morning?",
+   "file": "follow_up-brian.mp3",
+   "heard": "And what about tomorrow morning?",
+   "speech_start_s": 0.18,
+   "speech_end_s": 1.58,
+   "ok": true
+  },
+  {
+   "kind": "wake_again",
+   "voice": "Brian",
+   "text": "Hey Slate, set a timer for two minutes.",
+   "file": "wake_again-brian.mp3",
+   "heard": "Hey, Slate, set a timer for two minutes.",
+   "speech_start_s": 0.12,
+   "speech_end_s": 2.42,
+   "ok": true
+  },
+  {
+   "kind": "question_answer",
+   "voice": "Brian",
+   "text": "Make it the blue one please.",
+   "file": "question_answer-brian.mp3",
+   "heard": "Make it the blue one, please.",
+   "speech_start_s": 0.1,
+   "speech_end_s": 1.4,
+   "ok": true
+  },
+  {
+   "kind": "first_half",
+   "voice": "Brian",
+   "text": "Remind me to call my sister after dinner and",
+   "file": "first_half-brian.mp3",
+   "heard": "Remind me to call my sister after dinner and-",
+   "speech_start_s": 0.16,
+   "speech_end_s": 2.44,
+   "ok": true
+  },
+  {
+   "kind": "second_half",
+   "voice": "Brian",
+   "text": "pick up the groceries on the way home.",
+   "file": "second_half-brian.mp3",
+   "heard": "Pick up the groceries on the way home.",
+   "speech_start_s": 0.1,
+   "speech_end_s": 1.98,
+   "ok": true
+  },
+  {
+   "kind": "room_talk",
+   "voice": "Brian",
+   "text": "Did you see the game last night, it went to overtime.",
+   "file": "room_talk-brian.mp3",
+   "heard": "Did you see the game last night? It went to overtime.",
+   "speech_start_s": 0.1,
+   "speech_end_s": 2.62,
+   "ok": true
+  }
+ ]
+}

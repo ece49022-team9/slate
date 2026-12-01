@@ -1,0 +1,202 @@
+  board: slate.wake: model hey slate 61496 bytes in flash, arena 22780 of 32768 bytes in internal RAM, stride 4, cutoff 242, window 4
+  board: slate.wake: listening for hey slate on the device only; w toggles it, q toggles test mode
+  board: slate.state: 0
+  board: slate.wake: off
+  board: slate.wake: on
+  board: slate.wake: test mode on, detections start no turn
+slate.wake.test: 64 trials in test mode, no turns start
+  1/64 decoy 'hey there' Daniel 185: quiet 0.00
+  2/64 decoy 'hey state' Daniel 185: quiet 0.00
+  board: slate.wake.perf: inferences=226 infer_us=2866/4150 frontend_us=611/836 cpu=12.48% skipped=119 floor_db=-51.7 dropped=0 stack=8836 psram_free=7923232 internal_free=51640
+  3/64 decoy 'hey late' Samantha 185: quiet 0.00
+  4/64 wake 'hey slate' Grandpa (English (US)) 165: quiet 0.00
+  board: slate.wake.perf: inferences=250 infer_us=2599/3291 frontend_us=577/767 cpu=12.27% skipped=0 floor_db=-52.2 dropped=0 stack=8836 psram_free=7923236 internal_free=51376
+  5/64 decoy 'hey Siri' Daniel 185: quiet 0.00
+  6/64 decoy 'hey Google' Samantha 185: quiet 0.00
+  board: slate.wake.perf: inferences=250 infer_us=2675/4600 frontend_us=583/910 cpu=12.53% skipped=0 floor_db=-50.0 dropped=0 stack=8836 psram_free=7923236 internal_free=51376
+  7/64 decoy 'hey state' Samantha 185: quiet 0.00
+  8/64 decoy 'hey Kate' Samantha 185: quiet 0.00
+  board: slate.wake.perf: inferences=208 infer_us=2451/4505 frontend_us=584/862 cpu=10.94% skipped=272 floor_db=-51.7 dropped=0 stack=8836 psram_free=7923236 internal_free=51376
+  9/64 decoy "what's the date" Samantha 185: quiet 0.00
+  10/64 decoy 'Alexa' Samantha 185: quiet 0.00
+  board: slate.wake.perf: inferences=250 infer_us=2453/3462 frontend_us=580/834 cpu=11.94% skipped=0 floor_db=-51.1 dropped=0 stack=8836 psram_free=7923236 internal_free=51376
+  11/64 decoy "today's date" Daniel 185: quiet 0.00
+  12/64 wake 'hey slate' Eddy (English (UK)) 165: quiet 0.00
+  board: slate.wake.perf: inferences=218 infer_us=2566/4177 frontend_us=580/808 cpu=11.41% skipped=170 floor_db=-51.5 dropped=0 stack=8836 psram_free=7923236 internal_free=51376
+  13/64 decoy 'hey great' Daniel 185: quiet 0.00
+  14/64 decoy 'Alexa' Daniel 185: quiet 0.00
+  15/64 decoy 'stay late' Samantha 185: quiet 0.00
+  board: slate.wake.perf: inferences=160 infer_us=2683/3434 frontend_us=587/1078 cpu=10.16% skipped=401 floor_db=-53.1 dropped=0 stack=8836 psram_free=7923236 internal_free=51376
+  board: slate.wake.score: 0.81
+  board: slate.wake.score: 0.91
+  16/64 decoy 'clean slate' Daniel 185: quiet 0.91
+  board: slate.wake.score: 0.27
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 1.00
+  board: slate.wake.score: 1.00
+  17/64 wake 'hey slate' Samantha 165: heard 1.00
+  board: slate.wake.perf: inferences=224 infer_us=2674/3303 frontend_us=587/933 cpu=11.86% skipped=183 floor_db=-51.9 dropped=0 stack=8836 psram_free=7923236 internal_free=51376
+  18/64 decoy 'hey eight' Daniel 185: quiet 0.00
+  board: slate.wake.score: 0.89
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 1.00
+  19/64 decoy 'hey sleigh' Daniel 185: heard 1.00
+  board: slate.wake.perf: inferences=233 infer_us=2656/3458 frontend_us=588/837 cpu=12.07% skipped=101 floor_db=-52.5 dropped=0 stack=8836 psram_free=7923268 internal_free=51376
+  board: slate.wake.score: 0.72
+  board: slate.wake.score: 0.74
+  20/64 wake 'hey slate' Daniel 165: quiet 0.74
+  21/64 wake 'hey slate' Rishi 165: quiet 0.00
+  board: slate.wake.perf: inferences=247 infer_us=2805/3908 frontend_us=586/749 cpu=12.80% skipped=62 floor_db=-51.4 dropped=0 stack=8836 psram_free=7923268 internal_free=51376
+  22/64 wake 'hey slate' Tara 200: quiet 0.00
+  board: slate.wake.score: 0.48
+  board: slate.wake.score: 0.34
+  23/64 decoy 'hey slay' Samantha 185: quiet 0.48
+  24/64 decoy 'hey plate' Daniel 185: quiet 0.00
+  board: slate.wake.perf: inferences=234 infer_us=2775/3869 frontend_us=588/799 cpu=12.39% skipped=117 floor_db=-51.5 dropped=0 stack=8836 psram_free=7923268 internal_free=51376
+  board: slate.wake.score: 0.57
+  25/64 wake 'hey slate' Moira 200: quiet 0.57
+  26/64 decoy 'hey Siri' Samantha 185: quiet 0.00
+  board: slate.wake.perf: inferences=211 infer_us=2639/3503 frontend_us=595/840 cpu=11.53% skipped=193 floor_db=-51.1 dropped=0 stack=8836 psram_free=7923300 internal_free=51376
+  27/64 decoy 'hey sleigh' Samantha 185: quiet 0.00
+  28/64 wake 'hey slate' Eddy (English (UK)) 200: quiet 0.00
+  board: slate.wake.perf: inferences=155 infer_us=2590/3638 frontend_us=584/766 cpu=9.86% skipped=461 floor_db=-50.2 dropped=0 stack=8836 psram_free=7923300 internal_free=51376
+  29/64 decoy 'hey there' Samantha 185: quiet 0.00
+  30/64 decoy 'hello slate' Samantha 185: quiet 0.00
+  board: slate.wake.perf: inferences=152 infer_us=2543/3463 frontend_us=586/965 cpu=9.73% skipped=474 floor_db=-51.9 dropped=0 stack=8836 psram_free=7923300 internal_free=51376
+  31/64 decoy 'hey Kate' Daniel 185: quiet 0.00
+  32/64 decoy 'hey eight' Samantha 185: quiet 0.00
+  33/64 decoy 'slate' Daniel 185: quiet 0.00
+  board: slate.wake.perf: inferences=250 infer_us=2608/4000 frontend_us=590/904 cpu=12.43% skipped=10 floor_db=-51.4 dropped=0 stack=8836 psram_free=7923300 internal_free=51376
+  34/64 decoy "what's the date" Daniel 185: quiet 0.00
+  35/64 decoy 'hey skate' Samantha 185: quiet 0.00
+  board: slate.wake.perf: inferences=238 infer_us=2833/3384 frontend_us=591/830 cpu=12.66% skipped=87 floor_db=-50.0 dropped=0 stack=8836 psram_free=7923300 internal_free=51376
+  36/64 wake 'hey slate' Tessa 165: quiet 0.00
+  37/64 wake 'hey slate' Aman 165: quiet 0.00
+  board: slate.wake.perf: inferences=233 infer_us=2757/3924 frontend_us=589/854 cpu=12.31% skipped=129 floor_db=-48.6 dropped=0 stack=8836 psram_free=7923300 internal_free=51328
+  38/64 decoy 'slate' Samantha 185: quiet 0.00
+  39/64 decoy 'hey Google' Daniel 185: quiet 0.00
+  board: slate.wake.perf: inferences=237 infer_us=2752/4188 frontend_us=587/834 cpu=12.40% skipped=102 floor_db=-48.8 dropped=0 stack=8836 psram_free=7923300 internal_free=51376
+  40/64 decoy 'hey great' Samantha 185: quiet 0.00
+  41/64 wake 'hey slate' Aman 200: quiet 0.00
+  board: slate.wake.score: 0.93
+  board: slate.wake.score: 0.93
+  board: slate.wake.perf: inferences=194 infer_us=2605/3294 frontend_us=587/957 cpu=10.92% skipped=268 floor_db=-52.0 dropped=0 stack=8836 psram_free=7923300 internal_free=51376
+  42/64 wake 'hey slate' Reed (English (US)) 165: quiet 0.93
+  43/64 decoy 'hello slate' Daniel 185: quiet 0.00
+  board: slate.wake.score: 0.60
+  board: slate.wake.score: 0.56
+  44/64 wake 'hey slate' Tessa 200: quiet 0.60
+  board: slate.wake.perf: inferences=147 infer_us=2529/3105 frontend_us=589/882 cpu=9.61% skipped=492 floor_db=-51.4 dropped=0 stack=8836 psram_free=7923300 internal_free=51376
+  45/64 wake 'hey slate' Reed (English (US)) 200: quiet 0.00
+  46/64 wake 'hey slate' Grandpa (English (US)) 200: quiet 0.00
+  board: slate.wake.perf: inferences=176 infer_us=2532/3248 frontend_us=586/904 cpu=10.32% skipped=352 floor_db=-51.8 dropped=0 stack=8836 psram_free=7923300 internal_free=51376
+  47/64 decoy 'hey Nate' Samantha 185: quiet 0.00
+  48/64 decoy 'hey late' Daniel 185: quiet 0.00
+  board: slate.wake.perf: inferences=243 infer_us=2655/3810 frontend_us=584/944 cpu=12.30% skipped=107 floor_db=-50.5 dropped=0 stack=8836 psram_free=7923300 internal_free=51376
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 1.00
+  board: slate.wake.score: 0.99
+  49/64 wake 'hey slate' Tara 165: heard 1.00
+  50/64 wake 'hey slate' Daniel 200: quiet 0.00
+  board: slate.wake.perf: inferences=242 infer_us=2643/3507 frontend_us=586/933 cpu=12.27% skipped=75 floor_db=-50.2 dropped=0 stack=8836 psram_free=7923300 internal_free=51376
+  51/64 decoy "today's date" Samantha 185: quiet 0.00
+  52/64 wake 'hey slate' Flo (English (US)) 165: quiet 0.00
+  board: slate.wake.perf: inferences=209 infer_us=2787/3386 frontend_us=588/704 cpu=11.69% skipped=202 floor_db=-51.7 dropped=0 stack=8836 psram_free=7923300 internal_free=51376
+  53/64 decoy 'hey Nate' Daniel 185: quiet 0.00
+  54/64 decoy 'stay late' Daniel 185: quiet 0.00
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 1.00
+  board: slate.wake.score: 1.00
+  board: slate.wake.perf: inferences=171 infer_us=2667/3533 frontend_us=588/858 cpu=10.45% skipped=440 floor_db=-52.0 dropped=0 stack=8836 psram_free=7923300 internal_free=51376
+  55/64 wake 'hey slate' Samantha 200: heard 1.00
+  56/64 wake 'hey slate' Karen 165: quiet 0.00
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 1.00
+  board: slate.wake.score: 0.97
+  57/64 wake 'hey slate' Karen 200: heard 1.00
+  board: slate.wake.perf: inferences=240 infer_us=2563/3053 frontend_us=593/964 cpu=12.09% skipped=120 floor_db=-51.2 dropped=0 stack=8836 psram_free=7923300 internal_free=51376
+  board: slate.wake.score: 0.25
+  58/64 wake 'hey slate' Rishi 200: quiet 0.25
+  board: slate.wake.score: 0.44
+  board: slate.wake.score: 0.35
+  59/64 decoy 'hey skate' Daniel 185: quiet 0.44
+  board: slate.wake.perf: inferences=225 infer_us=2629/3535 frontend_us=583/773 cpu=11.74% skipped=178 floor_db=-50.7 dropped=0 stack=8836 psram_free=7923300 internal_free=51376
+  board: slate.wake.score: 0.29
+  60/64 decoy 'hey slay' Daniel 185: quiet 0.29
+  61/64 decoy 'clean slate' Samantha 185: quiet 0.00
+  board: slate.wake.perf: inferences=192 infer_us=2638/3885 frontend_us=583/819 cpu=10.90% skipped=315 floor_db=-51.3 dropped=0 stack=8836 psram_free=7923300 internal_free=51376
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 1.00
+  board: slate.wake.score: 1.00
+  board: slate.wake.score: 0.63
+  62/64 wake 'hey slate' Moira 165: heard 1.00
+  63/64 wake 'hey slate' Flo (English (US)) 200: quiet 0.00
+  board: slate.wake.perf: inferences=251 infer_us=2713/3509 frontend_us=587/726 cpu=12.68% skipped=48 floor_db=-50.2 dropped=0 stack=8836 psram_free=7923300 internal_free=51376
+  64/64 decoy 'hey plate' Samantha 185: quiet 0.00
+  board: slate.wake.perf: inferences=205 infer_us=2800/3657 frontend_us=584/854 cpu=11.59% skipped=221 floor_db=-46.7 dropped=0 stack=8836 psram_free=7923300 internal_free=51376
+  board: slate.wake.perf: inferences=193 infer_us=2624/3339 frontend_us=586/821 cpu=10.91% skipped=311 floor_db=-47.8 dropped=0 stack=8836 psram_free=7923300 internal_free=51376
+  board: slate.wake.perf: inferences=225 infer_us=2750/4166 frontend_us=594/936 cpu=12.14% skipped=139 floor_db=-46.8 dropped=0 stack=8836 psram_free=7923300 internal_free=51376
+  board: slate.wake.perf: inferences=250 infer_us=2731/3464 frontend_us=588/807 cpu=12.72% skipped=0 floor_db=-46.9 dropped=0 stack=8836 psram_free=7923300 internal_free=51376
+  board: slate.wake.perf: inferences=250 infer_us=2639/3465 frontend_us=587/776 cpu=12.45% skipped=0 floor_db=-49.3 dropped=0 stack=8836 psram_free=7923300 internal_free=51376
+  board: slate.wake.perf: inferences=251 infer_us=2607/3784 frontend_us=588/808 cpu=12.43% skipped=0 floor_db=-47.4 dropped=0 stack=8836 psram_free=7923300 internal_free=51376
+slate.wake.test: 0 false accepts in 62 s of talk
+  board: slate.state: 2
+  board: slate.state: 0
+  board: slate.wake.perf: inferences=137 infer_us=2682/3439 frontend_us=586/804 cpu=4.06% skipped=10 floor_db=-50.5 dropped=0 stack=8836 psram_free=7923300 internal_free=51376
+  board: slate.wake: test mode off
+  board: slate.wake: heard hey slate
+  board: slate.state: 1
+  board: slate.state: 0
+  board: slate.wake: turn left listening after 5.7 s
+  board: slate.wake.perf: inferences=106 infer_us=2728/5471 frontend_us=585/840 cpu=5.40% skipped=0 floor_db=-51.5 dropped=0 stack=8836 psram_free=7862880 internal_free=51280
+  turn Samantha: {'voice': 'Samantha', 'listen_after_wake': 0.33, 'ended_after_speech': None, 'mic_before_listen': False, 'states': [1, 0]}
+  board: slate.wake: heard hey slate
+  board: slate.state: 1
+  board: slate.state: 0
+  board: slate.wake: turn left listening after 4.5 s
+  board: slate.wake.perf: inferences=208 infer_us=2767/3535 frontend_us=517/744 cpu=7.82% skipped=54 floor_db=-52.8 dropped=0 stack=8836 psram_free=7863232 internal_free=84596
+  turn Daniel: {'voice': 'Daniel', 'listen_after_wake': 0.32, 'ended_after_speech': None, 'mic_before_listen': False, 'states': [1, 0]}
+  board: slate.wake.perf: inferences=239 infer_us=2926/4282 frontend_us=543/764 cpu=12.44% skipped=82 floor_db=-50.9 dropped=0 stack=8836 psram_free=7863232 internal_free=84644
+  board: slate.wake: heard hey slate
+  board: slate.state: 1
+  board: slate.state: 0
+  board: slate.wake: turn left listening after 5.5 s
+  board: slate.wake.perf: inferences=102 infer_us=2943/4367 frontend_us=536/729 cpu=5.41% skipped=40 floor_db=-50.5 dropped=0 stack=8836 psram_free=7863232 internal_free=84596
+  turn Karen: {'voice': 'Karen', 'listen_after_wake': 0.48, 'ended_after_speech': None, 'mic_before_listen': False, 'states': [1, 0]}
+{
+ "passed": false,
+ "checks": {
+  "wake word detected": false,
+  "decoys rejected": true,
+  "no false accepts during talk": true,
+  "turns start and end on their own": false,
+  "mute blocks the wake word": true,
+  "wake task cpu and audio": false
+ },
+ "wake_detection_rate": 0.208,
+ "decoy_accept_rate": 0.025,
+ "forbidden_decoys_accepted": [],
+ "talk_false_accepts": 0,
+ "good_turns": 0,
+ "muted_detections": 0,
+ "wake_cpu_percent_max": 12.8,
+ "dropped_hops": 0,
+ "criteria": {
+  "wake_detected_at_least": 0.75,
+  "decoys_accepted_at_most": 0.05,
+  "never_accepted": [
+   "hey Siri",
+   "hey Google",
+   "Alexa",
+   "today's date",
+   "hey there"
+  ],
+  "talk_false_accepts_at_most": 0,
+  "turns_started": 3,
+  "turn_start_seconds": 1.5,
+  "turn_end_seconds": 3.0,
+  "muted_detections_at_most": 0,
+  "wake_cpu_percent_below": 10.0,
+  "dropped_hops_at_most": 0
+ }
+}

@@ -1,0 +1,28 @@
+{
+ "clips": 24,
+ "trials_per_clip": 10,
+ "room_p95_db": -46.3,
+ "speech_end_threshold_db": -40.3,
+ "hint_delay_s": 0.6,
+ "before": {
+  "ended": 163,
+  "hung_or_lost": 77,
+  "median_ms": 1910,
+  "p90_ms": 4302,
+  "max_ms": 6850
+ },
+ "after_no_hint": {
+  "ended": 240,
+  "hung_or_lost": 0,
+  "median_ms": 820,
+  "p90_ms": 1030,
+  "max_ms": 1210
+ },
+ "after_done_hint": {
+  "ended": 240,
+  "hung_or_lost": 0,
+  "median_ms": 610,
+  "p90_ms": 610,
+  "max_ms": 710
+ }
+}

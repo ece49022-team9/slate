@@ -1,0 +1,140 @@
+{
+ "app": "slate-turns-exp",
+ "clip": "q02",
+ "origin": "button",
+ "turn_id": "probe111f976d90e5",
+ "speech_end_s": 2.49,
+ "ms_after_speech_end": {
+  "endpoint_pending_first": -1198,
+  "endpoint_done_first": 484,
+  "end_sent": 491,
+  "transcript_final": 750,
+  "reply_first_audio": 3477,
+  "reply_final": 5529
+ },
+ "final": {
+  "type": "reply",
+  "turn_id": "probe111f976d90e5",
+  "text": "What city are you starting from?",
+  "final": true,
+  "timing": {
+   "server": {
+    "host": "modal",
+    "marks_ns": {
+     "turn_started": 73471128170,
+     "stt_requested": 73471773059,
+     "mic_first_frame": 73528360737,
+     "mic_last_frame": 76489087846,
+     "stt_first_text": 74756273902,
+     "endpoint_pending": 74756427550,
+     "endpoint_done": 76437365900,
+     "end_requested": 76491010173,
+     "input_finished": 76491014271,
+     "stt_completed": 76706538280,
+     "transcript_published": 76706861947,
+     "agent_requested": 76706963775,
+     "reply_text_published": 78891139997,
+     "agent_completed": 79075730653,
+     "tts_requested": 79075866536,
+     "tts_first_audio": 79436391262,
+     "reply_first_enqueue": 79436401933,
+     "tts_completed": 79741368540,
+     "reply_playout_done": 81477622958
+    }
+   },
+   "agent": {
+    "requested": 76706970658,
+    "lock_acquired": 76706973253,
+    "session_ready": 76714258974,
+    "admitted": 76725660701,
+    "first_event": 78890630130,
+    "first_text": 78890630130,
+    "last_text": 78890630130,
+    "terminal": 79072157124,
+    "completed": 79075708821
+   },
+   "agent_runtime": {
+    "provider": "openai-codex",
+    "model": "gpt-6.1-sol",
+    "route_source": "raw_request",
+    "requested": {
+     "provider": "openai-codex",
+     "model": "gpt-6.1-sol"
+    }
+   },
+   "agent_usage": {
+    "input_tokens": 18073,
+    "output_tokens": 11,
+    "total_tokens": 18084,
+    "cache_read_tokens": 14336,
+    "cache_write_tokens": 0
+   },
+   "stt": {
+    "remote": {
+     "decode_ms": 1005.0836739999999,
+     "tail_decode_ms": 154.762482,
+     "queue_get_ms": 1727.2643790000006,
+     "queue_put_ms": 0.27083399999999996,
+     "tail_decode_after_first_text_ms": 154.762482,
+     "model_load_ms": 2972.788814,
+     "model_age_ms": 16822.036588,
+     "function_call_id": "fc-01M8SCSQ3374EFBY1RKMTAD8GY",
+     "input_id": "in-01M8SCSQ3M6WKN757PQW9K12FD:1796148616329-0",
+     "gpu": "NVIDIA A10",
+     "decode_wall_kind": "synchronized_compute_excluding_queue_operations",
+     "tail_decode_kind": "end_of_stream_flush_including_partial_frame",
+     "first_text_ms": 981.47459,
+     "gpu_drain_ms": 0.011122,
+     "decode_gpu_ms": 999.2394886016846,
+     "tail_decode_gpu_ms": 153.7924165725708,
+     "cuda_span_count": 94,
+     "remote_total_ms": 2917.000669
+    },
+    "client": {
+     "requested": 73471825140,
+     "queues_ready": 73585317140,
+     "spawned": 73761559571,
+     "first_text": 74756269414,
+     "completed": 76705089986
+    }
+   },
+   "tts": {
+    "segments": [
+     {
+      "client": {
+       "requested": 79075907896,
+       "first_pcm": 79436379569,
+       "completed": 79741331629
+      },
+      "remote": {
+       "provider": "gemini",
+       "model": "gemini-3.8-flash-lite-tts",
+       "attempts": 1,
+       "audio_seconds": 2.04
+      }
+     }
+    ]
+   }
+  },
+  "expects_reply": true
+ },
+ "endpoint_frames": [
+  [
+   1.2922,
+   {
+    "type": "endpoint",
+    "turn_id": "probe111f976d90e5",
+    "state": "pending"
+   }
+  ],
+  [
+   2.974,
+   {
+    "type": "endpoint",
+    "turn_id": "probe111f976d90e5",
+    "state": "done"
+   }
+  ]
+ ],
+ "events": 16
+}
