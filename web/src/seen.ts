@@ -10,3 +10,7 @@ export function seen(device: Device): string {
   if (hours < 48) return `Offline, seen ${hours} h ago`
   return `Offline, seen ${Math.round(hours / 24)} days ago`
 }
+
+export function present<T extends Device>(device: T, event: { device_id: string; online: boolean }, now = Date.now() / 1000): T {
+  return device.id === event.device_id ? { ...device, online: event.online, last_seen_at: now } : device
+}

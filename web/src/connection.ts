@@ -35,7 +35,7 @@ export function decideSession(cached: boolean | undefined, probe: Probe, invite:
     case 'unreachable':
       return { signedIn: cached, invitePending: invite, error: '', reached: false, remember: null }
     case 'invite_rejected':
-      return { signedIn: cached, invitePending: false, error: `That setup link didn’t work: ${probe.message}`, reached: true, remember: null }
+      return { signedIn: cached, invitePending: false, error: probe.message, reached: true, remember: null }
     case 'failed':
       return { signedIn: cached, invitePending: false, error: `Something went wrong loading Slate: ${probe.message}`, reached: true, remember: null }
   }

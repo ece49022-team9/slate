@@ -36,7 +36,7 @@ class Body(BaseModel):
 
 
 class SignIn(Body):
-    invite: str = Field(min_length=1, max_length=256)
+    invite: str = Field(max_length=4096)
 
 
 class Register(Body):

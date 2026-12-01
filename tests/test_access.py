@@ -4,8 +4,10 @@ import json
 import os
 import secrets
 import tempfile
+import time
 import unittest
 from contextlib import contextmanager
+from functools import partial
 from pathlib import Path
 from unittest.mock import patch
 
@@ -15,6 +17,7 @@ from hypothesis import strategies as st
 from hypothesis.stateful import RuleBasedStateMachine, invariant, rule
 from slate.access.devices import DeviceError, Devices
 from slate.app import WebApp, app
+from slate.tasks.judge import RunTrace
 from slate.tasks.store import FileStore, MemoryStore
 from starlette.applications import Starlette
 from starlette.websockets import WebSocketDisconnect
@@ -118,6 +121,27 @@ class OwnerTests(unittest.TestCase):
             )
             self.assertEqual(again.status_code, 410)
 
+    def test_every_refused_setup_link_says_so_in_one_plain_sentence(self):
+        with service() as client:
+            invite = asyncio.run(client.app.state.devices.invite())
+            client.post("/api/owner/session", json={"invite": invite}, headers=CHANGE)
+            client.cookies.clear()
+            for sent, status in (
+                (invite, 410),
+                ("", 400),
+                ("x" * 300, 400),
+                (secrets.token_urlsafe(32), 404),
+            ):
+                with self.subTest(sent=sent[:8], status=status):
+                    response = client.post(
+                        "/api/owner/session", json={"invite": sent}, headers=CHANGE
+                    )
+                    self.assertEqual(response.status_code, status)
+                    detail = response.json()["detail"]
+                    self.assertIsInstance(detail, str)
+                    self.assertTrue(detail.startswith("That setup link "), detail)
+                    self.assertEqual(detail.count("That setup link"), 1)
+
     def test_expired_and_unknown_setup_links_are_refused(self):
         clock = Clock()
         devices = Devices(MemoryStore(), clock)
@@ -168,6 +192,28 @@ class DeviceLinkTests(unittest.TestCase):
                 listed = client.get("/api/devices").json()
                 self.assertEqual([entry["id"] for entry in listed], [device["id"]])
                 self.assertTrue(listed[0]["online"])
+
+    def test_a_slate_that_disconnects_is_last_seen_when_it_dropped(self):
+        with service() as client:
+            signed_in(client)
+            token, device = link(client)
+            devices = client.app.state.devices
+            with client.websocket_connect(
+                "/api/device/socket", headers={"Authorization": f"Bearer {token}"}
+            ) as socket:
+                socket.send_text(HELLO)
+                connected = client.get(f"/api/devices/{device['id']}").json()
+                self.assertTrue(connected["online"])
+                dropped = time.time() + 3600
+                devices.clock = lambda: dropped
+            for _ in range(100):
+                found = client.get(f"/api/devices/{device['id']}").json()
+                if not found["online"] and found["last_seen_at"] == dropped:
+                    break
+                time.sleep(0.02)
+            self.assertFalse(found["online"])
+            self.assertEqual(found["last_seen_at"], dropped)
+            self.assertLess(connected["last_seen_at"], found["last_seen_at"])
 
     def test_registering_the_same_hash_twice_is_one_device(self):
         with service() as client:
@@ -395,6 +441,164 @@ class ApprovalAuthTests(unittest.TestCase):
                     headers={"Authorization": f"Bearer {other}"},
                 )
                 self.assertEqual(decided.status_code, 403)
+
+
+class ApprovingAgent:
+    def __init__(self) -> None:
+        self.run_id = "run-web"
+        self.approvals: list[tuple[str, str, str]] = []
+
+    async def approve(self, run_id, request_id, choice):
+        self.approvals.append((run_id, request_id, choice))
+
+
+def open_approval(client: TestClient, request_id: str, agent: ApprovingAgent) -> None:
+    tasks = client.app.state.tasks
+    event = {
+        "type": "approval.request",
+        "run_id": agent.run_id,
+        "request_id": request_id,
+        "command": "Send an email to Maria",
+    }
+    client.portal.call(tasks.requested, event, agent, RunTrace(), None, None, "t1")
+
+
+class OwnerApprovalTests(unittest.TestCase):
+    def test_reading_and_answering_needs_the_owner_cookie_and_the_request_header(
+        self,
+    ):
+        with service() as client:
+            self.assertEqual(client.get("/api/owner/approvals").status_code, 401)
+            choice = {"run_id": "run-web", "choice": "once"}
+            refused = client.post(
+                "/api/owner/approvals/q1", json=choice, headers=CHANGE
+            )
+            self.assertEqual(refused.status_code, 401)
+            signed_in(client)
+            agent = ApprovingAgent()
+            open_approval(client, "q1", agent)
+            unguarded = client.post("/api/owner/approvals/q1", json=choice)
+            self.assertEqual(unguarded.status_code, 403)
+            self.assertEqual(agent.approvals, [])
+
+    def test_the_owner_sees_pending_approvals_and_approves_once(self):
+        with service() as client:
+            signed_in(client)
+            agent = ApprovingAgent()
+            seen: list[dict] = []
+            client.app.state.events.publish = seen.append
+            open_approval(client, "q1", agent)
+            self.assertIn({"type": "approvals"}, seen)
+            listed = client.get("/api/owner/approvals").json()["approvals"]
+            self.assertEqual(
+                [
+                    (item["request_id"], item["run_id"], item["command"])
+                    for item in listed
+                ],
+                [("q1", "run-web", "Send an email to Maria")],
+            )
+            seen.clear()
+            approved = client.post(
+                "/api/owner/approvals/q1",
+                json={"run_id": "run-web", "choice": "once"},
+                headers=CHANGE,
+            )
+            self.assertEqual(approved.status_code, 200, approved.text)
+            self.assertEqual(approved.json(), {"request_id": "q1", "state": "approved"})
+            self.assertEqual(agent.approvals, [("run-web", "q1", "once")])
+            self.assertIn({"type": "approvals"}, seen)
+            self.assertEqual(
+                client.get("/api/owner/approvals").json(), {"approvals": []}
+            )
+            ledger = client.portal.call(client.app.state.tasks.ledger.approval, "q1")
+            self.assertEqual(ledger.decided_by, "web")
+
+    def test_the_owner_declines_and_a_second_answer_is_moot(self):
+        with service() as client:
+            signed_in(client)
+            agent = ApprovingAgent()
+            open_approval(client, "q2", agent)
+            denied = client.post(
+                "/api/owner/approvals/q2",
+                json={"run_id": "run-web", "choice": "deny"},
+                headers=CHANGE,
+            )
+            self.assertEqual(denied.json(), {"request_id": "q2", "state": "denied"})
+            again = client.post(
+                "/api/owner/approvals/q2",
+                json={"run_id": "run-web", "choice": "once"},
+                headers=CHANGE,
+            )
+            self.assertEqual(again.status_code, 409)
+            self.assertIn("already declined", again.json()["detail"])
+            self.assertEqual(agent.approvals, [("run-web", "q2", "deny")])
+
+    def test_a_background_task_approval_carries_the_task_title(self):
+        with service() as client:
+            signed_in(client)
+            tasks = client.app.state.tasks
+            task = client.portal.call(
+                partial(
+                    tasks.ledger.accept,
+                    title="Email Maria the notes",
+                    request="send it",
+                    read_only=False,
+                )
+            )
+            agent = ApprovingAgent()
+            event = {
+                "type": "approval.request",
+                "run_id": agent.run_id,
+                "request_id": "q5",
+                "command": "Send an email to Maria",
+            }
+            client.portal.call(
+                tasks.requested, event, agent, RunTrace(), None, task.id, None
+            )
+            listed = client.get("/api/owner/approvals").json()["approvals"]
+            self.assertEqual(listed[0]["title"], "Email Maria the notes")
+            self.assertEqual(listed[0]["task_id"], task.id)
+
+    def test_a_wrong_run_or_unknown_request_is_moot_and_never_acts(self):
+        with service() as client:
+            signed_in(client)
+            agent = ApprovingAgent()
+            open_approval(client, "q3", agent)
+            for request_id, run_id in (("q3", "other-run"), ("nothing", "run-web")):
+                with self.subTest(request_id=request_id):
+                    found = client.post(
+                        f"/api/owner/approvals/{request_id}",
+                        json={"run_id": run_id, "choice": "once"},
+                        headers=CHANGE,
+                    )
+                    self.assertEqual(found.status_code, 409)
+                    self.assertIsInstance(found.json()["detail"], str)
+            self.assertEqual(agent.approvals, [])
+            listed = client.get("/api/owner/approvals").json()["approvals"]
+            self.assertEqual([item["request_id"] for item in listed], ["q3"])
+
+    def test_a_web_answer_clears_the_question_on_the_connected_slate(self):
+        with service() as client:
+            signed_in(client)
+            token, _ = link(client)
+            agent = ApprovingAgent()
+            with client.websocket_connect(
+                "/api/device/socket", headers={"Authorization": f"Bearer {token}"}
+            ) as socket:
+                socket.send_text(HELLO)
+                open_approval(client, "q4", agent)
+                client.post(
+                    "/api/owner/approvals/q4",
+                    json={"run_id": "run-web", "choice": "once"},
+                    headers=CHANGE,
+                )
+                for _ in range(20):
+                    frame = json.loads(socket.receive_text())
+                    if frame.get("type") == "approval_cleared":
+                        break
+                self.assertEqual(
+                    frame, {"type": "approval_cleared", "request_id": "q4"}
+                )
 
 
 class SocketAuthTests(unittest.TestCase):

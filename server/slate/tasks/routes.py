@@ -8,11 +8,11 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from slate.access.devices import DeviceError
-from slate.access.routes import save_home
+from slate.access.routes import Owner, save_home
 from slate.agent.agent import agent_key
 from slate.home import QUERY_LIMIT, PlaceError
-from slate.tasks.ledger import LedgerError, MootError
-from slate.tasks.records import REQUEST_LIMIT, SUMMARY_LIMIT, TITLE_LIMIT
+from slate.tasks.ledger import Ledger, LedgerError, MootError
+from slate.tasks.records import REQUEST_LIMIT, SUMMARY_LIMIT, TITLE_LIMIT, Approval
 from slate.tasks.service import Tasks
 from slate.voice.routes import require_current
 
@@ -70,6 +70,24 @@ class GuardDecision(Body):
 class ApprovalChoice(Body):
     run_id: str = Field(min_length=1, max_length=256)
     choice: Literal["once", "deny"]
+
+
+async def waiting(ledger: Ledger, approval: Approval) -> dict:
+    task = await ledger.task(approval.task_id) if approval.task_id else None
+    return {
+        **approval.model_dump(
+            mode="json",
+            include={
+                "request_id",
+                "run_id",
+                "command",
+                "created_at",
+                "task_id",
+                "turn_id",
+            },
+        ),
+        "title": task.title if task else None,
+    }
 
 
 def tasks(request: Request) -> Tasks:
@@ -218,3 +236,29 @@ async def decide(
         logger.warning("Approval %s did not reach the agent: %r", request_id, error)
         raise HTTPException(502, "The agent did not take the approval") from error
     return approval.model_dump(mode="json")
+
+
+@router.get("/owner/approvals", dependencies=[Owner])
+async def owner_approvals(service: Service) -> dict:
+    found = await service.ledger.pending_approvals()
+    found.sort(key=lambda approval: (approval.created_at, approval.request_id))
+    return {
+        "approvals": [await waiting(service.ledger, approval) for approval in found]
+    }
+
+
+@router.post("/owner/approvals/{request_id}", dependencies=[Owner])
+async def owner_decide(request_id: str, body: ApprovalChoice, service: Service) -> dict:
+    try:
+        approval = await service.decide(request_id, body.run_id, body.choice, "web")
+    except MootError as error:
+        logger.info("slate.tasks.api: web answer to %s was moot: %s", request_id, error)
+        raise HTTPException(409, str(error)) from error
+    except LedgerError as error:
+        raise HTTPException(409, str(error)) from error
+    except Exception as error:
+        logger.warning("Web approval %s did not reach the agent: %r", request_id, error)
+        raise HTTPException(
+            502, "Slate couldn't pass your answer on. Try again."
+        ) from error
+    return {"request_id": approval.request_id, "state": approval.state}

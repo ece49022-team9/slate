@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from typing import Any, Literal, Protocol
 from uuid import uuid4
 
+from slate.access.events import EventBus
 from slate.home import Homes, Place
 from slate.tasks import speech
 from slate.tasks.judge import RunTrace, clipped, judge
@@ -20,6 +21,7 @@ from slate.time_zone import default_zone
 logger = logging.getLogger("slate.tasks")
 GATED_TOOL = re.compile(r"<([\w.-]+)>")
 TICK_SECONDS = 1.0
+ON_DEVICE = ("device", "live call")
 RETRY_SECONDS = 30.0
 CONNECTION_TRIES = 1
 QUIET_SECONDS = 10.0
@@ -185,8 +187,10 @@ class Tasks:
         *,
         clock: Callable[[], float] = time.time,
         homes: Homes | None = None,
+        events: EventBus | None = None,
     ) -> None:
         self.ledger = ledger
+        self.events = events
         self.agent_factory = agent_factory
         self.clock = clock
         self.homes = homes
@@ -215,8 +219,11 @@ class Tasks:
         agent_factory: Callable[[], Agent],
         homes: Homes | None = None,
         audits: Store | None = None,
+        events: EventBus | None = None,
     ) -> "Tasks":
-        return cls(Ledger(store, audits=audits), agent_factory, homes=homes)
+        return cls(
+            Ledger(store, audits=audits), agent_factory, homes=homes, events=events
+        )
 
     async def home(self) -> Place | None:
         if self.homes is None:
@@ -302,6 +309,10 @@ class Tasks:
 
     def kick(self) -> None:
         self.wake.set()
+
+    def approvals_changed(self) -> None:
+        if self.events is not None:
+            self.events.publish({"type": "approvals"})
 
     def connect(self, listener: Listener) -> None:
         if self.connection is not None:
@@ -575,6 +586,7 @@ class Tasks:
             logger.info("slate.tasks: refused %s in read-only %s", request_id, task_id)
             return approval
         self.live[request_id] = Live(agent, trace, notice, task_id)
+        self.approvals_changed()
         if notice is not None:
             await notice("approval", {"approval": approval})
         else:
@@ -608,10 +620,14 @@ class Tasks:
             await self.ledger.close_approval(
                 request_id, "cancelled", "agent refused", start=("deciding",)
             )
+            self.approvals_changed()
             raise
         approval = await self.ledger.close_approval(
             request_id, state, by, start=("deciding",)
         )
+        self.approvals_changed()
+        if by not in ON_DEVICE:
+            await self.clear_on_device(request_id)
         if approval is None:
             approval = await self.ledger.approval(request_id)
         if live.notice is not None:
@@ -654,6 +670,10 @@ class Tasks:
         )
         if closed is None:
             return
+        self.approvals_changed()
+        await self.clear_on_device(request_id)
+
+    async def clear_on_device(self, request_id: str) -> None:
         if request_id not in self.clears:
             self.clears.append(request_id)
         await self.flush_clears()

@@ -90,6 +90,14 @@ test('probeOf sorts failures into offline, unreachable, signed out and rejected'
   assert.deepEqual(probeOf(new ApiError(500, 'boom')), { kind: 'failed', message: 'boom' })
 })
 
+test('a refused setup link shows the service sentence once, never doubled', () => {
+  for (const said of ['That setup link was already used', 'That setup link expired; make a new one', 'That setup link is not valid']) {
+    const outcome = decideSession(false, probeOf(new ApiError(410, said), true), true)
+    assert.equal(outcome.error, said)
+    assert.equal(outcome.error.match(/That setup link/g).length, 1)
+  }
+})
+
 test('the banner is one message, only while offline or unreachable, and carries the page hint once', () => {
   fc.assert(fc.property(fc.boolean(), fc.boolean(), fc.string({ maxLength: 60 }), (online, reachable, hint) => {
     const banner = bannerFor({ online, reachable }, hint)
