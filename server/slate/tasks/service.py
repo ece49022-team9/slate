@@ -862,8 +862,18 @@ class Tasks:
                     item.task_id,
                     task.unconfirmed,
                 )
-            if result == "cancelled":
+            if (
+                result == "cancelled"
+                and getattr(connection.listener, "resting", None) is None
+            ):
                 connection.tries.pop(item.key, None)
+                return
+            if result == "cancelled":
+                logger.info(
+                    "slate.tasks: %s was stopped on the device; not replayed on "
+                    "this connection",
+                    item.delivery_id,
+                )
                 return
 
     async def played(self, delivery_id: str) -> None:
