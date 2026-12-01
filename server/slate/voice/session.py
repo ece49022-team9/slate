@@ -98,7 +98,7 @@ TOOL_LABELS = (
     ("browser_", "Looking at a page"),
     ("vision_analyze", "Looking at the picture"),
     ("session_search", "Checking past chats"),
-    ("memory", "Checking my memory"),
+    ("memory", "Using my memory"),
     ("run_python", "Working it out"),
     ("execute_code", "Working it out"),
     ("terminal", "Running a command"),
