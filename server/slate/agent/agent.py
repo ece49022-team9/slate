@@ -12,6 +12,7 @@ import httpx
 
 from slate.agent.runtime import settings
 from slate.board import ROOT
+from slate.home import Place, situation
 
 logger = logging.getLogger("slate.agent")
 Progress = Callable[[dict], Awaitable[None]]
@@ -40,7 +41,13 @@ INSTRUCTIONS = (
     "with one or two sentences to say out loud, in plain sentences with no "
     "markdown, tables, emoji, links, web addresses, or source citations. Name a "
     "source in words only if it matters. " + SCREEN + " "
-    "Don't say progress updates or your private reasoning. For work that will "
+    "When a request needs a tool other than a web search, first say one short "
+    'sentence the user hears while you work, like "Turning the orb blue now." or, '
+    'for something to remember, "Got it, I\'ll remember your locker is 281.", '
+    "then call the "
+    "tool, and don't repeat that sentence in your answer. That sentence never "
+    "says something was sent, bought, saved or finished. Don't say later progress "
+    "updates or your private reasoning. For work that will "
     "take more than about a minute, like research, browsing several pages, or "
     "coding, call the slate-device start_background_task tool with the turn's "
     "scope, a short title, the full request, and read_only true unless the work "
@@ -50,8 +57,10 @@ INSTRUCTIONS = (
     "OK. For work at a later time or on a schedule, call schedule_task the same "
     "way with at, an ISO time with its zone, or in_seconds, plus every_seconds to "
     "repeat it. Sending messages and spending money stop for the user's approval "
-    "on their own, so go ahead with those requests without asking again. After "
-    "you send, spend or change something, call report_outcome with status "
+    "on their own, so go ahead with those requests without asking again. To "
+    "remember something for the user, save it with the memory tool. After an "
+    "action the user had to approve, like sending a message, spending money or "
+    "running a command, call report_outcome with status "
     "finished or failed, a one sentence summary, and evidence: a short exact "
     "quote from the tool result that confirms it, such as a receipt or a value "
     "you read back. Slate only says it is done when that quote matches. "
@@ -103,6 +112,7 @@ class Agent:
         progress: Progress | None = None,
         *,
         device_context: str | None = None,
+        place: Place | None = None,
     ) -> str:
         requested = monotonic_ns()
         async with self.lock:
@@ -116,7 +126,7 @@ class Agent:
                 )
                 self.session_id = created["session"]["id"]
             self._timings["session_ready"] = monotonic_ns()
-            context = "Current date and time: " + datetime.now(UTC).isoformat()
+            context = situation(place, datetime.now(UTC))
             payload = {
                 "input": message,
                 "session_id": self.session_id,

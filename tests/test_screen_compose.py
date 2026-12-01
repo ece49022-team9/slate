@@ -193,6 +193,14 @@ class ScheduleCards(unittest.TestCase):
         later = schedule_card(TURN, "Dentist", NOON + 4 * 86400, NOON, None)
         self.assertEqual(later["data"]["sub"], "Sat Dec 5")
 
+    def test_a_slates_home_zone_wins_over_the_service_zone(self):
+        card = schedule_card(
+            TURN, "Call Mom", NOON + 5 * 3600, NOON, None, "America/Los_Angeles"
+        )
+        self.assertEqual(card["data"]["value"], "2:00 PM")
+        task = task_card(TURN, "task-1", "Headphones", NOON, "Asia/Kolkata")
+        self.assertEqual(task["data"]["since"], "10:30 PM")
+
     def test_a_repeating_job_says_how_often(self):
         card = schedule_card(TURN, "Stretch", NOON + 600, NOON, 3600)
         self.assertEqual(card["kind"], "answer")

@@ -16,8 +16,10 @@ import tomllib
 import urllib.request
 from pathlib import Path
 
+import httpx
 import modal
 
+from slate import serving
 from slate.agent import runtime
 from slate.agent.agent import Agent
 from slate.board import ROOT
@@ -265,24 +267,9 @@ class Slate:
         self.devices = threading.Thread(target=keep_devices, args=(self.stopping,))
         self.devices.start()
 
-    @modal.web_server(8000, startup_timeout=60)
+    @modal.web_server(serving.PORT, startup_timeout=60)
     def serve(self) -> None:
-        self.processes.append(
-            subprocess.Popen(
-                [
-                    sys.executable,
-                    "-m",
-                    "uvicorn",
-                    "slate.app:app",
-                    "--host",
-                    "0.0.0.0",
-                    "--port",
-                    "8000",
-                    "--ws-ping-interval",
-                    "20",
-                ]
-            )
-        )
+        self.processes.append(subprocess.Popen([sys.executable, "-m", "slate.serving"]))
 
     @modal.web_server(8642, startup_timeout=60)
     def agent(self) -> None:
@@ -391,6 +378,70 @@ def setup_link() -> None:
     print(f"slate.cloud: open this once within an hour to sign in: {link}")
 
 
+def owner_client() -> httpx.Client:
+    settings = local_settings()
+    if "url" not in settings:
+        raise RuntimeError("slate.cloud: no service URL; run make cloud-deploy")
+    client = httpx.Client(base_url=settings["url"].rstrip("/"), timeout=60)
+    invite = client.post(
+        "/api/owner/invites",
+        headers={"Authorization": f"Bearer {settings['owner_key']}"},
+    )
+    invite.raise_for_status()
+    code = invite.json()["link"].rsplit("#invite=", 1)[1]
+    signed = client.post(
+        "/api/owner/session", json={"invite": code}, headers={"X-Slate-Request": "1"}
+    )
+    signed.raise_for_status()
+    return client
+
+
+def set_home(place: str, device: str | None) -> None:
+    put_home = {"X-Slate-Request": "1"}
+    client = owner_client()
+    try:
+        found = client.get("/api/places", params={"q": place})
+        found.raise_for_status()
+        places = found.json()["places"]
+        if not places:
+            raise RuntimeError(f"slate.cloud: no place called {place!r}")
+        chosen = places[0]
+        listed = client.get("/api/devices")
+        listed.raise_for_status()
+        devices = [
+            entry
+            for entry in listed.json()
+            if device in (None, entry["id"], entry["name"])
+        ]
+        if device in (None, "bench"):
+            saved = client.put("/api/bench/home", json=chosen, headers=put_home)
+            saved.raise_for_status()
+            home = saved.json()["home"]
+            print(
+                f"slate.cloud: the operator Slate lives in {home['city']}, "
+                f"{home['region']}, {home['country']} ({home['time_zone']}); "
+                f"online={saved.json()['online']}"
+            )
+        elif not devices:
+            raise RuntimeError(f"slate.cloud: no linked Slate matches {device!r}")
+        for entry in devices:
+            saved = client.put(
+                f"/api/devices/{entry['id']}/home",
+                json=chosen,
+                headers=put_home,
+            )
+            saved.raise_for_status()
+            home = saved.json()["home"]
+            print(
+                f"slate.cloud: {entry['name']} ({entry['id']}) lives in "
+                f"{home['city']}, {home['region']}, {home['country']} "
+                f"({home['time_zone']}); online={saved.json()['online']}"
+            )
+        client.delete("/api/owner/session", headers={"X-Slate-Request": "1"})
+    finally:
+        client.close()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     commands = {
@@ -399,8 +450,16 @@ def main() -> None:
         "dashboard": dashboard,
         "setup-link": setup_link,
     }
-    parser.add_argument("command", choices=list(commands))
-    commands[parser.parse_args().command]()
+    parser.add_argument("command", choices=[*commands, "home"])
+    parser.add_argument("--place")
+    parser.add_argument("--device")
+    args = parser.parse_args()
+    if args.command == "home":
+        if not args.place:
+            parser.error("home needs --place, such as 'West Lafayette, Indiana'")
+        set_home(args.place, args.device)
+        return
+    commands[args.command]()
 
 
 if __name__ == "__main__":

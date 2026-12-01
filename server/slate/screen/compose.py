@@ -163,26 +163,27 @@ def compose(turn_id: str, block: str) -> Shown:
     return Shown()
 
 
-def zone() -> zoneinfo.ZoneInfo:
+def zone(name: str | None = None) -> zoneinfo.ZoneInfo:
     try:
-        return zoneinfo.ZoneInfo(os.getenv("SLATE_TIME_ZONE", DEFAULT_ZONE))
+        return zoneinfo.ZoneInfo(name or os.getenv("SLATE_TIME_ZONE", DEFAULT_ZONE))
     except (zoneinfo.ZoneInfoNotFoundError, ValueError):
         logger.error("slate.screen: unknown time zone; using %s", DEFAULT_ZONE)
         return zoneinfo.ZoneInfo(DEFAULT_ZONE)
 
 
-def clock(at: float) -> str:
-    return datetime.fromtimestamp(at, zone()).strftime("%I:%M %p").lstrip("0")
+def clock(at: float, where: str | None = None) -> str:
+    return datetime.fromtimestamp(at, zone(where)).strftime("%I:%M %p").lstrip("0")
 
 
-def day(at: float, now: float) -> str:
-    when = datetime.fromtimestamp(at, zone()).date()
-    today = datetime.fromtimestamp(now, zone()).date()
+def day(at: float, now: float, where: str | None = None) -> str:
+    when = datetime.fromtimestamp(at, zone(where)).date()
+    today = datetime.fromtimestamp(now, zone(where)).date()
     if when == today:
         return "Today"
     if (when - today).days == 1:
         return "Tomorrow"
-    return datetime.fromtimestamp(at, zone()).strftime("%a %b %d").replace(" 0", " ")
+    shown = datetime.fromtimestamp(at, zone(where)).strftime("%a %b %d")
+    return shown.replace(" 0", " ")
 
 
 def every(seconds: int) -> str:
@@ -197,7 +198,12 @@ def every(seconds: int) -> str:
 
 
 def schedule_card(
-    turn_id: str, title: str, at: float, now: float, every_seconds: int | None
+    turn_id: str,
+    title: str,
+    at: float,
+    now: float,
+    every_seconds: int | None,
+    where: str | None = None,
 ) -> dict | None:
     left = round(at - now)
     soon = left <= TIMER_SOON_SECONDS or bool(TIMER_WORDS.search(title))
@@ -206,22 +212,24 @@ def schedule_card(
             "label": clip(title, 20),
             "total_s": left,
             "remaining_s": left,
-            "rings_at": clock(at),
+            "rings_at": clock(at, where),
         }
         return card(turn_id, "timer", data, "schedule-timer")
     data = {
         "label": "Reminder set" if every_seconds is None else "Repeating reminder",
-        "value": clock(at),
-        "sub": every(every_seconds) if every_seconds else day(at, now),
+        "value": clock(at, where),
+        "sub": every(every_seconds) if every_seconds else day(at, now, where),
         "title": clip(title, LIMITS["title"]),
     }
     return card(turn_id, "answer", data, "schedule-reminder")
 
 
-def task_card(turn_id: str, task_id: str, title: str, since: float) -> dict | None:
+def task_card(
+    turn_id: str, task_id: str, title: str, since: float, where: str | None = None
+) -> dict | None:
     data = {
         "task_id": task_id[-32:],
         "title": clip(title, 32),
-        "since": clock(since),
+        "since": clock(since, where),
     }
     return card(turn_id, "task", data, "task", TASK_TTL_SECONDS)

@@ -43,9 +43,11 @@ AUDIO_BATCH = 256
     scaledown_window=IDLE_SECONDS,
     timeout=300,
     startup_timeout=600,
+    enable_memory_snapshot=True,
+    experimental_options={"enable_gpu_snapshot": True},
 )
 class SpeechToText:
-    @modal.enter()
+    @modal.enter(snap=True)
     def load(self) -> None:
         started = time.monotonic_ns()
         logging.basicConfig(level=logging.INFO)

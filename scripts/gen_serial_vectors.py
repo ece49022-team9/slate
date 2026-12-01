@@ -174,6 +174,10 @@ def build() -> dict:
     truncated = valid_wire[: HEADER.size + 2]
     second_wire = encode(single, frame=6, flags=0, copy_us=12)
 
+    cut_one = encode(np.zeros((1, 1), np.uint16), frame=1)[:-1]
+    ends_in_0x01 = encode(np.full((20, 14), 0xFFFD, np.uint16), frame=2)
+    assert ends_in_0x01[-1] == 0x01
+
     bad_runs_payload = struct.pack("<HH", 0x8000 | 99, 0x1234)
     bad_runs_header = HEADER.pack(MAGIC, 1, RUNS, 0, 2, 2, 13, 0, len(bad_runs_payload))
     bad_runs_wire = (
@@ -232,6 +236,10 @@ def build() -> dict:
         scan_vector(
             "crc_mismatch_partial_tail_magic", bytes(flipped_crc)[:-1] + MAGIC[:2]
         ),
+        scan_vector(
+            "crc_mismatch_then_frame_ending_in_0x01",
+            cut_one + b"\r\n" + ends_in_0x01,
+        ),
         scan_vector("bad_runs_count", bad_runs_wire),
         scan_vector("zero_run_token", zero_token_wire),
         scan_vector("odd_runs_payload", odd_runs_wire),
@@ -269,6 +277,10 @@ def build() -> dict:
         stream_vector(
             "truncated_frame_resyncs_to_next_frame",
             [truncated, b"middle\r\n", second_wire, b"tail\r\n"],
+        ),
+        stream_vector(
+            "cut_frame_then_frame_ending_in_0x01_in_one_chunk",
+            [cut_one + b"\r\n" + ends_in_0x01],
         ),
         stream_vector(
             "partial_magic_split_across_chunks",
