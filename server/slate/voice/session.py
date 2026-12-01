@@ -26,7 +26,7 @@ from slate.device import (
     TextRequest,
     agent_context,
 )
-from slate.home import Homes, Place, situation
+from slate.home import Homes, Place, live_zone, situation
 from slate.plain_text import PlainStream, for_display, for_speech
 from slate.screen.cards import verdict
 from slate.screen.compose import compose, schedule_card, task_card
@@ -441,7 +441,9 @@ class VoiceSession:
             await self.send_time_zone()
         if self.call is not None:
             place = await self.place()
-            self.call.resituate(situation(place, datetime.now(UTC), "live"))
+            self.call.resituate(
+                situation(place, datetime.now(UTC), "live"), live_zone(place)
+            )
 
     async def send_time_zone(self) -> None:
         place = await self.place()
@@ -935,6 +937,7 @@ class VoiceSession:
             place = await self.place()
             call = LiveCall(
                 situation=situation(place, datetime.now(UTC), "live"),
+                zone=live_zone(place),
                 delegate=self.handoff,
                 approve=self.live_approve,
                 speak=voice.put_nowait,

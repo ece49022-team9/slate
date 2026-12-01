@@ -1,13 +1,17 @@
 import asyncio
 import base64
 import json
+import re
 import time
 import unittest
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime, timedelta
 from functools import partial
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
+from slate.home import CLOCK, Place, situation
+from slate.time_zone import default_zone
 from slate.voice.live import (
     BACK_ON_THE_LINE,
     BACKEND_CONTEXT,
@@ -142,6 +146,17 @@ class FakeLive:
         return await self.events.get()
 
 
+START = datetime(2026, 12, 1, 22, 43, 10, tzinfo=UTC)
+LAFAYETTE = Place(
+    city="West Lafayette",
+    region="Indiana",
+    country="United States",
+    latitude=40.4259,
+    longitude=-86.9081,
+    time_zone="America/Indiana/Indianapolis",
+)
+
+
 def section(text: str, start: str, end: str) -> str:
     return text[text.index(start) : text.index(end, text.index(start))]
 
@@ -243,6 +258,156 @@ class LiveCallTests(unittest.IsolatedAsyncioTestCase):
             delegate=AsyncMock(), approve=AsyncMock(), speak=Mock(), send=AsyncMock()
         )
         self.assertEqual(plain.config()["instructions"], INSTRUCTIONS)
+
+    def clocked(self, live: FakeLive) -> list[str]:
+        return [
+            note["content"]
+            for note in live.thinking
+            if note["content"].startswith(CLOCK)
+        ]
+
+    async def heard(self, live: FakeLive, call: LiveCall, text: str) -> None:
+        live.events.put_nowait(words("input", 0, text))
+        async with asyncio.timeout(5):
+            while not live.events.empty():
+                await asyncio.sleep(0.01)
+        await self.settle(call)
+
+    async def test_a_call_starts_with_the_local_time_and_date_in_its_instructions(
+        self,
+    ):
+        for place, home in ((LAFAYETTE, "West Lafayette, Indiana"), (None, None)):
+            live = FakeLive()
+            call = LiveCall(
+                delegate=AsyncMock(),
+                approve=AsyncMock(),
+                speak=Mock(),
+                send=AsyncMock(),
+                client=live.client(),
+                situation=situation(place, START, "live"),
+                zone="America/Indiana/Indianapolis",
+                now=lambda: START,
+            )
+            for instructions in (
+                call.config()["instructions"],
+                call.media()["instructions"],
+            ):
+                self.assertTrue(instructions.startswith(INSTRUCTIONS.rstrip()))
+                self.assertIn(
+                    "It was 5:43 PM EST on Tuesday, December 1, 2026", instructions
+                )
+                self.assertIn("America/Indiana/Indianapolis", instructions)
+                self.assertIn("answer it yourself", instructions)
+                if home:
+                    self.assertIn(home, instructions)
+            self.assertEqual(call.clocked, "5:43 PM EST on Tuesday, December 1, 2026")
+
+    async def test_the_time_is_brought_up_to_date_once_per_new_minute_they_speak_in(
+        self,
+    ):
+        now = [START]
+        live = FakeLive()
+        call = LiveCall(
+            delegate=AsyncMock(),
+            approve=AsyncMock(),
+            speak=Mock(),
+            send=AsyncMock(),
+            client=live.client(),
+            situation=situation(LAFAYETTE, START, "live"),
+            zone="America/Indiana/Indianapolis",
+            now=lambda: now[0],
+        )
+        call.connection = live
+        listening = asyncio.ensure_future(call.receive())
+        await self.heard(live, call, " What time")
+        self.assertEqual(self.clocked(live), [])
+        now[0] = START + timedelta(seconds=55)
+        await self.heard(live, call, " is it?")
+        self.assertEqual(
+            self.clocked(live),
+            ["The time now: 5:44 PM EST on Tuesday, December 1, 2026."],
+        )
+        await self.heard(live, call, " And the date?")
+        self.assertEqual(len(self.clocked(live)), 1)
+        await self.heard(live, call, " [laughs]")
+        self.assertEqual(len(self.clocked(live)), 1)
+        call.started.set()
+        call.reconnecting(SimpleNamespace(close_code=1006, attempt=1, max_attempts=5))
+        await self.settle(call)
+        self.assertIn("It was 5:43 PM EST", live.starts[-1]["instructions"])
+        await self.heard(live, call, " Still there?")
+        self.assertEqual(
+            self.clocked(live),
+            ["The time now: 5:44 PM EST on Tuesday, December 1, 2026."] * 2,
+        )
+        now[0] = START + timedelta(hours=26)
+        await self.heard(live, call, " What day is it?")
+        self.assertEqual(
+            self.clocked(live)[-1],
+            "The time now: 7:43 PM EST on Wednesday, December 2, 2026.",
+        )
+        self.assertTrue(all(note["delegation_id"] is None for note in live.thinking))
+        await live.close()
+        await listening
+
+    async def test_a_new_home_moves_the_clock_to_its_time_zone(self):
+        now = [START]
+        live = FakeLive()
+        call = LiveCall(
+            delegate=AsyncMock(),
+            approve=AsyncMock(),
+            speak=Mock(),
+            send=AsyncMock(),
+            client=live.client(),
+            situation=situation(LAFAYETTE, START, "live"),
+            zone="America/Indiana/Indianapolis",
+            now=lambda: now[0],
+        )
+        call.connection = live
+        phoenix = LAFAYETTE.model_copy(
+            update={
+                "city": "Phoenix",
+                "region": "Arizona",
+                "time_zone": "America/Phoenix",
+            }
+        )
+        call.resituate(situation(phoenix, START, "live"), phoenix.time_zone)
+        await self.settle(call)
+        (moved,) = [note["content"] for note in live.thinking]
+        self.assertTrue(moved.startswith(MOVED))
+        self.assertIn("It was 3:43 PM MST on Tuesday, December 1, 2026", moved)
+        self.assertIn("It was 3:43 PM MST", call.config()["instructions"])
+        listening = asyncio.ensure_future(call.receive())
+        await self.heard(live, call, " What time is it?")
+        self.assertEqual(self.clocked(live), [])
+        now[0] = START + timedelta(minutes=1)
+        await self.heard(live, call, " Now?")
+        self.assertEqual(
+            self.clocked(live),
+            ["The time now: 3:44 PM MST on Tuesday, December 1, 2026."],
+        )
+        await live.close()
+        await listening
+
+    async def test_a_call_without_a_zone_never_adds_clock_notes(self):
+        now = [START]
+        live = FakeLive()
+        call = LiveCall(
+            delegate=AsyncMock(),
+            approve=AsyncMock(),
+            speak=Mock(),
+            send=AsyncMock(),
+            client=live.client(),
+            now=lambda: now[0],
+        )
+        call.connection = live
+        listening = asyncio.ensure_future(call.receive())
+        now[0] = START + timedelta(hours=1)
+        await self.heard(live, call, " What time is it?")
+        self.assertEqual(live.thinking, [])
+        self.assertEqual(call.clocked, "")
+        await live.close()
+        await listening
 
     async def settle(self, call: LiveCall) -> None:
         async with asyncio.timeout(5):
@@ -626,6 +791,32 @@ class DeviceLiveCallTests(unittest.TestCase):
         )
         tool = next(e for e in events if e["type"] == "tool")
         self.assertEqual(tool["tool"], "slate agent")
+
+    def test_a_device_call_opens_with_the_local_time_date_and_zone(self):
+        live = FakeLive()
+        with (
+            cloud(FakeAgent()) as client,
+            patch(
+                "slate.voice.session.LiveCall", partial(LiveCall, client=live.client())
+            ),
+        ):
+            with client.websocket_connect("/api/device/socket", headers=AUTH) as socket:
+                socket.send_text(json.dumps({"type": "hello", "rate": RATE}))
+                socket.send_text(json.dumps({"type": "live"}))
+                started = json.loads(socket.receive_text())
+                socket.send_text(json.dumps({"type": "hangup"}))
+                while json.loads(socket.receive_text())["type"] != "live":
+                    continue
+        self.assertEqual(started["state"], "started")
+        instructions = live.starts[0]["instructions"]
+        self.assertTrue(instructions.startswith(INSTRUCTIONS.rstrip()))
+        self.assertIn(default_zone(), instructions)
+        self.assertRegex(
+            instructions,
+            r"It was \d{1,2}:\d{2} [AP]M \w+ on \w+day, \w+ \d{1,2}, \d{4} when",
+        )
+        self.assertNotIn("You have no clock", instructions)
+        self.assertTrue(re.search(re.escape(CLOCK), instructions))
 
     def test_device_socket_carries_a_webrtc_offer_and_its_answer(self):
         live = FakeLive()

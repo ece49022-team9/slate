@@ -5,6 +5,7 @@ import re
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import asdict, dataclass, field
+from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -13,6 +14,7 @@ from uuid import uuid4
 import numpy as np
 from openai import AsyncOpenAI
 
+from slate.home import CLOCK, live_clock
 from slate.voice.audio import SAMPLE_RATE
 from slate.voice.timing import Timeline
 
@@ -230,9 +232,15 @@ class LiveCall:
         rate: int = SAMPLE_RATE,
         client: AsyncOpenAI | None = None,
         situation: str = "",
+        zone: str | None = None,
+        now: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self.id = uuid4().hex
         self.instructions = placed(situation)
+        self.now = now
+        self.zone = zone
+        self.situated = self.clock()
+        self.clocked = self.situated
         self.delegate = delegate
         self.approve = approve
         self.speak = speak
@@ -274,6 +282,15 @@ class LiveCall:
         self.tasks: set[asyncio.Task] = set()
         self.finished_seconds = 0.0
         self.session_seconds = 0.0
+
+    def clock(self) -> str:
+        return live_clock(self.zone, self.now()) if self.zone else ""
+
+    def tick(self) -> None:
+        clock = self.clock()
+        if clock and clock != self.clocked:
+            self.clocked = clock
+            self.think(f"{CLOCK} {clock}.", None)
 
     @property
     def seconds(self) -> float:
@@ -386,6 +403,7 @@ class LiveCall:
         if self.restarting:
             return
         self.restarting = True
+        self.clocked = self.situated
         self.finished_seconds += self.session_seconds
         self.session_seconds = 0.0
         self.spawn(self.connection.session.start(session=self.config()))
@@ -399,8 +417,12 @@ class LiveCall:
             event.max_attempts,
         )
 
-    def resituate(self, situation: str) -> None:
+    def resituate(self, situation: str, zone: str | None = None) -> None:
         self.instructions = placed(situation)
+        if zone is not None:
+            self.zone = zone
+            self.situated = self.clock()
+            self.clocked = self.situated
         if self.connection is None:
             return
         logger.info("Call %s now has a new home in its instructions", self.id)
@@ -669,6 +691,7 @@ class LiveCall:
         kept, self.kept = self.kept, {}
         for text, delegation_id in kept.values():
             self.think(text, delegation_id)
+        self.tick()
 
     def think(self, text: str, delegation_id: str | None) -> None:
         if self.connection is None:
