@@ -19,6 +19,7 @@ from pathlib import Path
 import httpx
 import modal
 
+from slate import serving
 from slate.agent import runtime
 from slate.agent.agent import Agent
 from slate.board import ROOT
@@ -266,24 +267,9 @@ class Slate:
         self.devices = threading.Thread(target=keep_devices, args=(self.stopping,))
         self.devices.start()
 
-    @modal.web_server(8000, startup_timeout=60)
+    @modal.web_server(serving.PORT, startup_timeout=60)
     def serve(self) -> None:
-        self.processes.append(
-            subprocess.Popen(
-                [
-                    sys.executable,
-                    "-m",
-                    "uvicorn",
-                    "slate.app:app",
-                    "--host",
-                    "0.0.0.0",
-                    "--port",
-                    "8000",
-                    "--ws-ping-interval",
-                    "20",
-                ]
-            )
-        )
+        self.processes.append(subprocess.Popen([sys.executable, "-m", "slate.serving"]))
 
     @modal.web_server(8642, startup_timeout=60)
     def agent(self) -> None:
