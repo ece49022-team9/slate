@@ -134,6 +134,28 @@ class ProtocolDeviceSilenceTests(unittest.IsolatedAsyncioTestCase):
             self.assertIsNone(device.lost)
             await device.close()
 
+    async def test_converse_raises_when_the_service_refuses_the_start(self):
+        async def refusing(socket):
+            await socket.recv()
+            await socket.send(json.dumps({"type": "keepalive"}))
+            await socket.recv()
+            await socket.send(json.dumps({"type": "cancelled", "message": "busy"}))
+            try:
+                while True:
+                    await asyncio.sleep(SILENCE / 4)
+                    await socket.send(json.dumps({"type": "keepalive"}))
+            except websockets.ConnectionClosed:
+                pass
+
+        async def chunks():
+            yield b"\x01\x00" * 320
+
+        async with websockets.serve(refusing, "127.0.0.1", 0) as server:
+            port = server.sockets[0].getsockname()[1]
+            async with asyncio.timeout(3):
+                with self.assertRaisesRegex(RuntimeError, "busy"):
+                    await converse(chunks(), f"http://127.0.0.1:{port}", "token")
+
     async def test_converse_raises_instead_of_hanging_on_a_silent_service(self):
         async def chunks():
             yield b"\x01\x00" * 320

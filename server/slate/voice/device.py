@@ -184,6 +184,10 @@ async def converse(
                 silence.heard(turn)
                 if turn.get("type") == "turn":
                     break
+                if turn.get("type") in ("error", "cancelled"):
+                    raise RuntimeError(
+                        turn.get("message", f"slate.voice: start {turn['type']}")
+                    )
             if turn.get("type") != "turn":
                 raise RuntimeError(f"slate.voice: expected a turn, got {turn}")
             timing.mark("turn_ready")

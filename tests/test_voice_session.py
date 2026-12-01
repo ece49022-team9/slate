@@ -180,7 +180,10 @@ class DeviceSocketTests(unittest.TestCase):
         self.assertEqual(caught.exception.code, 4400)
 
     def test_a_device_that_announces_keepalive_hears_one_before_its_turn(self):
-        with cloud(FakeAgent()) as client:
+        with (
+            patch("slate.voice.session.LINK_KEEPALIVE_SECONDS", 0.05),
+            cloud(FakeAgent()) as client,
+        ):
             with client.websocket_connect("/api/device/socket", headers=AUTH) as socket:
                 socket.send_text(json.dumps({"type": "hello", "keepalive": True}))
                 self.assertEqual(
