@@ -45,7 +45,9 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
       }
     })
     const timer = setInterval(() => {
-      if (!events.connected && document.visibilityState === 'visible') load()
+      if (events.connected || document.visibilityState !== 'visible') return
+      load()
+      loadTurn()
     }, 30_000)
     return () => { live = false; unsubscribe(); clearInterval(timer) }
   }, [id, offline])
