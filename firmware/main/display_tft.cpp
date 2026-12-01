@@ -122,7 +122,8 @@ struct EyeDraw {
   int cos[2];
   int x0[2];
   int y0[2];
-  int size[2];
+  int w[2];
+  int h[2];
   int open;
 };
 
@@ -560,13 +561,15 @@ EyeDraw eye_geometry(const FaceState& face, int cx, int cy, int r16, int size16)
     d.ey[i] = cy * 16 + 8 + floor_div(eye.y * r16, 256);
     d.half[i] = eye.half * size16 / 256;
     d.rad[i] = eye.rad * size16 / 256;
-    const int reach = (eye.half + eye.rad) * size16 / 256 / 16 + 2;
-    d.x0[i] = floor_div(d.ex[i], 16) - reach;
-    d.y0[i] = floor_div(d.ey[i], 16) - reach;
-    d.size[i] = 2 * reach + 1;
     const int angle = ((eye.tilt % 360) + 360) % 360;
     d.sin[i] = TFT_EYES_SIN[angle];
     d.cos[i] = TFT_EYES_SIN[(angle + 90) % 360];
+    const int reach_x = (std::abs(d.half[i] * d.sin[i]) / 1024 + d.rad[i]) / 16 + 2;
+    const int reach_y = (std::abs(d.half[i] * d.cos[i]) / 1024 + d.rad[i]) / 16 + 2;
+    d.x0[i] = floor_div(d.ex[i], 16) - reach_x;
+    d.y0[i] = floor_div(d.ey[i], 16) - reach_y;
+    d.w[i] = 2 * reach_x + 1;
+    d.h[i] = 2 * reach_y + 1;
   }
   return d;
 }
@@ -574,23 +577,25 @@ EyeDraw eye_geometry(const FaceState& face, int cx, int cy, int r16, int size16)
 void draw_eyes(uint16_t* pixels, const Item& item, const Rect& clip) {
   const EyeDraw& d = *static_cast<const EyeDraw*>(item.data);
   const int step = 16 / TFT_EYES_SAMPLES_VALUE;
-  const int64_t open = d.open;
   for (int i = 0; i < 2; ++i) {
-    const Rect area = intersect(clip, {d.x0[i], d.y0[i], d.x0[i] + d.size[i], d.y0[i] + d.size[i]});
-    const int64_t limit = int64_t(d.half[i]) * open * 1024;
-    const int64_t reach = int64_t(d.rad[i]) * open * 1024;
-    const int64_t reach2 = reach * reach;
+    const Rect area = intersect(clip, {d.x0[i], d.y0[i], d.x0[i] + d.w[i], d.y0[i] + d.h[i]});
+    const int32_t limit = d.half[i] * d.open * 1024;
+    const int32_t reach = d.rad[i] * d.open * 1024;
+    const int64_t reach2 = int64_t(reach) * reach;
+    const int32_t c = d.cos[i], sn = d.sin[i];
     for (int py = area.y0; py < area.y1; ++py) {
       for (int px = area.x0; px < area.x1; ++px) {
         int count = 0;
         for (int sy = 0; sy < TFT_EYES_SAMPLES_VALUE; ++sy) {
-          const int64_t wy = int64_t(py * 16 + sy * step + step / 2 - d.ey[i]) * 256;
+          const int32_t wy = (py * 16 + sy * step + step / 2 - d.ey[i]) * 256;
           for (int sx = 0; sx < TFT_EYES_SAMPLES_VALUE; ++sx) {
-            const int64_t wx = int64_t(px * 16 + sx * step + step / 2 - d.ex[i]) * open;
-            const int64_t u = wx * d.cos[i] + wy * d.sin[i];
-            const int64_t v = wx * d.sin[i] - wy * d.cos[i];
-            const int64_t near = v - std::min(limit, std::max(-limit, v));
-            if (u * u + near * near <= reach2) ++count;
+            const int32_t wx = (px * 16 + sx * step + step / 2 - d.ex[i]) * d.open;
+            const int32_t u = wx * c + wy * sn;
+            if (u > reach || u < -reach) continue;
+            const int32_t v = wx * sn - wy * c;
+            const int32_t near = v > limit ? v - limit : v < -limit ? v + limit : 0;
+            if (near > reach || near < -reach) continue;
+            if (int64_t(u) * u + int64_t(near) * near <= reach2) ++count;
           }
         }
         const int samples = TFT_EYES_SAMPLES_VALUE * TFT_EYES_SAMPLES_VALUE;
@@ -849,9 +854,9 @@ struct Builder {
     Item item{};
     item.kind = Kind::EYES;
     item.color = color;
-    Rect box{draw.x0[0], draw.y0[0], draw.x0[0] + draw.size[0], draw.y0[0] + draw.size[0]};
+    Rect box{draw.x0[0], draw.y0[0], draw.x0[0] + draw.w[0], draw.y0[0] + draw.h[0]};
     box = {std::min(box.x0, draw.x0[1]), std::min(box.y0, draw.y0[1]),
-           std::max(box.x1, draw.x0[1] + draw.size[1]), std::max(box.y1, draw.y0[1] + draw.size[1])};
+           std::max(box.x1, draw.x0[1] + draw.w[1]), std::max(box.y1, draw.y0[1] + draw.h[1])};
     item.x = int16_t(box.x0);
     item.y = int16_t(box.y0);
     item.w = int16_t(box.x1 - box.x0);
