@@ -315,6 +315,33 @@ class DetectorTest(unittest.TestCase):
         steps = strided([200] * 60)
         self.assertFalse(any(h for h, _ in device_detector(config, steps)))
 
+    def test_clear_window_drains_lockout_without_stale_scores(self) -> None:
+        config = WakeSettings(cutoff=242, window=4, warmup=20)
+        seq = (
+            [(1, 0)] * 20
+            + [(1, 255)] * 4
+            + [(1, 250)] * 2
+            + [(2, 0)] * 20
+            + [(1, 255)] * 4
+        )
+        values = [config.cutoff, config.window, config.warmup, len(seq)]
+        for inf, prob in seq:
+            values += [inf, prob]
+        dev = [
+            tuple(int(x) for x in line.split())
+            for line in device().run("detector", values)
+        ]
+        det = WakeDetector(config)
+        py = []
+        for inf, prob in seq:
+            if inf == 2:
+                det.clear_window()
+                py.append((0, det.average()))
+            else:
+                py.append((int(det.step(bool(inf), prob)), det.average()))
+        self.assertEqual(dev, py)
+        self.assertEqual(sum(h for h, _ in dev), 2)
+
 
 class EndpointTest(unittest.TestCase):
     @settings(max_examples=300, deadline=None)

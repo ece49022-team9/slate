@@ -7,9 +7,31 @@ constexpr size_t WAKE_FEATURES = 40;
 constexpr size_t WAKE_HOP_SAMPLES = 160;
 constexpr size_t WAKE_MAX_WINDOW = 16;
 constexpr size_t WAKE_PREROLL_HOPS = 40;
+constexpr size_t WAKE_TRACE_LINE_MAX = 640;
+
+constexpr uint8_t WAKE_TRACE_VALID = 1 << 0;
+constexpr uint8_t WAKE_TRACE_INFERRED = 1 << 1;
+constexpr uint8_t WAKE_TRACE_HEARD = 1 << 2;
+constexpr uint8_t WAKE_TRACE_ARMED = 1 << 3;
+constexpr uint8_t WAKE_TRACE_PCM = 1 << 4;
 
 int8_t wake_quantize(uint16_t feature);
 float wake_level_db(const int16_t* samples, size_t count);
+uint32_t wake_crc32(const uint8_t* data, size_t size, uint32_t seed = 0);
+size_t wake_base64_encode(const uint8_t* data, size_t size, char* out, size_t capacity);
+
+struct WakeTraceHop {
+  uint32_t epoch;
+  uint32_t seq;
+  uint8_t flags;
+  uint8_t step;
+  uint8_t probability;
+  uint8_t average;
+  const int8_t* features;
+  const int16_t* pcm;
+};
+
+size_t wake_format_trace_hop(const WakeTraceHop& hop, char* out, size_t capacity);
 
 struct WakeGate {
   bool enabled;
@@ -30,6 +52,7 @@ class WakeDetector {
  public:
   explicit WakeDetector(WakeSettings settings);
   void reset();
+  void clear_window();
   bool step(bool inferred, uint8_t probability);
   uint8_t average() const;
 
@@ -103,5 +126,5 @@ class EnergyGate {
 };
 
 constexpr WakeSettings WAKE_DEFAULTS = {242, 4, 100};
-constexpr EndpointSettings ENDPOINT_DEFAULTS = {8.0f, -58.0f, 25, 25, 90, 600, 2000};
+constexpr EndpointSettings ENDPOINT_DEFAULTS = {11.5f, -58.0f, 25, 18, 90, 600, 2000};
 constexpr EnergyGateSettings ENERGY_GATE_DEFAULTS = {12.0f, -64.0f, 180, 150};

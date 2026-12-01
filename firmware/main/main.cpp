@@ -117,7 +117,7 @@ void setup() {
 #ifdef SLATE_TFT
   console_line("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, y or n to answer an approval, z to clear the display, b for TFT color bars, k for the next TFT SPI clock, u to turn the TFT upside down, v to send the screen as an image"
 #ifdef SLATE_WAKE
-               ", w to toggle the wake word, v to toggle wake word test mode"
+               ", w to toggle the wake word, q to toggle wake word test mode, f or F to stream wake features"
 #endif
   );
 #else
@@ -297,6 +297,8 @@ void loop() {
       wake_toggle();
     } else if (key == 'v') {
       wake_toggle_test();
+    } else if (key == 'f' || key == 'F') {
+      wake_toggle_trace(key == 'F');
 #endif
     } else if (key == 'z') {
       display_clear();
