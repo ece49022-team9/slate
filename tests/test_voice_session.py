@@ -715,6 +715,22 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertLess(order.index("spoke"), order.index("answer"))
 
+    async def test_speaks_its_preamble_before_fanning_out_or_checking_on_tasks(self):
+        for tool, answer in (
+            ("delegate_task", "Sony lasts longest and Bose is lightest."),
+            ("mcp_slate_device_list_tasks", "Still working on it, not done yet."),
+        ):
+            with self.subTest(tool=tool):
+                steps = [
+                    {"type": "message.interim", "text": "Let me check on that."},
+                    {"type": "tool.started", "tool": tool},
+                    {"type": "tool.completed", "tool": tool},
+                    {"type": "message.delta", "delta": answer},
+                ]
+                spoken, order = await self.preamble_turn(steps, answer)
+                self.assertEqual(spoken, ["Let me check on that.", answer])
+                self.assertLess(order.index("spoke"), order.index("answer"))
+
     async def test_speaks_a_preamble_cut_by_a_tool_without_commentary(self):
         steps = [
             {"type": "message.delta", "delta": "Got it, your locker is 281."},
