@@ -34,6 +34,7 @@ check:
 	npm --prefix web run lint
 	npm --prefix web run build
 	node --experimental-strip-types --test web/tests/*.test.mjs
+	node scripts/check_perf_budget.mjs
 
 web:
 	npm --prefix web run dev
