@@ -561,7 +561,89 @@ def render_header() -> str:
     lines.append(f"constexpr uint8_t TFT_WEATHER_CUT_ROLE = {WEATHER_ROLES['cut']};")
     lines.append("extern const uint16_t TFT_ATAN16[257];")
     lines.append("extern const float TFT_BREATH[120];")
+    lines += eyes_header()
     return "\n".join(lines) + "\n"
+
+
+def eyes_header() -> list[str]:
+    from slate.screen import eyes
+
+    lines = [
+        "",
+        "struct TftEye {",
+        "  int16_t x;",
+        "  int16_t y;",
+        "  int16_t half;",
+        "  int16_t rad;",
+        "  int16_t tilt;",
+        "};",
+        "",
+        "struct TftExpression {",
+        "  TftEye left;",
+        "  TftEye right;",
+        "  bool blink;",
+        "  int8_t drift_x;",
+        "  int8_t drift_y;",
+        "};",
+        "",
+        f"constexpr uint8_t TFT_EXPRESSION_COUNT = {len(eyes.EXPRESSIONS)};",
+    ]
+    for index, name in enumerate(eyes.EXPRESSIONS):
+        lines.append(f"constexpr uint8_t TFT_EYES_{name.upper()} = {index};")
+    for name in (
+        "CYCLE",
+        "TWEEN",
+        "BLINK_AT",
+        "SLEEP_AFTER",
+        "CLOSED",
+        "SAMPLES",
+        "CLOSER",
+    ):
+        lines.append(f"constexpr int TFT_EYES_{name}_VALUE = {getattr(eyes, name)};")
+    lines += [
+        f"constexpr unsigned TFT_EYES_BLINK_FRAMES = {len(eyes.BLINK)};",
+        "extern const TftExpression TFT_EXPRESSIONS[TFT_EXPRESSION_COUNT];",
+        "extern const char* const TFT_EXPRESSION_NAMES[TFT_EXPRESSION_COUNT];",
+        "extern const int16_t TFT_EYES_SINE[120];",
+        "extern const int16_t TFT_EYES_SIN[360];",
+        f"extern const int16_t TFT_EYES_EASE[{len(eyes.EASE)}];",
+        f"extern const int16_t TFT_EYES_BLINK[{len(eyes.BLINK)}];",
+    ]
+    return lines
+
+
+def eyes_source() -> list[str]:
+    from slate.screen import eyes
+
+    def values(name: str, items: list[int]) -> list[str]:
+        out = [f"const int16_t {name}[{len(items)}] = {{"]
+        for start in range(0, len(items), 16):
+            out.append(
+                "    " + ", ".join(str(v) for v in items[start : start + 16]) + ","
+            )
+        out.append("};")
+        return out
+
+    def eye(e) -> str:
+        return f"{{{e.x}, {e.y}, {e.half}, {e.rad}, {e.tilt}}}"
+
+    lines = ["const TftExpression TFT_EXPRESSIONS[TFT_EXPRESSION_COUNT] = {"]
+    for name, face in eyes.EXPRESSIONS.items():
+        dx, dy = eyes.DRIFTS.get(name, (0, 0))
+        blink = "true" if name in eyes.BLINKS else "false"
+        lines.append(
+            f"    {{{eye(face.left)}, {eye(face.right)}, {blink}, {dx}, {dy}}},"
+        )
+    lines.append("};")
+    names = ", ".join(f'"{name}"' for name in eyes.EXPRESSIONS)
+    lines.append(
+        f"const char* const TFT_EXPRESSION_NAMES[TFT_EXPRESSION_COUNT] = {{{names}}};"
+    )
+    lines += values("TFT_EYES_SINE", eyes.SINE)
+    lines += values("TFT_EYES_SIN", eyes.SIN)
+    lines += values("TFT_EYES_EASE", eyes.EASE)
+    lines += values("TFT_EYES_BLINK", eyes.BLINK)
+    return lines
 
 
 @functools.cache
@@ -638,6 +720,7 @@ def render_source() -> str:
             "    " + ", ".join(str(v) for v in table[start : start + 16]) + ","
         )
     lines.append("};")
+    lines += eyes_source()
     return "\n".join(lines) + "\n"
 
 

@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
-from slate.screen import assets
+from slate.screen import assets, eyes
 from slate.screen.draw import Canvas, F, H, W, from24, hex565, scale565
 
 PALETTE = {
@@ -28,11 +28,11 @@ WEATHER_COLORS = {role: hex565(value) for role, value in assets.WEATHER_COLORS.i
 
 STATUS_H = 24
 MARGIN = 8
-STAGE = {"cx": 119, "cy": 132, "scale": 1.3, "cap": 77, "symbol": 40}
+STAGE = {"cx": 119, "cy": 132, "scale": 1.3, "cap": 77, "symbol": 40, "eyes": 256}
 STAGE_WORD_TOP = 226
 STAGE_SUB_TOP = 250
 SUB_STEP = 20
-RAIL = {"cx": 52, "cy": 75, "scale": 0.8, "cap": 49, "symbol": 24}
+RAIL = {"cx": 52, "cy": 75, "scale": 0.8, "cap": 49, "symbol": 24, "eyes": 320}
 RAIL_WORD_X = 108
 CARD = {"x": 8, "y": 128, "w": 224, "h": 184}
 GLANCE_X = 12
@@ -117,6 +117,9 @@ class Scene:
     asked: str = ""
     pairing: int | None = None
     approval: bool = False
+    eye_from: str = ""
+    eye_since: int = 100
+    expression: str = ""
     content: str = ""
     note: str = ""
     outcome: Outcome = field(default_factory=Outcome)
@@ -302,10 +305,13 @@ def look_of(name: str):
 
 
 def draw_orb(cv, layout, scene: Scene, name: str, ring=None, hollow=False, dim=1.0):
-    _, color, symbol, _ = look_of(name)
+    _, color, _, _ = look_of(name)
     orb_color = from24(scene.color) if scene.color is not None else color
     level = scene.level if scene.state in (LISTEN, RESPOND) else 0
-    radius = breathing_radius(scene.radius, scene.frame, level)
+    asleep = eyes.expression_for(name, scene.eye_since, scene.expression) == "asleep"
+    radius = breathing_radius(
+        scene.radius, scene.frame // 2 if asleep else scene.frame, level
+    )
     core, half, scale = cv.orb(
         layout["cx"],
         layout["cy"],
@@ -318,15 +324,14 @@ def draw_orb(cv, layout, scene: Scene, name: str, ring=None, hollow=False, dim=1
     )
     if ring:
         ring(cv, layout, core, scale)
-    if symbol:
-        icon = icons()[f"{symbol}_{layout['symbol']}"]
-        tint = scale565(color, 12)
-        cv.icon(
-            layout["cx"] + 1 - icon.width // 2,
-            layout["cy"] + 1 - icon.height // 2,
-            icon,
-            {role: tint for role in (0, 1, 2, 9)},
-        )
+    look = eyes.state(
+        name, scene.eye_from, scene.eye_since, scene.frame, level, scene.expression
+    )
+    tint = color if hollow else scale565(orb_color, 12)
+    r16 = int(F(core) * F(16))
+    size16 = r16 * layout["eyes"] // 256
+    for x0, y0, alpha in eyes.masks(look, r16, size16, layout["cx"], layout["cy"]):
+        cv.blend(x0, y0, alpha, 15, tint)
 
 
 def state_word(cv, cx, top, word, color, width):

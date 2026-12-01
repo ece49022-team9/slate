@@ -74,6 +74,8 @@ void display_snapshot(DisplayConfig& config);
 DisplayStatus display_status(SlateState state, const DisplayConfig& config);
 void display_set_device(DisplayDevice device);
 void display_set_pairing(int32_t passkey);
+void display_set_expression(int index);
+int display_expression();
 int32_t display_pairing();
 DisplayDevice display_device();
 void display_pin_clock(int64_t epoch);
