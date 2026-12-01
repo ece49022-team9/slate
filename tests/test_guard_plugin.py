@@ -20,11 +20,16 @@ class FakeBrowser:
         self.elements: dict[str, dict] = {}
         self.url = YAHOO
         self.queries: list[list[str]] = []
+        self.scripts: list[str] = []
+        self.at_point = ""
 
     def run(self, key, command, query, timeout=5):
         self.queries.append(list(query))
         if query[0] == "url":
             return {"success": True, "data": {"url": self.url}}
+        if command == "eval":
+            self.scripts.append(query[0])
+            return {"success": True, "data": {"result": json.dumps(self.at_point)}}
         element = self.elements.get(query[1])
         if element is None:
             return {"success": False, "error": f"Could not locate element {query[1]}"}
@@ -79,7 +84,7 @@ def load_plugin(browser: FakeBrowser):
     return module
 
 
-class PluginTests(unittest.TestCase):
+class PluginCase(unittest.TestCase):
     def setUp(self) -> None:
         self.browser = FakeBrowser()
         self.plugin = load_plugin(self.browser)
@@ -90,6 +95,8 @@ class PluginTests(unittest.TestCase):
     def call(self, tool, args):
         return self.plugin.guard(tool, args, task_id="task-1", session_id="sess-1")
 
+
+class PluginTests(PluginCase):
     def test_the_yahoo_chart_click_runs_and_is_logged_as_passed(self):
         self.browser.elements["@e7"] = {"text": "1d", "type": "button"}
         self.assertIsNone(self.call("browser_click", {"ref": "e7"}))
@@ -169,6 +176,48 @@ class PluginTests(unittest.TestCase):
             [record["tool"] for record in self.recorded], ["terminal", "delegate_task"]
         )
         self.assertNotIn("ls", self.recorded[0]["label"])
+
+
+class RawBrowserPluginTests(PluginCase):
+    def test_a_cdp_click_reads_the_element_under_the_point(self):
+        self.browser.at_point = "Buy  Buy ANT"
+        directive = self.call(
+            "browser_cdp",
+            {
+                "method": "Input.dispatchMouseEvent",
+                "params": {"type": "mousePressed", "x": 412, "y": 630},
+            },
+        )
+        self.assertEqual(directive["action"], "approve")
+        [script] = self.browser.scripts
+        self.assertIn("elementFromPoint(412.0, 630.0)", script)
+        self.assertEqual(self.recorded[-1]["decision"], "asked")
+
+    def test_a_cdp_click_on_a_chart_range_passes(self):
+        self.browser.at_point = "1D"
+        self.assertIsNone(
+            self.call(
+                "browser_cdp",
+                {
+                    "method": "Input.dispatchMouseEvent",
+                    "params": {"type": "mousePressed", "x": 10, "y": 20},
+                },
+            )
+        )
+        self.assertEqual(self.recorded[-1]["label"], "1D")
+
+    def test_a_scripted_click_is_blocked_and_logged_without_its_script(self):
+        directive = self.call(
+            "browser_cdp",
+            {
+                "method": "Runtime.evaluate",
+                "params": {"expression": "secretButton.click()"},
+            },
+        )
+        self.assertEqual(directive["action"], "block")
+        self.assertIn("browser_click", directive["message"])
+        self.assertEqual(self.recorded[-1]["decision"], "blocked")
+        self.assertNotIn("secretButton", json.dumps(self.recorded))
 
 
 class AuditPostTests(unittest.TestCase):

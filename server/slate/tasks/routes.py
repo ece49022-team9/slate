@@ -59,7 +59,7 @@ class GuardDecision(Body):
     tool: str = Field(min_length=1, max_length=200)
     label: str = Field(default="", max_length=200)
     url: str = Field(default="", max_length=500)
-    decision: Literal["asked", "passed"]
+    decision: Literal["asked", "passed", "blocked"]
     reason: str = Field(default="", max_length=300)
     session_id: str = Field(default="", max_length=128)
     task_id: str = Field(default="", max_length=128)

@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 from hermes_cli.config import load_config_readonly
 from tools import browser_tool, browser_tool_lifecycle, browser_tool_session
 
-from .policy import FOCUSED, Decision, decide
+from .policy import FOCUSED, POINT, Decision, decide
 
 logger = logging.getLogger("slate.guard")
 TAKEN = "taken over the browser"
@@ -29,6 +29,17 @@ STALE_SECONDS = 40
 BUTTON_TYPES = ("submit", "button", "reset", "image")
 AUDIT_PATH = "/api/guard/decisions"
 AUDIT_SECONDS = 3
+AT_POINT = (
+    "(() => {{ const found = document.elementFromPoint({x}, {y}); "
+    "if (!found) return ''; "
+    "const target = found.closest('button,a,input,select,summary,[role=button],"
+    "[role=link],[role=menuitem],[onclick]') || found; "
+    "const kind = (target.getAttribute('type') || '').toLowerCase(); "
+    "const value = target.tagName === 'INPUT' && "
+    "['submit', 'button', 'reset', 'image'].includes(kind) ? target.value : ''; "
+    "return [target.innerText || '', value, "
+    "target.getAttribute('aria-label') || ''].join(' ').slice(0, 300); }})()"
+)
 
 
 class Taken(Exception):
@@ -203,10 +214,28 @@ def element_label(key: str, target: str) -> str:
     return " ".join(part for part in label if part)
 
 
+def at_point(key: str, ref: str) -> str:
+    x, y = (float(part) for part in ref.removeprefix(POINT).split(","))
+    result = browser_tool_session._run_browser_command(
+        key, "eval", [AT_POINT.format(x=x, y=y)], timeout=5
+    )
+    if not result.get("success"):
+        error = str(result.get("error") or "browser eval failed")
+        if TAKEN in error:
+            raise Taken(error)
+        raise LookupError(error)
+    found = (result.get("data") or {}).get("result") or ""
+    if isinstance(found, str) and found.startswith('"'):
+        found = json.loads(found)
+    return str(found)
+
+
 def page(task_id: str, ref: str | None) -> tuple[str, str]:
     key = browser_tool._last_session_key(task_id or "default")
     label = ""
-    if ref == FOCUSED:
+    if ref and ref.startswith(POINT):
+        label = at_point(key, ref)
+    elif ref == FOCUSED:
         label = element_label(key, FOCUSED)
     elif ref:
         label = element_label(key, browser_tool._at_ref(ref))
@@ -318,6 +347,9 @@ def guard(
         )
         decision, checked = Decision(tool_name), False
     noted(decision, session_id, task_id, checked)
+    if decision.block:
+        logger.info("slate.guard: %s blocked: %s", tool_name, decision.block)
+        return {"action": "block", "message": decision.block}
     if decision.ask is None:
         return None
     logger.info("slate.guard: approval required for %s: %s", tool_name, decision.ask)
