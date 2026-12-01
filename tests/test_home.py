@@ -182,7 +182,6 @@ class SituationTests(unittest.TestCase):
         self.assertIn("Tuesday, December 1, 2026, 1:04 PM EST", text)
         self.assertIn("2026-12-01T13:04:00-05:00", text)
         self.assertIn("West Lafayette, Indiana, United States", text)
-        self.assertIn("latitude 40.4259, longitude -86.9081", text)
         self.assertIn("A place they name always wins", text)
         self.assertIn("set_home_location", text)
         self.assertNotIn("UTC", text)
@@ -193,6 +192,43 @@ class SituationTests(unittest.TestCase):
         self.assertIn("12:04 PM CST", text)
         self.assertIn("no home location yet", text)
         self.assertIn("ask which city", text)
+
+    def test_background_work_is_never_told_to_ask_or_to_save_a_home(self):
+        for place in (LAFAYETTE, None):
+            text = situation(place, NOW, "task")
+            self.assertNotIn("set_home_location", text)
+            self.assertNotIn("ask which city", text)
+            self.assertIn("1:04 PM EST", text)
+        self.assertIn("don't guess", situation(None, NOW, "task"))
+        self.assertIn("West Lafayette", situation(LAFAYETTE, NOW, "task"))
+
+    def test_a_live_call_gets_the_city_zone_and_date_but_no_clock_or_tool(self):
+        for place in (LAFAYETTE, None):
+            text = situation(place, NOW, "live")
+            self.assertIn("Tuesday, December 1, 2026", text)
+            self.assertIn("America/Indiana/Indianapolis", text)
+            self.assertNotIn("1:04", text)
+            self.assertNotIn("set_home_location", text)
+            self.assertIn("delegate", text)
+        self.assertIn("West Lafayette, Indiana", situation(LAFAYETTE, NOW, "live"))
+
+    @settings(max_examples=200, deadline=None)
+    @given(
+        st.floats(min_value=-90, max_value=90, allow_nan=False),
+        st.floats(min_value=-180, max_value=180, allow_nan=False),
+        st.sampled_from(["turn", "task", "live"]),
+    )
+    def test_no_prompt_ever_carries_coordinates(self, latitude, longitude, audience):
+        place = Spot(
+            city="Here", country="There", latitude=latitude, longitude=longitude
+        ).place()
+        text = situation(place, NOW, audience)
+        self.assertNotIn("latitude", text)
+        self.assertNotIn("longitude", text)
+        for value in (place.latitude, place.longitude):
+            if value:
+                self.assertNotIn(f"{value:.2f}", text)
+                self.assertNotIn(f"{value:.4f}", text)
 
     @settings(max_examples=200, deadline=None)
     @given(
@@ -531,11 +567,13 @@ class Listener:
 class RecordingAgent:
     run_id = None
 
-    def __init__(self, places: list) -> None:
+    def __init__(self, places: list, audiences: list | None = None) -> None:
         self.places = places
+        self.audiences = audiences if audiences is not None else []
 
-    async def run(self, message, progress=None, *, place=None, **_):
+    async def run(self, message, progress=None, *, place=None, audience="turn", **_):
         self.places.append(place)
+        self.audiences.append(audience)
         return "It is 41 degrees and cloudy in West Lafayette."
 
     async def approve(self, run_id, request_id, choice):
@@ -549,12 +587,13 @@ class TaskTests(unittest.IsolatedAsyncioTestCase):
     async def test_background_work_runs_with_the_connected_slates_home(self):
         given: list = []
         asked: list = []
+        audiences: list = []
 
         async def homes(device_id):
             asked.append(device_id)
             return LAFAYETTE
 
-        tasks = Tasks.in_memory(lambda: RecordingAgent(given))
+        tasks = Tasks.in_memory(lambda: RecordingAgent(given, audiences))
         tasks.homes = homes
         tasks.connect(Listener())
         trace = RunTrace(read_only=True)
@@ -562,6 +601,7 @@ class TaskTests(unittest.IsolatedAsyncioTestCase):
         task = await tasks.accept("s", "Weather", "What's the weather?", True)
         await asyncio.wait_for(tasks.running[task.id], 5)
         self.assertEqual(given, [LAFAYETTE])
+        self.assertEqual(audiences, ["task"])
         self.assertEqual(asked, ["0123456789abcdef"])
         await tasks.close()
 

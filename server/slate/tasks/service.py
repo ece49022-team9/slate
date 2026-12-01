@@ -406,7 +406,10 @@ class Tasks:
         try:
             try:
                 answer = await agent.run(
-                    self.message(task, token), progress, place=await self.home()
+                    self.message(task, token),
+                    progress,
+                    place=await self.home(),
+                    audience="task",
                 )
                 status, error = "completed", ""
             except asyncio.CancelledError:

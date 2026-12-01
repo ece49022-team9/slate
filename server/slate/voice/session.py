@@ -805,7 +805,7 @@ class VoiceSession:
             voice: asyncio.Queue[bytes] = asyncio.Queue()
             place = await self.place()
             call = LiveCall(
-                situation=situation(place, datetime.now(UTC)),
+                situation=situation(place, datetime.now(UTC), "live"),
                 delegate=self.handoff,
                 approve=self.live_approve,
                 speak=voice.put_nowait,

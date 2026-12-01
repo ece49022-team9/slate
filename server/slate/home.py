@@ -3,6 +3,7 @@ import re
 import zoneinfo
 from collections.abc import Awaitable, Callable
 from datetime import datetime
+from typing import Literal
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
@@ -152,6 +153,7 @@ class Place(Spot):
 
 
 Homes = Callable[[str | None], Awaitable[Place | None]]
+Audience = Literal["turn", "task", "live"]
 
 
 def stored(value: object) -> Place | None:
@@ -174,28 +176,71 @@ def clock_line(zone: str, now: datetime) -> str:
     )
 
 
-def situation(place: Place | None, now: datetime, fallback: str | None = None) -> str:
+def today_line(zone: str, now: datetime) -> str:
+    local = now.astimezone(zoneinfo.ZoneInfo(zone))
+    return f"{local:%A}, {local:%B} {local.day}, {local.year}"
+
+
+def situation(place: Place | None, now: datetime, audience: Audience = "turn") -> str:
+    if audience == "live":
+        return live_situation(place, now)
     if place is None:
-        return (
+        clock = (
             "Current local date and time: "
-            + clock_line(fallback or default_zone(), now)
+            + clock_line(default_zone(), now)
             + ". That is Slate's default time zone, because this Slate has no home "
-            "location yet. If an answer depends on where the user is, such as the "
+            "location yet."
+        )
+        if audience == "task":
+            return clock + (
+                " Nobody can tell you where the user is during this task. If it "
+                "depends on where they are, such as the weather, local time or places "
+                "nearby, and the task names no place, don't guess one: say in your "
+                "summary that Slate doesn't know where it lives yet, and that the "
+                "user can tell Slate their city."
+            )
+        return clock + (
+            " If an answer depends on where the user is, such as the "
             "weather, local time or places nearby, ask which city they are in, then "
             "save it with the slate-device set_home_location tool so Slate knows "
             "next time."
         )
-    return (
+    they = "the task's words" if audience == "task" else "they"
+    here = (
         "Current local date and time at this Slate: "
         + clock_line(place.time_zone, now)
-        + f". This Slate's home is {place.label} (latitude {place.latitude:.4f}, "
-        f"longitude {place.longitude:.4f}). That is where the user is: use it for "
-        "the weather, the local time, places nearby, directions and reminders "
-        "whenever they don't name a place, and don't ask where they are. A place "
-        "they name always wins for that request. Give times in this time zone "
-        "unless they ask about another place. If they say they moved, or that "
+        + f". This Slate's home is {place.label}. That is where the user is: use it "
+        f"for the weather, the local time, places nearby, directions and reminders "
+        f"whenever {they} name no place. A place {they} name always wins for that "
+        f"request. Give times in this time zone unless {they} ask about another place."
+    )
+    if audience == "task":
+        return here
+    return here + (
+        " Don't ask where they are. If they say they moved, or that "
         "Slate now lives somewhere else, call the slate-device set_home_location "
         "tool with the scope and the new city, then confirm the city it saved."
+    )
+
+
+def live_situation(place: Place | None, now: datetime) -> str:
+    if place is None:
+        zone = default_zone()
+        where = (
+            f"Today is {today_line(zone, now)} in Slate's default time zone, "
+            f"{zone}. This Slate has no home location yet."
+        )
+    else:
+        where = (
+            f"Today is {today_line(place.time_zone, now)} at this Slate's home, "
+            f"{place.label}, in the {place.time_zone} time zone. That is where the "
+            "user is unless they name another place."
+        )
+    return where + (
+        " You have no clock: when they ask the time, the weather, or anything "
+        "about where they are, delegate it to the Slate agent. When they say they "
+        "moved, or where they live or where Slate is, delegate that too, so the "
+        "Slate agent can save it."
     )
 
 
