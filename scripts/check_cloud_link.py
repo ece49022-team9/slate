@@ -250,6 +250,47 @@ async def offline(realtime: bool) -> None:
                     print(await line(bench.link, f"slate.outcome: completed {fixture}"))
                     await bench.sleep(0.1)
                     await shows(bench, 1, {0x07E0})
+                    screen = bench.oled.frames[-1].pixels
+                    kinds = ["completed", "unsuccessful", "unable_to_continue"]
+                    kinds.append("interrupted")
+                    for number in range(40):
+                        await socket.send(
+                            json.dumps(
+                                {
+                                    "type": "outcome",
+                                    "turn_id": f"other-{number}",
+                                    "kind": kinds[number % 4],
+                                }
+                            )
+                        )
+                    await line(
+                        bench.link,
+                        "slate.outcome: ignored interrupted for turn other-39, which "
+                        "this board did not run",
+                    )
+                    ignored = [
+                        entry
+                        for entry in bench.link.lines
+                        if entry.startswith("slate.outcome: ignored ")
+                        and "for turn other-" in entry
+                    ]
+                    assert len(ignored) == 40, len(ignored)
+                    assert not any(
+                        entry.startswith("slate.outcome: ")
+                        and "other-" in entry
+                        and "ignored" not in entry
+                        for entry in bench.link.lines
+                    ), "an outcome for an unknown turn was latched"
+                    for _ in range(10):
+                        await bench.sleep(0.1)
+                        await shows(bench, 1, {0x07E0}, 0.05)
+                        now = bench.oled.frames[-1].pixels
+                        assert now[: 18 * 128] == screen[: 18 * 128]
+                        assert now[96 * 128 :] == screen[96 * 128 :]
+                    print(
+                        "slate.cloud.check: 40 outcomes for turns this board never "
+                        "ran were dropped and the screen did not change"
+                    )
                     heard = len(bench.speaker_pcm)
                     for final in (False, True):
                         await socket.send(
@@ -681,6 +722,18 @@ async def offline(realtime: bool) -> None:
                     await bench.sleep(0.1)
                     await shows(bench, 0, set())
                     await shows(bench, 1, {0xFD20})
+                    await socket.send(
+                        json.dumps(
+                            {
+                                "type": "reply",
+                                "turn_id": "replay-2",
+                                "replay": True,
+                                "text": "The bill payment did not go through.",
+                                "final": False,
+                                "delivery_id": "delivery-3",
+                            }
+                        )
+                    )
                     await socket.send(
                         json.dumps(
                             {
