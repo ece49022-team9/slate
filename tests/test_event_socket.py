@@ -127,7 +127,7 @@ class EventSocketTests(unittest.TestCase):
                 self.assertEqual(signed_out.status_code, 204)
                 received = []
                 with self.assertRaises(WebSocketDisconnect) as closed:
-                    while True:
+                    while len(received) < 20:
                         received.append(receive(events))
                 self.assertEqual(received[-1], {"type": "signed_out"})
                 self.assertTrue(all(item == {"type": "ping"} for item in received[:-1]))
