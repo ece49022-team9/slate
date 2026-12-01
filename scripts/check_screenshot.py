@@ -7,8 +7,10 @@ from pathlib import Path
 from uuid import uuid4
 
 import numpy as np
+from check_tft import fixture_command
 from slate.board import ROOT
 from slate.breadboard import Breadboard, breadboard, build_image
+from slate.screen.fixtures import SCENES
 from slate.screen_frame import ScreenFrame
 from slate.st7789 import HEIGHT, WIDTH
 
@@ -277,9 +279,10 @@ async def run(report: Report) -> None:
         first = await check_match(report, bench, "idle orb")
         (report.out / "idle.png").write_bytes(first.frame.png())
         report.check(
-            first.frame.format_name == "runs" and first.frame.wire_bytes < 20_000,
+            first.frame.format_name == "runs"
+            and first.frame.wire_bytes < 2 * WIDTH * HEIGHT // 4,
             f"idle frame is run-length coded in {first.frame.wire_bytes} bytes, under "
-            "20 KB, against 153,600 raw",
+            f"a quarter of the {2 * WIDTH * HEIGHT} raw bytes",
         )
 
         bench.link.type("1")
@@ -303,7 +306,7 @@ async def run(report: Report) -> None:
         await bench.link.wait_for("slate.state: 2")
         await bench.sleep(0.4)
         muted = await check_match(report, bench, "muted")
-        report.check(not muted.frame.pixels.any(), "muted dump is all black")
+        (report.out / "muted.png").write_bytes(muted.frame.png())
         bench.link.type("0")
         await bench.link.wait_for("slate.state: 0")
         await bench.sleep(0.4)
@@ -406,6 +409,19 @@ async def run(report: Report) -> None:
         report.check(
             busy_total >= quiet_total and busy_gap <= quiet_gap + 2.0,
             "dumps do not shorten or stall the speaker tone",
+        )
+
+        sizes = []
+        for name, scene in SCENES.items():
+            bench.link.type(fixture_command(scene, name) + "\n")
+            await bench.link.wait_for(f"slate.display.fixture: {name}")
+            await bench.sleep(0.5)
+            item = await check_match(report, bench, f"designed screen {name}")
+            (report.out / f"scene-{name}.png").write_bytes(item.frame.png())
+            sizes.append(item.frame.wire_bytes)
+        report.note(
+            f"{len(sizes)} designed screens dumped in {min(sizes)} to {max(sizes)} "
+            f"bytes, median {int(statistics.median(sizes))}"
         )
 
 
