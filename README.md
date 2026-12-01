@@ -32,7 +32,21 @@ make cloud-deploy  # build and deploy the Slate service
 
 The Mac runs only the simulator: `make sim` boots the firmware in QEMU, gives it a network through QEMU's Ethernet model, and provisions it with the URL and token from `.local/cloud.json`.
 
-For the browser client, run `make web` with `VITE_SLATE_URL=wss://<service host>` and `VITE_SLATE_DEVICE_TOKEN` set, then open [localhost:5173](http://127.0.0.1:5173), connect your microphone, and hold Talk.
+The service serves the web app at its own URL. `make setup-link` prints a single-use link, good for an hour, that signs a browser in as the owner with an HttpOnly, SameSite=Strict cookie; open it on the computer or Android phone you set Slate up from. For development, `make web` runs Vite on [localhost:5173](http://127.0.0.1:5173) and proxies `/api` to a local service on port 8000.
+
+## Setting up a Slate
+
+Everything happens in the web app, with no terminal:
+
+1. **Connect.** Turn Slate on. It shows its name and a pairing code. Choose Pair Bluetooth and type the code into the box the computer or phone shows, or choose Use a USB cable. Safari, Firefox and every iPhone and iPad browser have neither Web Bluetooth nor Web Serial, so the page says to open it in Chrome or Edge on a computer or an Android phone.
+2. **Link.** Right after pairing, the page sends `link <service origin>`. Slate draws a fresh 32-byte token, stores it with the socket URL, and answers with only the token's SHA-256. The page registers that hash under the owner's account, so the token never leaves Slate except as the bearer on its own TLS socket, and the server stores only hashes, in a file on the volume.
+3. **Wi-Fi.** Slate scans and lists networks with their signal and security, strongest first. Personal networks take a password. Work or school networks take a username and password; the page looks up the school in the eduroam directory by the part after @, or by name, and sends its CA certificate, server name and outer identity so Slate checks the network before sending the password. A phone hotspot gets iPhone and Android steps; Slate only uses 2.4 GHz. Wrong passwords, names Slate can't see, rejected sign-ins and weak signals come back as plain reasons within seconds, and Slate keeps its previous network until a new one works.
+4. **Online.** After the join and an internet check, Slate ends Bluetooth setup and connects. The page watches the service, not Bluetooth, to see it come online. A captive portal or a network with no internet is named as such, with Slate's Wi-Fi address for networks that register devices.
+5. **Say hello.** The page shows what Slate heard and said on its first voice turn.
+
+Later, a Slate's page changes or adds Wi-Fi (an online Slate reopens setup when asked; an offline one reopens it when BOOT is held five seconds), renames it, or removes it, which revokes its token at once and, when it is online, tells it to forget the token and wait for setup. Linking the same Slate again keeps its record and kills the old token. Try it with a demo Slate from the Connect step: the page simulates the device, including failures, and links a real token to the service.
+
+`python -m slate.setup_bridge` boots the simulator image and serves its Bluetooth on `ws://127.0.0.1:8766`; open the web app with `?bridge=ws://127.0.0.1:8766` to set up the QEMU firmware from the browser.
 
 `make check` runs lint, formatting, tests and the web build.
 
