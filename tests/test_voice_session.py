@@ -1209,6 +1209,60 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("I couldn't confirm that worked", " ".join(spoken))
         self.assertEqual(kind, "unsuccessful")
 
+    async def test_declining_the_second_approval_cannot_continue_and_says_so_once(
+        self,
+    ):
+        session = self.session()
+        spoken = []
+
+        async def click(progress, request_id, label, choice, preview, error):
+            await progress({"type": "tool.started", "tool": "browser_click"})
+            await progress(
+                {
+                    "type": "approval.request",
+                    "run_id": "run-1",
+                    "request_id": request_id,
+                    "command": "<browser_click> (plugin approval rule)",
+                    "description": f'Click "{label}" on httpbin.org/forms/post',
+                }
+            )
+            await session.tasks.decide(request_id, "run-1", choice, "device")
+            await progress(
+                {
+                    "type": "tool.completed",
+                    "tool": "browser_click",
+                    "preview": preview,
+                    "error": error,
+                }
+            )
+
+        async def generate(message, progress, *, device_context, place=None):
+            await click(progress, "ask-1", "medium", "once", "clicked medium", False)
+            await click(
+                progress, "ask-2", "submit order", "deny", "BLOCKED: declined", True
+            )
+            await progress({"type": "message.delta", "delta": "It was blocked. "})
+            return "The form was filled, but submitting it was blocked."
+
+        async def speak(text, *, timings):
+            spoken.append(text)
+            yield b"\x01\x00"
+
+        session.agent.run = generate
+        session.agent.approve = AsyncMock()
+        with patch("slate.voice.session.speak_stream", speak):
+            reply, kind = await session.respond(session.turn, "request", [])
+        self.assertEqual(kind, "unable_to_continue")
+        self.assertNotIn("Slate needs your OK", reply)
+        self.assertIn("declined the next OK", reply)
+        self.assertNotIn("nothing was done", reply)
+        replies = [e["text"] for e in self.events(session) if e["type"] == "reply"]
+        self.assertNotIn("Slate needs your OK", replies[-1])
+        self.assertTrue(all(text.count("Slate needs your OK") <= 1 for text in replies))
+        asked = [text for text in spoken if "Slate needs your OK" in text]
+        self.assertEqual(len(asked), 2, spoken)
+        self.assertIn("declined the next OK", " ".join(spoken))
+
 
 def screen_label(label: object) -> bool:
     return (

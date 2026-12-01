@@ -506,7 +506,12 @@ class VoiceSession:
             return
         self.spawn(self.tasks.played(delivery_id))
 
-    def turn_notices(self, turn: Turn, say: Callable[[str], Coroutine]):
+    def turn_notices(
+        self,
+        turn: Turn,
+        say: Callable[[str], Coroutine],
+        ask: Callable[[str], Coroutine] | None = None,
+    ):
         async def notice(kind: str, detail: dict) -> None:
             if self.turn is not turn:
                 return
@@ -522,7 +527,7 @@ class VoiceSession:
                     request_id=approval.request_id,
                     command=approval.command,
                 )
-                await say(speech.approval_question(approval))
+                await (ask or say)(speech.approval_question(approval))
 
         return notice
 
@@ -686,19 +691,25 @@ class VoiceSession:
         preamble: str | None = None
         preambled = False
 
-        async def say(sentence: str) -> None:
+        async def tell(sentence: str, shown: list[str]) -> None:
             nonlocal held
             held = True
-            told.append(sentence)
             await self.publish(
                 turn,
                 "reply",
-                text=for_display(" ".join(told), final=False),
+                text=for_display(" ".join(shown), final=False),
                 final=False,
             )
             turn.timing.mark("reply_text_published")
             for piece in pieces(sentence):
                 await queue.put(piece)
+
+        async def say(sentence: str) -> None:
+            told.append(sentence)
+            await tell(sentence, told)
+
+        async def ask(sentence: str) -> None:
+            await tell(sentence, [*told, sentence])
 
         async def stream(text: str, final: bool) -> int:
             nonlocal spoken, speaking
@@ -723,7 +734,7 @@ class VoiceSession:
             spoken = ""
             speaking = True
 
-        notice = self.turn_notices(turn, say)
+        notice = self.turn_notices(turn, say, ask)
 
         async def say_preamble(sentence: str) -> None:
             await self.publish(turn, "reply", text=for_display(sentence), final=False)
