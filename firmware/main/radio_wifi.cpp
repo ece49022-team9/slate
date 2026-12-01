@@ -1,0 +1,167 @@
+#include <Arduino.h>
+#include <WiFi.h>
+#include "esp_eap_client.h"
+#include "esp_wifi.h"
+#include "radio.h"
+
+const bool RADIO_SIMULATED = false;
+
+static RadioListener listener;
+static bool eap_enabled;
+static char* active_ca;
+
+static SetupSecurity security(wifi_auth_mode_t mode) {
+  switch (mode) {
+    case WIFI_AUTH_OPEN: return SetupSecurity::OPEN;
+    case WIFI_AUTH_WEP: return SetupSecurity::WEP;
+    case WIFI_AUTH_WPA_PSK: return SetupSecurity::WPA;
+    case WIFI_AUTH_WPA2_PSK:
+    case WIFI_AUTH_WPA_WPA2_PSK: return SetupSecurity::WPA2;
+    case WIFI_AUTH_WPA3_PSK:
+    case WIFI_AUTH_WPA3_EXT_PSK: return SetupSecurity::WPA3;
+    case WIFI_AUTH_WPA2_WPA3_PSK:
+    case WIFI_AUTH_WPA3_EXT_PSK_MIXED_MODE: return SetupSecurity::WPA2_WPA3;
+    case WIFI_AUTH_ENTERPRISE:
+    case WIFI_AUTH_WPA3_ENTERPRISE:
+    case WIFI_AUTH_WPA2_WPA3_ENTERPRISE:
+    case WIFI_AUTH_WPA3_ENT_192:
+    case WIFI_AUTH_WPA_ENTERPRISE: return SetupSecurity::ENTERPRISE;
+    default: return SetupSecurity::OTHER;
+  }
+}
+
+void radio_listen(RadioListener callback) {
+  listener = callback;
+  WiFi.onEvent([](arduino_event_id_t event, arduino_event_info_t info) {
+    if (!listener) return;
+    if (event == ARDUINO_EVENT_WIFI_STA_CONNECTED) listener(RadioEvent::ASSOCIATED, 0);
+    else if (event == ARDUINO_EVENT_WIFI_STA_GOT_IP) listener(RadioEvent::UP, 0);
+    else if (event == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) {
+      listener(RadioEvent::DOWN, info.wifi_sta_disconnected.reason);
+    }
+  });
+}
+
+void radio_on() {
+  WiFi.mode(WIFI_STA);
+  WiFi.setTxPower(WIFI_POWER_15dBm);
+}
+
+void radio_off() {
+  if (WiFi.getMode() != WIFI_OFF) WiFi.disconnect(true);
+}
+
+int radio_scan(SetupNetwork* networks, int capacity) {
+  if (WiFi.getMode() == WIFI_OFF) radio_on();
+  int found = WiFi.scanNetworks();
+  if (found < 0) {
+    WiFi.disconnect();
+    found = WiFi.scanNetworks();
+  }
+  if (found < 0) {
+    Serial.printf("slate.net: scan failed %d\n", found);
+    return -1;
+  }
+  int kept = 0;
+  for (int i = 0; i < found && kept < capacity; ++i) {
+    String ssid = WiFi.SSID(i);
+    SetupNetwork& network = networks[kept++];
+    network = {};
+    network.ssid_length = uint8_t(std::min<size_t>(ssid.length(), WIFI_SSID_MAX));
+    memcpy(network.ssid, ssid.c_str(), network.ssid_length);
+    network.rssi = int8_t(WiFi.RSSI(i));
+    network.channel = uint8_t(WiFi.channel(i));
+    network.security = security(WiFi.encryptionType(i));
+  }
+  WiFi.scanDelete();
+  return kept;
+}
+
+static esp_err_t sign_in_enterprise(const RadioLogin& login) {
+  if (login.ca_length > WIFI_CA_MAX) return ESP_ERR_INVALID_SIZE;
+  const char* outer = *login.anonymous ? login.anonymous : login.identity;
+  esp_err_t result = esp_eap_client_set_identity(reinterpret_cast<const unsigned char*>(outer),
+                                                 strlen(outer));
+  if (result == ESP_OK) {
+    result = esp_eap_client_set_username(reinterpret_cast<const unsigned char*>(login.identity),
+                                         strlen(login.identity));
+  }
+  if (result == ESP_OK) {
+    result = esp_eap_client_set_password(reinterpret_cast<const unsigned char*>(login.password),
+                                         strlen(login.password));
+  }
+  if (result == ESP_OK) result = esp_eap_client_set_eap_methods(ESP_EAP_TYPE_PEAP);
+  if (result == ESP_OK && login.ca_length) {
+    if (!active_ca) active_ca = static_cast<char*>(malloc(WIFI_CA_MAX + 1));
+    if (!active_ca) return ESP_ERR_NO_MEM;
+    memcpy(active_ca, login.ca, login.ca_length);
+    active_ca[login.ca_length] = 0;
+    result = esp_eap_client_set_ca_cert(reinterpret_cast<const unsigned char*>(active_ca),
+                                        login.ca_length + 1);
+  }
+  if (result == ESP_OK && *login.domain) result = esp_eap_client_set_domain_name(login.domain);
+  if (result == ESP_OK) result = esp_wifi_sta_enterprise_enable();
+  eap_enabled = true;
+  return result;
+}
+
+bool radio_join(const RadioLogin& login) {
+  if (eap_enabled) {
+    esp_err_t result = esp_wifi_sta_enterprise_disable();
+    if (result != ESP_OK) {
+      Serial.printf("slate.net: enterprise sign-in reset failed %s\n", esp_err_to_name(result));
+    }
+    eap_enabled = false;
+  }
+  bool enterprise = login.identity && *login.identity;
+  WiFi.setAutoReconnect(login.retry_on_its_own && !enterprise);
+  if (!enterprise) {
+    WiFi.begin(login.ssid, login.password);
+    return true;
+  }
+  esp_err_t result = sign_in_enterprise(login);
+  if (result != ESP_OK) {
+    Serial.printf("slate.net: enterprise sign-in setup failed %s\n", esp_err_to_name(result));
+    return false;
+  }
+  WiFi.begin(login.ssid, nullptr, 0, nullptr, false);
+  wifi_config_t config;
+  result = esp_wifi_get_config(WIFI_IF_STA, &config);
+  if (result == ESP_OK) {
+    config.sta.threshold.authmode = WIFI_AUTH_WPA2_ENTERPRISE;
+    result = esp_wifi_set_config(WIFI_IF_STA, &config);
+  }
+  if (result == ESP_OK) result = esp_wifi_connect();
+  if (result != ESP_OK) {
+    Serial.printf("slate.net: enterprise join failed %s\n", esp_err_to_name(result));
+    return false;
+  }
+  return true;
+}
+
+void radio_reconnect() { WiFi.reconnect(); }
+
+void radio_retry_on_its_own(bool retry) { WiFi.setAutoReconnect(retry); }
+
+bool radio_network(char ssid[WIFI_SSID_MAX + 1]) {
+  if (WiFi.status() != WL_CONNECTED) return false;
+  strlcpy(ssid, WiFi.SSID().c_str(), WIFI_SSID_MAX + 1);
+  return true;
+}
+
+int radio_rssi() { return WiFi.status() == WL_CONNECTED ? WiFi.RSSI() : 0; }
+
+bool radio_address(char* out, size_t capacity) {
+  if (WiFi.status() != WL_CONNECTED) return false;
+  strlcpy(out, WiFi.localIP().toString().c_str(), capacity);
+  return true;
+}
+
+void radio_prefer_public_dns() {
+  IPAddress primary(1, 1, 1, 1);
+  IPAddress offered = WiFi.dnsIP(0);
+  if (offered == primary) return;
+  WiFi.setDNS(primary, offered != IPAddress() ? offered : IPAddress(8, 8, 8, 8));
+}
+
+bool radio_behind_portal() { return false; }
