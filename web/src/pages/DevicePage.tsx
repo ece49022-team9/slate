@@ -91,7 +91,7 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
           offline={offline}
           saveLabel="Save home"
           onSave={async place => {
-            setDevice({ ...await api.setHome(device.id, place), online: device.online })
+            setDevice(await api.setHome(device.id, place))
             setMoving(false)
           }}
           onCancel={() => setMoving(false)}

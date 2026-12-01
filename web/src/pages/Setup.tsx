@@ -651,7 +651,7 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
             offline={offline}
             saveLabel="Save and continue"
             onSave={async place => {
-              setDevice({ ...await api.setHome(device.id, place), online: true })
+              setDevice(await api.setHome(device.id, place))
               setPhase({ name: 'hello' })
             }}
             onSkip={() => setPhase({ name: 'hello' })}
