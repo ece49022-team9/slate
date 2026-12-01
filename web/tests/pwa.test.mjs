@@ -91,8 +91,10 @@ test('generated service worker purges stale caches, skips /api, serves shell cac
 
   listeners.get('activate')({ waitUntil(p) { pending = p } })
   await pending
+  await new Promise(resolve => setImmediate(resolve))
   assert.equal(stores.has('slate-shell-old000000000'), false)
   assert.equal(claimed, true)
+  assert.equal(stores.get('slate-shell-v2hash123456').has('/assets/Setup-v2.js'), true)
 
   listeners.get('message')({ data: { type: 'SKIP_WAITING' } })
   assert.equal(skipped, true)
