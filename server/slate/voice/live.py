@@ -222,8 +222,14 @@ class LiveCall:
         background: Callable[[], int] = lambda: 0,
         rate: int = SAMPLE_RATE,
         client: AsyncOpenAI | None = None,
+        situation: str = "",
     ) -> None:
         self.id = uuid4().hex
+        self.instructions = (
+            INSTRUCTIONS.rstrip() + "\n\nWhere and when:\n" + situation
+            if situation
+            else INSTRUCTIONS
+        )
         self.delegate = delegate
         self.approve = approve
         self.speak = speak
@@ -283,7 +289,7 @@ class LiveCall:
     def config(self) -> dict:
         session: dict[str, Any] = {
             "model": MODEL,
-            "instructions": INSTRUCTIONS,
+            "instructions": self.instructions,
             "audio": {
                 "format": {"type": "audio/pcm", "rate": self.rate},
                 "output": {"voice": VOICE},
@@ -297,7 +303,7 @@ class LiveCall:
     def media(self) -> dict:
         return {
             "model": MODEL,
-            "instructions": INSTRUCTIONS,
+            "instructions": self.instructions,
             "audio": {"output": {"voice": VOICE}},
             "delegation": {"type": "client"},
             "client": {

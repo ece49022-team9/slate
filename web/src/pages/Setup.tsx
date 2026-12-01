@@ -13,6 +13,8 @@ import { Label, type Tone } from '../ui/Label.tsx'
 const loadDemo = () => import('../setup/demo.ts')
 const loadWifiStep = () => import('../setup/WifiStep.tsx')
 const loadFirstTurn = () => import('./FirstTurn.tsx')
+const loadHomeStep = () => import('../setup/HomeStep.tsx')
+const HomeStep = lazy(() => loadHomeStep().then(m => ({ default: m.HomeStep })))
 const WifiStep = lazy(() => loadWifiStep().then(m => ({ default: m.WifiStep })))
 const FirstTurn = lazy(() => loadFirstTurn().then(m => ({ default: m.FirstTurn })))
 
@@ -37,6 +39,7 @@ type Phase =
   | { name: 'reaching'; network: string; since: number }
   | { name: 'unreached'; network: string; internet: boolean }
   | { name: 'portal'; network: string }
+  | { name: 'home' }
   | { name: 'hello' }
   | { name: 'finished' }
 
@@ -53,11 +56,12 @@ const stages: Record<Phase['name'], [Tone, string]> = {
   reaching: ['working', 'Connecting'],
   unreached: ['bad', 'No connection'],
   portal: ['bad', 'Sign-in page'],
+  home: ['good', 'Home'],
   hello: ['good', 'Online'],
   finished: ['good', 'Done'],
 }
 const progress: Record<Phase['name'], number> = {
-  connect: 1, reopening: 1, hotspot: 2, pairing: 1, linking: 1, relink: 1, wifi: 2, joining: 3, reaching: 3, unreached: 3, portal: 3, hello: 4, finished: 4,
+  connect: 1, reopening: 1, hotspot: 2, pairing: 1, linking: 1, relink: 1, wifi: 2, joining: 3, reaching: 3, unreached: 3, portal: 3, home: 4, hello: 5, finished: 5,
 }
 
 const LOCAL = ['127.0.0.1', 'localhost']
@@ -140,7 +144,7 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
       live = false
       clearTimeout(timer)
       setDevice(found)
-      setPhase(wifiOnly ? { name: 'finished' } : { name: 'hello' })
+      setPhase(wifiOnly ? { name: 'finished' } : { name: 'home' })
     }
     const check = async () => {
       if (!live) return
@@ -174,6 +178,8 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
   }, [phase, device, wifiOnly, offline])
 
   const startHotspot = useCallback(async (alreadyReopened = false) => {
+    void loadHomeStep()
+    void loadFirstTurn()
     setError('')
     setCopied(false)
     if (wifiOnly) {
@@ -217,7 +223,7 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
           }
           if (status.status === 'claimed' && status.device) {
             setDevice(status.device)
-            if (status.device.online) setPhase({ name: 'hello' })
+            if (status.device.online) setPhase({ name: 'home' })
             else setPhase({ name: 'reaching', network: 'your Wi-Fi', since: Date.now() })
             return
           }
@@ -306,6 +312,7 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
   const attach = async (transport: Transport) => {
     void loadWifiStep()
     void loadFirstTurn()
+    void loadHomeStep()
     const current = new SlateLink(transport)
     link.current = current
     setActive(current)
@@ -354,7 +361,7 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
         const linked = await api.confirmClaim(target.claimId)
         setDevice(linked)
         if (isDemoHardware(target.hardwareId)) void loadDemo().then(({ demoSlate }) => { if (demoSlate.token) demoSlate.goOnline() })
-        if (linked.online) setPhase({ name: 'hello' })
+        if (linked.online) setPhase({ name: 'home' })
         else setPhase({ name: 'reaching', network: 'your Wi-Fi', since: Date.now() })
         return
       }
@@ -472,9 +479,10 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
   }
 
   const [tone, word] = stages[phase.name]
+  const steps = wifiOnly ? 4 : 5
   return (
     <>
-      <Label tone={tone}>Step {progress[phase.name]} of 4 <span className="dim">{word}</span></Label>
+      <Label tone={tone}>Step {Math.min(progress[phase.name], steps)} of {steps} <span className="dim">{word}</span></Label>
       {phase.name === 'connect' && (
         <Connect
           abilities={abilities}
@@ -635,6 +643,22 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
           {hello?.mac && <p className="quiet">If the network registers devices, use Slate’s Wi-Fi address <span className="mono" style={{ color: 'var(--ink)' }}>{hello.mac}</span></p>}
           <div className="actions"><button type="button" className="pill solid" onClick={() => setPhase(active && !active.closed ? { name: 'wifi' } : { name: 'connect' })}>Pick another network</button></div>
         </>
+      )}
+      {phase.name === 'home' && device && (
+        <Suspense fallback={null}>
+          <HomeStep
+            title={`Where does ${device.name} live?`}
+            intro="Slate uses its home for the weather, the time and places nearby, unless you name somewhere else. You can change it later."
+            current={device.home}
+            offline={offline}
+            saveLabel="Save and continue"
+            onSave={async place => {
+              setDevice({ ...await api.setHome(device.id, place), online: true })
+              setPhase({ name: 'hello' })
+            }}
+            onSkip={() => setPhase({ name: 'hello' })}
+          />
+        </Suspense>
       )}
       {phase.name === 'hello' && device && (
         <Suspense fallback={null}>

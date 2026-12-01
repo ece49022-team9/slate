@@ -33,7 +33,7 @@ class Answers:
         self.last_run = {}
         self.contexts = []
 
-    async def run(self, message, progress, *, device_context):
+    async def run(self, message, progress, *, device_context, place=None):
         self.contexts.append(device_context)
         for tool in self.tools:
             await progress({"type": "tool.started", "tool": tool})
@@ -53,7 +53,7 @@ class Schedules(Answers):
         super().__init__("Done.")
         self.body = body
 
-    async def run(self, message, progress, *, device_context):
+    async def run(self, message, progress, *, device_context, place=None):
         await progress({"type": "tool.started", "tool": "mcp_slate_device_schedule"})
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app), base_url="http://slate"
@@ -71,7 +71,7 @@ class StartsResearch(Answers):
     def __init__(self) -> None:
         super().__init__("OK.")
 
-    async def run(self, message, progress, *, device_context):
+    async def run(self, message, progress, *, device_context, place=None):
         await progress({"type": "tool.started", "tool": "start_background_task"})
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app), base_url="http://slate"
@@ -227,7 +227,7 @@ class FailsToSchedule(Answers):
             "Your reminder is set.\n---\nvalue: 5:00 PM\nlabel: Reminder set"
         )
 
-    async def run(self, message, progress, *, device_context):
+    async def run(self, message, progress, *, device_context, place=None):
         await progress(
             {"type": "tool.started", "tool": "mcp_slate_device_schedule_task"}
         )

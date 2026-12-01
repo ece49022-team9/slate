@@ -110,6 +110,20 @@ def build_server(*, mode: str | None = None) -> MCPServer:
         return await ask_slate("/api/schedules", scope, body)
 
     @server.tool(
+        name="set_home_location",
+        description=(
+            "Save where this Slate lives, when the user says they moved or that "
+            "Slate is now somewhere else. Pass the turn's opaque scope and the "
+            "place as a city with its state or country, such as Chicago, Illinois. "
+            "Slate looks it up, saves it with its time zone and returns the place "
+            "it saved; tell the user that place."
+        ),
+        structured_output=True,
+    )
+    async def set_home_location(scope: str, place: str) -> dict[str, Any]:
+        return await ask_slate("/api/home", scope, {"place": place})
+
+    @server.tool(
         name="report_outcome",
         description=(
             "Report how an action or background task ended. Pass the opaque scope, "
