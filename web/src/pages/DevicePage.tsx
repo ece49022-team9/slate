@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, NetworkError, type Device } from '../api.ts'
 import { events } from '../events.ts'
 import { readCachedDevices } from '../pwa.ts'
+import { useOfflineHint } from '../ui/hint.ts'
 import { Label } from '../ui/Label.tsx'
 import { seen } from '../seen.ts'
 
@@ -45,9 +46,13 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
     if (device?.name) document.title = device.name
   }, [device?.name])
 
+  useOfflineHint(!offline ? '' : device
+    ? `Showing ${device.name} as last seen. You can still change its Wi-Fi over Bluetooth or USB.`
+    : 'This Slate shows here once you reconnect.')
+
   if (!device) {
     if (error) return <><h1>This Slate isn’t on your account</h1><p className="error" role="alert">{error}</p></>
-    if (offline) return <><h1>Slate unavailable offline</h1><p className="quiet">Reconnect to the internet to load this Slate.</p></>
+    if (offline) return <><Label tone="off">Not loaded yet</Label><h1>Your Slate</h1></>
     return null
   }
 
@@ -57,7 +62,7 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
       setRenaming(false)
       setError('')
     } catch (failure) {
-      setError((failure as Error).message)
+      setError(failure instanceof NetworkError ? 'The name didn’t save because the connection dropped.' : (failure as Error).message)
     }
   }
 
@@ -66,7 +71,7 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
       await api.forget(device.id)
       location.hash = '#/'
     } catch (failure) {
-      setError((failure as Error).message)
+      setError(failure instanceof NetworkError ? `${device.name} is still on your account because the connection dropped.` : (failure as Error).message)
     }
   }
 
@@ -74,7 +79,7 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
 
   return (
     <>
-      <Label tone={liveOnline ? 'good' : 'off'}>{offline ? 'Offline, cached' : seen(device)}</Label>
+      <Label tone={liveOnline ? 'good' : 'off'}>{offline ? 'Status unknown' : seen(device)}</Label>
       {renaming ? (
         <form onSubmit={event => { event.preventDefault(); void rename() }}>
           <label htmlFor="name">Name</label>
