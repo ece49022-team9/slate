@@ -33,6 +33,7 @@ STATE_NAMES = {
     3: "transcribing",
     4: "responding",
     5: "error",
+    6: "follow-up",
 }
 MIC_RE = re.compile(r"rms=([0-9]+(?:\.[0-9]+)?)")
 NET_UP_RE = re.compile(

@@ -389,6 +389,24 @@ class BoundaryTests(unittest.IsolatedAsyncioTestCase):
                         TextRequest(text=text)
         self.assertEqual(TextRequest(text="**bold**").text, "**bold**")
 
+    def test_status_accepts_every_slate_state_and_nothing_past_follow_up(self):
+        status = {
+            "request_id": REQUEST,
+            "operation": "get_status",
+            "revision": 0,
+            "color": "#ffffff",
+            "radius": 27.0,
+            "text": "",
+            "custom": False,
+        }
+        for state in range(7):
+            self.assertEqual(
+                DeviceStatus.model_validate({**status, "state": state}).state, state
+            )
+        for state in (-1, 7):
+            with self.assertRaises(ValidationError):
+                DeviceStatus.model_validate({**status, "state": state})
+
     def test_reset_orb_is_not_a_command(self):
         with self.assertRaises(ValidationError):
             DeviceStatus.model_validate(

@@ -87,7 +87,7 @@ class DeviceStatus(DeviceModel):
     ok: Literal[True] = True
     operation: Operation
     revision: int = Field(ge=0)
-    state: int = Field(ge=0, le=5)
+    state: int = Field(ge=0, le=6)
     color: str = Field(pattern=r"^#[0-9a-fA-F]{6}$")
     radius: float = Field(ge=10, le=45, allow_inf_nan=False)
     text: str = Field(max_length=SCREEN_TEXT_MAX, pattern=r"^[\x20-\x7e]*$")
