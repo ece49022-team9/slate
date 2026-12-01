@@ -355,12 +355,24 @@ def render_all(label: str) -> None:
         renderer = host.renderer()
         folder = OUT / label / "screens"
         folder.mkdir(parents=True, exist_ok=True)
+        parsed = {}
         for row in load(label):
+            for frame in row.get("frames", []):
+                if frame.get("type") == "card" and frame.get("turn_id") == row.get(
+                    "turn_id"
+                ):
+                    parsed[row["id"]] = renderer.parse(frame)
             renderer.set(scene_for(row))
             frame = renderer.render(30, full=True)
             image = Image.fromarray(rgb888(frame.pixels))
             image.save(folder / f"{row['id']}-{row.get('round', 0)}.png")
         renderer.close()
+        (OUT / label / "firmware_parse.json").write_text(json.dumps(parsed, indent=2))
+        refused = {key: why for key, (said, why) in parsed.items() if said != "show"}
+        print(
+            f"slate.display_eval: firmware parsed {len(parsed)} cards; "
+            f"refused {refused}"
+        )
     finally:
         host.close()
 
