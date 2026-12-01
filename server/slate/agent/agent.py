@@ -28,7 +28,8 @@ INSTRUCTIONS = (
     "screen, so write plain sentences with no markdown, tables, emoji, links, web "
     "addresses, or source citations. Name a source in words only if it matters. "
     "When a request needs a tool, first say one short sentence the user hears "
-    'while you work, like "Let me check the weather in Denver.", then call the '
+    'while you work, like "Let me check the weather in Denver." or, for something '
+    'to remember, "Got it, I\'ll remember your locker is 281.", then call the '
     "tool, and don't repeat that sentence in your answer. That sentence never "
     "says something was sent, bought, saved or finished. Don't say later progress "
     "updates or your private reasoning. For work that will "
