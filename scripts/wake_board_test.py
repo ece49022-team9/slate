@@ -12,11 +12,26 @@ from pathlib import Path
 import serial
 
 BAUD = 921600
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_CLIPS = ROOT / "tests/wake_clips/manifest.json"
 HEARD = "slate.wake: heard hey slate"
 SCORE = re.compile(r"slate\.wake\.score: ([0-9.]+)")
 STATE = re.compile(r"slate\.state: (\d)")
 PERF = re.compile(r"slate\.wake\.perf: .*cpu=([0-9.]+)%.*dropped=(\d+)")
+
 WAKE_VOICES = [
+    "Alice",
+    "Bill",
+    "Charlie",
+    "Daniel",
+    "Eric",
+    "Jessica",
+    "River",
+    "Sarah",
+]
+WAKE_VARIANTS = ["plain", "delivery", "command"]
+
+SAY_WAKE_VOICES = [
     "Samantha",
     "Daniel",
     "Karen",
@@ -31,6 +46,7 @@ WAKE_VOICES = [
     "Grandpa (English (US))",
 ]
 WAKE_RATES = [165, 200]
+
 DECOYS = [
     "hey slay",
     "hey Kate",
@@ -83,11 +99,13 @@ class Trial:
     kind: str
     text: str
     voice: str
-    rate: int
+    rate: int = 0
     heard: bool = False
     score: float = 0.0
     started: float = 0.0
     ended: float = 0.0
+    file: str = ""
+    variant: str = "plain"
 
 
 @dataclass
@@ -167,6 +185,12 @@ class Board:
 def say(text: str, voice: str, rate: int) -> tuple[float, float]:
     started = time.monotonic()
     subprocess.run(["say", "-v", voice, "-r", str(rate), text], check=True)
+    return started, time.monotonic()
+
+
+def play_clip(path: Path) -> tuple[float, float]:
+    started = time.monotonic()
+    subprocess.run(["afplay", str(path)], check=True)
     return started, time.monotonic()
 
 
@@ -255,14 +279,49 @@ def verdict(
     }
 
 
-def plan(seed: int) -> list[Trial]:
-    trials = [Trial("wake", "hey slate", v, r) for v in WAKE_VOICES for r in WAKE_RATES]
-    trials += [Trial("decoy", d, v, 185) for d in DECOYS for v in DECOY_VOICES]
+def plan(
+    seed: int,
+    use_say: bool = False,
+    clips_manifest: Path = DEFAULT_CLIPS,
+) -> list[Trial]:
+    if use_say:
+        trials = [
+            Trial("wake", "hey slate", v, r)
+            for v in SAY_WAKE_VOICES
+            for r in WAKE_RATES
+        ]
+        trials += [Trial("decoy", d, v, 185) for d in DECOYS for v in DECOY_VOICES]
+    else:
+        manifest = json.loads(clips_manifest.read_text())
+        trials = [
+            Trial(
+                kind="wake",
+                text=item["text"],
+                voice=item["voice"],
+                rate=0,
+                file=item["file"],
+                variant=item.get("variant", "plain"),
+            )
+            for item in manifest["wake"]
+        ]
+        trials += [
+            Trial(
+                kind="decoy",
+                text=item["text"],
+                voice=item["voice"],
+                rate=0,
+                file=item["file"],
+                variant=item.get("variant", "plain"),
+            )
+            for item in manifest["decoys"]
+        ]
     random.Random(seed).shuffle(trials)
     return trials
 
 
 def run(args) -> dict:
+    clips_dir = args.clips.parent
+    manifest = None if args.say else json.loads(args.clips.read_text())
     board = Board(args.port)
     try:
         time.sleep(1.0)
@@ -270,26 +329,37 @@ def run(args) -> dict:
         board.set_toggle("q", "test mode on", "test mode off", True)
         board.send("0")
         time.sleep(2.0)
-        trials = plan(args.seed)
+        trials = plan(args.seed, use_say=args.say, clips_manifest=args.clips)
+        mode_desc = "macOS say" if args.say else "Blob natural speech clips"
         print(
-            f"slate.wake.test: {len(trials)} trials in test mode, no turns start",
+            f"slate.wake.test: {len(trials)} trials ({mode_desc}) in test mode",
             flush=True,
         )
         for i, trial in enumerate(trials):
-            trial.started, trial.ended = say(trial.text, trial.voice, trial.rate)
+            if args.say:
+                trial.started, trial.ended = say(trial.text, trial.voice, trial.rate)
+            else:
+                trial.started, trial.ended = play_clip(clips_dir / trial.file)
             time.sleep(args.settle)
             score_trial(trial, board.since(trial.started), args.settle)
             mark = "heard" if trial.heard else "quiet"
+            detail = f"{trial.rate}" if args.say else trial.variant
             print(
                 f"  {i + 1}/{len(trials)} {trial.kind} {trial.text!r} {trial.voice} "
-                f"{trial.rate}: {mark} {trial.score:.2f}",
+                f"{detail}: {mark} {trial.score:.2f}",
                 flush=True,
             )
-            time.sleep(1.2)
+            time.sleep(1.0)
+
         talk_start = time.monotonic()
-        for sentence in TALK:
-            for voice in DECOY_VOICES:
-                say(sentence, voice, 185)
+        if args.say:
+            for sentence in TALK:
+                for voice in DECOY_VOICES:
+                    say(sentence, voice, 185)
+        else:
+            assert manifest is not None
+            for item in manifest["talk"]:
+                play_clip(clips_dir / item["file"])
         time.sleep(args.settle)
         talk_accepts = sum(HEARD in line for _, line in board.since(talk_start))
         print(
@@ -305,25 +375,55 @@ def run(args) -> dict:
         board.send("2")
         time.sleep(1.5)
         mute_start = time.monotonic()
-        for voice in WAKE_VOICES[:3]:
-            say("hey slate", voice, 185)
-            time.sleep(2.0)
+        if args.say:
+            for voice in SAY_WAKE_VOICES[:3]:
+                say("hey slate", voice, 185)
+                time.sleep(2.0)
+        else:
+            assert manifest is not None
+            plain_wakes = [w for w in manifest["wake"] if w.get("variant") == "plain"][
+                :3
+            ]
+            for w in plain_wakes:
+                play_clip(clips_dir / w["file"])
+                time.sleep(2.0)
         muted = sum(HEARD in line for _, line in board.since(mute_start))
         board.send("0")
         time.sleep(1.5)
         board.set_toggle("q", "test mode on", "test mode off", False)
         turns = []
-        for voice in WAKE_VOICES[: args.turns]:
-            start = time.monotonic()
-            _, wake_end = say("hey slate", voice, 185)
-            _, speech_end = say("what time is it right now?", voice, 185)
-            time.sleep(4.0)
-            board.send("0")
-            time.sleep(args.turn_wait)
-            turns.append(
-                score_turn(Turn(voice), board.since(start), wake_end, speech_end)
-            )
-            print(f"  turn {voice}: {asdict(turns[-1])}", flush=True)
+        if args.say:
+            for voice in SAY_WAKE_VOICES[: args.turns]:
+                start = time.monotonic()
+                _, wake_end = say("hey slate", voice, 185)
+                board.wait_for("slate.state: 1", start, 1.5)
+                _, speech_end = say("what time is it right now?", voice, 185)
+                time.sleep(4.0)
+                board.send("0")
+                time.sleep(args.turn_wait)
+                turns.append(
+                    score_turn(Turn(voice), board.since(start), wake_end, speech_end)
+                )
+                print(f"  turn {voice}: {asdict(turns[-1])}", flush=True)
+        else:
+            assert manifest is not None
+            plain_by_voice = {
+                w["voice"]: w for w in manifest["wake"] if w.get("variant") == "plain"
+            }
+            for q_item in manifest["turn_queries"][: args.turns]:
+                voice = q_item["voice"]
+                w_item = plain_by_voice[voice]
+                start = time.monotonic()
+                _, wake_end = play_clip(clips_dir / w_item["file"])
+                board.wait_for("slate.state: 1", start, 1.5)
+                _, speech_end = play_clip(clips_dir / q_item["file"])
+                time.sleep(4.0)
+                board.send("0")
+                time.sleep(args.turn_wait)
+                turns.append(
+                    score_turn(Turn(voice), board.since(start), wake_end, speech_end)
+                )
+                print(f"  turn {voice}: {asdict(turns[-1])}", flush=True)
         board.send("0")
         result = verdict(trials, talk_accepts, turns, muted, perf)
         result["trials"] = [asdict(t) for t in trials]
@@ -336,13 +436,15 @@ def run(args) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Play hey slate and decoys aloud and score the board."
+        description="Play natural hey slate and decoy clips aloud and score the board."
     )
     parser.add_argument("--port", default="/dev/cu.usbmodem101")
     parser.add_argument("--seed", type=int, default=4)
-    parser.add_argument("--settle", type=float, default=2.0)
+    parser.add_argument("--settle", type=float, default=1.6)
     parser.add_argument("--turns", type=int, default=3)
-    parser.add_argument("--turn-wait", type=float, default=8.0)
+    parser.add_argument("--turn-wait", type=float, default=6.0)
+    parser.add_argument("--clips", type=Path, default=DEFAULT_CLIPS)
+    parser.add_argument("--say", action="store_true")
     parser.add_argument(
         "--output", type=Path, default=Path(".local/wake-board-test.json")
     )

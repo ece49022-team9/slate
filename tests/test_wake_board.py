@@ -153,12 +153,45 @@ class VerdictTest(unittest.TestCase):
         wake = [t for t in trials if t.kind == "wake"]
         decoys = [t for t in trials if t.kind == "decoy"]
         self.assertEqual(
-            len(wake), len(board_test.WAKE_VOICES) * len(board_test.WAKE_RATES)
+            len(wake), len(board_test.WAKE_VOICES) * len(board_test.WAKE_VARIANTS)
         )
+        self.assertEqual({t.voice for t in wake}, set(board_test.WAKE_VOICES))
         self.assertEqual({t.text for t in decoys}, set(board_test.DECOYS))
         self.assertTrue(
             set(board_test.PASS["never_accepted"]) <= set(board_test.DECOYS)
         )
+        say_trials = board_test.plan(4, use_say=True)
+        say_wake = [t for t in say_trials if t.kind == "wake"]
+        self.assertEqual(
+            len(say_wake),
+            len(board_test.SAY_WAKE_VOICES) * len(board_test.WAKE_RATES),
+        )
+
+    def test_pinned_voice_split_and_natural_clips_are_disjoint_and_valid(self) -> None:
+        import json
+        import wave
+
+        voices = json.loads((ROOT / "firmware/wake/voices.json").read_text())
+        held_out = {v["name"] for v in voices["held_out_voices"]}
+        train = {v["name"] for v in voices["train_voices"]}
+        self.assertEqual(len(held_out), 8)
+        self.assertEqual(len(train), 13)
+        self.assertEqual(held_out & train, set())
+
+        manifest_path = ROOT / "tests/wake_clips/manifest.json"
+        manifest = json.loads(manifest_path.read_text())
+        self.assertEqual(set(manifest["held_out_voices"]), held_out)
+        for group in ("wake", "decoys", "talk", "turn_queries"):
+            for item in manifest[group]:
+                self.assertIn(item["voice"], held_out)
+                self.assertNotIn(item["voice"], train)
+                wav_path = manifest_path.parent / item["file"]
+                self.assertTrue(wav_path.exists(), wav_path)
+                with wave.open(str(wav_path), "rb") as w:
+                    self.assertEqual(w.getnchannels(), 1)
+                    self.assertEqual(w.getsampwidth(), 2)
+                    self.assertEqual(w.getframerate(), 16000)
+                    self.assertGreater(w.getnframes(), 4000)
 
 
 if __name__ == "__main__":
