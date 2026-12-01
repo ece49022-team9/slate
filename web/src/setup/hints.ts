@@ -26,3 +26,13 @@ export function offlineHintFor(phase: HintPhase, wifiOnly: boolean): string {
       return ''
   }
 }
+
+export type Way = 'reopen' | 'bridge' | 'bluetooth' | 'serial' | 'hotspot'
+
+export function primaryWay({ reopen, bridge, bluetooth, serial }: { reopen: boolean; bridge: boolean; bluetooth: boolean; serial: boolean }): Way {
+  if (reopen) return 'reopen'
+  if (bridge) return 'bridge'
+  if (bluetooth) return 'bluetooth'
+  if (serial) return 'serial'
+  return 'hotspot'
+}

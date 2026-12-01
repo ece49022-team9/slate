@@ -216,3 +216,4 @@ form + .tiles { margin-top: 2rem; }
 .ask .actions { margin-top: 1rem; }
 .ask .hint { margin-top: 0.75rem; }
 .ask-note { font-size: 16px; line-height: 22px; }
+.nowrap { white-space: nowrap; }
