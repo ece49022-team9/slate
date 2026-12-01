@@ -6,8 +6,8 @@ import { readCachedDevices } from '../pwa.ts'
 import { useOfflineHint } from '../ui/hint.ts'
 import { Label } from '../ui/Label.tsx'
 import { seen } from '../seen.ts'
-import { TurnCard } from '../ui/TurnCard.tsx'
 
+const TurnCard = lazy(() => import('../ui/TurnCard.tsx').then(m => ({ default: m.TurnCard })))
 const HomeStep = lazy(() => import('../setup/HomeStep.tsx').then(m => ({ default: m.HomeStep })))
 
 export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
@@ -137,7 +137,7 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
         <>
           <h2>Last answer</h2>
           {turn.transcript && <p className="quiet">{turn.transcript}</p>}
-          <TurnCard card={turn.card} />
+          <Suspense fallback={null}><TurnCard card={turn.card} /></Suspense>
         </>
       )}
       {confirming && (

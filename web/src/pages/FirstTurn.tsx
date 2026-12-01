@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { api, type Device, type Turn } from '../api.ts'
 import { events } from '../events.ts'
-import { TurnCard } from '../ui/TurnCard.tsx'
 import type { VoiceConnection, VoiceState } from '../voice.ts'
 
+const TurnCard = lazy(() => import('../ui/TurnCard.tsx').then(m => ({ default: m.TurnCard })))
 const loadVoice = () => import('../voice.ts')
 const loadDemo = () => import('../setup/demo.ts')
 
@@ -113,7 +113,7 @@ export function FirstTurn({ device, offline = false, onDone }: { device: Device;
             <div><dt className="mono">Slate said</dt>
             <dd>{(heard.reply ?? '').length > 240 ? `${heard.reply!.slice(0, 240).trimEnd()}…` : heard.reply}</dd></div>
           </dl>
-          <TurnCard card={heard.card} />
+          {heard.card && <Suspense fallback={null}><TurnCard card={heard.card} /></Suspense>}
           {!heard.transcript && <p className="quiet" style={{ marginTop: '1.5rem' }}>Slate heard nothing clear. Try again a little closer.</p>}
         </>
       )}
