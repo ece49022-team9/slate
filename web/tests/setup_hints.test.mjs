@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import fc from 'fast-check'
-import { primaryWay, scanIntro } from '../src/setup/hints.ts'
+import { primaryWay, scanIntro, serverNameProblem } from '../src/setup/hints.ts'
 
 test('Change Wi-Fi on a reachable Slate makes Open setup on Slate the only primary button', () => {
   assert.equal(primaryWay({ reopen: true, bridge: false, bluetooth: true, serial: true }), 'reopen')
@@ -28,4 +28,11 @@ test('the Wi-Fi intro never claims networks were found while Slate is still scan
   fc.assert(fc.property(fc.string(), fc.option(fc.nat(), { nil: undefined }), (name, found) => {
     assert.doesNotMatch(scanIntro(name, found, true), /found these/)
   }))
+})
+
+test('a server name without a CA certificate is called out instead of silently dropped', () => {
+  assert.match(serverNameProblem('radius.purdue.edu', ''), /CA certificate/)
+  assert.equal(serverNameProblem('radius.purdue.edu', '-----BEGIN CERTIFICATE-----'), '')
+  assert.equal(serverNameProblem('   ', ''), '')
+  assert.equal(serverNameProblem('', ''), '')
 })

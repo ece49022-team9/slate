@@ -42,3 +42,9 @@ export function scanIntro(name: string, found: number | undefined, scanning: boo
   if (found === undefined) return ''
   return found ? `${name} found these networks.` : `${name} didn’t find any networks.`
 }
+
+export function serverNameProblem(domain: string, ca: string): string {
+  return domain.trim() && !ca
+    ? 'Slate checks the server name only together with your school’s CA certificate. Add the certificate under Advanced, or clear the server name.'
+    : ''
+}

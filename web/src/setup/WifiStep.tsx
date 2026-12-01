@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, type Eduroam, type Institution } from '../api.ts'
 import { Lock, Signal } from '../ui/Signal.tsx'
-import { scanIntro } from './hints.ts'
+import { scanIntro, serverNameProblem } from './hints.ts'
 import type { SlateLink } from './link.ts'
 import { failureText, type JoinFailure, type JoinRequest, type Network, type Security } from './protocol.ts'
 
@@ -145,6 +145,8 @@ function Enterprise({ name, onJoin, busy }: { name: string; onJoin: (choice: Omi
     }
   }
 
+  const domainProblem = serverNameProblem(domain, ca)
+
   const submit = (event: FormEvent) => {
     event.preventDefault()
     onJoin({
@@ -154,7 +156,7 @@ function Enterprise({ name, onJoin, busy }: { name: string; onJoin: (choice: Omi
         password,
         identity: username.trim(),
         anonymousIdentity: anonymous.trim() || undefined,
-        serverDomain: ca ? domain.trim() || undefined : undefined,
+        serverDomain: domain.trim() || undefined,
       },
     })
   }
@@ -184,9 +186,10 @@ function Enterprise({ name, onJoin, busy }: { name: string; onJoin: (choice: Omi
       )}
       {lookupError && <p className="error" role="alert">{lookupError}</p>}
       <div className="actions">
-        <button type="submit" className="pill solid" disabled={busy || !username.trim() || !password}>Join {name}</button>
+        <button type="submit" className="pill solid" disabled={busy || !username.trim() || !password || Boolean(domainProblem)}>Join {name}</button>
         <button type="button" className="text" aria-expanded={advanced} onClick={() => setAdvanced(!advanced)}>{advanced ? 'Hide advanced' : 'Advanced'}</button>
       </div>
+      {domainProblem && <p className="error" role="alert">{domainProblem}</p>}
       {advanced && (
         <>
           <label htmlFor="anonymous">Outer identity</label>
