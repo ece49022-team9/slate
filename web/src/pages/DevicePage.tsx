@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { api, NetworkError, type Device } from '../api.ts'
 import { Approvals } from '../approvals/Approvals.tsx'
 import { deviceProblem, type DeviceProblem } from '../deviceProblem.ts'
@@ -18,6 +18,7 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
   const [error, setError] = useState('')
   const [problem, setProblem] = useState<DeviceProblem | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const removing = useRef(false)
   const [name, setName] = useState('')
   const [renaming, setRenaming] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -25,7 +26,7 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
 
   useEffect(() => {
     let live = true
-    const load = () => api.device(id)
+    const load = () => removing.current ? Promise.resolve() : api.device(id)
       .then(found => {
         if (!live) return
         setDevice(found)
@@ -96,11 +97,13 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
   }
 
   const forget = async () => {
+    removing.current = true
     try {
       await api.forget(device.id)
       forgetDevice(device.id)
       location.hash = '#/'
     } catch (failure) {
+      removing.current = false
       setError(failure instanceof NetworkError ? `${device.name} is still on your account because the connection dropped.` : (failure as Error).message)
     }
   }
