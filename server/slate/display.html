@@ -23,7 +23,6 @@ svg .dim { fill: var(--dim); font-size: 11px; }
 .wire.high { opacity: .9; }
 @keyframes flow { to { stroke-dashoffset: -12; } }
 canvas { display: block; width: 100%; max-width: 384px; aspect-ratio: 1; image-rendering: pixelated; background: black; border-radius: 8px; border: 1px solid var(--line); }
-canvas.wide { max-width: 640px; aspect-ratio: 4 / 3; }
 #panels { margin: 0 0 12px; }
 #issues { list-style: none; padding: 0; margin: 10px 0 0; font-size: 13px; color: #f0c674; }
 .row.hidden { display: none; }
@@ -190,7 +189,8 @@ async function refresh() {
       if (screen.width !== width || screen.height !== height) {
         screen.width = width;
         screen.height = height;
-        screen.classList.toggle('wide', width !== height);
+        screen.style.aspectRatio = `${width} / ${height}`;
+        screen.style.maxWidth = width > height ? '640px' : height > width ? '300px' : '384px';
         image = context.createImageData(width, height);
       }
       for (let i = 0; i < width * height; i++) {

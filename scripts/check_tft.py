@@ -83,7 +83,7 @@ INIT = [
     (0x13, []),
     (0x29, []),
     (0x36, [0xC0]),
-    (0x36, [0xA0]),
+    (0x36, [0xC0]),
 ]
 SIM_SCENES = dict(SCENES)
 SIM_SCENES["31-loudest"] = replace(
@@ -181,8 +181,10 @@ def bars_reference(font: np.ndarray, clock: int) -> np.ndarray:
     for i in range(4):
         left = 8 + i * bar
         fill(left, 26, bar, 112, colors[i])
-        width = len(names[i]) * 12 - 2
-        text(left + (bar - width) // 2, 75, names[i], inks[i], colors[i], 2)
+        size = 2 if len(names[i]) * 12 - 2 <= bar else 1
+        width = len(names[i]) * 6 * size - size
+        top = 75 if size == 2 else 78
+        text(left + (bar - width) // 2, top, names[i], inks[i], colors[i], size)
     fill(0, 0, WIDTH, 1, WHITE)
     fill(0, HEIGHT - 1, WIDTH, 1, WHITE)
     fill(0, 0, 1, HEIGHT, WHITE)
@@ -193,7 +195,7 @@ def bars_reference(font: np.ndarray, clock: int) -> np.ndarray:
     text(WIDTH - 26, HEIGHT - 18, "BR", WHITE, BLACK, 2)
     title = f"ST7789 {WIDTH}x{HEIGHT}"
     text((WIDTH - (len(title) * 12 - 2)) // 2, 148, title, YELLOW, BLACK, 2)
-    speed = f"SPI {np.float32(clock) / np.float32(1e6):.2f} MHZ ROT 1"
+    speed = f"SPI {np.float32(clock) / np.float32(1e6):.2f} MHZ ROT 0"
     text((WIDTH - (len(speed) * 12 - 2)) // 2, 172, speed, CYAN, BLACK, 2)
     hint = "b: back to the orb   k: next SPI clock"
     text((WIDTH - (len(hint) * 6 - 1)) // 2, 204, hint, WHITE, BLACK, 1)
@@ -278,7 +280,7 @@ def check_bars_layout(
         f"color bars: every corner label sits 4 px from both edges {margins}",
     )
     lines = {}
-    speed = f"SPI {np.float32(clock) / np.float32(1e6):.2f} MHZ ROT 1"
+    speed = f"SPI {np.float32(clock) / np.float32(1e6):.2f} MHZ ROT 0"
     for words, rows, ink, size in (
         (f"ST7789 {WIDTH}x{HEIGHT}", slice(140, 170), YELLOW, 2),
         (speed, slice(170, 195), CYAN, 2),
@@ -548,37 +550,42 @@ async def measure_scene(
 
 
 def contact_sheet(out: Path, rows: list[tuple[str, np.ndarray, Path | None]]) -> Path:
-    gap, label_h, pairs = 14, 24, 2
-    tile_w, tile_h = WIDTH, HEIGHT
-    pair_w = 2 * tile_w + gap
+    gap, label_h, pairs = 16, 24, 3
+    mock_w, mock_h = 320, 240
+    pair_w = mock_w + gap + WIDTH
+    tile_h = max(mock_h, HEIGHT)
     lines = (len(rows) + pairs - 1) // pairs
     width = gap + pairs * (pair_w + 2 * gap)
-    height = 56 + lines * (tile_h + label_h + gap)
+    height = 64 + lines * (tile_h + label_h + gap)
     sheet = Image.new("RGB", (width, height), (24, 26, 30))
     draw = ImageDraw.Draw(sheet)
     font = ImageFont.truetype(str(FONTS / "Inter-SemiBold.ttf"), 15)
     title = ImageFont.truetype(str(FONTS / "Inter-SemiBold.ttf"), 20)
     draw.text(
-        (gap, 16),
-        "Each pair: the design mockup on the left, the simulator's panel on the right "
-        "(true pixels)",
+        (gap, 18),
+        "Each pair: the picked landscape mockup on the left, the simulator's "
+        "portrait panel on the right (true pixels)",
         font=title,
         fill=(235, 238, 243),
     )
     for index, (name, view, mockup) in enumerate(rows):
         x0 = gap + (index % pairs) * (pair_w + 2 * gap)
-        y = 56 + (index // pairs) * (tile_h + label_h + gap)
-        tiles = [Image.open(mockup).convert("RGB") if mockup else None]
-        tiles.append(Image.fromarray(rgb888(view)))
-        for column, tile in enumerate(tiles):
-            x = x0 + column * (tile_w + gap)
-            if tile is not None:
-                sheet.paste(tile, (x, y))
-            else:
-                draw.text(
-                    (x + 100, y + 110), "no mockup", font=font, fill=(150, 150, 150)
-                )
-            draw.rectangle([x - 1, y - 1, x + tile_w, y + tile_h], outline=(60, 64, 72))
+        y = 64 + (index // pairs) * (tile_h + label_h + gap)
+        if mockup:
+            image = Image.open(mockup).convert("RGB")
+            top = y + (tile_h - image.height) // 2
+            sheet.paste(image, (x0, top))
+            draw.rectangle(
+                [x0 - 1, top - 1, x0 + image.width, top + image.height],
+                outline=(60, 64, 72),
+            )
+        else:
+            draw.text(
+                (x0 + 110, y + 150), "new screen", font=font, fill=(150, 150, 150)
+            )
+        x = x0 + mock_w + gap
+        sheet.paste(Image.fromarray(rgb888(view)), (x, y))
+        draw.rectangle([x - 1, y - 1, x + WIDTH, y + HEIGHT], outline=(60, 64, 72))
         draw.text((x0, y + tile_h + 4), name, font=font, fill=(200, 205, 214))
     path = out / "contact-sheet.png"
     sheet.save(path)
@@ -596,8 +603,8 @@ async def normal_run(report: "Report", font: np.ndarray, mockups: Path) -> list[
             "boot log names the TFT pins",
         )
         report.check(
-            "slate.display: ST7789 320x240 set up at 8 MHz, drawing at 26.67 MHz, "
-            "rotation 1" in lines,
+            "slate.display: ST7789 240x320 set up at 8 MHz, drawing at 26.67 MHz, "
+            "rotation 0" in lines,
             "boot log reports setup at 8 MHz and drawing at 26.67 MHz",
         )
         report.check("ERROR" not in lines, "boot log has no display error")
@@ -674,7 +681,7 @@ async def normal_run(report: "Report", font: np.ndarray, mockups: Path) -> list[
         found = groups(model, since)
         rects = {rect for group in found for rect in group.rects}
         report.check(
-            all(rect[1] >= 24 and rect[1] + rect[3] <= 180 for rect in rects),
+            all(rect[1] >= 24 and rect[1] + rect[3] <= 226 for rect in rects),
             "steady idle pushes only the orb box below the status bar "
             f"{sorted(rects)[:4]}",
         )
@@ -718,7 +725,7 @@ async def normal_run(report: "Report", font: np.ndarray, mockups: Path) -> list[
             bars = [
                 w
                 for w in model.writes
-                if w.ns >= since and w.width == 76 and w.height == 112
+                if w.ns >= since and w.width == (WIDTH - 16) // 4 and w.height == 112
             ]
             measured_rates = [w.bits_per_second for w in bars if w.bits_per_second]
             rate = max(measured_rates) if measured_rates else 0.0
@@ -740,11 +747,35 @@ async def normal_run(report: "Report", font: np.ndarray, mockups: Path) -> list[
             report, bench, BASE, "after-bars", "the screen after the bars"
         )
 
+        flipped = asyncio.create_task(wait_line(bench, "slate.display: rotation 2"))
+        await asyncio.sleep(0)
+        bench.link.type("u")
+        await flipped
+        await bench.sleep(0.4)
+        since = bench.now
+        await bench.sleep(0.6)
+        expected = Expected(BASE)
+        upside = [
+            g for g in groups(model, since) if not expected.matches(g.view[::-1, ::-1])
+        ]
+        report.check(
+            not upside,
+            "u turns the panel upside down until reboot: every frame equals the "
+            f"reference turned 180 degrees ({len(upside)} differ)",
+        )
+        report.save("53-flipped", model.frames[-1].view, "After u: rotation 2")
+        restored = asyncio.create_task(wait_line(bench, "slate.display: rotation 0"))
+        await asyncio.sleep(0)
+        bench.link.type("u")
+        await restored
+        await verify_scene(report, bench, BASE, "unflipped", "u again turns it back")
+
         bench.link.type("b")
         await wait_line(bench, "slate.display: color bars on")
         await bench.sleep(0.6)
         faults = [
-            ("mirror", Faults(madctl_xor=0x80), "mirrored left to right"),
+            ("row-order", Faults(madctl_xor=0x80), "flipped top to bottom"),
+            ("column-order", Faults(madctl_xor=0x40), "mirrored left to right"),
             ("rotation-3", Faults(madctl_xor=0xC0), "turned 180 degrees"),
             ("bgr", Faults(madctl_xor=0x08), "red and blue swapped"),
             ("inversion-off", Faults(invert_xor=True), "colors inverted"),
@@ -831,7 +862,7 @@ async def fault_runs(report: Report) -> None:
         report, "dc-and-cs-swapped", Faults(swapped=("dc", "cs"))
     )
     model = bench.panel
-    seed = St7789(model.pins).gram[::-1, :].T
+    seed = St7789(model.pins).gram[::-1, ::-1]
     report.check(
         np.array_equal(view, seed) and model.bytes_ignored > 0,
         "D/C and CS swapped: the panel wakes but gets no pixel data, so it shows its "
@@ -858,7 +889,7 @@ async def fault_runs(report: Report) -> None:
         f"({model.bytes_ignored} bytes ignored)",
     )
     report.check(
-        "slate.display: ST7789 320x240 set up" in lines and "color bars on" in lines,
+        "slate.display: ST7789 240x320 set up" in lines and "color bars on" in lines,
         "dead panel: boot log still claims setup and b still answers",
     )
     view, bench = await fault_boot(report, "no-psram", Faults(), psram=False)
