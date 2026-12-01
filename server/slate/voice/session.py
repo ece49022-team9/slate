@@ -1911,12 +1911,15 @@ class VoiceSession:
             await self.voice(turn, queue, [])
             if item.kind is not None:
                 await self.publish(turn, "outcome", kind=item.kind, **marks)
+            ending = dict(marks)
+            if item.approval is not None and item.approval.get("voice"):
+                ending["answer_for"] = item.approval["request_id"]
             await self.publish(
                 turn,
                 "reply",
                 text=for_display(item.screen),
                 final=True,
-                **marks,
+                **ending,
             )
             if self.turn is not turn:
                 return "cancelled"
