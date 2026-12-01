@@ -1,0 +1,27 @@
+{
+  "held_out_voices": [
+    {"name": "Alice", "gender": "woman", "accent": "British"},
+    {"name": "Bill", "gender": "man", "accent": "American"},
+    {"name": "Charlie", "gender": "man", "accent": "Australian"},
+    {"name": "Daniel", "gender": "man", "accent": "British"},
+    {"name": "Eric", "gender": "man", "accent": "American"},
+    {"name": "Jessica", "gender": "woman", "accent": "American"},
+    {"name": "River", "gender": "neutral", "accent": "American"},
+    {"name": "Sarah", "gender": "woman", "accent": "American"}
+  ],
+  "train_voices": [
+    {"name": "Adam", "gender": "man", "accent": "American"},
+    {"name": "Bella", "gender": "woman", "accent": "American"},
+    {"name": "Brian", "gender": "man", "accent": "American"},
+    {"name": "Callum", "gender": "man", "accent": "American"},
+    {"name": "Chris", "gender": "man", "accent": "American"},
+    {"name": "George", "gender": "man", "accent": "British"},
+    {"name": "Harry", "gender": "man", "accent": "American"},
+    {"name": "Laura", "gender": "woman", "accent": "American"},
+    {"name": "Liam", "gender": "man", "accent": "American"},
+    {"name": "Lily", "gender": "woman", "accent": "British"},
+    {"name": "Matilda", "gender": "woman", "accent": "American"},
+    {"name": "Roger", "gender": "man", "accent": "American"},
+    {"name": "Will", "gender": "man", "accent": "American"}
+  ]
+}

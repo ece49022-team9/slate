@@ -1,7 +1,9 @@
 import argparse
 import json
 import math
+import re
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -13,37 +15,35 @@ import serial
 
 BAUD = 921600
 RATE = 16000
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_CLIPS = ROOT / "tests/wake_clips/manifest.json"
 SWEEP_F1 = 80.0
 SWEEP_F2 = 7900.0
 SWEEP_SECONDS = 3.0
-WAKE_CLIPS = [
-    ("Samantha", 165),
-    ("Samantha", 200),
-    ("Daniel", 165),
-    ("Karen", 165),
-    ("Karen", 200),
-    ("Moira", 165),
-    ("Rishi", 185),
-    ("Tessa", 165),
-    ("Aman", 165),
-    ("Aman", 200),
-    ("Tara", 165),
-    ("Reed (English (US))", 165),
-    ("Reed (English (US))", 200),
-    ("Flo (English (US))", 185),
-    ("Eddy (English (UK))", 185),
-    ("Grandpa (English (US))", 165),
+
+TEAMMATE_PROMPTS = [
+    ("wake", "hey slate", "normal_1", "Say 'Hey Slate' naturally at normal volume"),
+    ("wake", "hey slate", "normal_2", "Say 'Hey Slate' naturally once more"),
+    ("wake", "hey slate", "quick", "Say 'Hey Slate' a bit faster and casual"),
+    ("wake", "hey slate", "soft", "Say 'Hey Slate' slightly softer"),
+    (
+        "wake",
+        "hey slate",
+        "arms_length",
+        "Lean back to arm's length and say 'Hey Slate'",
+    ),
+    (
+        "wake",
+        "hey slate what time is it",
+        "command",
+        "Say 'Hey Slate, what time is it?' in one breath",
+    ),
+    ("decoy", "hey slay", "decoy_slay", "Say 'Hey slay' with no T sound at the end"),
+    ("decoy", "clean slate", "decoy_clean_slate", "Say 'Clean slate'"),
+    ("decoy", "today's date", "decoy_date", "Say 'Today's date'"),
+    ("decoy", "hey Siri", "decoy_siri", "Say 'Hey Siri'"),
 ]
-DECOY_CLIPS = [
-    ("hey slay", "Samantha", 185),
-    ("hey slay", "Daniel", 185),
-    ("hey sleigh", "Samantha", 185),
-    ("hey plate", "Daniel", 185),
-    ("hey Kate", "Samantha", 185),
-    ("hey Siri", "Samantha", 185),
-    ("slate", "Daniel", 185),
-    ("today's date", "Samantha", 185),
-]
+
 BANDS = [
     (125, 250),
     (250, 500),
@@ -84,6 +84,11 @@ class FrameParser:
                 line = self.text.decode(errors="replace").rstrip("\r")
                 self.lines.append((now, line))
                 self.text.clear()
+
+
+def slugify_speaker(name: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", name.strip().lower()).strip("-")
+    return slug or "speaker"
 
 
 def make_sweep(
@@ -176,6 +181,11 @@ def audio_stats(samples: np.ndarray) -> dict[str, float]:
     }
 
 
+def take_is_audible(stats: dict[str, float], noise_stats: dict[str, float]) -> bool:
+    floor_ref = max(float(noise_stats.get("p95_dbfs", -55.0)), -58.0)
+    return stats["seconds"] >= 0.8 and stats["p95_dbfs"] >= floor_ref + 3.5
+
+
 def write_wav(path: Path, samples: np.ndarray, rate: int = RATE) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     if samples.dtype != np.int16:
@@ -261,8 +271,129 @@ class Recorder:
         self.link.close()
 
 
-def run(port: str, output: Path) -> dict:
+def run_teammate(
+    port: str,
+    speaker_name: str,
+    output_root: Path,
+    window_seconds: float = 2.4,
+    interactive: bool = True,
+) -> dict:
+    slug = slugify_speaker(speaker_name)
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    session_dir = output_root / f"{slug}-{stamp}"
+    session_dir.mkdir(parents=True, exist_ok=True)
+
+    print(
+        f"\n=== Slate Wake Word Recording for {speaker_name}, about 75 seconds ===",
+        flush=True,
+    )
+    print(
+        "Sit naturally near the Slate board. Stay quiet for 2 seconds first,",
+        flush=True,
+    )
+    print(
+        "then speak each short phrase right when SPEAK NOW prints.\n",
+        flush=True,
+    )
+    if interactive and sys.stdin.isatty():
+        input("Press Enter when ready to start...")
+
+    rec = Recorder(port)
+    try:
+        time.sleep(0.6)
+        rec.send("x0")
+        time.sleep(0.3)
+        rec.set_wake(False)
+        time.sleep(0.2)
+
+        print("\n[0/10] Recording 2 s room background, stay quiet...", flush=True)
+        noise = rec.record_window(lambda: time.sleep(2.0), lead=0.1, tail=0.1)
+        write_wav(session_dir / "room_noise.wav", noise)
+        noise_stats = audio_stats(noise)
+        print(
+            f"  ambient floor: rms={noise_stats['rms_dbfs']} dBFS, "
+            f"p95={noise_stats['p95_dbfs']} dBFS\n",
+            flush=True,
+        )
+
+        entries = []
+        wake_idx = 0
+        decoy_idx = 0
+        for step_num, (kind, text, variant, instruction) in enumerate(
+            TEAMMATE_PROMPTS, 1
+        ):
+            rel = (
+                f"wake_{wake_idx:02d}.wav"
+                if kind == "wake"
+                else f"decoy_{decoy_idx:02d}.wav"
+            )
+            if kind == "wake":
+                wake_idx += 1
+            else:
+                decoy_idx += 1
+
+            samples = np.zeros(0, dtype=np.int16)
+            stats = audio_stats(samples)
+            for attempt in range(2):
+                prefix = "  retry: " if attempt > 0 else ""
+                print(
+                    f"[{step_num}/{len(TEAMMATE_PROMPTS)}] {prefix}{instruction}",
+                    flush=True,
+                )
+                time.sleep(0.9)
+                print("  >>> SPEAK NOW <<<", flush=True)
+                samples = rec.record_window(
+                    lambda: time.sleep(window_seconds), lead=0.05, tail=0.15
+                )
+                stats = audio_stats(samples)
+                if take_is_audible(stats, noise_stats):
+                    break
+                if attempt == 0:
+                    print(
+                        f"  quiet take at {stats['p95_dbfs']} dBFS, trying once more",
+                        flush=True,
+                    )
+
+            write_wav(session_dir / rel, samples)
+            audible = take_is_audible(stats, noise_stats)
+            entries.append(
+                {
+                    "file": rel,
+                    "kind": kind,
+                    "text": text,
+                    "speaker": speaker_name,
+                    "speaker_slug": slug,
+                    "variant": variant,
+                    "audible": audible,
+                    **stats,
+                }
+            )
+            print(
+                f"  saved {rel}: p95={stats['p95_dbfs']} dBFS, peak={stats['peak']}\n",
+                flush=True,
+            )
+
+        rec.set_wake(True)
+        rec.send("0")
+        summary = {
+            "mode": "teammate",
+            "speaker": speaker_name,
+            "speaker_slug": slug,
+            "directory": str(session_dir),
+            "noise": noise_stats,
+            "clips": entries,
+        }
+        (session_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+        print(f"Done! Saved {len(entries)} clips to {session_dir}", flush=True)
+        return summary
+    finally:
+        rec.close()
+
+
+def run_channel_capture(port: str, output: Path, clips_manifest: Path) -> dict:
     output.mkdir(parents=True, exist_ok=True)
+    manifest = json.loads(clips_manifest.read_text())
+    clips_dir = clips_manifest.parent
     rec = Recorder(port)
     try:
         time.sleep(0.6)
@@ -296,11 +427,12 @@ def run(port: str, output: Path) -> dict:
         print(f"  sweep: {audio_stats(recorded_sweep)} bands_db={bands}", flush=True)
 
         entries = []
-        for i, (voice, rate) in enumerate(WAKE_CLIPS):
+        wake_items = manifest["wake"][:16]
+        decoy_items = manifest["decoys"][:8]
+        for i, item in enumerate(wake_items):
+            wav_file = clips_dir / item["file"]
             samples = rec.record_window(
-                lambda v=voice, r=rate: subprocess.run(
-                    ["say", "-v", v, "-r", str(r), "hey slate"], check=True
-                ),
+                lambda p=wav_file: subprocess.run(["afplay", str(p)], check=True),
                 lead=0.4,
                 tail=0.6,
             )
@@ -310,22 +442,23 @@ def run(port: str, output: Path) -> dict:
             entries.append(
                 {
                     "file": rel,
+                    "source_file": item["file"],
                     "kind": "wake",
-                    "text": "hey slate",
-                    "voice": voice,
-                    "rate": rate,
+                    "text": item["text"],
+                    "voice": item["voice"],
+                    "variant": item.get("variant", "plain"),
                     **stats,
                 }
             )
             print(
-                f"  wake {i + 1}/{len(WAKE_CLIPS)} {voice} r{rate}: {stats}", flush=True
+                f"  wake {i + 1}/{len(wake_items)} {item['voice']}: {stats}",
+                flush=True,
             )
 
-        for i, (text, voice, rate) in enumerate(DECOY_CLIPS):
+        for i, item in enumerate(decoy_items):
+            wav_file = clips_dir / item["file"]
             samples = rec.record_window(
-                lambda t=text, v=voice, r=rate: subprocess.run(
-                    ["say", "-v", v, "-r", str(r), t], check=True
-                ),
+                lambda p=wav_file: subprocess.run(["afplay", str(p)], check=True),
                 lead=0.4,
                 tail=0.6,
             )
@@ -335,17 +468,16 @@ def run(port: str, output: Path) -> dict:
             entries.append(
                 {
                     "file": rel,
+                    "source_file": item["file"],
                     "kind": "decoy",
-                    "text": text,
-                    "voice": voice,
-                    "rate": rate,
+                    "text": item["text"],
+                    "voice": item["voice"],
+                    "variant": item.get("variant", "plain"),
                     **stats,
                 }
             )
-            print(
-                f"  decoy {i + 1}/{len(DECOY_CLIPS)} {text!r} {voice}: {stats}",
-                flush=True,
-            )
+            desc = f"{item['text']!r} {item['voice']}"
+            print(f"  decoy {i + 1}/{len(decoy_items)} {desc}: {stats}", flush=True)
 
         rec.set_wake(True)
         rec.send("0")
@@ -363,16 +495,43 @@ def run(port: str, output: Path) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Capture board PDM mic noise, RIR sweep, and spoken clips over USB."
+        description="Capture board PDM mic RIR/clips or interactive teammate speech."
     )
     parser.add_argument("--port", default="/dev/cu.usbmodem101")
+    parser.add_argument("--teammate", type=str)
+    parser.add_argument("--no-prompt", action="store_true")
+    parser.add_argument("--clips", type=Path, default=DEFAULT_CLIPS)
     parser.add_argument(
         "--output",
         type=Path,
-        default=Path("/Users/sudarshan/Code/slate/.local/sprint3/board-capture"),
+        default=None,
     )
     args = parser.parse_args()
-    summary = run(args.port, args.output)
+
+    if args.teammate:
+        out_root = args.output or Path(".local/sprint3/teammate-capture")
+        summary = run_teammate(
+            args.port,
+            args.teammate,
+            out_root,
+            interactive=not args.no_prompt,
+        )
+        print(
+            json.dumps(
+                {
+                    "speaker": summary["speaker"],
+                    "directory": summary["directory"],
+                    "noise": summary["noise"],
+                    "clips_recorded": len(summary["clips"]),
+                    "audible_clips": sum(c["audible"] for c in summary["clips"]),
+                },
+                indent=1,
+            )
+        )
+        return
+
+    out_dir = args.output or Path(".local/sprint3/board-capture")
+    summary = run_channel_capture(args.port, out_dir, args.clips)
     print(
         json.dumps(
             {
