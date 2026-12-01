@@ -282,6 +282,8 @@ class Slate:
                     "8000",
                     "--ws-ping-interval",
                     "20",
+                    "--ws-per-message-deflate",
+                    "false",
                 ]
             )
         )
