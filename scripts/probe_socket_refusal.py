@@ -159,6 +159,20 @@ class Owner:
         response.raise_for_status()
         return token, response.json()["id"]
 
+    async def relink(self, hardware: str, token: str) -> str:
+        response = await self.client.post(
+            "/api/devices",
+            json={
+                "verifier": verifier(token),
+                "hardware_id": hardware,
+                "name": "Refusal probe",
+                "replace": True,
+            },
+            headers=CHANGE,
+        )
+        response.raise_for_status()
+        return response.json()["id"]
+
     async def forget(self, device_id: str) -> None:
         response = await self.client.delete(f"/api/devices/{device_id}", headers=CHANGE)
         if response.status_code not in (204, 404):
@@ -221,6 +235,50 @@ async def removed_while_streaming(
         outcome.status == 101
         and texts == [{"type": "revoked"}]
         and (outcome.code, outcome.reason) == (4401, "Device removed")
+    )
+    return outcome
+
+
+async def repeated_relink(case: str, address: str, owner: Owner) -> Outcome:
+    outcome = Outcome(case)
+    hardware = hardware_id()
+    await owner.link(hardware)
+    token = secrets.token_urlsafe(32)
+    started = time.monotonic()
+    device_id = await owner.relink(hardware, token)
+    try:
+        async with connect(
+            address,
+            additional_headers={"Authorization": f"Bearer {token}"},
+            compression=None,
+            proxy=None,
+            open_timeout=20,
+        ) as socket:
+            outcome.status = socket.response.status_code
+            await socket.send(HELLO)
+            await asyncio.sleep(1)
+            await owner.relink(hardware, token)
+            await socket.send(json.dumps({"type": "approve"}))
+            while True:
+                frame = json.loads(await asyncio.wait_for(socket.recv(), 10))
+                outcome.frames.append(frame)
+                if frame.get("type") == "error":
+                    break
+            await socket.close(1000, "probe done")
+            outcome.code = socket.close_code
+    except ConnectionClosed as error:
+        received = error.rcvd
+        outcome.code = received.code if received else None
+        outcome.reason = received.reason if received else None
+    except Exception as error:
+        outcome.error = f"{type(error).__name__}: {error}"
+    finally:
+        await owner.forget(device_id)
+    outcome.elapsed_ms = round((time.monotonic() - started) * 1000)
+    outcome.passed = (
+        outcome.status == 101
+        and outcome.code == 1000
+        and any(frame.get("type") == "error" for frame in outcome.frames)
     )
     return outcome
 
@@ -315,6 +373,14 @@ async def suite(
         stay_s=3,
     )
     await owner.forget(relinked_id)
+    if compression is None:
+        outcomes.append(
+            await repeated_relink(
+                f"{label}: repeated relink keeps the new token's session",
+                address,
+                owner,
+            )
+        )
     outcomes.append(
         await removed_while_streaming(
             f"{label}: device removed while streaming audio",
