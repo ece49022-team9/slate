@@ -47,6 +47,7 @@ async def lifespan(app: FastAPI):
     await app.state.tasks.start()
     app.state.voice = VoiceSessions(app.state.tasks, events=app.state.events)
     app.state.devices = Devices.from_environment()
+    app.state.tasks.removed = app.state.devices.removed
     app.state.eduroam = Directory()
     app.state.warm = Keeper(
         app.state.tasks.ledger.store,

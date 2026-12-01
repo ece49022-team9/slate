@@ -314,12 +314,12 @@ async def forget(device_id: str, request: Request, registry: Registry) -> Respon
         await registry.revoke(device_id)
     except DeviceError as error:
         raise failed(error) from error
-    await request.app.state.tasks.retire(device_id)
     session = session_of(request, device_id)
     if session is not None:
         await session.send({"type": "revoked"})
         await session.socket.close(4401, "Device removed")
         await session.close()
+    request.app.state.tasks.retire(device_id)
     publish_event(request, {"type": "devices"})
     return Response(status_code=204)
 

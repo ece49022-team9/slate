@@ -170,6 +170,9 @@ class Devices:
             return None
         return public(device_id, record)
 
+    async def removed(self, device_id: str) -> bool:
+        return await self.device(device_id) is None
+
     async def list(self) -> list[dict]:
         found = []
         for key, record in await self.store.items("device:"):
