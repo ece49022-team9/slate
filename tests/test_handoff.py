@@ -42,7 +42,7 @@ class SlowAgent:
         self.last_run = {}
         self.messages = []
 
-    async def run(self, message, progress=None, *, device_context=None):
+    async def run(self, message, progress=None, *, device_context=None, place=None):
         self.messages.append(message)
         self.run_id = "run-slow"
         if self.early is not None:
