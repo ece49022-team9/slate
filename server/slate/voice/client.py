@@ -4,6 +4,7 @@ import os
 import time
 from collections.abc import AsyncIterable, AsyncIterator, Callable
 from contextlib import aclosing
+from dataclasses import dataclass
 
 import modal
 
@@ -22,6 +23,31 @@ if TTS not in ("csm", "gemini"):
 STT = os.getenv("SLATE_STT", "moshi")
 if STT not in ("moshi", "scribe"):
     raise ValueError(f"slate.voice: SLATE_STT must be moshi or scribe, not {STT!r}")
+STEP_SECONDS = 0.08
+
+
+@dataclass(frozen=True)
+class Pause:
+    step: int
+    heads: tuple[float, ...]
+
+    @property
+    def seconds(self) -> float:
+        return (self.step + 1) * STEP_SECONDS
+
+
+def pause_item(value: object) -> Pause:
+    if isinstance(value, dict):
+        step, heads = value.get("step"), value.get("pause")
+        if (
+            isinstance(step, int)
+            and step >= 0
+            and isinstance(heads, list)
+            and heads
+            and all(isinstance(head, float | int) and 0 <= head <= 1 for head in heads)
+        ):
+            return Pause(step, tuple(float(head) for head in heads))
+    raise RuntimeError(f"slate.stt: invalid pause item {value!r}")
 
 
 def speech_backends() -> dict[str, modal.Cls]:
@@ -114,23 +140,43 @@ async def transcribe(pcm: bytes) -> AsyncIterator[str]:
 
 
 async def transcribe_stream(
-    audio: AsyncIterable[bytes], *, timings: dict | None = None
-) -> AsyncIterator[str]:
-    engine = scribe.transcribe_stream if STT == "scribe" else moshi_stream
-    async with aclosing(engine(audio, timings=timings)) as stream:
-        async for piece in stream:
+    audio: AsyncIterable[bytes],
+    *,
+    timings: dict | None = None,
+    pauses: bool = False,
+    flush_seconds: float | None = None,
+) -> AsyncIterator[str | Pause]:
+    if STT == "scribe":
+        stream = scribe.transcribe_stream(audio, timings=timings)
+    else:
+        stream = moshi_stream(
+            audio, timings=timings, pauses=pauses, flush_seconds=flush_seconds
+        )
+    async with aclosing(stream) as pieces:
+        async for piece in pieces:
             yield piece
 
 
 async def moshi_stream(
-    audio: AsyncIterable[bytes], *, timings: dict | None = None
-) -> AsyncIterator[str]:
+    audio: AsyncIterable[bytes],
+    *,
+    timings: dict | None = None,
+    pauses: bool = False,
+    flush_seconds: float | None = None,
+) -> AsyncIterator[str | Pause]:
     marks = {"requested": time.monotonic_ns()} if timings is not None else None
     model = modal.Cls.from_name(STT_APP, "SpeechToText")()
+    options = {}
+    if pauses:
+        options["pauses"] = True
+    if flush_seconds is not None:
+        options["flush_seconds"] = flush_seconds
     async with modal.Queue.ephemeral() as incoming, modal.Queue.ephemeral() as outgoing:
         if marks is not None:
             marks["queues_ready"] = time.monotonic_ns()
-        call = await model.transcribe.spawn.aio(incoming, outgoing, timings is not None)
+        call = await model.transcribe.spawn.aio(
+            incoming, outgoing, timings is not None, **options
+        )
         if marks is not None:
             marks["spawned"] = time.monotonic_ns()
         completed = False
@@ -153,6 +199,11 @@ async def moshi_stream(
         transfer = asyncio.create_task(exchange())
         try:
             async for piece in drain(outgoing):
+                if not isinstance(piece, str):
+                    if not pauses:
+                        raise RuntimeError("slate.stt: pause items were not requested")
+                    yield pause_item(piece)
+                    continue
                 if marks is not None:
                     marks.setdefault("first_text", time.monotonic_ns())
                 yield piece
