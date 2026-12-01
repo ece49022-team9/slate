@@ -9,11 +9,22 @@ from datetime import UTC, datetime
 from typing import Any, Literal, Protocol
 from uuid import uuid4
 
+from slate import stopping
 from slate.home import Homes, Place
 from slate.tasks import speech
+from slate.tasks.answers import Verdict
 from slate.tasks.judge import RunTrace, clipped, judge
 from slate.tasks.ledger import MOOT_WHY, Ledger, LedgerError, MootError, digest
-from slate.tasks.records import REQUEST_LIMIT, TITLE_LIMIT, Approval, Job, Outcome, Task
+from slate.tasks.records import (
+    REQUEST_LIMIT,
+    TITLE_LIMIT,
+    Approval,
+    ApprovalAnswer,
+    Job,
+    Outcome,
+    Task,
+    TurnRecord,
+)
 from slate.tasks.store import MemoryStore, Store
 from slate.time_zone import default_zone
 
@@ -28,6 +39,8 @@ TOUCH_SECONDS = 6 * 3600.0
 WRITE_RETRY_SECONDS = 30.0
 APPROVE_SECONDS = 10.0
 NOTES_KEPT = 5
+CHANGED_SECONDS = 30.0
+VIA = {"device": "button", "voice": "voice"}
 SPOKEN_END = "\n---"
 Notice = Callable[[str, dict], Awaitable[None]]
 TASK_INSTRUCTIONS = (
@@ -117,6 +130,15 @@ class Connection:
     tries: dict[str, int] = field(default_factory=dict)
 
 
+@dataclass
+class Asked:
+    request_id: str
+    at: float
+    changed: bool = False
+    restated: bool = False
+    unclear: int = 0
+
+
 def gated_tool(event: dict) -> str | None:
     match = GATED_TOOL.match(str(event.get("command") or ""))
     return match.group(1) if match else None
@@ -200,6 +222,8 @@ class Tasks:
         self.clearing = asyncio.Lock()
         self.recovered_at = float("-inf")
         self.touched_at = float("-inf")
+        self.asked: Asked | None = None
+        self.withdrawn_at = float("-inf")
 
     @classmethod
     def in_memory(cls, agent_factory: Callable[[], Agent]) -> "Tasks":
@@ -250,6 +274,9 @@ class Tasks:
                 )
         for task in await self.ledger.recover():
             self.launch(task)
+        for record in await self.ledger.turns():
+            if record.state == "running" and record.boot not in alive:
+                await self.report_turn(record, "Slate restarted")
         for task in await self.ledger.unfinished():
             if task.boot != self.ledger.boot or task.id in self.running:
                 continue
@@ -263,6 +290,31 @@ class Tasks:
                 )
                 await self.ledger.abandon(task.id, "Its worker stopped")
         self.kick()
+
+    async def report_turn(self, record: TurnRecord, cause: str) -> Task | None:
+        outcome = speech.interrupted_turn(record, cause)
+        try:
+            task = await self.ledger.accept(
+                title=record.title,
+                request=record.request,
+                read_only=False,
+                turn_id=record.turn_id,
+                key=f"turn-report:{record.id}",
+            )
+            await self.save_outcome(task.id, outcome)
+        except Exception:
+            logger.exception("slate.tasks: could not report turn %s", record.id)
+            return None
+        await self.ledger.note_turn(record.id, state="reported", task_id=task.id)
+        logger.warning(
+            "slate.tasks: turn %s was cut off (%s); %s reports it: %s",
+            record.id,
+            cause,
+            task.id,
+            outcome.reason,
+        )
+        self.kick()
+        return task
 
     async def tick(self) -> None:
         now = self.clock()
@@ -643,8 +695,82 @@ class Tasks:
             self.kick()
         return approval
 
+    async def attach(self, request_id: str, task_id: str) -> None:
+        live = self.live.get(request_id)
+        if live is not None:
+            self.live[request_id] = Live(live.agent, live.trace, None, task_id)
+        await self.ledger.attach_approval(request_id, task_id)
+
+    def offered(self, request_id: str) -> None:
+        connection = self.connection
+        if connection is not None:
+            connection.tries["a" + request_id] = CONNECTION_TRIES
+
+    def put_to_user(self, request_id: str) -> Asked:
+        now = self.clock()
+        previous = self.asked
+        if previous is not None and previous.request_id == request_id:
+            previous.at = now
+            return previous
+        changed = now - self.withdrawn_at < CHANGED_SECONDS
+        self.asked = Asked(request_id=request_id, at=now, changed=changed)
+        logger.info(
+            "slate.tasks: approval %s was put to the user%s",
+            request_id,
+            " right after another was withdrawn" if changed else "",
+        )
+        return self.asked
+
+    async def on_card(self) -> tuple[Approval, Asked | None] | None:
+        if not self.live:
+            return None
+        waiting = [
+            approval
+            for approval in await self.ledger.pending_approvals()
+            if approval.request_id in self.live
+        ]
+        if not waiting:
+            return None
+        asked = self.asked
+        if asked is not None:
+            for approval in waiting:
+                if approval.request_id == asked.request_id:
+                    return approval, asked
+        return min(waiting, key=lambda approval: approval.created_at), None
+
+    async def answer(self, approval: Approval, verdict: Verdict) -> Approval:
+        if verdict.choice is None:
+            raise LedgerError("Only a clear yes or no answers an approval")
+        return await self.decide(
+            approval.request_id,
+            approval.run_id,
+            verdict.choice,
+            "voice",
+            verdict=verdict,
+        )
+
+    def requeue(self, request_id: str) -> None:
+        connection = self.connection
+        if connection is not None:
+            connection.tries.pop("a" + request_id, None)
+        if self.asked is not None and self.asked.request_id == request_id:
+            self.asked = None
+        self.kick()
+
+    def forget_ask(self, request_id: str, answered: bool) -> None:
+        if self.asked is None or self.asked.request_id != request_id:
+            return
+        self.asked = None
+        if not answered:
+            self.withdrawn_at = self.clock()
+
     async def decide(
-        self, request_id: str, run_id: str, choice: str, by: str
+        self,
+        request_id: str,
+        run_id: str,
+        choice: str,
+        by: str,
+        verdict: Verdict | None = None,
     ) -> Approval:
         live = self.live.get(request_id)
         if live is None:
@@ -660,7 +786,9 @@ class Tasks:
             raise
         state = "approved" if choice == "once" else "denied"
         self.live.pop(request_id, None)
+        self.forget_ask(request_id, True)
         live.trace.approval_closed(request_id, state)
+        await self.evidence(request_id, run_id, choice, by, verdict)
         try:
             async with asyncio.timeout(APPROVE_SECONDS):
                 await live.agent.approve(run_id, request_id, choice)
@@ -679,6 +807,32 @@ class Tasks:
         if live.notice is not None:
             await live.notice("decided", {"approval": approval})
         return approval
+
+    async def evidence(
+        self,
+        request_id: str,
+        run_id: str,
+        choice: str,
+        by: str,
+        verdict: Verdict | None,
+    ) -> None:
+        try:
+            await self.ledger.record_answer(
+                ApprovalAnswer(
+                    request_id=request_id,
+                    run_id=run_id,
+                    choice=choice,
+                    via=VIA.get(by, "console"),
+                    at=self.clock(),
+                    words=verdict.words if verdict else "",
+                    judged_by=verdict.judged_by if verdict else None,
+                    confidence=verdict.confidence if verdict else None,
+                )
+            )
+        except Exception:
+            logger.exception(
+                "slate.tasks: could not keep the answer to %s as evidence", request_id
+            )
 
     async def moot(
         self, request_id: str, run_id: str, choice: str, by: str, error: MootError
@@ -711,6 +865,14 @@ class Tasks:
     async def cancel_approval(
         self, request_id: str, by: str, start: tuple[str, ...] = ("pending",)
     ) -> None:
+        if stopping.active() and by in ("run ended", "turn ended"):
+            logger.warning(
+                "slate.tasks: kept approval %s open while the server stops; the "
+                "next start reports it",
+                request_id,
+            )
+            return
+        self.forget_ask(request_id, False)
         closed = await self.ledger.close_approval(
             request_id, "cancelled", by, start=start
         )
@@ -781,22 +943,38 @@ class Tasks:
 
     async def pending_deliveries(self) -> list[Delivery]:
         items = list(self.notes)
-        for approval in await self.ledger.pending_approvals():
-            if approval.task_id and approval.request_id in self.live:
-                task = await self.ledger.task(approval.task_id)
-                items.append(
-                    Delivery(
-                        delivery_id="a" + approval.request_id,
-                        text=speech.approval_question(approval, task and task.title),
-                        screen="OK needed: " + approval.command,
-                        kind=None,
-                        approval={
-                            "run_id": approval.run_id,
-                            "request_id": approval.request_id,
-                            "command": approval.command,
-                        },
-                    )
+        waiting = sorted(
+            (
+                approval
+                for approval in await self.ledger.pending_approvals()
+                if approval.task_id and approval.request_id in self.live
+            ),
+            key=lambda approval: approval.created_at,
+        )
+        asked = self.asked
+        if asked is not None and any(
+            approval.request_id == asked.request_id for approval in waiting
+        ):
+            waiting = [
+                approval
+                for approval in waiting
+                if approval.request_id == asked.request_id
+            ]
+        for approval in waiting[:1]:
+            items.append(
+                Delivery(
+                    delivery_id="a" + approval.request_id,
+                    text=speech.approval_question(approval),
+                    screen=speech.approval_screen(approval),
+                    kind=None,
+                    approval={
+                        "run_id": approval.run_id,
+                        "request_id": approval.request_id,
+                        "command": approval.command,
+                        "voice": True,
+                    },
                 )
+            )
         for task in await self.ledger.unspoken():
             outcome = task.outcome
             if outcome is None:
@@ -831,6 +1009,8 @@ class Tasks:
             logger.info("slate.tasks: delivering %s", item.delivery_id)
             result = await connection.listener.deliver(item)
             logger.info("slate.tasks: delivery %s ended %s", item.delivery_id, result)
+            if item.approval is not None and result == "played":
+                self.put_to_user(item.approval["request_id"])
             if result in ("busy", "closed"):
                 connection.tries.pop(item.key, None)
                 return
