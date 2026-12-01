@@ -1,0 +1,22 @@
+Traceback (most recent call last):
+  File "/tmp/weather-card-probe/probe2.py", line 134, in <module>
+    asyncio.run(main())
+  File "/Users/sudarshan/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/Users/sudarshan/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sudarshan/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/tmp/weather-card-probe/probe2.py", line 70, in main
+    await bench.link.wait_for("slate.cloud: connected", 120)
+  File "/Users/sudarshan/.blob/worktrees/slate-ba262933/server/slate/link.py", line 126, in wait_for
+    async with self.timeout(seconds):
+               ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sudarshan/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/contextlib.py", line 231, in __aexit__
+    await self.gen.athrow(value)
+  File "/Users/sudarshan/.blob/worktrees/slate-ba262933/server/slate/breadboard.py", line 275, in timeout
+    raise TimeoutError(f"slate.breadboard: waited {seconds}s") from None
+TimeoutError: slate.breadboard: waited 120s

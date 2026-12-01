@@ -1,0 +1,353 @@
+uv run python -m slate.board
+slate.board: warning: oled: SPI at 16 MHz is above the datasheet limit of 4.5 MHz; confirm on the bench
+slate.board: warning: console: boot on GPIO0: boot pin; download boot
+slate.board: warning: oled: cs on GPIO5: boot pin; sets flash timing at boot; keep it high during reset
+slate.board: warning: oled: SPI at 8 MHz is above the datasheet limit of 4.5 MHz; confirm on the bench
+slate.board: warning: tft: cs on GPIO5: boot pin; sets flash timing at boot; keep it high during reset
+slate.board: warning: power: sense on GPIO15: boot pin; silences boot messages when low
+slate.board: esp32-s3-wroom-1-n16r8 wiring ok, 6 warnings
+uv tool run --from pioarduino==6.2.0 pio run -d firmware -e sim-tft
+Processing sim-tft (platform: https://github.com/pioarduino/platform-espressif32/releases/download/55.03.312-1/platform-espressif32.zip; board: esp32dev; framework: arduino)
+--------------------------------------------------------------------------------
+Verbose mode can be enabled via `-v, --verbose` option
+CONFIGURATION: https://docs.platformio.org/page/boards/espressif32/esp32dev.html
+PLATFORM: Espressif 32 (55.3.312) > Espressif ESP32 Dev Module
+HARDWARE: ESP32 240MHz, 320KB RAM, 4MB Flash
+DEBUG: Current (cmsis-dap) External (cmsis-dap, esp-bridge, esp-prog, esp-prog-2, iot-bus-jtag, jlink, minimodule, olimex-arm-usb-ocd, olimex-arm-usb-ocd-h, olimex-arm-usb-tiny-h, olimex-jtag-tiny, tumpa)
+PACKAGES: 
+ - contrib-piohome @ 3.4.4 
+ - framework-arduinoespressif32 @ 3.3.12 
+ - framework-arduinoespressif32-libs @ 5.5.5+sha.b774170ff46 
+ - framework-espidf @ 3.50505.0 (5.5.5) 
+ - tool-cmake @ 4.0.3 
+ - tool-esp-rom-elfs @ 2026.5.28 
+ - tool-esptoolpy @ 5.4.0 
+ - tool-ninja @ 1.13.1 
+ - tool-scons @ 4.41101.0 (4.11.1) 
+ - tool-xtensa-esp-elf-gdb @ 17.1.0+20260402 
+ - toolchain-xtensa-esp-elf @ 14.2.0+20260121
+LDF: Library Dependency Finder -> https://bit.ly/configure-pio-ldf
+LDF Modes: Finder ~ chain, Compatibility ~ soft
+Found 59 compatible libraries
+Scanning dependencies...
+Dependency Graph
+|-- Adafruit SSD1351 library @ 1.3.3
+|-- Adafruit GFX Library @ 1.12.6
+|-- Adafruit DRV2605 Library @ 1.2.4
+|-- Adafruit BusIO @ 1.17.4
+|-- WebSockets @ 2.7.2
+|-- ArduinoJson @ 7.4.2
+|-- Adafruit ST7735 and ST7789 Library @ 1.12.0
+|-- Networking @ 3.3.12
+|-- Preferences @ 3.3.12
+|-- Wire @ 3.3.12
+|-- WiFi @ 3.3.12
+|-- SPI @ 3.3.12
+Building in release mode
+Compiling .pio/build/sim-tft/lib835/Wire/Wire.cpp.o
+Compiling .pio/build/sim-tft/lib4c1/SPI/SPI.cpp.o
+Compiling .pio/build/sim-tft/libcf6/Adafruit BusIO/Adafruit_BusIO_Register.cpp.o
+Compiling .pio/build/sim-tft/libcf6/Adafruit BusIO/Adafruit_GenericDevice.cpp.o
+Compiling .pio/build/sim-tft/libcf6/Adafruit BusIO/Adafruit_I2CDevice.cpp.o
+Compiling .pio/build/sim-tft/libcf6/Adafruit BusIO/Adafruit_SPIDevice.cpp.o
+Compiling .pio/build/sim-tft/lib972/Adafruit GFX Library@1.12.6/Adafruit_GFX.cpp.o
+Compiling .pio/build/sim-tft/lib972/Adafruit GFX Library@1.12.6/Adafruit_GrayOLED.cpp.o
+Compiling .pio/build/sim-tft/lib972/Adafruit GFX Library@1.12.6/Adafruit_SPITFT.cpp.o
+Compiling .pio/build/sim-tft/lib972/Adafruit GFX Library@1.12.6/glcdfont.c.o
+Compiling .pio/build/sim-tft/libdeb/Adafruit SSD1351 library/Adafruit_SSD1351.cpp.o
+Compiling .pio/build/sim-tft/lib16b/Adafruit DRV2605 Library/Adafruit_DRV2605.cpp.o
+Compiling .pio/build/sim-tft/lib4b7/Network/NetworkClient.cpp.o
+Compiling .pio/build/sim-tft/lib4b7/Network/NetworkEvents.cpp.o
+Compiling .pio/build/sim-tft/lib4b7/Network/NetworkInterface.cpp.o
+Compiling .pio/build/sim-tft/lib4b7/Network/NetworkManager.cpp.o
+Compiling .pio/build/sim-tft/lib4b7/Network/NetworkServer.cpp.o
+Compiling .pio/build/sim-tft/lib4b7/Network/NetworkUdp.cpp.o
+Compiling .pio/build/sim-tft/lib5c3/Ethernet/ETH.cpp.o
+Compiling .pio/build/sim-tft/lib039/WiFi/AP.cpp.o
+Compiling .pio/build/sim-tft/lib039/WiFi/STA.cpp.o
+Compiling .pio/build/sim-tft/lib039/WiFi/WiFi.cpp.o
+Compiling .pio/build/sim-tft/lib039/WiFi/WiFiAP.cpp.o
+Compiling .pio/build/sim-tft/lib039/WiFi/WiFiGeneric.cpp.o
+Compiling .pio/build/sim-tft/lib039/WiFi/WiFiMulti.cpp.o
+Compiling .pio/build/sim-tft/lib039/WiFi/WiFiSTA.cpp.o
+Compiling .pio/build/sim-tft/lib039/WiFi/WiFiScan.cpp.o
+Compiling .pio/build/sim-tft/lib36d/NetworkClientSecure/NetworkClientSecure.cpp.o
+Compiling .pio/build/sim-tft/lib36d/NetworkClientSecure/ssl_client.cpp.o
+Compiling .pio/build/sim-tft/lib661/WebSockets/SocketIOclient.cpp.o
+Compiling .pio/build/sim-tft/lib661/WebSockets/WebSockets.cpp.o
+Compiling .pio/build/sim-tft/lib661/WebSockets/WebSocketsClient.cpp.o
+Compiling .pio/build/sim-tft/lib661/WebSockets/WebSocketsServer.cpp.o
+Compiling .pio/build/sim-tft/lib661/WebSockets/libb64/cdecode.c.o
+Compiling .pio/build/sim-tft/lib661/WebSockets/libb64/cencode.c.o
+Compiling .pio/build/sim-tft/lib661/WebSockets/libsha1/libsha1.c.o
+Compiling .pio/build/sim-tft/libac1/Adafruit ST7735 and ST7789 Library/Adafruit_ST7735.cpp.o
+Compiling .pio/build/sim-tft/libac1/Adafruit ST7735 and ST7789 Library/Adafruit_ST7789.cpp.o
+Compiling .pio/build/sim-tft/libac1/Adafruit ST7735 and ST7789 Library/Adafruit_ST7796S.cpp.o
+Compiling .pio/build/sim-tft/libac1/Adafruit ST7735 and ST7789 Library/Adafruit_ST77xx.cpp.o
+Compiling .pio/build/sim-tft/lib3ac/Preferences/Preferences.cpp.o
+Compiling .pio/build/sim-tft/src/ble_setup.cpp.o
+Compiling .pio/build/sim-tft/src/bringup.cpp.o
+Compiling .pio/build/sim-tft/src/card_parse.cpp.o
+Compiling .pio/build/sim-tft/src/cloud.cpp.o
+Compiling .pio/build/sim-tft/src/console.cpp.o
+Compiling .pio/build/sim-tft/src/controller.cpp.o
+Compiling .pio/build/sim-tft/src/device_command.cpp.o
+Compiling .pio/build/sim-tft/src/display.cpp.o
+Compiling .pio/build/sim-tft/src/display_fixture.cpp.o
+Compiling .pio/build/sim-tft/src/display_tft.cpp.o
+Compiling .pio/build/sim-tft/src/ethernet.cpp.o
+Compiling .pio/build/sim-tft/src/haptics.cpp.o
+Compiling .pio/build/sim-tft/src/main.cpp.o
+Compiling .pio/build/sim-tft/src/mic.cpp.o
+Compiling .pio/build/sim-tft/src/pdm.cpp.o
+Compiling .pio/build/sim-tft/src/perf.cpp.o
+Compiling .pio/build/sim-tft/src/portal_setup.cpp.o
+Compiling .pio/build/sim-tft/src/power.cpp.o
+Compiling .pio/build/sim-tft/src/radio_sim.cpp.o
+Compiling .pio/build/sim-tft/src/setup_line.cpp.o
+Compiling .pio/build/sim-tft/src/speaker.cpp.o
+Compiling .pio/build/sim-tft/src/tft.cpp.o
+Compiling .pio/build/sim-tft/src/tft_assets.cpp.o
+Compiling .pio/build/sim-tft/src/wifi_login.cpp.o
+Building .pio/build/sim-tft/bootloader.bin
+Generating partitions .pio/build/sim-tft/partitions.bin
+Compiling .pio/build/sim-tft/FrameworkArduino/ColorFormat.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/Esp.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/FirmwareMSC.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/FunctionalInterrupt.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/HEXBuilder.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/HWCDC.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/HardwareSerial.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/HashBuilder.cpp.o
+esptool v5.4.0
+Creating ESP32 image...
+Merged 2 ELF sections.
+Successfully created ESP32 image.
+Compiling .pio/build/sim-tft/FrameworkArduino/IPAddress.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/MD5Builder.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/MacAddress.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/Print.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/Stream.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/StreamString.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/StringUtils.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/Tone.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/USB.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/USBCDC.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/USBHost.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/USBMSC.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/WMath.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/WString.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/base64.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/cbuf.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/chip-debug-report.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-adc.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-cpu.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-dac.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-gpio.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-hosted.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-i2c-ng.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-i2c-slave.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-i2c.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-ldo.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-ledc.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-log-wrapper.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-matrix.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-misc.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-periman.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-psram.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-rgb-led.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-rmt.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-sigmadelta.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-spi.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-time.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-timer.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-tinyusb.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-touch-ng.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-touch.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-uart.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/firmware_msc_fat.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/freertos_stats.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/idf_openthread_mpool_wrapper.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/libb64/cdecode.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/libb64/cencode.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/main.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/stdlib_noniso.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/wiring_pulse.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/wiring_shift.c.o
+Archiving .pio/build/sim-tft/libFrameworkArduino.a
+Indexing .pio/build/sim-tft/libFrameworkArduino.a
+Linking .pio/build/sim-tft/firmware.elf
+                             Memory Type Usage Summary                              
+┏━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Memory Type/Section   ┃ Used [bytes] ┃ Used [%] ┃ Remain [bytes] ┃ Total [bytes] ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ Flash Code            │       784244 │          │                │               │
+│    .text              │       784244 │          │                │               │
+│ Flash Data            │       414304 │          │                │               │
+│    .rodata            │       393112 │          │                │               │
+│    .eh_frame          │        20936 │          │                │               │
+│    .appdesc           │          256 │          │                │               │
+│ IRAM                  │        80479 │     61.4 │          50593 │        131072 │
+│    .text              │        79451 │    60.62 │                │               │
+│    .vectors           │         1028 │     0.78 │                │               │
+│ DRAM                  │        37542 │    20.77 │         143194 │        180736 │
+│    .bss               │        22376 │    12.38 │                │               │
+│    .data              │        15166 │     8.39 │                │               │
+│ RTC SLOW              │           60 │     0.78 │           7620 │          7680 │
+│    .force_slow        │           32 │     0.42 │                │               │
+│    .rtc_slow_reserved │           24 │     0.31 │                │               │
+│    .rtc_noinit        │            4 │     0.05 │                │               │
+│ RTC FAST              │           16 │      0.2 │           8176 │          8192 │
+│    .rtc_fast_reserved │           16 │      0.2 │                │               │
+└───────────────────────┴──────────────┴──────────┴────────────────┴───────────────┘
+Total image size: 1294225 bytes (.bin may be padded larger)
+Note: The reported total sizes may be smaller than those in the technical reference manual due to reserved memory and application configuration. The total flash size available for the application is not included by default, as it cannot be reliably determined due to the presence of other data like the bootloader, partition table, and application partition size. The total external RAM size is not included either, because the amount of RAM connected to the chip is detected at boot and is not known during the build.
+Retrieving maximum program size .pio/build/sim-tft/firmware.elf
+Checking size .pio/build/sim-tft/firmware.elf
+Advanced Memory Usage is available via "PlatformIO Home > Project Inspect"
+RAM:   [=         ]  11.5% (used 37544 bytes from 327680 bytes)
+Flash: [====      ]  40.5% (used 1273001 bytes from 3145728 bytes)
+Building .pio/build/sim-tft/firmware.bin
+esptool v5.4.0
+Creating ESP32 image...
+Merged 3 ELF sections.
+Successfully created ESP32 image.
+Creating binary "firmware.factory.bin" with:
+    Offset   | File
+ -  0x1000   | bootloader.bin
+ -  0x8000   | partitions.bin
+ -  0xe000   | boot_app0.bin
+ -  0x10000  | firmware.bin
+Successfully created combined binary image.
+========================= [SUCCESS] Took 13.43 seconds =========================
+
+Environment    Status    Duration
+-------------  --------  ------------
+sim-tft        SUCCESS   00:00:13.431
+========================= 1 succeeded in 00:00:13.431 =========================
+slate.screenshot: ok: idle orb: dump is 240x320
+slate.screenshot: ok: idle orb: dump equals the simulated panel memory pixel for pixel at 2.120 s emulated; frame 34 runs 12724 bytes, 38.0 ms emulated from request to last byte, device copy 464 us, encode 4261 us, write 1.5 ms
+slate.screenshot: ok: idle orb: the device logged its send time
+slate.screenshot: ok: idle orb: the color bar flag is clear
+slate.screenshot: ok: idle frame is run-length coded in 12724 bytes, under a quarter of the 153600 raw bytes
+slate.screenshot: ok: listening orb: dump is 240x320
+slate.screenshot: ok: listening orb: dump equals the simulated panel memory pixel for pixel at 2.448 s emulated; frame 45 runs 12142 bytes, 27.0 ms emulated from request to last byte, device copy 701 us, encode 4118 us, write 1.5 ms
+slate.screenshot: ok: listening orb: the device logged its send time
+slate.screenshot: ok: listening orb: the color bar flag is clear
+slate.screenshot: ok: orb with show_text: dump is 240x320
+slate.screenshot: ok: orb with show_text: dump equals the simulated panel memory pixel for pixel at 2.925 s emulated; frame 60 runs 18696 bytes, 43.0 ms emulated from request to last byte, device copy 467 us, encode 4817 us, write 2.3 ms
+slate.screenshot: ok: orb with show_text: the device logged its send time
+slate.screenshot: ok: orb with show_text: the color bar flag is clear
+slate.screenshot: ok: text cleared: dump is 240x320
+slate.screenshot: ok: text cleared: dump equals the simulated panel memory pixel for pixel at 3.366 s emulated; frame 74 runs 11696 bytes, 22.0 ms emulated from request to last byte, device copy 464 us, encode 4131 us, write 1.5 ms
+slate.screenshot: ok: text cleared: the device logged its send time
+slate.screenshot: ok: text cleared: the color bar flag is clear
+slate.screenshot: ok: muted: dump is 240x320
+slate.screenshot: ok: muted: dump equals the simulated panel memory pixel for pixel at 3.817 s emulated; frame 89 runs 12388 bytes, 31.0 ms emulated from request to last byte, device copy 463 us, encode 4208 us, write 1.4 ms
+slate.screenshot: ok: muted: the device logged its send time
+slate.screenshot: ok: muted: the color bar flag is clear
+slate.screenshot: ok: a second request while a frame is in flight gets one busy line and no second frame (1 frames, 1 busy)
+slate.screenshot: ok: no damaged frames reached the host ([])
+slate.screenshot: ok: with color bars up the dump sets the color bar flag, and it is the last orb frame rather than the bars on the glass, as documented
+slate.screenshot: ok: periodic dumps all equal the panel memory: 6 dumps, 11538 to 13982 bytes, request to last byte 19.0 to 38.0 ms, device copy 464 us median, encode 4207 us median, write 1.6 ms median
+slate.screenshot: ok: back to back dumps all equal the panel memory: 201 dumps, 11526 to 14024 bytes, request to last byte 27.0 to 31.0 ms, device copy 463 us median, encode 4219 us median, write 1.6 ms median
+slate.screenshot: orb frame rate over 6 s emulated: 33.3 fps with no dumps (longest gap 30.2 ms), 33.3 fps with one dump a second (longest gap 30.2 ms), 33.3 fps with dumps back to back (longest gap 30.1 ms)
+slate.screenshot: ok: one dump a second costs the orb at most 1 frame per second
+slate.screenshot: mic audio streamed over the same serial console: 16084 samples/s, longest gap 20.0 ms without dumps; 16042 samples/s, longest gap 21.0 ms with dumps back to back (134 dumps, 11526 to 14010 bytes, request to last byte 16.0 to 44.0 ms, device copy 462 us median, encode 4153 us median, write 1.6 ms median); half-second mic meter counts [8000, 8000, 8000, 8000, 8000, 8000] then [8000, 8000, 8000, 8000, 8000, 8000]
+slate.screenshot: ok: back-to-back dumps lose no mic samples on the serial stream
+slate.screenshot: ok: dumps taken while mic audio streams still equal the panel memory
+slate.screenshot: ok: no audio frame or log line ever landed inside a screen frame
+slate.screenshot: speaker test tone: 57344 bytes, longest gap between I2S blocks 8.0 ms without dumps; 57856 bytes, longest gap 8.0 ms with dumps back to back (30 dumps, 11444 to 11688 bytes, request to last byte 21.0 to 47.0 ms, device copy 462 us median, encode 4004 us median, write 1.5 ms median)
+slate.screenshot: ok: dumps do not shorten or stall the speaker tone
+slate.screenshot: ok: designed screen 01-idle: dump is 240x320
+slate.screenshot: ok: designed screen 01-idle: dump equals the simulated panel memory pixel for pixel at 35.185 s emulated; frame 1111 runs 14000 bytes, 32.0 ms emulated from request to last byte, device copy 463 us, encode 4304 us, write 1.8 ms
+slate.screenshot: ok: designed screen 01-idle: the device logged its send time
+slate.screenshot: ok: designed screen 01-idle: the color bar flag is clear
+slate.screenshot: ok: designed screen 02-idle-glance: dump is 240x320
+slate.screenshot: ok: designed screen 02-idle-glance: dump equals the simulated panel memory pixel for pixel at 35.746 s emulated; frame 1129 runs 19370 bytes, 50.0 ms emulated from request to last byte, device copy 528 us, encode 4851 us, write 2.3 ms
+slate.screenshot: ok: designed screen 02-idle-glance: the device logged its send time
+slate.screenshot: ok: designed screen 02-idle-glance: the color bar flag is clear
+slate.screenshot: ok: designed screen 03-listening: dump is 240x320
+slate.screenshot: ok: designed screen 03-listening: dump equals the simulated panel memory pixel for pixel at 36.268 s emulated; frame 1145 runs 19830 bytes, 9.0 ms emulated from request to last byte, device copy 461 us, encode 4870 us, write 2.3 ms
+slate.screenshot: ok: designed screen 03-listening: the device logged its send time
+slate.screenshot: ok: designed screen 03-listening: the color bar flag is clear
+slate.screenshot: ok: designed screen 04-mic-off: dump is 240x320
+slate.screenshot: ok: designed screen 04-mic-off: dump equals the simulated panel memory pixel for pixel at 36.811 s emulated; frame 1162 runs 13070 bytes, 28.0 ms emulated from request to last byte, device copy 632 us, encode 4045 us, write 1.6 ms
+slate.screenshot: ok: designed screen 04-mic-off: the device logged its send time
+slate.screenshot: ok: designed screen 04-mic-off: the color bar flag is clear
+slate.screenshot: ok: designed screen 05-thinking: dump is 240x320
+slate.screenshot: ok: designed screen 05-thinking: dump equals the simulated panel memory pixel for pixel at 37.358 s emulated; frame 1180 runs 17074 bytes, 30.0 ms emulated from request to last byte, device copy 462 us, encode 4523 us, write 2.0 ms
+slate.screenshot: ok: designed screen 05-thinking: the device logged its send time
+slate.screenshot: ok: designed screen 05-thinking: the color bar flag is clear
+slate.screenshot: ok: designed screen 06-speaking: dump is 240x320
+slate.screenshot: ok: designed screen 06-speaking: dump equals the simulated panel memory pixel for pixel at 37.925 s emulated; frame 1199 runs 19182 bytes, 53.0 ms emulated from request to last byte, device copy 468 us, encode 4696 us, write 2.4 ms
+slate.screenshot: ok: designed screen 06-speaking: the device logged its send time
+slate.screenshot: ok: designed screen 06-speaking: the color bar flag is clear
+slate.screenshot: ok: designed screen 07-note: dump is 240x320
+slate.screenshot: ok: designed screen 07-note: dump equals the simulated panel memory pixel for pixel at 38.464 s emulated; frame 1216 runs 21602 bytes, 27.0 ms emulated from request to last byte, device copy 463 us, encode 5040 us, write 2.7 ms
+slate.screenshot: ok: designed screen 07-note: the device logged its send time
+slate.screenshot: ok: designed screen 07-note: the color bar flag is clear
+slate.screenshot: ok: designed screen 08-card-weather: dump is 240x320
+slate.screenshot: ok: designed screen 08-card-weather: dump equals the simulated panel memory pixel for pixel at 39.000 s emulated; frame 1233 runs 23238 bytes, 11.0 ms emulated from request to last byte, device copy 527 us, encode 4918 us, write 2.8 ms
+slate.screenshot: ok: designed screen 08-card-weather: the device logged its send time
+slate.screenshot: ok: designed screen 08-card-weather: the color bar flag is clear
+slate.screenshot: ok: designed screen 09-card-timer: dump is 240x320
+slate.screenshot: ok: designed screen 09-card-timer: dump equals the simulated panel memory pixel for pixel at 39.553 s emulated; frame 1250 runs 18902 bytes, 38.0 ms emulated from request to last byte, device copy 462 us, encode 4588 us, write 2.2 ms
+slate.screenshot: ok: designed screen 09-card-timer: the device logged its send time
+slate.screenshot: ok: designed screen 09-card-timer: the color bar flag is clear
+slate.screenshot: ok: designed screen 10-card-list: dump is 240x320
+slate.screenshot: ok: designed screen 10-card-list: dump equals the simulated panel memory pixel for pixel at 40.098 s emulated; frame 1267 runs 26932 bytes, 37.0 ms emulated from request to last byte, device copy 463 us, encode 5302 us, write 3.2 ms
+slate.screenshot: ok: designed screen 10-card-list: the device logged its send time
+slate.screenshot: ok: designed screen 10-card-list: the color bar flag is clear
+slate.screenshot: ok: designed screen 11-card-answer: dump is 240x320
+slate.screenshot: ok: designed screen 11-card-answer: dump equals the simulated panel memory pixel for pixel at 40.661 s emulated; frame 1285 runs 25696 bytes, 52.0 ms emulated from request to last byte, device copy 531 us, encode 5077 us, write 3.1 ms
+slate.screenshot: ok: designed screen 11-card-answer: the device logged its send time
+slate.screenshot: ok: designed screen 11-card-answer: the color bar flag is clear
+slate.screenshot: ok: designed screen 12-confirm: dump is 240x320
+slate.screenshot: ok: designed screen 12-confirm: dump equals the simulated panel memory pixel for pixel at 41.222 s emulated; frame 1302 runs 26302 bytes, 49.0 ms emulated from request to last byte, device copy 462 us, encode 5195 us, write 3.4 ms
+slate.screenshot: ok: designed screen 12-confirm: the device logged its send time
+slate.screenshot: ok: designed screen 12-confirm: the color bar flag is clear
+slate.screenshot: ok: designed screen 13-background: dump is 240x320
+slate.screenshot: ok: designed screen 13-background: dump equals the simulated panel memory pixel for pixel at 41.784 s emulated; frame 1319 runs 25134 bytes, 39.0 ms emulated from request to last byte, device copy 464 us, encode 5136 us, write 3.1 ms
+slate.screenshot: ok: designed screen 13-background: the device logged its send time
+slate.screenshot: ok: designed screen 13-background: the color bar flag is clear
+slate.screenshot: ok: designed screen 14-completed: dump is 240x320
+slate.screenshot: ok: designed screen 14-completed: dump equals the simulated panel memory pixel for pixel at 42.324 s emulated; frame 1336 runs 23432 bytes, 34.0 ms emulated from request to last byte, device copy 463 us, encode 5079 us, write 3.0 ms
+slate.screenshot: ok: designed screen 14-completed: the device logged its send time
+slate.screenshot: ok: designed screen 14-completed: the color bar flag is clear
+slate.screenshot: ok: designed screen 15-unsuccessful: dump is 240x320
+slate.screenshot: ok: designed screen 15-unsuccessful: dump equals the simulated panel memory pixel for pixel at 42.857 s emulated; frame 1353 runs 22522 bytes, 21.0 ms emulated from request to last byte, device copy 463 us, encode 5010 us, write 2.6 ms
+slate.screenshot: ok: designed screen 15-unsuccessful: the device logged its send time
+slate.screenshot: ok: designed screen 15-unsuccessful: the color bar flag is clear
+slate.screenshot: ok: designed screen 16-unable: dump is 240x320
+slate.screenshot: ok: designed screen 16-unable: dump equals the simulated panel memory pixel for pixel at 43.419 s emulated; frame 1371 runs 24994 bytes, 36.0 ms emulated from request to last byte, device copy 462 us, encode 5127 us, write 3.0 ms
+slate.screenshot: ok: designed screen 16-unable: the device logged its send time
+slate.screenshot: ok: designed screen 16-unable: the color bar flag is clear
+slate.screenshot: ok: designed screen 17-interrupted: dump is 240x320
+slate.screenshot: ok: designed screen 17-interrupted: dump equals the simulated panel memory pixel for pixel at 43.960 s emulated; frame 1388 runs 28434 bytes, 34.0 ms emulated from request to last byte, device copy 464 us, encode 5347 us, write 3.5 ms
+slate.screenshot: ok: designed screen 17-interrupted: the device logged its send time
+slate.screenshot: ok: designed screen 17-interrupted: the color bar flag is clear
+slate.screenshot: ok: designed screen 18-offline: dump is 240x320
+slate.screenshot: ok: designed screen 18-offline: dump equals the simulated panel memory pixel for pixel at 44.527 s emulated; frame 1406 runs 15766 bytes, 56.0 ms emulated from request to last byte, device copy 462 us, encode 4540 us, write 1.8 ms
+slate.screenshot: ok: designed screen 18-offline: the device logged its send time
+slate.screenshot: ok: designed screen 18-offline: the color bar flag is clear
+slate.screenshot: ok: designed screen 19-offline-strip: dump is 240x320
+slate.screenshot: ok: designed screen 19-offline-strip: dump equals the simulated panel memory pixel for pixel at 45.053 s emulated; frame 1422 runs 22368 bytes, 19.0 ms emulated from request to last byte, device copy 467 us, encode 4872 us, write 2.7 ms
+slate.screenshot: ok: designed screen 19-offline-strip: the device logged its send time
+slate.screenshot: ok: designed screen 19-offline-strip: the color bar flag is clear
+slate.screenshot: ok: designed screen 20-cloud-down: dump is 240x320
+slate.screenshot: ok: designed screen 20-cloud-down: dump equals the simulated panel memory pixel for pixel at 45.612 s emulated; frame 1440 runs 16058 bytes, 54.0 ms emulated from request to last byte, device copy 463 us, encode 4395 us, write 1.9 ms
+slate.screenshot: ok: designed screen 20-cloud-down: the device logged its send time
+slate.screenshot: ok: designed screen 20-cloud-down: the color bar flag is clear
+slate.screenshot: ok: designed screen 25-error: dump is 240x320
+slate.screenshot: ok: designed screen 25-error: dump equals the simulated panel memory pixel for pixel at 46.153 s emulated; frame 1458 runs 14928 bytes, 32.0 ms emulated from request to last byte, device copy 464 us, encode 4318 us, write 1.7 ms
+slate.screenshot: ok: designed screen 25-error: the device logged its send time
+slate.screenshot: ok: designed screen 25-error: the color bar flag is clear
+slate.screenshot: ok: designed screen 26-completed-default: dump is 240x320
+slate.screenshot: ok: designed screen 26-completed-default: dump equals the simulated panel memory pixel for pixel at 46.717 s emulated; frame 1476 runs 14142 bytes, 53.0 ms emulated from request to last byte, device copy 463 us, encode 4371 us, write 1.6 ms
+slate.screenshot: ok: designed screen 26-completed-default: the device logged its send time
+slate.screenshot: ok: designed screen 26-completed-default: the color bar flag is clear
+slate.screenshot: ok: designed screen 27-listening-empty: dump is 240x320
+slate.screenshot: ok: designed screen 27-listening-empty: dump equals the simulated panel memory pixel for pixel at 47.256 s emulated; frame 1493 runs 16112 bytes, 30.0 ms emulated from request to last byte, device copy 468 us, encode 4420 us, write 1.9 ms
+slate.screenshot: ok: designed screen 27-listening-empty: the device logged its send time
+slate.screenshot: ok: designed screen 27-listening-empty: the color bar flag is clear

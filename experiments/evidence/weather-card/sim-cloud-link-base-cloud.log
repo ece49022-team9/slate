@@ -1,0 +1,135 @@
+uv run python -m slate.board
+slate.board: warning: oled: SPI at 16 MHz is above the datasheet limit of 4.5 MHz; confirm on the bench
+slate.board: warning: console: boot on GPIO0: boot pin; download boot
+slate.board: warning: oled: cs on GPIO5: boot pin; sets flash timing at boot; keep it high during reset
+slate.board: warning: oled: SPI at 8 MHz is above the datasheet limit of 4.5 MHz; confirm on the bench
+slate.board: warning: tft: cs on GPIO5: boot pin; sets flash timing at boot; keep it high during reset
+slate.board: warning: power: sense on GPIO15: boot pin; silences boot messages when low
+slate.board: esp32-s3-wroom-1-n16r8 wiring ok, 6 warnings
+uv tool run --from pioarduino==6.2.0 pio run -d firmware -e sim
+Processing sim (platform: https://github.com/pioarduino/platform-espressif32/releases/download/55.03.312-1/platform-espressif32.zip; board: esp32dev; framework: arduino)
+--------------------------------------------------------------------------------
+Verbose mode can be enabled via `-v, --verbose` option
+CONFIGURATION: https://docs.platformio.org/page/boards/espressif32/esp32dev.html
+PLATFORM: Espressif 32 (55.3.312) > Espressif ESP32 Dev Module
+HARDWARE: ESP32 240MHz, 320KB RAM, 4MB Flash
+DEBUG: Current (cmsis-dap) External (cmsis-dap, esp-bridge, esp-prog, esp-prog-2, iot-bus-jtag, jlink, minimodule, olimex-arm-usb-ocd, olimex-arm-usb-ocd-h, olimex-arm-usb-tiny-h, olimex-jtag-tiny, tumpa)
+PACKAGES: 
+ - contrib-piohome @ 3.4.4 
+ - framework-arduinoespressif32 @ 3.3.12 
+ - framework-arduinoespressif32-libs @ 5.5.5+sha.b774170ff46 
+ - framework-espidf @ 3.50505.0 (5.5.5) 
+ - tool-cmake @ 4.0.3 
+ - tool-esp-rom-elfs @ 2026.5.28 
+ - tool-esptoolpy @ 5.4.0 
+ - tool-ninja @ 1.13.1 
+ - tool-scons @ 4.41101.0 (4.11.1) 
+ - tool-xtensa-esp-elf-gdb @ 17.1.0+20260402 
+ - toolchain-xtensa-esp-elf @ 14.2.0+20260121
+LDF: Library Dependency Finder -> https://bit.ly/configure-pio-ldf
+LDF Modes: Finder ~ chain, Compatibility ~ soft
+Found 56 compatible libraries
+Scanning dependencies...
+Dependency Graph
+|-- Adafruit SSD1351 library @ 1.3.3
+|-- Adafruit GFX Library @ 1.12.6
+|-- Adafruit DRV2605 Library @ 1.2.4
+|-- Adafruit BusIO @ 1.17.4
+|-- WebSockets @ 2.7.2
+|-- ArduinoJson @ 7.4.2
+|-- Networking @ 3.3.12
+|-- Preferences @ 3.3.12
+|-- Wire @ 3.3.12
+|-- WiFi @ 3.3.12
+|-- SPI @ 3.3.12
+Building in release mode
+Compiling .pio/build/sim/src/cloud.cpp.o
+Linking .pio/build/sim/firmware.elf
+                            Memory Type Usage Summary                             
+┏━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Memory Type/Section ┃ Used [bytes] ┃ Used [%] ┃ Remain [bytes] ┃ Total [bytes] ┃
+┡━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ Flash Code          │       731508 │          │                │               │
+│    .text            │       731508 │          │                │               │
+│ Flash Data          │       312700 │          │                │               │
+│    .rodata          │       293052 │          │                │               │
+│    .eh_frame        │        19392 │          │                │               │
+│    .appdesc         │          256 │          │                │               │
+│ DRAM                │        69188 │    38.28 │         111548 │        180736 │
+│    .bss             │        54512 │    30.16 │                │               │
+│    .data            │        14676 │     8.12 │                │               │
+│ IRAM                │        63287 │    48.28 │          67785 │        131072 │
+│    .text            │        62259 │     47.5 │                │               │
+│    .vectors         │         1028 │     0.78 │                │               │
+│ RTC SLOW            │            4 │     0.05 │           7676 │          7680 │
+│    .rtc_noinit      │            4 │     0.05 │                │               │
+└─────────────────────┴──────────────┴──────────┴────────────────┴───────────────┘
+Total image size: 1122171 bytes (.bin may be padded larger)
+Note: The reported total sizes may be smaller than those in the technical reference manual due to reserved memory and application configuration. The total flash size available for the application is not included by default, as it cannot be reliably determined due to the presence of other data like the bootloader, partition table, and application partition size. The total external RAM size is not included either, because the amount of RAM connected to the chip is detected at boot and is not known during the build.
+Retrieving maximum program size .pio/build/sim/firmware.elf
+Checking size .pio/build/sim/firmware.elf
+Advanced Memory Usage is available via "PlatformIO Home > Project Inspect"
+RAM:   [==        ]  21.1% (used 69188 bytes from 327680 bytes)
+Flash: [====      ]  35.0% (used 1102523 bytes from 3145728 bytes)
+Building .pio/build/sim/firmware.bin
+esptool v5.4.0
+Creating ESP32 image...
+Merged 3 ELF sections.
+Successfully created ESP32 image.
+Creating binary "firmware.factory.bin" with:
+    Offset   | File
+ -  0x1000   | bootloader.bin
+ -  0x8000   | partitions.bin
+ -  0xe000   | boot_app0.bin
+ -  0x10000  | firmware.bin
+Successfully created combined binary image.
+========================= [SUCCESS] Took 8.89 seconds =========================
+
+Environment    Status    Duration
+-------------  --------  ------------
+sim            SUCCESS   00:00:08.888
+========================= 1 succeeded in 00:00:08.888 =========================
+slate.net: up 10.0.2.15
+slate.cloud: connected
+slate.cloud.check: turn_expired receipt for aaaaaa
+slate.cloud.check: invalid_params receipt for aaaaaa
+slate.cloud.check: invalid_params receipt for aaaaaa
+slate.cloud.check: invalid_params receipt for aaaaaa
+slate.cloud.check: invalid_params receipt for aaaaaa
+slate.cloud.check: unsupported receipt for aaaaaa
+slate.cloud.check: turn_expired receipt for aaaaaa
+slate.reply: Hello Slate
+slate.reply.audio: 8000 bytes
+slate.outcome: completed 66e87cf9575b7c5d
+slate.cloud.check: 40 outcomes for turns this board never ran were dropped and the screen did not change
+slate.delivery: delivery-1 already played; not playing it again
+slate.display.detail: It's 54 and sunny in West Lafayette.
+slate.cloud.check: approve, decline, no expiry, a cloud clear, a moot notice and a new turn superseding the approval passed
+slate.live: requested
+slate.live: started live-fixture
+slate.live.heard: Hello live
+slate.live.said: Hello back
+slate.cloud.check: mute in a live call sends no mic audio
+slate.live: hangup
+slate.live: ended 1.25s
+slate.live: ended 0.50s error=fixture ended
+slate.perf: render_us=1602/1612 spi_us=35262/36503 audio_us=5/53 heap_free=65628 heap_min=18892 heap_block=34804 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1904 stack_pdm=4984 stack_cloud=2352 stack_speaker=2640 stack_eth=3128 stack_tcpip=3168 stack_events=3288 stack_sys_event=3160 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=65628 heap_internal_block=34804
+slate.resources: cloud frame peak 38115/40000 us, audio peak 53/20000 us, heap min 18892 of 262760 bytes, largest block 34804, stack left loop=4676, control=3096, oled=1904, pdm=4984, cloud=2352, speaker=2640
+Traceback (most recent call last):
+  File "/Users/sudarshan/.blob/worktrees/slate-ba262933/scripts/check_cloud_link.py", line 789, in <module>
+    main()
+  File "/Users/sudarshan/.blob/worktrees/slate-ba262933/scripts/check_cloud_link.py", line 785, in main
+    asyncio.run(tls(args.tls_url) if args.tls_url else offline(args.realtime))
+  File "/Users/sudarshan/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/Users/sudarshan/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sudarshan/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/Users/sudarshan/.blob/worktrees/slate-ba262933/scripts/check_cloud_link.py", line 675, in offline
+    assert not check("cloud", parse(perf), factors())
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

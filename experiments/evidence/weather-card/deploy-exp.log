@@ -1,0 +1,113 @@
+doppler run --only-secrets OPENAI_API_KEY --only-secrets GEMINI_API_KEY -- env -u MODAL_TOKEN_ID -u MODAL_TOKEN_SECRET -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u http_proxy -u https_proxy -u all_proxy MODAL_PROFILE=sudarshan-1 SLATE_APP=slate-weather-card-exp uv run python -m slate.cloud setup
+slate.cloud: secret slate-weather-card-exp-cloud updated; Hermes login already in Modal
+doppler run --only-secrets OPENAI_API_KEY --only-secrets GEMINI_API_KEY -- env -u MODAL_TOKEN_ID -u MODAL_TOKEN_SECRET -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u http_proxy -u https_proxy -u all_proxy MODAL_PROFILE=sudarshan-1 SLATE_APP=slate-weather-card-exp uv run python -m slate.cloud deploy
+npm warn Unknown user config "min-release-age". This will stop working in the next major version of npm.
+
+> @slate/web@0.0.0 build
+> tsc -b && vite build
+
+vite v8.3.0 building client environment for production...
+transforming...
+✓ 41 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/sw.js                           2.83 kB
+dist/index.html                     12.41 kB │ gzip:  3.67 kB
+dist/assets/DevHub-DDzhao0Z.js       0.66 kB │ gzip:  0.38 kB
+dist/assets/FirstTurn-CKmTkatR.js    3.24 kB │ gzip:  1.48 kB
+dist/assets/DevicePage-B9jHQCIG.js   3.48 kB │ gzip:  1.44 kB
+dist/assets/TurnCard-C-TIIFut.js     3.85 kB │ gzip:  1.55 kB
+dist/assets/protocol-Fy_SVQ7R.js     3.99 kB │ gzip:  1.78 kB
+dist/assets/demo-3NzWc8iD.js         4.82 kB │ gzip:  1.96 kB
+dist/assets/voice-CvzNKAH5.js       10.63 kB │ gzip:  3.51 kB
+dist/assets/WifiStep-DOATLZF6.js    11.13 kB │ gzip:  3.79 kB
+dist/assets/Setup-C_4glhrc.js       25.29 kB │ gzip:  8.38 kB
+dist/assets/index-D-fMP9e1.js       39.18 kB │ gzip: 14.67 kB
+dist/assets/Bench-DotHPwhS.js       65.96 kB │ gzip: 19.60 kB
+
+✓ built in 130ms
+Building image im-wUfoWvCwa9wbHrULgMWLAE
+
+=> Step 0: FROM base
+
+=> Step 1: ENV PYTHONPATH=/opt/slate/server
+
+=> Step 2: ENV SLATE_APP=slate-weather-card-exp
+
+=> Step 3: ENV SLATE_LEDGER=modal:slate-weather-card-exp-ledger
+
+=> Step 4: ENV SLATE_TIME_ZONE=America/Indiana/Indianapolis
+
+=> Step 5: ENV SLATE_DEVICES=file:/data/slate/devices.json
+
+=> Step 6: ENV SLATE_WEB=/opt/slate/web
+
+=> Step 7: ENV SLATE_HERMES_HOME=/root/hermes-home
+
+=> Step 8: ENV HERMES_ALLOW_ROOT_GATEWAY=1
+
+=> Step 9: ENV SLATE_DEVICE_URL=http://127.0.0.1:8000
+
+=> Step 10: ENV SLATE_DEVICE_MODE=monty
+
+=> Step 11: ENV SLATE_TTS=gemini
+
+=> Step 12: ENV HERMES_WEB_DIST=/opt/hermes-web
+Saving image...
+Image saved, took 1.68s
+
+Built image im-wUfoWvCwa9wbHrULgMWLAE in 4.37s
+
+
+✓ Created objects.
+├── 🔨 Created mount 
+│   /Users/sudarshan/.blob/worktrees/slate-ba262933/experiments/agent.toml
+├── 🔨 Created mount /Users/sudarshan/.blob/worktrees/slate-ba262933/hermes
+├── 🔨 Created mount /Users/sudarshan/.blob/worktrees/slate-ba262933/web/dist
+├── 🔨 Created mount 
+│   /Users/sudarshan/.blob/worktrees/slate-ba262933/server/slate
+├── 🔨 Created mount 
+│   /Users/sudarshan/.blob/worktrees/slate-ba262933/.local/hermes/hermes_cli/web
+│   _dist
+├── 🔨 Created mount 
+│   /Users/sudarshan/.blob/worktrees/slate-ba262933/.local/hermes-source.tar.gz
+├── 🔨 Created function Slate.*.
+├── 🔨 Created Web Function URL for Slate.dashboard => 
+│   https://sudarshan-1--slate-weather-card-exp-slate-dashboard.us-east.modal.ru
+│   n
+├── 🔨 Created Web Function URL for Slate.serve => 
+│   https://sudarshan-1--slate-weather-card-exp-slate-serve.us-east.modal.run
+└── 🔨 Created Web Function URL for Slate.agent => 
+    https://sudarshan-1--slate-weather-card-exp-slate-agent.us-east.modal.run
+✓ App deployed in 8.010s! 🎉
+
+View Deployment: 
+https://modal.com/apps/sudarshan-1/main/deployed/slate-weather-card-exp
+✓ Created objects.
+├── 🔨 Created mount 
+│   /Users/sudarshan/.blob/worktrees/slate-ba262933/experiments/agent.toml
+├── 🔨 Created mount /Users/sudarshan/.blob/worktrees/slate-ba262933/hermes
+├── 🔨 Created mount /Users/sudarshan/.blob/worktrees/slate-ba262933/web/dist
+├── 🔨 Created mount 
+│   /Users/sudarshan/.blob/worktrees/slate-ba262933/.local/hermes/hermes_cli/web
+│   _dist
+├── 🔨 Created mount 
+│   /Users/sudarshan/.blob/worktrees/slate-ba262933/server/slate
+├── 🔨 Created mount 
+│   /Users/sudarshan/.blob/worktrees/slate-ba262933/.local/hermes-source.tar.gz
+├── 🔨 Created function Slate.*.
+├── 🔨 Created Web Function URL for Slate.dashboard => 
+│   https://sudarshan-1--slate-weather-card-exp-slate-dashboard.us-east.modal.ru
+│   n
+├── 🔨 Created Web Function URL for Slate.agent => 
+│   https://sudarshan-1--slate-weather-card-exp-slate-agent.us-east.modal.run
+└── 🔨 Created Web Function URL for Slate.serve => 
+    https://sudarshan-1--slate-weather-card-exp-slate-serve.us-east.modal.run
+✓ App deployed in 1.990s! 🎉
+
+View Deployment: 
+https://modal.com/apps/sudarshan-1/main/deployed/slate-weather-card-exp
+slate.cloud: publishing the service URL to the container secret
+slate.cloud: secret slate-weather-card-exp-cloud updated; Hermes login already in Modal
+slate.cloud: deployed at https://sudarshan-1--slate-weather-card-exp-slate-serve.us-east.modal.run
+cloud EXIT 0
