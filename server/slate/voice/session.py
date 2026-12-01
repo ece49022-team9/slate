@@ -638,12 +638,14 @@ class VoiceSession:
             )
         )
 
-    async def put_question(self, turn: Turn, approval: Approval, lead: str) -> str:
+    async def put_question(
+        self, turn: Turn, approval: Approval, lead: str, first: bool = False
+    ) -> str:
         self.asks += 1
         delivery = (
             f"a{approval.request_id}"
-            if not lead
-            else (f"a{approval.request_id}-{self.asks}")
+            if first
+            else f"a{approval.request_id}-{self.asks}"
         )
         question = speech.approval_question(approval)
         said = f"{lead} {question}".strip()
@@ -1024,7 +1026,7 @@ class VoiceSession:
                 for piece in pieces(WAITING_BEHIND):
                     await utter(piece)
                 return WAITING_BEHIND, None
-            shown = await self.put_question(turn, approval, "")
+            shown = await self.put_question(turn, approval, "", first=True)
             for piece in pieces(turn.said):
                 await utter(piece)
             return shown, None
@@ -1189,6 +1191,8 @@ class VoiceSession:
                     if turn.parked is not None:
                         async with gate:
                             return await ask_parked()
+                    if not run.done():
+                        return speech.HANDOFF, "completed"
                     answer = run.result()
                 except BaseException:
                     if turn.background_task is None and not run.done():

@@ -242,7 +242,7 @@ class Ledger:
                         await self.save(task, "rerun", "read-only after restart")
                     )
                 else:
-                    await self.halt(task, "The server restarted")
+                    await self.halt(task, "Slate restarted")
         return rerun
 
     async def waiting_on(self, task_id: str) -> Approval | None:

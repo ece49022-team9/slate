@@ -147,7 +147,7 @@ async def judge(
     words: str,
     *,
     model: bool = True,
-    classifier: Classifier = classify,
+    classifier: Classifier | None = None,
 ) -> Verdict:
     words = " ".join(words.split())[:LONGEST]
     choice = phrase(words)
@@ -157,7 +157,7 @@ async def judge(
         return Verdict(None, None, None, words)
     try:
         async with asyncio.timeout(MODEL_SECONDS):
-            found = await classifier(question, words)
+            found = await (classifier or classify)(question, words)
     except Exception as error:
         logger.warning(
             "slate.tasks.answers: could not judge %r, so it counts as unclear: %r",
