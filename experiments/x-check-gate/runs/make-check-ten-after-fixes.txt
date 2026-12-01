@@ -1,0 +1,10 @@
+run=1 exit=0 seconds=191
+run=2 exit=0 seconds=107
+run=3 exit=0 seconds=211
+run=4 exit=0 seconds=102
+run=5 exit=0 seconds=145
+run=6 exit=0 seconds=115
+run=7 exit=0 seconds=110
+run=8 exit=0 seconds=103
+run=9 exit=0 seconds=99
+run=10 exit=0 seconds=230
