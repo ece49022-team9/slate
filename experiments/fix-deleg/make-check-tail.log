@@ -1,0 +1,40 @@
+✔ a write still refused after five tries, or failing for another reason, is not retried further (0.338ms)
+✔ the device and the web app agree on base64url (0.961916ms)
+✔ the web app writes join lines the device parses back to the same fields (0.200708ms)
+✔ every device reply parses as the device means it (0.455083ms)
+✔ scan lines from the device read back as the scanned networks (0.155875ms)
+✔ the web app frames the device stream into the same lines (2.438542ms)
+(node:12825) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ connect authenticates the device socket and sends the 24 kHz hello first (2.192375ms)
+✔ without a token the socket opens on the page origin and relies on the owner cookie (1.556459ms)
+✔ a non websocket address reports a clear error before microphone access (0.401875ms)
+✔ Talk waits for a turn, transmits only its microphone frames, then sends end (0.758542ms)
+✔ releasing Talk before acknowledgement finishes the admitted recording (0.500542ms)
+✔ cancel invalidates a pending start and its late acknowledgement cannot open the microphone (0.471875ms)
+✔ a new start ignores the acknowledgement and frames from a cancelled start (0.892458ms)
+✔ stale and missing turn IDs cannot change the transcript, reply, tool, or approval (0.506875ms)
+✔ final transcript enters responding and every terminal event ends the current turn (1.457583ms)
+✔ approvals are sent only once for the current turn and current request (0.5725ms)
+✔ tool progress and approval requests reach the existing agent callback (0.3975ms)
+✔ announcements reach replies and enable speech only while idle (0.4755ms)
+✔ reply PCM16LE is decoded and adjacent chunks are scheduled without gaps (0.412667ms)
+✔ cancel, server cancellation, error, and new Talk stop scheduled audio (1.365833ms)
+✔ enableAudio resumes the audio context and exposes autoplay failure (0.41ms)
+✔ a pending autoplay resume does not block the socket connection (0.398625ms)
+✔ display commands receive an explicit unsupported receipt (0.343167ms)
+✔ unexpected socket closure and error fail the connection with the reconnect message (0.664209ms)
+✔ disconnect closes the socket, microphone, processor, sources, and audio context (0.334084ms)
+✔ disconnect while microphone permission is pending stops the eventual stream (0.266833ms)
+✔ the microphone worklet emits 480 sample PCM16LE frames and resets partial frames on a new turn (0.936667ms)
+ℹ tests 101
+ℹ suites 0
+ℹ pass 101
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15134.218875
+node scripts/check_perf_budget.mjs
+slate.perf.budget ok: entry=44731B (14780B br), html=11423B (2914B br), fonts=19336B, wire=37030B, portal=5495B gz
+exit=0

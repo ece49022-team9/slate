@@ -1,0 +1,590 @@
+{
+  "results": {
+    "trip": {
+      "name": "chicago_trip",
+      "clip": "s2_chicago_trip.wav",
+      "seconds": 25.1,
+      "first_reply_seconds": 19.4,
+      "transcript": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather forecast there, train times on Saturday morning, and two good coffee shops near Millennium Park.",
+      "tools": [
+        [
+          "mcp__slate_device__start_background_task",
+          "Starting it in the background"
+        ]
+      ],
+      "outcome": [
+        "completed"
+      ],
+      "replies": [
+        [
+          false,
+          "Started in the background: Chicago weekend trip. I'll tell you when it's"
+        ],
+        [
+          true,
+          "Started in the background: Chicago weekend trip. I'll tell you when it's done. OK."
+        ]
+      ],
+      "events_seen": 3,
+      "events": [
+        {
+          "type": "turn",
+          "turn_id": "b1611efc0136401a",
+          "received_at": 1796165516.186381
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "He",
+          "final": false,
+          "received_at": 1796165517.222794
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Hel",
+          "final": false,
+          "received_at": 1796165517.2940109
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help",
+          "final": false,
+          "received_at": 1796165517.3404999
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me",
+          "final": false,
+          "received_at": 1796165517.4896152
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan",
+          "final": false,
+          "received_at": 1796165517.6259332
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a",
+          "final": false,
+          "received_at": 1796165517.763794
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a week",
+          "final": false,
+          "received_at": 1796165518.114624
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend",
+          "final": false,
+          "received_at": 1796165518.190778
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip",
+          "final": false,
+          "received_at": 1796165518.4050481
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from",
+          "final": false,
+          "received_at": 1796165518.6432378
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West",
+          "final": false,
+          "received_at": 1796165518.9473422
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West La",
+          "final": false,
+          "received_at": 1796165519.524141
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafa",
+          "final": false,
+          "received_at": 1796165519.5804439
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafay",
+          "final": false,
+          "received_at": 1796165519.681908
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette",
+          "final": false,
+          "received_at": 1796165519.769548
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to",
+          "final": false,
+          "received_at": 1796165519.822631
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to C",
+          "final": false,
+          "received_at": 1796165520.218085
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago",
+          "final": false,
+          "received_at": 1796165520.3272388
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago.",
+          "final": false,
+          "received_at": 1796165520.405108
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check",
+          "final": false,
+          "received_at": 1796165520.958251
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the",
+          "final": false,
+          "received_at": 1796165521.106892
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the we",
+          "final": false,
+          "received_at": 1796165521.3667321
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather",
+          "final": false,
+          "received_at": 1796165521.4470668
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather for",
+          "final": false,
+          "received_at": 1796165521.835489
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather fore",
+          "final": false,
+          "received_at": 1796165521.900197
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather forecast",
+          "final": false,
+          "received_at": 1796165521.997121
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather forecast there",
+          "final": false,
+          "received_at": 1796165522.24471
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather forecast there,",
+          "final": false,
+          "received_at": 1796165522.309175
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather forecast there, train",
+          "final": false,
+          "received_at": 1796165522.7056231
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather forecast there, train times",
+          "final": false,
+          "received_at": 1796165523.0346508
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather forecast there, train times on",
+          "final": false,
+          "received_at": 1796165523.2925582
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather forecast there, train times on Satur",
+          "final": false,
+          "received_at": 1796165523.579305
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather forecast there, train times on Saturday",
+          "final": false,
+          "received_at": 1796165523.685479
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather forecast there, train times on Saturday morn",
+          "final": false,
+          "received_at": 1796165524.085603
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather forecast there, train times on Saturday morning",
+          "final": false,
+          "received_at": 1796165524.1395142
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather forecast there, train times on Saturday morning,",
+          "final": false,
+          "received_at": 1796165524.223714
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather forecast there, train times on Saturday morning, and",
+          "final": false,
+          "received_at": 1796165524.715917
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather forecast there, train times on Saturday morning, and two",
+          "final": false,
+          "received_at": 1796165524.957806
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather forecast there, train times on Saturday morning, and two good",
+          "final": false,
+          "received_at": 1796165525.174072
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather forecast there, train times on Saturday morning, and two good",
+          "final": false,
+          "received_at": 1796165525.611234
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather forecast there, train times on Saturday morning, and two good coffee",
+          "final": false,
+          "received_at": 1796165525.656449
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather forecast there, train times on Saturday morning, and two good coffee shop",
+          "final": false,
+          "received_at": 1796165525.945121
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather forecast there, train times on Saturday morning, and two good coffee shops",
+          "final": false,
+          "received_at": 1796165525.995994
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather forecast there, train times on Saturday morning, and two good coffee shops near",
+          "final": false,
+          "received_at": 1796165526.2204218
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather forecast there, train times on Saturday morning, and two good coffee shops near Mill",
+          "final": false,
+          "received_at": 1796165526.710927
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather forecast there, train times on Saturday morning, and two good coffee shops near Millen",
+          "final": false,
+          "received_at": 1796165526.797535
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather forecast there, train times on Saturday morning, and two good coffee shops near Millenn",
+          "final": false,
+          "received_at": 1796165526.858888
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather forecast there, train times on Saturday morning, and two good coffee shops near Millennium",
+          "final": false,
+          "received_at": 1796165526.8879738
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather forecast there, train times on Saturday morning, and two good coffee shops near Millennium Park",
+          "final": false,
+          "received_at": 1796165526.924603
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather forecast there, train times on Saturday morning, and two good coffee shops near Millennium Park.",
+          "final": false,
+          "received_at": 1796165526.944795
+        },
+        {
+          "type": "transcript",
+          "turn_id": "b1611efc0136401a",
+          "text": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather forecast there, train times on Saturday morning, and two good coffee shops near Millennium Park.",
+          "final": true,
+          "received_at": 1796165527.23661
+        },
+        {
+          "type": "tool",
+          "turn_id": "b1611efc0136401a",
+          "tool": "mcp__slate_device__start_background_task",
+          "label": "Starting it in the background",
+          "received_at": 1796165535.458475
+        },
+        {
+          "type": "card",
+          "turn_id": "b1611efc0136401a",
+          "card_id": "task",
+          "kind": "task",
+          "ttl_s": 1800,
+          "data": {
+            "task_id": "d52a49a168129cd62180563bec6e63e7",
+            "title": "Chicago weekend trip",
+            "since": "5:52 PM"
+          },
+          "received_at": 1796165535.555351
+        },
+        {
+          "type": "reply",
+          "turn_id": "b1611efc0136401a",
+          "text": "Started in the background: Chicago weekend trip. I'll tell you when it's",
+          "final": false,
+          "received_at": 1796165535.570925
+        },
+        {
+          "type": "outcome",
+          "turn_id": "b1611efc0136401a",
+          "kind": "completed",
+          "received_at": 1796165541.221635
+        },
+        {
+          "type": "reply",
+          "turn_id": "b1611efc0136401a",
+          "text": "Started in the background: Chicago weekend trip. I'll tell you when it's done. OK.",
+          "final": true,
+          "received_at": 1796165541.242134
+        }
+      ]
+    },
+    "dropped_with": [
+      {
+        "id": "td52a49a168129cd62180563bec6e63e7",
+        "title": "Chicago weekend trip",
+        "state": "running",
+        "outcome": null,
+        "summary": null,
+        "spoken_at": null,
+        "delivery_attempts": 0,
+        "seconds": 0.1
+      }
+    ],
+    "finished_offline": [
+      {
+        "id": "td52a49a168129cd62180563bec6e63e7",
+        "title": "Chicago weekend trip",
+        "state": "finished",
+        "outcome": "finished",
+        "summary": "December 5: Cardinal 51 leaves Lafayette 8:01am EST, reaches Chicago Union 10:25am CST, 3h24m; set clocks back one hour, visit Millennium Park, then Intelligentsia, 53 E Randolph, 5\u20138 minutes away, open 6:30am\u20137pm both days. December 6: Cuban coffee at Cafecito, 26 E Congress, 12\u201315 minutes away, 8am\u20136pm both days; forecast highs 53\u00b0F both days, cloudy Saturday, rain likely Sunday, so plan indoors; recheck forecasts, seat availability and caf\u00e9 hours, with walks approximate.",
+        "spoken_at": null,
+        "delivery_attempts": 0,
+        "seconds": 461.5
+      }
+    ],
+    "replayed": [
+      {
+        "delivery_id": "dtd52a49a168129cd62180563bec6e63e7-1",
+        "replay": false,
+        "outcome": "completed",
+        "text": "Background task done: Chicago weekend trip. December 5: Cardinal 51 leaves Lafayette 8:01am EST, reaches Chicago Union 10:25am CST, 3h24m; set clocks back one hour, visit Millennium Park, then Intelligentsia, 53 E Randolph, 5\u20138 minutes away, open 6:30am\u20137pm both days. December 6: Cuban coffee at Cafecito, 26 E Congress, 12\u201315 minutes away, 8am\u20136pm both days; forecast highs 53\u00b0F both days, cloudy Saturday, rain likely Sunday, so plan indoors; recheck forecasts, seat availability and caf\u00e9 hours, with walks approximate.",
+        "played_at": 1796166051.299447
+      }
+    ],
+    "ledger_after_reconnect": [
+      {
+        "id": "td52a49a168129cd62180563bec6e63e7",
+        "title": "Chicago weekend trip",
+        "state": "finished",
+        "outcome": "finished",
+        "summary": "December 5: Cardinal 51 leaves Lafayette 8:01am EST, reaches Chicago Union 10:25am CST, 3h24m; set clocks back one hour, visit Millennium Park, then Intelligentsia, 53 E Randolph, 5\u20138 minutes away, open 6:30am\u20137pm both days. December 6: Cuban coffee at Cafecito, 26 E Congress, 12\u201315 minutes away, 8am\u20136pm both days; forecast highs 53\u00b0F both days, cloudy Saturday, rain likely Sunday, so plan indoors; recheck forecasts, seat availability and caf\u00e9 hours, with walks approximate.",
+        "spoken_at": 1796166051.5190568,
+        "delivery_attempts": 1,
+        "seconds": 516.1
+      }
+    ]
+  },
+  "log": [
+    {
+      "at": 1796165515.908372,
+      "kind": "connected"
+    },
+    {
+      "at": 1796165526.761893,
+      "kind": "turn sent",
+      "turn_id": "b1611efc0136401a"
+    },
+    {
+      "at": 1796165541.242207,
+      "kind": "turn ended",
+      "turn_id": "b1611efc0136401a",
+      "transcript": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather forecast there, train times on Saturday morning, and two good coffee shops near Millennium Park.",
+      "reply": "Started in the background: Chicago weekend trip. I'll tell you when it's done. OK.",
+      "outcome": "completed"
+    },
+    {
+      "kind": "turn result",
+      "name": "chicago_trip",
+      "clip": "s2_chicago_trip.wav",
+      "seconds": 25.1,
+      "first_reply_seconds": 19.4,
+      "transcript": "Help me plan a weekend trip from West Lafayette to Chicago. Check the weather forecast there, train times on Saturday morning, and two good coffee shops near Millennium Park.",
+      "tools": [
+        [
+          "mcp__slate_device__start_background_task",
+          "Starting it in the background"
+        ]
+      ],
+      "outcome": [
+        "completed"
+      ],
+      "replies": [
+        [
+          false,
+          "Started in the background: Chicago weekend trip. I'll tell you when it's"
+        ],
+        [
+          true,
+          "Started in the background: Chicago weekend trip. I'll tell you when it's done. OK."
+        ]
+      ],
+      "events_seen": 3
+    },
+    {
+      "kind": "tasks started",
+      "tasks": [
+        {
+          "id": "td52a49a168129cd62180563bec6e63e7",
+          "title": "Chicago weekend trip",
+          "state": "running",
+          "outcome": null,
+          "summary": null,
+          "spoken_at": null,
+          "delivery_attempts": 0,
+          "seconds": 0.1
+        }
+      ]
+    },
+    {
+      "at": 1796165541.376833,
+      "kind": "socket closed",
+      "code": 1006
+    },
+    {
+      "at": 1796165541.3771122,
+      "kind": "dropped"
+    },
+    {
+      "kind": "finished offline",
+      "tasks": [
+        {
+          "id": "td52a49a168129cd62180563bec6e63e7",
+          "title": "Chicago weekend trip",
+          "state": "finished",
+          "outcome": "finished",
+          "summary": "December 5: Cardinal 51 leaves Lafayette 8:01am EST, reaches Chicago Union 10:25am CST, 3h24m; set clocks back one hour, visit Millennium Park, then Intelligentsia, 53 E Randolph, 5\u20138 minutes away, open 6:30am\u20137pm both days. December 6: Cuban coffee at Cafecito, 26 E Congress, 12\u201315 minutes away, 8am\u20136pm both days; forecast highs 53\u00b0F both days, cloudy Saturday, rain likely Sunday, so plan indoors; recheck forecasts, seat availability and caf\u00e9 hours, with walks approximate.",
+          "spoken_at": null,
+          "delivery_attempts": 0,
+          "seconds": 461.5
+        }
+      ]
+    },
+    {
+      "at": 1796166003.27677,
+      "kind": "connected"
+    },
+    {
+      "at": 1796166003.327381,
+      "kind": "delivery started",
+      "delivery_id": "dtd52a49a168129cd62180563bec6e63e7-1",
+      "turn_id": "917c9aab11254f6a9b325f7b435dcfea",
+      "replay": false
+    },
+    {
+      "at": 1796166050.297794,
+      "kind": "delivery heard",
+      "delivery_id": "dtd52a49a168129cd62180563bec6e63e7-1",
+      "text": "Background task done: Chicago weekend trip. December 5: Cardinal 51 leaves Lafayette 8:01am EST, reaches Chicago Union 10:25am CST, 3h24m; set clocks back one hour, visit Millennium Park, then Intelligentsia, 53 E Randolph, 5\u20138 minutes away, open 6:30am\u20137pm both days. December 6: Cuban coffee at Cafecito, 26 E Congress, 12\u201315 minutes away, 8am\u20136pm both days; forecast highs 53\u00b0F both days, cloudy Saturday, rain likely Sunday, so plan indoors; recheck forecasts, seat availability and caf\u00e9 hours, with walks approximate.",
+      "outcome": "completed",
+      "audio_seconds": 46.6
+    },
+    {
+      "at": 1796166051.299448,
+      "kind": "played sent",
+      "delivery_id": "dtd52a49a168129cd62180563bec6e63e7-1"
+    }
+  ]
+}

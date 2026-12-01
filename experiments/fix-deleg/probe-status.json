@@ -1,0 +1,678 @@
+{
+  "results": {
+    "sites": {
+      "name": "s1_headphones",
+      "clip": "s1_headphones.wav",
+      "seconds": 21.5,
+      "first_reply_seconds": 14.7,
+      "transcript": "Research three noise-cancelling headphones under $350, compare their battery life and weight, and tell me which is best for studying.",
+      "tools": [
+        [
+          "mcp__slate_device__start_background_task",
+          "Starting it in the background"
+        ]
+      ],
+      "outcome": [
+        "completed"
+      ],
+      "replies": [
+        [
+          false,
+          "Started in the background: Headphones for studying under $350. I'll tell you when it's"
+        ],
+        [
+          true,
+          "Started in the background: Headphones for studying under $350. I'll tell you when it's done. OK."
+        ]
+      ],
+      "events_seen": 3,
+      "events": [
+        {
+          "type": "turn",
+          "turn_id": "272e431264dd4c5e",
+          "received_at": 1796165136.309825
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Re",
+          "final": false,
+          "received_at": 1796165137.575219
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research",
+          "final": false,
+          "received_at": 1796165137.6297238
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three",
+          "final": false,
+          "received_at": 1796165137.869368
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise",
+          "final": false,
+          "received_at": 1796165138.624114
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-",
+          "final": false,
+          "received_at": 1796165138.6637561
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancel",
+          "final": false,
+          "received_at": 1796165138.761045
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling",
+          "final": false,
+          "received_at": 1796165138.857313
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling head",
+          "final": false,
+          "received_at": 1796165139.160316
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling headphone",
+          "final": false,
+          "received_at": 1796165139.244958
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling headphones",
+          "final": false,
+          "received_at": 1796165139.3157172
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling headphones under",
+          "final": false,
+          "received_at": 1796165140.3017092
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling headphones under $",
+          "final": false,
+          "received_at": 1796165140.339755
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling headphones under $3",
+          "final": false,
+          "received_at": 1796165140.455513
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling headphones under $35",
+          "final": false,
+          "received_at": 1796165140.526586
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling headphones under $350",
+          "final": false,
+          "received_at": 1796165140.5812402
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling headphones under $350,",
+          "final": false,
+          "received_at": 1796165140.690377
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling headphones under $350, compa",
+          "final": false,
+          "received_at": 1796165141.331081
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling headphones under $350, compare",
+          "final": false,
+          "received_at": 1796165141.400086
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling headphones under $350, compare their",
+          "final": false,
+          "received_at": 1796165141.563261
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling headphones under $350, compare their batte",
+          "final": false,
+          "received_at": 1796165141.881641
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling headphones under $350, compare their battery",
+          "final": false,
+          "received_at": 1796165141.966091
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling headphones under $350, compare their battery life",
+          "final": false,
+          "received_at": 1796165142.187989
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling headphones under $350, compare their battery life and",
+          "final": false,
+          "received_at": 1796165142.364616
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling headphones under $350, compare their battery life and",
+          "final": false,
+          "received_at": 1796165142.6665258
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling headphones under $350, compare their battery life and weight",
+          "final": false,
+          "received_at": 1796165142.7708979
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling headphones under $350, compare their battery life and weight,",
+          "final": false,
+          "received_at": 1796165142.8274071
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling headphones under $350, compare their battery life and weight, and",
+          "final": false,
+          "received_at": 1796165143.068678
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling headphones under $350, compare their battery life and weight, and tell",
+          "final": false,
+          "received_at": 1796165143.239403
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling headphones under $350, compare their battery life and weight, and tell me",
+          "final": false,
+          "received_at": 1796165143.406303
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling headphones under $350, compare their battery life and weight, and tell me which",
+          "final": false,
+          "received_at": 1796165143.6400619
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling headphones under $350, compare their battery life and weight, and tell me which is",
+          "final": false,
+          "received_at": 1796165143.805724
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling headphones under $350, compare their battery life and weight, and tell me which is best",
+          "final": false,
+          "received_at": 1796165144.048318
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling headphones under $350, compare their battery life and weight, and tell me which is best for",
+          "final": false,
+          "received_at": 1796165144.263873
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling headphones under $350, compare their battery life and weight, and tell me which is best for study",
+          "final": false,
+          "received_at": 1796165144.554622
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling headphones under $350, compare their battery life and weight, and tell me which is best for studying",
+          "final": false,
+          "received_at": 1796165144.577587
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling headphones under $350, compare their battery life and weight, and tell me which is best for studying.",
+          "final": false,
+          "received_at": 1796165144.598133
+        },
+        {
+          "type": "transcript",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Research three noise-cancelling headphones under $350, compare their battery life and weight, and tell me which is best for studying.",
+          "final": true,
+          "received_at": 1796165144.865131
+        },
+        {
+          "type": "tool",
+          "turn_id": "272e431264dd4c5e",
+          "tool": "mcp__slate_device__start_background_task",
+          "label": "Starting it in the background",
+          "received_at": 1796165150.8438861
+        },
+        {
+          "type": "card",
+          "turn_id": "272e431264dd4c5e",
+          "card_id": "task",
+          "kind": "task",
+          "ttl_s": 1800,
+          "data": {
+            "task_id": "0d9154698e15e80452b07cbac543a458",
+            "title": "Headphones for studying under",
+            "since": "5:45 PM"
+          },
+          "received_at": 1796165150.911455
+        },
+        {
+          "type": "reply",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Started in the background: Headphones for studying under $350. I'll tell you when it's",
+          "final": false,
+          "received_at": 1796165150.92907
+        },
+        {
+          "type": "outcome",
+          "turn_id": "272e431264dd4c5e",
+          "kind": "completed",
+          "received_at": 1796165157.783848
+        },
+        {
+          "type": "reply",
+          "turn_id": "272e431264dd4c5e",
+          "text": "Started in the background: Headphones for studying under $350. I'll tell you when it's done. OK.",
+          "final": true,
+          "received_at": 1796165157.803778
+        }
+      ]
+    },
+    "how_going": {
+      "name": "how_is_it_going",
+      "clip": "s4_how_going.wav",
+      "seconds": 14.8,
+      "first_reply_seconds": 5.9,
+      "transcript": "Hey Slate, how's that going?",
+      "tools": [
+        [
+          "mcp__slate_device__list_tasks",
+          "Checking on your tasks"
+        ]
+      ],
+      "outcome": [
+        "completed"
+      ],
+      "replies": [
+        [
+          false,
+          "I\u2019ll check its status."
+        ],
+        [
+          false,
+          "It\u2019s still running, with all three headphone lookups underway in parallel. None has finished"
+        ],
+        [
+          true,
+          "It\u2019s still running, with all three headphone lookups underway in parallel. None has finished yet."
+        ]
+      ],
+      "events_seen": 4,
+      "events": [
+        {
+          "type": "turn",
+          "turn_id": "5d611007c5914a7d",
+          "received_at": 1796165160.008744
+        },
+        {
+          "type": "transcript",
+          "turn_id": "5d611007c5914a7d",
+          "text": "Hey",
+          "final": false,
+          "received_at": 1796165160.9805179
+        },
+        {
+          "type": "transcript",
+          "turn_id": "5d611007c5914a7d",
+          "text": "Hey S",
+          "final": false,
+          "received_at": 1796165161.4282749
+        },
+        {
+          "type": "transcript",
+          "turn_id": "5d611007c5914a7d",
+          "text": "Hey Slate",
+          "final": false,
+          "received_at": 1796165161.521143
+        },
+        {
+          "type": "transcript",
+          "turn_id": "5d611007c5914a7d",
+          "text": "Hey Slate,",
+          "final": false,
+          "received_at": 1796165161.563904
+        },
+        {
+          "type": "transcript",
+          "turn_id": "5d611007c5914a7d",
+          "text": "Hey Slate, how",
+          "final": false,
+          "received_at": 1796165161.803821
+        },
+        {
+          "type": "transcript",
+          "turn_id": "5d611007c5914a7d",
+          "text": "Hey Slate, how'",
+          "final": false,
+          "received_at": 1796165161.8947258
+        },
+        {
+          "type": "transcript",
+          "turn_id": "5d611007c5914a7d",
+          "text": "Hey Slate, how's",
+          "final": false,
+          "received_at": 1796165161.967967
+        },
+        {
+          "type": "transcript",
+          "turn_id": "5d611007c5914a7d",
+          "text": "Hey Slate, how's that",
+          "final": false,
+          "received_at": 1796165162.067094
+        },
+        {
+          "type": "transcript",
+          "turn_id": "5d611007c5914a7d",
+          "text": "Hey Slate, how's that going",
+          "final": false,
+          "received_at": 1796165162.162902
+        },
+        {
+          "type": "transcript",
+          "turn_id": "5d611007c5914a7d",
+          "text": "Hey Slate, how's that going?",
+          "final": false,
+          "received_at": 1796165162.182017
+        },
+        {
+          "type": "transcript",
+          "turn_id": "5d611007c5914a7d",
+          "text": "Hey Slate, how's that going?",
+          "final": true,
+          "received_at": 1796165162.4907362
+        },
+        {
+          "type": "tool",
+          "turn_id": "5d611007c5914a7d",
+          "tool": "mcp__slate_device__list_tasks",
+          "label": "Checking on your tasks",
+          "received_at": 1796165165.8308249
+        },
+        {
+          "type": "reply",
+          "turn_id": "5d611007c5914a7d",
+          "text": "I\u2019ll check its status.",
+          "final": false,
+          "received_at": 1796165165.8488991
+        },
+        {
+          "type": "reply",
+          "turn_id": "5d611007c5914a7d",
+          "text": "It\u2019s still running, with all three headphone lookups underway in parallel. None has finished",
+          "final": false,
+          "received_at": 1796165168.584759
+        },
+        {
+          "type": "outcome",
+          "turn_id": "5d611007c5914a7d",
+          "kind": "completed",
+          "received_at": 1796165174.727235
+        },
+        {
+          "type": "reply",
+          "turn_id": "5d611007c5914a7d",
+          "text": "It\u2019s still running, with all three headphone lookups underway in parallel. None has finished yet.",
+          "final": true,
+          "received_at": 1796165174.742604
+        }
+      ]
+    },
+    "ledger_at_status": [
+      {
+        "id": "t0d9154698e15e80452b07cbac543a458",
+        "title": "Headphones for studying under $350",
+        "state": "running",
+        "outcome": null,
+        "summary": null,
+        "spoken_at": null,
+        "delivery_attempts": 0,
+        "seconds": 3.1
+      }
+    ],
+    "announcements": [
+      {
+        "type": "reply",
+        "turn_id": "881bbb7f98c84373be234f2a0ab8e04e",
+        "text": "Background task done: Headphones for studying under $350. I recommend Bose QuietComfort for studying: $169 on sale, up to 24 hours with ANC, and about 236 grams. Sony WH-1000XM5 is $198, 30 hours and 250 grams; Sennheiser ACCENTUM Plus Wireless is $129.95, 50 hours and 227 grams. All three sale prices were verified at US manufacturer stores. Bose\u2019s physical controls favor simplicity; Sennheiser wins on price and battery. Comfort is personal, and ANC performance was not independently",
+        "final": false,
+        "delivery_id": "dt0d9154698e15e80452b07cbac543a458-1",
+        "announcement": true,
+        "received_at": 1796165456.8620071
+      },
+      {
+        "type": "outcome",
+        "turn_id": "881bbb7f98c84373be234f2a0ab8e04e",
+        "kind": "completed",
+        "delivery_id": "dt0d9154698e15e80452b07cbac543a458-1",
+        "announcement": true,
+        "received_at": 1796165502.306507
+      },
+      {
+        "type": "reply",
+        "turn_id": "881bbb7f98c84373be234f2a0ab8e04e",
+        "text": "Background task done: Headphones for studying under $350. I recommend Bose QuietComfort for studying: $169 on sale, up to 24 hours with ANC, and about 236 grams. Sony WH-1000XM5 is $198, 30 hours and 250 grams; Sennheiser ACCENTUM Plus Wireless is $129.95, 50 hours and 227 grams. All three sale prices were verified at US manufacturer stores. Bose\u2019s physical controls favor simplicity; Sennheiser wins on price and battery. Comfort is personal, and ANC performance was not independently ranked.",
+        "final": true,
+        "delivery_id": "dt0d9154698e15e80452b07cbac543a458-1",
+        "announcement": true,
+        "received_at": 1796165502.324373
+      }
+    ],
+    "heard": [
+      {
+        "delivery_id": "dt0d9154698e15e80452b07cbac543a458-1",
+        "replay": false,
+        "outcome": "completed",
+        "text": "Background task done: Headphones for studying under $350. I recommend Bose QuietComfort for studying: $169 on sale, up to 24 hours with ANC, and about 236 grams. Sony WH-1000XM5 is $198, 30 hours and 250 grams; Sennheiser ACCENTUM Plus Wireless is $129.95, 50 hours and 227 grams. All three sale prices were verified at US manufacturer stores. Bose\u2019s physical controls favor simplicity; Sennheiser wins on price and battery. Comfort is personal, and ANC performance was not independently ranked.",
+        "played_at": 1796165503.325844
+      }
+    ],
+    "ledger_after": [
+      {
+        "id": "t0d9154698e15e80452b07cbac543a458",
+        "title": "Headphones for studying under $350",
+        "state": "finished",
+        "outcome": "finished",
+        "summary": "I recommend Bose QuietComfort for studying: $169 on sale, up to 24 hours with ANC, and about 236 grams. Sony WH-1000XM5 is $198, 30 hours and 250 grams; Sennheiser ACCENTUM Plus Wireless is $129.95, 50 hours and 227 grams. All three sale prices were verified at US manufacturer stores. Bose\u2019s physical controls favor simplicity; Sennheiser wins on price and battery. Comfort is personal, and ANC performance was not independently ranked.",
+        "spoken_at": 1796165503.61393,
+        "delivery_attempts": 1,
+        "seconds": 352.8
+      }
+    ]
+  },
+  "log": [
+    {
+      "at": 1796165136.021064,
+      "kind": "connected"
+    },
+    {
+      "at": 1796165144.402727,
+      "kind": "turn sent",
+      "turn_id": "272e431264dd4c5e"
+    },
+    {
+      "at": 1796165157.803814,
+      "kind": "turn ended",
+      "turn_id": "272e431264dd4c5e",
+      "transcript": "Research three noise-cancelling headphones under $350, compare their battery life and weight, and tell me which is best for studying.",
+      "reply": "Started in the background: Headphones for studying under $350. I'll tell you when it's done. OK.",
+      "outcome": "completed"
+    },
+    {
+      "kind": "turn result",
+      "name": "s1_headphones",
+      "clip": "s1_headphones.wav",
+      "seconds": 21.5,
+      "first_reply_seconds": 14.7,
+      "transcript": "Research three noise-cancelling headphones under $350, compare their battery life and weight, and tell me which is best for studying.",
+      "tools": [
+        [
+          "mcp__slate_device__start_background_task",
+          "Starting it in the background"
+        ]
+      ],
+      "outcome": [
+        "completed"
+      ],
+      "replies": [
+        [
+          false,
+          "Started in the background: Headphones for studying under $350. I'll tell you when it's"
+        ],
+        [
+          true,
+          "Started in the background: Headphones for studying under $350. I'll tell you when it's done. OK."
+        ]
+      ],
+      "events_seen": 3
+    },
+    {
+      "kind": "tasks started",
+      "tasks": [
+        {
+          "id": "t0d9154698e15e80452b07cbac543a458",
+          "title": "Headphones for studying under $350",
+          "state": "running",
+          "outcome": null,
+          "summary": null,
+          "spoken_at": null,
+          "delivery_attempts": 0,
+          "seconds": 3.1
+        }
+      ]
+    },
+    {
+      "at": 1796165162.013243,
+      "kind": "turn sent",
+      "turn_id": "5d611007c5914a7d"
+    },
+    {
+      "at": 1796165174.74264,
+      "kind": "turn ended",
+      "turn_id": "5d611007c5914a7d",
+      "transcript": "Hey Slate, how's that going?",
+      "reply": "It\u2019s still running, with all three headphone lookups underway in parallel. None has finished yet.",
+      "outcome": "completed"
+    },
+    {
+      "kind": "turn result",
+      "name": "how_is_it_going",
+      "clip": "s4_how_going.wav",
+      "seconds": 14.8,
+      "first_reply_seconds": 5.9,
+      "transcript": "Hey Slate, how's that going?",
+      "tools": [
+        [
+          "mcp__slate_device__list_tasks",
+          "Checking on your tasks"
+        ]
+      ],
+      "outcome": [
+        "completed"
+      ],
+      "replies": [
+        [
+          false,
+          "I\u2019ll check its status."
+        ],
+        [
+          false,
+          "It\u2019s still running, with all three headphone lookups underway in parallel. None has finished"
+        ],
+        [
+          true,
+          "It\u2019s still running, with all three headphone lookups underway in parallel. None has finished yet."
+        ]
+      ],
+      "events_seen": 4
+    },
+    {
+      "at": 1796165456.8620312,
+      "kind": "delivery started",
+      "delivery_id": "dt0d9154698e15e80452b07cbac543a458-1",
+      "turn_id": "881bbb7f98c84373be234f2a0ab8e04e",
+      "replay": false
+    },
+    {
+      "at": 1796165502.324384,
+      "kind": "delivery heard",
+      "delivery_id": "dt0d9154698e15e80452b07cbac543a458-1",
+      "text": "Background task done: Headphones for studying under $350. I recommend Bose QuietComfort for studying: $169 on sale, up to 24 hours with ANC, and about 236 grams. Sony WH-1000XM5 is $198, 30 hours and 250 grams; Sennheiser ACCENTUM Plus Wireless is $129.95, 50 hours and 227 grams. All three sale prices were verified at US manufacturer stores. Bose\u2019s physical controls favor simplicity; Sennheiser wins on price and battery. Comfort is personal, and ANC performance was not independently ranked.",
+      "outcome": "completed",
+      "audio_seconds": 45.0
+    },
+    {
+      "kind": "announcement",
+      "found": true
+    },
+    {
+      "at": 1796165503.3258471,
+      "kind": "played sent",
+      "delivery_id": "dt0d9154698e15e80452b07cbac543a458-1"
+    }
+  ]
+}
