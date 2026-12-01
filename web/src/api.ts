@@ -10,6 +10,23 @@ export type Device = {
 
 export type Turn = { online: boolean; turn_id?: string; transcript?: string; reply?: string }
 
+export type Claim = {
+  id: string
+  code: string
+  origin: string
+  bundle: string
+  expires_at: number
+}
+
+export type ClaimStatus = {
+  id: string
+  status: 'pending' | 'needs_replace' | 'claimed' | 'expired' | 'cancelled'
+  expires_at: number
+  hardware_id?: string
+  name?: string
+  device?: Device
+}
+
 export type Eduroam = {
   found: boolean
   supported: boolean
@@ -29,16 +46,36 @@ export class ApiError extends Error {
   }
 }
 
+export class NetworkError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'NetworkError'
+  }
+}
+
+function notifyNetwork(ok: boolean): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent<boolean>('slate-network', { detail: ok }))
+  }
+}
+
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const response = await fetch(`/api${path}`, {
-    method,
-    credentials: 'same-origin',
-    headers: {
-      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-      ...(method === 'GET' ? {} : { 'X-Slate-Request': '1' }),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  })
+  let response: Response
+  try {
+    response = await fetch(`/api${path}`, {
+      method,
+      credentials: 'same-origin',
+      headers: {
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(method === 'GET' ? {} : { 'X-Slate-Request': '1' }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch (failure) {
+    notifyNetwork(false)
+    throw new NetworkError((failure as Error).message || 'Network unavailable')
+  }
+  notifyNetwork(true)
   if (response.status === 401 && path !== '/owner/session') window.dispatchEvent(new Event('slate-signed-out'))
   if (!response.ok) {
     let message = response.statusText
@@ -63,6 +100,17 @@ export const api = {
   device: (id: string) => call<Device>('GET', `/devices/${id}`),
   register: (verifier: string, hardwareId: string, name: string, replace = false) =>
     call<Device>('POST', '/devices', { verifier, hardware_id: hardwareId, name, replace }),
+  createClaim: () => call<Claim>('POST', '/devices/claims'),
+  claim: (id: string) => call<ClaimStatus>('GET', `/devices/claims/${id}`),
+  confirmClaim: (id: string) => call<Device>('POST', `/devices/claims/${id}/confirm`),
+  cancelClaim: (id: string) => call<void>('DELETE', `/devices/claims/${id}`),
+  redeemClaim: (code: string, verifier: string, hardwareId: string, name: string) =>
+    call<{ status: 'claimed' | 'needs_replace'; device_id?: string }>('POST', '/devices/claim', {
+      code,
+      verifier,
+      hardware_id: hardwareId,
+      name,
+    }),
   rename: (id: string, name: string) => call<Device>('PATCH', `/devices/${id}`, { name }),
   forget: (id: string) => call<void>('DELETE', `/devices/${id}`),
   reopenSetup: (id: string) => call<{ state: string }>('POST', `/devices/${id}/setup`),

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { api, type Eduroam, type Institution } from '../api.ts'
 import { Lock, Signal } from '../ui/Signal.tsx'
 import type { SlateLink } from './link.ts'
@@ -34,9 +34,9 @@ function Hotspot({ onRescan }: { onRescan: () => void }) {
   const [phone, setPhone] = useState<'iphone' | 'android'>(android ? 'android' : 'iphone')
   return (
     <div className="body">
-      <div className="tabs" role="tablist">
-        <button role="tab" aria-selected={phone === 'iphone'} onClick={() => setPhone('iphone')}>iPhone</button>
-        <button role="tab" aria-selected={phone === 'android'} onClick={() => setPhone('android')}>Android</button>
+      <div className="tabs" role="tablist" aria-label="Phone type">
+        <button type="button" role="tab" aria-selected={phone === 'iphone'} onClick={() => setPhone('iphone')}>iPhone</button>
+        <button type="button" role="tab" aria-selected={phone === 'android'} onClick={() => setPhone('android')}>Android</button>
       </div>
       {phone === 'iphone' ? (
         <ol className="howto">
@@ -53,7 +53,7 @@ function Hotspot({ onRescan }: { onRescan: () => void }) {
         </ol>
       )}
       <p className="quiet" style={{ marginTop: '1rem', fontSize: 16 }}>Slate rejoins the hotspot by itself whenever it’s on.</p>
-      <div className="actions"><button className="pill" onClick={onRescan}>Scan again</button></div>
+      <div className="actions"><button type="button" className="pill" onClick={onRescan}>Scan again</button></div>
     </div>
   )
 }
@@ -65,7 +65,7 @@ function Secret({ id, label, value, onChange, autoComplete }: { id: string; labe
       <label htmlFor={id}>{label}</label>
       <div className="field">
         <input id={id} type={shown ? 'text' : 'password'} value={value} autoComplete={autoComplete} spellCheck={false} onChange={event => onChange(event.target.value)} />
-        <button type="button" onClick={() => setShown(!shown)}>{shown ? 'Hide' : 'Show'}</button>
+        <button type="button" aria-pressed={shown} aria-label={shown ? 'Hide password' : 'Show password'} onClick={() => setShown(!shown)}>{shown ? 'Hide' : 'Show'}</button>
       </div>
     </>
   )
@@ -170,10 +170,10 @@ function Enterprise({ name, onJoin, busy }: { name: string; onJoin: (choice: Omi
           )}
         </>
       )}
-      {lookupError && <p className="error">{lookupError}</p>}
+      {lookupError && <p className="error" role="alert">{lookupError}</p>}
       <div className="actions">
-        <button className="pill solid" disabled={busy || !username.trim() || !password}>Join {name}</button>
-        <button type="button" className="text" onClick={() => setAdvanced(!advanced)}>{advanced ? 'Hide advanced' : 'Advanced'}</button>
+        <button type="submit" className="pill solid" disabled={busy || !username.trim() || !password}>Join {name}</button>
+        <button type="button" className="text" aria-expanded={advanced} onClick={() => setAdvanced(!advanced)}>{advanced ? 'Hide advanced' : 'Advanced'}</button>
       </div>
       {advanced && (
         <>
@@ -195,14 +195,15 @@ function Personal({ name, security, onJoin, busy }: { name: string; security: Se
   if (security === 'open') {
     return (
       <div className="actions">
-        <button className="pill solid" disabled={busy} onClick={() => onJoin('')}>Join {name}</button>
+        <button type="button" className="pill solid" disabled={busy} onClick={() => onJoin('')}>Join {name}</button>
       </div>
     )
   }
   return (
     <form onSubmit={event => { event.preventDefault(); onJoin(password) }}>
       <Secret id="password" label="Password" value={password} onChange={setPassword} autoComplete="current-password" />
-      <div className="actions"><button className="pill solid" disabled={busy || password.length < 8}>Join {name}</button></div>
+      {password.length > 0 && password.length < 8 && <p className="hint">Wi-Fi passwords are at least 8 characters.</p>}
+      <div className="actions"><button type="submit" className="pill solid" disabled={busy || password.length < 8}>Join {name}</button></div>
     </form>
   )
 }
@@ -217,9 +218,9 @@ function Other({ onJoin, busy }: { onJoin: (choice: Choice) => void; busy: boole
       <label htmlFor="other-name">Network name</label>
       <input id="other-name" value={name} spellCheck={false} onChange={event => setName(event.target.value)} />
       <div className="tabs" role="tablist" aria-label="Security">
-        <button role="tab" aria-selected={kind === 'personal'} onClick={() => setKind('personal')}>Password</button>
-        <button role="tab" aria-selected={kind === 'enterprise'} onClick={() => setKind('enterprise')}>Work or school</button>
-        <button role="tab" aria-selected={kind === 'open'} onClick={() => setKind('open')}>None</button>
+        <button type="button" role="tab" aria-selected={kind === 'personal'} onClick={() => setKind('personal')}>Password</button>
+        <button type="button" role="tab" aria-selected={kind === 'enterprise'} onClick={() => setKind('enterprise')}>Work or school</button>
+        <button type="button" role="tab" aria-selected={kind === 'open'} onClick={() => setKind('open')}>None</button>
       </div>
       {valid && kind === 'enterprise' && <Enterprise name={name} busy={busy} onJoin={choice => onJoin({ ...choice, request: { ...choice.request, ssid } })} />}
       {valid && kind !== 'enterprise' && <Personal name={name} security={kind === 'open' ? 'open' : 'wpa2'} busy={busy} onJoin={password => onJoin({ name, request: { ssid, password } })} />}
@@ -229,28 +230,38 @@ function Other({ onJoin, busy }: { onJoin: (choice: Choice) => void; busy: boole
 
 export function WifiStep({ link, onJoin, busy, failed }: { link: SlateLink; onJoin: (choice: Choice) => void; busy: boolean; failed?: Failure }) {
   const [networks, setNetworks] = useState<Network[]>()
-  const [scanning, setScanning] = useState(false)
+  const [scanning, setScanning] = useState(true)
+  const [scanId, setScanId] = useState(0)
   const [error, setError] = useState('')
   const [open, setOpen] = useState('')
 
-  const scan = useCallback(async () => {
+  useEffect(() => {
+    let live = true
+    link.scan()
+      .then(found => {
+        if (!live) return
+        setNetworks(found)
+        setError('')
+        if (failed) {
+          const match = found.find(network => network.name === failed.name)
+          setOpen(match ? `${match.name}|${match.security}` : 'other')
+        }
+      })
+      .catch(failure => {
+        if (!live) return
+        setError(`Slate couldn’t scan: ${(failure as Error).message}`)
+      })
+      .finally(() => {
+        if (live) setScanning(false)
+      })
+    return () => { live = false }
+  }, [link, failed, scanId])
+
+  const rescan = () => {
     setScanning(true)
     setError('')
-    try {
-      const found = await link.scan()
-      setNetworks(found)
-      if (failed) {
-        const match = found.find(network => network.name === failed.name)
-        setOpen(match ? `${match.name}|${match.security}` : 'other')
-      }
-    } catch (failure) {
-      setError(`Slate couldn’t scan: ${(failure as Error).message}`)
-    } finally {
-      setScanning(false)
-    }
-  }, [link, failed])
-
-  useEffect(() => { void scan() }, [scan])
+    setScanId(id => id + 1)
+  }
 
   const toggle = (key: string) => setOpen(open === key ? '' : key)
   const problem = (name: string) => failed && failed.name === name && (
@@ -271,7 +282,7 @@ export function WifiStep({ link, onJoin, busy, failed }: { link: SlateLink; onJo
             const expanded = open === key
             return (
               <li key={key} className={expanded ? 'open' : undefined}>
-                <button className="tile" aria-expanded={expanded} onClick={() => toggle(key)}>
+                <button type="button" className="tile" aria-expanded={expanded} onClick={() => toggle(key)}>
                   <Signal rssi={network.rssi} />
                   <span className="grow">{network.name}</span>
                   <span className="meta">{describe(network.security)}</span>
@@ -289,16 +300,16 @@ export function WifiStep({ link, onJoin, busy, failed }: { link: SlateLink; onJo
             )
           })}
           <li className={open === 'hotspot' ? 'open' : undefined}>
-            <button className="tile" aria-expanded={open === 'hotspot'} onClick={() => toggle('hotspot')}><span className="grow">Use your phone’s hotspot</span></button>
-            {open === 'hotspot' && <Hotspot onRescan={() => { setOpen(''); void scan() }} />}
+            <button type="button" className="tile" aria-expanded={open === 'hotspot'} onClick={() => toggle('hotspot')}><span className="grow">Use your phone’s hotspot</span></button>
+            {open === 'hotspot' && <Hotspot onRescan={() => { setOpen(''); rescan() }} />}
           </li>
           <li className={open === 'other' ? 'open' : undefined}>
-            <button className="tile" aria-expanded={open === 'other'} onClick={() => toggle('other')}><span className="grow">Other network</span></button>
+            <button type="button" className="tile" aria-expanded={open === 'other'} onClick={() => toggle('other')}><span className="grow">Other network</span></button>
             {open === 'other' && <>{failed && !networks.some(network => network.name === failed.name) && problem(failed.name)}<Other busy={busy} onJoin={onJoin} /></>}
           </li>
         </ul>
       )}
-      {networks && <div className="actions"><button className="text" disabled={scanning} onClick={() => void scan()}>{scanning ? 'Scanning…' : 'Scan again'}</button></div>}
+      {networks && <div className="actions"><button type="button" className="text" disabled={scanning} onClick={rescan}>{scanning ? 'Scanning…' : 'Scan again'}</button></div>}
     </>
   )
 }

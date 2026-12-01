@@ -1,49 +1,82 @@
 import { useEffect, useState } from 'react'
-import { api, type Device } from '../api.ts'
+import { api, NetworkError, type Device } from '../api.ts'
+import { readCachedDevices, writeCachedDevices, type PwaState } from '../pwa.ts'
 import { Label } from '../ui/Label.tsx'
+import { InstallPrompt } from '../ui/PwaBar.tsx'
 import { seen } from '../seen.ts'
 
-export function Home() {
-  const [devices, setDevices] = useState<Device[]>()
+export function Home({ offline, pwaState }: { offline: boolean; pwaState: PwaState }) {
+  const [cached] = useState(() => readCachedDevices())
+  const [devices, setDevices] = useState<Device[] | undefined>(cached?.devices)
   const [error, setError] = useState('')
 
   useEffect(() => {
     let live = true
-    const load = () => api.devices().then(found => { if (live) setDevices(found) }).catch(failure => setError(String(failure.message ?? failure)))
+    const load = () => api.devices()
+      .then(found => {
+        if (!live) return
+        writeCachedDevices(found)
+        setDevices(found)
+        setError('')
+      })
+      .catch(failure => {
+        if (!live) return
+        if (failure instanceof NetworkError) return
+        setError(String(failure.message ?? failure))
+      })
     load()
     const timer = setInterval(load, 5000)
     return () => { live = false; clearInterval(timer) }
-  }, [])
+  }, [offline])
 
-  if (!devices) return error ? <p className="error" role="alert">{error}</p> : null
-  const online = devices.some(device => device.online)
+  if (!devices) {
+    if (error) return <p className="error" role="alert">{error}</p>
+    if (offline) {
+      return (
+        <>
+          <Label tone="off">Offline</Label>
+          <h1>Your Slates</h1>
+          <p className="quiet">Connect to the internet once to load your Slates.</p>
+          <InstallPrompt state={pwaState} />
+        </>
+      )
+    }
+    return null
+  }
+
+  const onlineCount = offline ? 0 : devices.filter(device => device.online).length
   if (devices.length === 0) {
     return (
       <>
-        <Label tone="idle">New Slate</Label>
+        <Label tone={offline ? 'off' : 'idle'}>New Slate</Label>
         <h1>Set up your Slate</h1>
         <p className="quiet">Turn Slate on and keep it nearby. It takes about two minutes.</p>
-        <div className="actions"><button className="pill solid" onClick={() => { location.hash = '#/setup' }}>Set up a Slate</button></div>
+        <div className="actions"><button type="button" className="pill solid" onClick={() => { location.hash = '#/setup' }}>Set up a Slate</button></div>
+        <InstallPrompt state={pwaState} />
       </>
     )
   }
   return (
     <>
-      <Label tone={online ? 'good' : 'off'}>{devices.length} {devices.length === 1 ? 'Slate' : 'Slates'} <span className="dim">{devices.filter(device => device.online).length} online</span></Label>
+      <Label tone={onlineCount > 0 ? 'good' : 'off'}>
+        {devices.length} {devices.length === 1 ? 'Slate' : 'Slates'}{' '}
+        <span className="dim">{offline ? 'cached offline' : `${onlineCount} online`}</span>
+      </Label>
       <h1>Your Slates</h1>
       <ul className="tiles">
         {devices.map(device => (
           <li key={device.id}>
             <a className="tile" href={`#/device/${device.id}`}>
-              <span aria-hidden="true" className={`dot ${device.online ? 'good' : 'off'}`} />
+              <span aria-hidden="true" className={`dot ${!offline && device.online ? 'good' : 'off'}`} />
               <span className="grow">{device.name}</span>
-              <span className="meta">{seen(device)}</span>
+              <span className="meta">{offline ? 'Offline' : seen(device)}</span>
             </a>
           </li>
         ))}
       </ul>
-      <div className="actions"><button className="pill" onClick={() => { location.hash = '#/setup' }}>Set up another Slate</button></div>
+      <div className="actions"><button type="button" className="pill" onClick={() => { location.hash = '#/setup' }}>Set up another Slate</button></div>
       {error && <p className="error" role="alert">{error}</p>}
+      <InstallPrompt state={pwaState} />
     </>
   )
 }

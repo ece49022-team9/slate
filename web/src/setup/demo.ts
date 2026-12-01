@@ -71,6 +71,15 @@ export class DemoSlate {
     this.socket = undefined
     socket?.close()
   }
+
+  async mintForClaim(origin: string): Promise<{ verifier: string; hardwareId: string; name: string }> {
+    const bytes = crypto.getRandomValues(new Uint8Array(32))
+    this.token = encode(bytes)
+    this.origin = origin
+    sessionStorage.setItem('slate.demo.token', this.token)
+    sessionStorage.setItem('slate.demo.origin', this.origin)
+    return { verifier: await sha256(this.token), hardwareId: this.hardwareId, name: this.name }
+  }
 }
 
 export const demoSlate = new DemoSlate()

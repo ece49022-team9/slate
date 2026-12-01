@@ -19,7 +19,7 @@ function DemoMicrophone() {
   if (state === 'offline') {
     return (
       <div className="actions">
-        <button className="pill" onClick={start}>Use this computer’s microphone</button>
+        <button type="button" className="pill" onClick={start}>Use this device’s microphone</button>
         {error && <p className="error" role="alert">{error}</p>}
       </div>
     )
@@ -28,8 +28,10 @@ function DemoMicrophone() {
   return (
     <div className="actions">
       <button
+        type="button"
         className={`pill solid talk ${recording ? 'active' : ''}`}
         disabled={state === 'connecting'}
+        onContextMenu={event => event.preventDefault()}
         onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); void connection.current?.start() }}
         onPointerUp={() => void connection.current?.finish()}
         onPointerCancel={() => void connection.current?.cancel()}
@@ -72,7 +74,7 @@ export function FirstTurn({ device, onDone }: { device: Device; onDone: () => vo
         <>
           <p className="quiet">Hold the button on Slate, ask “What can you do?”, then let go.</p>
           {demo && <DemoMicrophone />}
-          {turn && !turn.online && <p className="error">Slate just went offline. Check its screen.</p>}
+          {turn && !turn.online && <p className="error" role="alert">Slate just went offline. Check its screen.</p>}
         </>
       )}
       {heard && (
@@ -87,7 +89,7 @@ export function FirstTurn({ device, onDone }: { device: Device; onDone: () => vo
         </>
       )}
       <div className="actions">
-        {heard?.transcript ? <button className="pill solid" onClick={onDone}>Finish</button> : <button className="text" onClick={onDone}>Skip for now</button>}
+        {heard?.transcript ? <button type="button" className="pill solid" onClick={onDone}>Finish</button> : <button type="button" className="text" onClick={onDone}>Skip for now</button>}
       </div>
     </>
   )

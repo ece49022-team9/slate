@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { ApiError, api, type Device } from '../api.ts'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ApiError, NetworkError, api, type Claim, type Device } from '../api.ts'
 import { DemoTransport, demoSlate } from '../setup/demo.ts'
 import { SlateLink, SetupError, type JoinStep } from '../setup/link.ts'
 import type { Hello } from '../setup/protocol.ts'
@@ -11,9 +11,10 @@ import { FirstTurn } from './FirstTurn.tsx'
 type Phase =
   | { name: 'connect' }
   | { name: 'reopening' }
+  | { name: 'hotspot'; claim?: Claim; expired?: boolean; waitingSince: number }
   | { name: 'pairing'; slate: string; code?: string; how: Transport['kind'] }
   | { name: 'linking' }
-  | { name: 'relink'; verifier: string; hardwareId: string }
+  | { name: 'relink'; verifier?: string; hardwareId: string; slateName?: string; claimId?: string }
   | { name: 'wifi'; failed?: Failure }
   | { name: 'joining'; network: string; step: JoinStep }
   | { name: 'reaching'; network: string; since: number }
@@ -26,6 +27,7 @@ const ONLINE_WAIT_MS = 90_000
 const stages: Record<Phase['name'], [Tone, string]> = {
   connect: ['idle', 'Connect'],
   reopening: ['working', 'Opening setup'],
+  hotspot: ['working', 'Slate Wi-Fi'],
   pairing: ['working', 'Pairing'],
   linking: ['working', 'Linking'],
   relink: ['bad', 'Already linked'],
@@ -38,7 +40,7 @@ const stages: Record<Phase['name'], [Tone, string]> = {
   finished: ['good', 'Done'],
 }
 const progress: Record<Phase['name'], number> = {
-  connect: 1, reopening: 1, pairing: 1, linking: 1, relink: 1, wifi: 2, joining: 3, reaching: 3, unreached: 3, portal: 3, hello: 4, finished: 4,
+  connect: 1, reopening: 1, hotspot: 2, pairing: 1, linking: 1, relink: 1, wifi: 2, joining: 3, reaching: 3, unreached: 3, portal: 3, hello: 4, finished: 4,
 }
 
 const LOCAL = ['127.0.0.1', 'localhost']
@@ -54,23 +56,35 @@ function bridgeUrl(): string | null {
   }
 }
 
-export function Setup({ deviceId }: { deviceId?: string }) {
+export function Setup({ deviceId, offline = false }: { deviceId?: string; offline?: boolean }) {
   const wifiOnly = Boolean(deviceId)
   const [phase, setPhase] = useState<Phase>({ name: 'connect' })
   const [abilities, setAbilities] = useState<Support>()
   const [error, setError] = useState('')
   const [device, setDevice] = useState<Device>()
   const [hello, setHello] = useState<Hello>()
+  const [copied, setCopied] = useState(false)
+  const [simulating, setSimulating] = useState(false)
   const link = useRef<SlateLink | null>(null)
   const [active, setActive] = useState<SlateLink>()
   const phaseRef = useRef(phase)
+  const sawOffline = useRef(false)
   useEffect(() => { phaseRef.current = phase }, [phase])
 
   useEffect(() => { void support().then(setAbilities) }, [])
   useEffect(() => {
     if (!deviceId || phase.name !== 'connect') return
     let live = true
-    const load = () => api.device(deviceId).then(found => live && setDevice(found)).catch(failure => live && setError(String(failure.message)))
+    const load = () => api.device(deviceId)
+      .then(found => {
+        if (!live) return
+        setDevice(found)
+        setError('')
+      })
+      .catch(failure => {
+        if (!live || failure instanceof NetworkError) return
+        setError(String(failure.message))
+      })
     void load()
     const timer = setInterval(load, 3000)
     return () => { live = false; clearInterval(timer) }
@@ -100,6 +114,100 @@ export function Setup({ deviceId }: { deviceId?: string }) {
     return () => { live = false; clearTimeout(timer) }
   }, [phase, device, wifiOnly])
 
+  const startHotspot = useCallback(async () => {
+    setError('')
+    setCopied(false)
+    if (wifiOnly) {
+      sawOffline.current = !device?.online
+      setPhase({ name: 'hotspot', waitingSince: Date.now() })
+      return
+    }
+    setPhase({ name: 'hotspot', waitingSince: Date.now() })
+    try {
+      const claim = await api.createClaim()
+      setPhase(now => now.name === 'hotspot' ? { ...now, claim, expired: false } : now)
+    } catch (failure) {
+      setError(`Could not make a setup code: ${(failure as Error).message}`)
+      setPhase({ name: 'connect' })
+    }
+  }, [wifiOnly, device?.online])
+
+  useEffect(() => {
+    if (phase.name !== 'hotspot') return
+    let live = true
+    let timer: ReturnType<typeof setTimeout>
+    const poll = async () => {
+      if (!live) return
+      try {
+        if (wifiOnly && deviceId) {
+          const found = await api.device(deviceId)
+          if (!live) return
+          setDevice(found)
+          if (!found.online) sawOffline.current = true
+          else if (sawOffline.current) {
+            setPhase({ name: 'finished' })
+            return
+          }
+        } else if (phase.claim && !phase.expired) {
+          const status = await api.claim(phase.claim.id)
+          if (!live) return
+          if (status.status === 'needs_replace' && status.hardware_id) {
+            setPhase({ name: 'relink', hardwareId: status.hardware_id, slateName: status.name, claimId: phase.claim.id })
+            return
+          }
+          if (status.status === 'claimed' && status.device) {
+            setDevice(status.device)
+            if (status.device.online) setPhase({ name: 'hello' })
+            else setPhase({ name: 'reaching', network: 'your Wi-Fi', since: Date.now() })
+            return
+          }
+          if (status.status === 'expired') {
+            setPhase(now => now.name === 'hotspot' ? { ...now, expired: true } : now)
+            return
+          }
+        }
+      } catch (failure) {
+        if (!(failure instanceof NetworkError)) console.warn('slate.setup: hotspot poll failed', failure)
+      }
+      if (live) timer = setTimeout(poll, 2000)
+    }
+    timer = setTimeout(poll, 1200)
+    return () => { live = false; clearTimeout(timer) }
+  }, [phase, wifiOnly, deviceId])
+
+  const copyBundle = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 3000)
+    } catch {
+      setError('Could not copy automatically. Select the code below and copy it.')
+    }
+  }
+
+  const simulateHotspot = async (claim?: Claim) => {
+    setError('')
+    setSimulating(true)
+    try {
+      if (wifiOnly && device) {
+        demoSlate.goOffline()
+        sawOffline.current = true
+        await new Promise(resolve => setTimeout(resolve, 900))
+        demoSlate.goOnline()
+        return
+      }
+      if (!claim) return
+      demoSlate.goOffline()
+      const minted = await demoSlate.mintForClaim(claim.origin)
+      const redeemed = await api.redeemClaim(claim.code, minted.verifier, minted.hardwareId, minted.name)
+      if (redeemed.status === 'claimed') demoSlate.goOnline()
+    } catch (failure) {
+      setError(`Could not run demo handoff: ${(failure as Error).message}`)
+    } finally {
+      setSimulating(false)
+    }
+  }
+
   const attach = async (transport: Transport) => {
     const current = new SlateLink(transport)
     link.current = current
@@ -121,7 +229,7 @@ export function Setup({ deviceId }: { deviceId?: string }) {
         setDevice(await api.register(linked.verifier, linked.hardwareId, info.name))
       } catch (failure) {
         if (failure instanceof ApiError && failure.status === 409 && failure.message === 'already_linked') {
-          setPhase({ name: 'relink', ...linked })
+          setPhase({ name: 'relink', ...linked, slateName: info.name })
           return
         }
         throw failure
@@ -130,13 +238,35 @@ export function Setup({ deviceId }: { deviceId?: string }) {
     setPhase({ name: 'wifi' })
   }
 
-  const relink = async (verifier: string, hardwareId: string) => {
+  const relink = async (target: Extract<Phase, { name: 'relink' }>) => {
+    setError('')
     try {
-      setDevice(await api.register(verifier, hardwareId, hello?.name ?? 'Slate', true))
+      if (target.claimId) {
+        const linked = await api.confirmClaim(target.claimId)
+        setDevice(linked)
+        if (demoSlate.hardwareId === target.hardwareId && demoSlate.token) demoSlate.goOnline()
+        if (linked.online) setPhase({ name: 'hello' })
+        else setPhase({ name: 'reaching', network: 'your Wi-Fi', since: Date.now() })
+        return
+      }
+      if (!target.verifier) return
+      setDevice(await api.register(target.verifier, target.hardwareId, target.slateName ?? hello?.name ?? 'Slate', true))
       setPhase({ name: 'wifi' })
     } catch (failure) {
       setError((failure as Error).message)
     }
+  }
+
+  const cancelRelink = async (target: Extract<Phase, { name: 'relink' }>) => {
+    if (target.claimId) {
+      try {
+        await api.cancelClaim(target.claimId)
+      } catch {
+        console.warn('slate.setup: claim cancel ignored')
+      }
+    }
+    await link.current?.close()
+    location.hash = '#/'
   }
 
   const connect = async (how: Transport['kind']) => {
@@ -215,7 +345,9 @@ export function Setup({ deviceId }: { deviceId?: string }) {
           abilities={abilities}
           wifiOnly={wifiOnly}
           device={device}
+          offline={offline}
           onConnect={connect}
+          onHotspot={() => void startHotspot()}
           onReopen={reopen}
           bridge={Boolean(bridgeUrl())}
         />
@@ -224,6 +356,68 @@ export function Setup({ deviceId }: { deviceId?: string }) {
         <>
           <h1>Slate is restarting into setup</h1>
           <p className="quiet">It keeps its Wi-Fi until a new one works. Connect when it shows a pairing code.</p>
+        </>
+      )}
+      {phase.name === 'hotspot' && (
+        <>
+          <h1>{wifiOnly ? `Join ${device?.name ?? 'Slate'}’s Wi-Fi` : 'Set up over Slate Wi-Fi'}</h1>
+          <p className="quiet">
+            {wifiOnly
+              ? 'Join Slate’s temporary Wi-Fi network from your phone to pick a new Wi-Fi network.'
+              : 'Slate creates a private temporary Wi-Fi network so you can finish setup right from your phone.'}
+          </p>
+          {!wifiOnly && phase.claim && !phase.expired && (
+            <div className="bundle-box">
+              <p className="mono status" style={{ marginBottom: '0.25rem' }}>
+                <span aria-hidden="true" className="dot working" />
+                <span>One-time setup code</span>
+              </p>
+              <p className="bundle-code">{phase.claim.bundle}</p>
+              <div className="actions" style={{ marginTop: '1rem' }}>
+                <button type="button" className="pill solid" onClick={() => void copyBundle(phase.claim!.bundle)}>
+                  {copied ? 'Copied' : 'Copy setup code'}
+                </button>
+              </div>
+            </div>
+          )}
+          {!wifiOnly && !phase.claim && !phase.expired && <p className="quiet">Creating your one-time setup code…</p>}
+          {!wifiOnly && phase.expired && (
+            <div className="note bad" role="alert">
+              <p><strong>This setup code expired.</strong> Make a fresh code to continue.</p>
+              <div className="actions" style={{ marginTop: '1rem' }}>
+                <button type="button" className="pill solid" onClick={() => void startHotspot()}>Make a new setup code</button>
+              </div>
+            </div>
+          )}
+          <ol className="howto" style={{ marginTop: '1.25rem' }}>
+            {!wifiOnly && <li>Tap <strong>Copy setup code</strong> above.</li>}
+            <li>Open <strong>Settings</strong>, then <strong>Wi-Fi</strong>, and join <strong>Slate-XXXX</strong> using the 8-digit code shown on Slate’s screen.</li>
+            <li>{wifiOnly ? 'On the Slate setup page that opens, choose your new Wi-Fi network.' : 'On the Slate setup page that opens, paste the setup code and choose your Wi-Fi network.'}</li>
+            <li>Return here. This screen continues automatically once Slate is online.</li>
+          </ol>
+          <p className="hint" style={{ marginTop: '1rem' }}>If the setup page does not pop up automatically, open <strong>http://192.168.4.1</strong> in Safari.</p>
+          <div className="actions">
+            <button
+              type="button"
+              className="pill"
+              onClick={() => {
+                if (phase.claim) void api.cancelClaim(phase.claim.id).catch(() => {})
+                setPhase({ name: 'connect' })
+              }}
+            >
+              Back
+            </button>
+            {(!wifiOnly || device?.hardware_id === demoSlate.hardwareId) && (
+              <button
+                type="button"
+                className="text"
+                disabled={simulating || (!wifiOnly && !phase.claim)}
+                onClick={() => void simulateHotspot(phase.claim)}
+              >
+                {simulating ? 'Connecting demo Slate…' : 'Simulate Slate Wi-Fi handoff'}
+              </button>
+            )}
+          </div>
         </>
       )}
       {phase.name === 'pairing' && (
@@ -242,11 +436,11 @@ export function Setup({ deviceId }: { deviceId?: string }) {
       )}
       {phase.name === 'relink' && (
         <>
-          <h1>{hello?.name ?? 'This Slate'} is already on your account</h1>
+          <h1>{phase.slateName ?? hello?.name ?? 'This Slate'} is already on your account</h1>
           <p className="quiet">Link it again only if you meant to, such as after a reset. The old link stops working.</p>
           <div className="actions">
-            <button className="pill solid" onClick={() => void relink(phase.verifier, phase.hardwareId)}>Link it again</button>
-            <button className="pill" onClick={() => { void link.current?.close(); location.hash = '#/' }}>Cancel</button>
+            <button type="button" className="pill solid" onClick={() => void relink(phase)}>Link it again</button>
+            <button type="button" className="pill" onClick={() => void cancelRelink(phase)}>Cancel</button>
           </div>
         </>
       )}
@@ -273,8 +467,8 @@ export function Setup({ deviceId }: { deviceId?: string }) {
           <h1>{phase.internet ? 'Slate can’t reach its service' : `${phase.network} has no internet`}</h1>
           <p className="quiet">{phase.internet ? 'Some networks block devices like Slate. Look at Slate’s screen for the reason. A phone hotspot usually works.' : 'Slate joined it, but nothing gets through. Check that the router is online, or use a phone hotspot.'}</p>
           <div className="actions">
-            {phase.internet && <button className="pill solid" onClick={() => setPhase({ name: 'reaching', network: phase.network, since: Date.now() })}>Check again</button>}
-            <button className={phase.internet ? 'pill' : 'pill solid'} onClick={() => setPhase(active && !active.closed ? { name: 'wifi' } : { name: 'connect' })}>Pick another network</button>
+            {phase.internet && <button type="button" className="pill solid" onClick={() => setPhase({ name: 'reaching', network: phase.network, since: Date.now() })}>Check again</button>}
+            <button type="button" className={phase.internet ? 'pill' : 'pill solid'} onClick={() => setPhase(active && !active.closed ? { name: 'wifi' } : { name: 'connect' })}>Pick another network</button>
           </div>
         </>
       )}
@@ -283,7 +477,7 @@ export function Setup({ deviceId }: { deviceId?: string }) {
           <h1>{phase.network} needs a sign-in page</h1>
           <p className="quiet">It wants a web sign-in first, and Slate has no browser.</p>
           {hello?.mac && <p className="quiet">If the network registers devices, use Slate’s Wi-Fi address <span className="mono" style={{ color: 'var(--ink)' }}>{hello.mac}</span></p>}
-          <div className="actions"><button className="pill solid" onClick={() => setPhase(active && !active.closed ? { name: 'wifi' } : { name: 'connect' })}>Pick another network</button></div>
+          <div className="actions"><button type="button" className="pill solid" onClick={() => setPhase(active && !active.closed ? { name: 'wifi' } : { name: 'connect' })}>Pick another network</button></div>
         </>
       )}
       {phase.name === 'hello' && device && <FirstTurn device={device} onDone={() => setPhase({ name: 'finished' })} />}
@@ -291,7 +485,7 @@ export function Setup({ deviceId }: { deviceId?: string }) {
         <>
           <h1>{device?.name ?? 'Slate'} is ready</h1>
           <p className="quiet">{wifiOnly ? 'It’s back online on its new network.' : 'Hold Slate’s button and ask anything.'}</p>
-          <div className="actions"><button className="pill solid" onClick={() => { location.hash = device ? `#/device/${device.id}` : '#/' }}>Done</button></div>
+          <div className="actions"><button type="button" className="pill solid" onClick={() => { location.hash = device ? `#/device/${device.id}` : '#/' }}>Done</button></div>
         </>
       )}
       {error && <p className="error" role="alert">{error}</p>}
@@ -299,44 +493,55 @@ export function Setup({ deviceId }: { deviceId?: string }) {
   )
 }
 
-function Connect({ abilities, wifiOnly, device, onConnect, onReopen, bridge }: {
+function Connect({ abilities, wifiOnly, device, offline, onConnect, onHotspot, onReopen, bridge }: {
   abilities?: Support
   wifiOnly: boolean
   device?: Device
+  offline: boolean
   onConnect: (how: Transport['kind']) => void
+  onHotspot: () => void
   onReopen: () => void
   bridge: boolean
 }) {
   if (!abilities) return null
-  const none = !abilities.bluetooth && !abilities.serial
+  const noDirectRadio = !abilities.bluetooth && !abilities.serial
+  const hotspotPrimary = noDirectRadio && !bridge
   return (
     <>
       {wifiOnly ? (
         <>
           <h1>Change {device?.name ?? 'Slate'}’s Wi-Fi</h1>
           {device?.online
-            ? <p className="quiet">Slate restarts into setup and shows a pairing code.</p>
-            : <p className="quiet">Hold Slate’s BOOT button for five seconds, until it shows a pairing code.</p>}
-          {device?.online && <div className="actions"><button className="pill solid" onClick={onReopen}>Open setup on Slate</button></div>}
+            ? <p className="quiet">Slate restarts into setup and shows its setup code.</p>
+            : <p className="quiet">Hold Slate’s BOOT button for five seconds, until it shows its setup code.</p>}
+          {device?.online && <div className="actions"><button type="button" className="pill solid" disabled={offline} onClick={onReopen}>Open setup on Slate</button></div>}
         </>
       ) : (
         <>
           <h1>Connect to your Slate</h1>
-          <p className="quiet">Turn Slate on and keep it close. Its screen shows its name.</p>
+          <p className="quiet">Turn Slate on and keep it close. Its screen shows its name and setup code.</p>
         </>
       )}
-      {none && (
+      {noDirectRadio && (
         <div className="note">
-          <p><strong>This browser can’t reach Slate.</strong> {abilities.ios ? 'iPhone and iPad browsers can’t talk to Bluetooth or USB devices from a web page.' : 'It has no Web Bluetooth or Web Serial.'} Open this page in Chrome or Edge on a computer or an Android phone.</p>
-          <div className="actions"><button className="pill" onClick={() => void navigator.clipboard.writeText(location.href)}>Copy this page’s link</button></div>
+          <p><strong>Use Slate’s temporary Wi-Fi.</strong> {abilities.ios ? 'iPhone and iPad browsers cannot talk to Bluetooth directly, so Slate opens its own password-protected setup Wi-Fi right from your phone.' : 'This browser has no Web Bluetooth or Web Serial, so you can connect directly over Slate’s setup Wi-Fi instead.'}</p>
         </div>
       )}
       <div className="actions">
-        {bridge && <button className="pill solid" onClick={() => onConnect('bridge')}>Pair simulated Slate</button>}
-        {abilities.bluetooth && <button className={bridge ? 'pill' : 'pill solid'} onClick={() => onConnect('bluetooth')}>Pair Bluetooth</button>}
-        {abilities.serial && <button className={abilities.bluetooth || bridge ? 'pill' : 'pill solid'} onClick={() => onConnect('serial')}>Use a USB cable</button>}
+        {bridge && <button type="button" className="pill solid" onClick={() => onConnect('bridge')}>Pair simulated Slate</button>}
+        {abilities.bluetooth && <button type="button" className={bridge ? 'pill' : 'pill solid'} onClick={() => onConnect('bluetooth')}>Pair Bluetooth</button>}
+        {abilities.serial && <button type="button" className={abilities.bluetooth || bridge ? 'pill' : 'pill solid'} onClick={() => onConnect('serial')}>Use a USB cable</button>}
+        <button type="button" className={hotspotPrimary ? 'pill solid' : 'pill'} disabled={!wifiOnly && offline} onClick={onHotspot}>
+          Set up over Slate Wi-Fi
+        </button>
       </div>
-      {(!wifiOnly || device?.hardware_id === demoSlate.hardwareId) && <p style={{ marginTop: '2rem' }}><button className="text" onClick={() => onConnect('demo')}>{wifiOnly ? 'Connect the demo Slate' : 'Try it with a demo Slate'}</button></p>}
+      {(!wifiOnly || device?.hardware_id === demoSlate.hardwareId) && (
+        <p style={{ marginTop: '1.5rem' }}>
+          <button type="button" className="text" onClick={() => onConnect('demo')}>
+            {wifiOnly ? 'Connect the demo Slate' : 'Try it with a demo Slate'}
+          </button>
+        </p>
+      )}
     </>
   )
 }
