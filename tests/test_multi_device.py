@@ -213,6 +213,26 @@ class RoutingProperties(unittest.TestCase):
             self.assertTrue(heard.get(task_id), task_id)
 
 
+class RoutingExamples(unittest.TestCase):
+    def test_a_result_held_elsewhere_never_blocks_the_next_one(self):
+        steps = [
+            ("task", A),
+            ("task", A),
+            ("old task", A),
+            ("connect", A),
+            ("connect", A),
+            ("connect", A),
+            ("connect", A),
+            ("old task", A),
+        ]
+        for _ in range(5):
+            heard, _, unattributed, _, unspoken, overlaps = asyncio.run(
+                route_run(steps, [0.004])
+            )
+            self.assertEqual((unspoken, overlaps), ([], []))
+            self.assertTrue(all(heard.get(task_id) for task_id in unattributed))
+
+
 class HomeTests(unittest.IsolatedAsyncioTestCase):
     async def test_owners_never_change_the_records_older_code_reads(self):
         store = MemoryStore()
@@ -1124,6 +1144,29 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
         for _ in range(5):
             await asyncio.sleep(0)
         self.assertEqual(sessions.closing, set())
+        await sessions.close()
+
+    async def test_each_device_gets_its_own_home_time_zone(self):
+        sessions = VoiceSessions(homes=home_of)
+        sockets = {}
+        for device in (A, B):
+            socket = Mock(close=AsyncMock(), send_text=AsyncMock())
+            sockets[device] = socket
+            await sessions.connect(socket, Hello(type="hello"), device)
+        with patch(
+            "slate.voice.session.device_time_zone",
+            side_effect=lambda zone: zone,
+        ):
+            for device in (A, B):
+                await sessions.session(device).send_time_zone()
+        for device in (A, B):
+            frames = [
+                json.loads(call.args[0])
+                for call in sockets[device].send_text.await_args_list
+            ]
+            self.assertEqual(
+                [frame["tz"] for frame in frames], [PLACES[device].time_zone]
+            )
         await sessions.close()
 
     async def test_device_commands_find_the_session_by_turn_scope(self):
