@@ -8,7 +8,8 @@ from unittest.mock import AsyncMock, Mock, patch
 from fastapi.testclient import TestClient
 from slate.app import app
 from slate.tasks import speech
-from slate.tasks.ledger import Ledger
+from slate.tasks.judge import RunTrace
+from slate.tasks.ledger import Ledger, LedgerError
 from slate.tasks.service import Tasks, short_title
 from slate.tasks.store import MemoryStore
 from slate.voice.audio import SAMPLE_RATE
@@ -42,7 +43,7 @@ class SlowAgent:
         self.last_run = {}
         self.messages = []
 
-    async def run(self, message, progress=None, *, device_context=None, place=None):
+    async def run(self, message, progress=None, **_):
         self.messages.append(message)
         self.run_id = "run-slow"
         if self.early is not None:
@@ -234,6 +235,131 @@ class HandoffTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result, (speech.HANDOFF, "handed_off"))
         self.assertIsNotNone(turn.background_task)
         agent.release.set()
+
+    async def test_an_intro_before_slow_tools_is_spoken_and_still_hands_off(self):
+        class Intro(SlowAgent):
+            async def run(self, message, progress=None, **_):
+                await progress(
+                    {"type": "message.interim", "text": "Let me look into that."}
+                )
+                await progress(
+                    {"type": "tool.started", "tool": "mcp__slate_device__web_search"}
+                )
+                await self.release.wait()
+                return ANSWER
+
+        agent = Intro()
+        await self.busy()
+        turn, result, _ = await self.turn(agent)
+        self.assertEqual(result, (speech.HANDOFF, "handed_off"))
+        self.assertEqual(
+            self.spoken, ["Let me look into that.", *pieces(speech.HANDOFF)]
+        )
+        self.assertIsNotNone(turn.background_task)
+        agent.release.set()
+
+    async def test_a_started_task_is_acknowledged_the_moment_it_is_saved(self):
+        tasks = self.tasks
+        heard = asyncio.Event()
+
+        class Starter(SlowAgent):
+            async def run(self, message, progress=None, **_):
+                await progress(
+                    {
+                        "type": "tool.started",
+                        "tool": "mcp__slate_device__start_background_task",
+                    }
+                )
+                await tasks.accept(self.scope, "Compare espresso machines", "r", True)
+                await until(lambda: len(self.spoken()) == 2)
+                heard.set()
+                await self.release.wait()
+                await progress({"type": "answer.complete", "text": "OK"})
+                return "OK"
+
+        agent = Starter()
+        agent.spoken = lambda: self.spoken
+        await self.busy()
+        self.session.agent = agent
+        turn = Turn(id="t1")
+        agent.scope = turn.scope
+        self.session.turn = turn
+        reply = asyncio.create_task(self.session.respond(turn, REQUEST, []))
+        await asyncio.wait_for(heard.wait(), 2)
+        self.assertFalse(reply.done())
+        self.assertEqual(
+            self.spoken,
+            [
+                "Started in the background: Compare espresso machines.",
+                "I'll tell you when it's done.",
+            ],
+        )
+        await asyncio.sleep(0.2)
+        self.assertIsNone(turn.background_task)
+        agent.release.set()
+        display, kind = await asyncio.wait_for(reply, 2)
+        self.assertEqual(kind, "completed")
+        self.assertNotIn("OK", display)
+        self.assertEqual(len(await self.tasks.ledger.tasks()), 1)
+
+    async def test_a_run_already_in_the_background_cannot_start_a_second_task(self):
+        tasks = self.tasks
+        refused = []
+
+        class Late(SlowAgent):
+            async def run(self, message, progress=None, **_):
+                await progress(
+                    {"type": "tool.started", "tool": "mcp__slate_device__web_search"}
+                )
+                await self.release.wait()
+                try:
+                    await tasks.accept(
+                        self.scope, "Compare espresso machines", "r", True
+                    )
+                except LedgerError as error:
+                    refused.append(str(error))
+                await progress({"type": "answer.complete", "text": ANSWER})
+                return ANSWER
+
+        agent = Late()
+        await self.busy()
+        self.session.agent = agent
+        turn = Turn(id="t1")
+        agent.scope = turn.scope
+        self.session.turn = turn
+        result = await asyncio.wait_for(self.session.respond(turn, REQUEST, []), 3)
+        self.assertEqual(result, (speech.HANDOFF, "handed_off"))
+        self.session.turn = None
+        spoken = list(self.spoken)
+        with self.assertLogs("slate.tasks", "WARNING"):
+            agent.release.set()
+            await until(lambda: not self.tasks.running)
+        self.assertEqual(len(refused), 1)
+        self.assertIn("already moved to the background", refused[0])
+        self.assertEqual(self.spoken, spoken)
+        task = await self.only_task()
+        self.assertEqual(task.outcome.kind, "finished")
+
+    def test_a_bare_ok_after_a_started_task_never_reaches_the_screen(self):
+        trace = RunTrace()
+        trace.accepted.append("t1")
+        told = ["Started in the background: Espresso."]
+        self.assertEqual(
+            self.session.settle(trace, "OK.", told),
+            ("", "Started in the background: Espresso.", "completed"),
+        )
+        self.assertEqual(
+            self.session.settle(trace, "OK\n---\nThree picks", told),
+            ("", "Started in the background: Espresso.\n---\nThree picks", "completed"),
+        )
+        self.assertEqual(
+            self.session.settle(trace, "Also, it may take ten minutes.", told),
+            (
+                "Also, it may take ten minutes.",
+                "Started in the background: Espresso. Also, it may take ten minutes.",
+                "completed",
+            ),
+        )
 
     async def test_the_turn_after_a_handoff_knows_what_was_handed_off(self):
         class Quick(SlowAgent):
