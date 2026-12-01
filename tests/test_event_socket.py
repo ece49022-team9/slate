@@ -17,6 +17,7 @@ from hypothesis.stateful import (
     rule,
 )
 from modal._runtime.asgi import web_server_proxy
+from slate import serving
 from slate.access import routes
 from slate.app import app
 from starlette.websockets import WebSocketDisconnect
@@ -24,6 +25,7 @@ from test_access import BENCH, CHANGE, HELLO, FakeAgent, link, service, signed_i
 
 HOST = "slate.test"
 ORIGIN = f"https://{HOST}"
+BROWSER_EXTENSIONS = b"permessage-deflate; client_max_window_bits"
 
 
 def settle(check, seconds: float = 2.0) -> None:
@@ -259,38 +261,8 @@ class ModalProxyTests(unittest.IsolatedAsyncioTestCase):
         agent = patch("slate.voice.session.create_agent", return_value=FakeAgent())
         agent.start()
         self.addCleanup(agent.stop)
-        self.server = uvicorn.Server(
-            uvicorn.Config(
-                app,
-                host="127.0.0.1",
-                port=0,
-                log_config=None,
-                lifespan="on",
-                timeout_graceful_shutdown=2,
-            )
-        )
-        self.serving = asyncio.create_task(self.server.serve())
-        while not self.server.started:
-            await asyncio.sleep(0.01)
-        port = self.server.servers[0].sockets[0].getsockname()[1]
-        self.proxy = web_server_proxy("127.0.0.1", port)
-        self.state: dict = {}
-        self.lifespan = asyncio.Queue()
-        started = asyncio.Event()
-
-        async def lifespan_send(message):
-            if message["type"] == "lifespan.startup.complete":
-                started.set()
-
-        await self.lifespan.put({"type": "lifespan.startup"})
-        self.lifespan_task = asyncio.create_task(
-            self.proxy(
-                {"type": "lifespan", "state": self.state},
-                self.lifespan.get,
-                lifespan_send,
-            )
-        )
-        await started.wait()
+        self.stops: list = []
+        self.proxy, self.state = await self.serve(serving.OPTIONS, "on")
         devices = app.state.devices
         self.owner = await devices.sign_in(await devices.invite())
 
@@ -298,13 +270,55 @@ class ModalProxyTests(unittest.IsolatedAsyncioTestCase):
         for task in self.requests:
             task.cancel()
         await asyncio.gather(*self.requests, return_exceptions=True)
-        await self.lifespan.put({"type": "lifespan.shutdown"})
-        await self.lifespan_task
-        self.server.should_exit = True
-        await self.serving
+        for stop in reversed(self.stops):
+            await stop()
+
+    async def serve(self, options: dict, lifespan: str):
+        server = uvicorn.Server(
+            uvicorn.Config(
+                app,
+                host="127.0.0.1",
+                port=0,
+                log_config=None,
+                lifespan=lifespan,
+                timeout_graceful_shutdown=2,
+                **options,
+            )
+        )
+        serving_task = asyncio.create_task(server.serve())
+        while not server.started:
+            await asyncio.sleep(0.01)
+        port = server.servers[0].sockets[0].getsockname()[1]
+        proxy = web_server_proxy("127.0.0.1", port)
+        state: dict = {}
+        messages: asyncio.Queue = asyncio.Queue()
+        started = asyncio.Event()
+
+        async def lifespan_send(message):
+            if message["type"] == "lifespan.startup.complete":
+                started.set()
+
+        await messages.put({"type": "lifespan.startup"})
+        lifespan_task = asyncio.create_task(
+            proxy({"type": "lifespan", "state": state}, messages.get, lifespan_send)
+        )
+        await started.wait()
+
+        async def stop():
+            await messages.put({"type": "lifespan.shutdown"})
+            await lifespan_task
+            server.should_exit = True
+            await serving_task
+
+        self.stops.append(stop)
+        return proxy, state
 
     def headers(self, owner: bool = True) -> list[tuple[bytes, bytes]]:
-        found = [(b"host", HOST.encode()), (b"origin", ORIGIN.encode())]
+        found = [
+            (b"host", HOST.encode()),
+            (b"origin", ORIGIN.encode()),
+            (b"sec-websocket-extensions", BROWSER_EXTENSIONS),
+        ]
         if owner:
             found.append((b"cookie", f"slate_owner={self.owner}".encode()))
         return found
@@ -325,7 +339,7 @@ class ModalProxyTests(unittest.IsolatedAsyncioTestCase):
             await asyncio.sleep(0.005)
         return len(app.state.events.subscribers)
 
-    async def socket(self, owner: bool = True):
+    async def socket(self, owner: bool = True, proxy=None, state=None):
         inbox: asyncio.Queue = asyncio.Queue()
         outbox: asyncio.Queue = asyncio.Queue()
         await inbox.put({"type": "websocket.connect"})
@@ -336,9 +350,9 @@ class ModalProxyTests(unittest.IsolatedAsyncioTestCase):
             "headers": self.headers(owner),
             "client": ("203.0.113.7", 50000),
             "subprotocols": [],
-            "state": self.state,
+            "state": state if state is not None else self.state,
         }
-        task = asyncio.create_task(self.proxy(scope, inbox.get, outbox.put))
+        task = asyncio.create_task((proxy or self.proxy)(scope, inbox.get, outbox.put))
         self.requests.append(task)
         return task, inbox, outbox
 
@@ -411,6 +425,44 @@ class ModalProxyTests(unittest.IsolatedAsyncioTestCase):
             found,
         )
         self.problems.clear()
+
+    async def test_witness_uvicorn_compression_drops_the_first_event_through_the_proxy(
+        self,
+    ):
+        proxy, state = await self.serve(
+            {**serving.OPTIONS, "ws_per_message_deflate": True}, "off"
+        )
+        task, _, outbox = await self.socket(proxy=proxy, state=state)
+        accepted = await asyncio.wait_for(outbox.get(), 5)
+        self.assertEqual(accepted["type"], "websocket.accept")
+        await asyncio.sleep(0.1)
+        app.state.events.publish({"type": "devices"})
+        ended = await asyncio.wait_for(outbox.get(), 5)
+        self.assertEqual(ended["type"], "websocket.close")
+        await asyncio.wait_for(task, 5)
+
+    async def test_events_and_pings_reach_a_browser_that_offers_compression(self):
+        with patch.object(routes, "EVENT_PING_SECONDS", 0.2):
+            task, inbox, outbox = await self.socket()
+            accepted = await asyncio.wait_for(outbox.get(), 5)
+            self.assertEqual(accepted["type"], "websocket.accept")
+            await asyncio.sleep(0.05)
+            for sequence in range(5):
+                app.state.events.publish({"type": "devices", "sequence": sequence})
+            received = []
+            while len(received) < 6:
+                message = await asyncio.wait_for(outbox.get(), 5)
+                self.assertEqual(message["type"], "websocket.send")
+                received.append(json.loads(message["text"]))
+            self.assertEqual(
+                received,
+                [{"type": "devices", "sequence": n} for n in range(5)]
+                + [{"type": "ping"}],
+            )
+            await inbox.put({"type": "websocket.disconnect", "code": 1001})
+            await asyncio.wait_for(task, 5)
+        self.assertEqual(await self.settled_subscribers(), 0)
+        self.assertEqual(await self.unretrieved(), [])
 
 
 if __name__ == "__main__":
