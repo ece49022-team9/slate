@@ -47,14 +47,12 @@ TASK_INSTRUCTIONS = (
 )
 READ_ONLY = (
     "This task is read-only: do not send messages, spend money, book, post or "
-    "change anything outside Slate. Slate refuses the terminal, code execution, "
-    "and browser clicks or form submits outside web search and Wikipedia "
-    "articles, so research with web search, web pages you open, and reading."
+    "change anything outside Slate. Slate refuses anything that sends a message, "
+    "buys or pays, so research with web search, web pages you open, and reading."
 )
 MAY_ACT = (
-    "The terminal, code execution, browser clicks and form submits, sending "
-    "messages and spending money all stop for the user's approval on their own "
-    "and wait for it; if an approval is declined, report failed."
+    "Sending messages, buying and paying stop for the user's approval on their "
+    "own and wait for it; if an approval is declined, report failed."
 )
 
 
