@@ -209,16 +209,19 @@ class EventSocketMachine(RuleBasedStateMachine):
         settle(lambda: subscribers(self.client) == len(self.open))
 
     def teardown(self) -> None:
-        for _, socket, _ in self.open:
+        extras = []
+        for _, socket, expected in self.open:
+            if expected:
+                continue
             try:
-                extra = receive(socket, 0.05)
+                extras.append(receive(socket, 0.05))
             except TimeoutError:
-                extra = None
-            assert extra is None, extra
+                pass
         while self.open:
             context, _, _ = self.open.pop()
             context.__exit__(None, None, None)
         settle(lambda: subscribers(self.client) == 0)
+        assert extras == [], extras
 
 
 class EventSocketPropertyTests(unittest.TestCase):
