@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { api, NetworkError, type Device } from '../api.ts'
 import { localTime } from '../setup/home.ts'
+import { homeApi } from '../setup/homeApi.ts'
 import { events } from '../events.ts'
 import { readCachedDevices } from '../pwa.ts'
 import { useOfflineHint } from '../ui/hint.ts'
@@ -91,7 +92,7 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
           offline={offline}
           saveLabel="Save home"
           onSave={async place => {
-            setDevice({ ...await api.setHome(device.id, place), online: device.online })
+            setDevice(await homeApi.setHome(device.id, place))
             setMoving(false)
           }}
           onCancel={() => setMoving(false)}

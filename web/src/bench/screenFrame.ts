@@ -300,12 +300,13 @@ export function scan(buffer: Uint8Array, nested = false): ScanResult {
   const expectedCrc = view.getUint32(HEADER_SIZE + size, true)
   const computedCrc = crc32(buffer, MAGIC.length, HEADER_SIZE + size)
   if (computedCrc !== expectedCrc) {
-    if (partialMagic(buffer, end)) {
+    const nextAt = resume(buffer, end)
+    if (nextAt === end && partialMagic(buffer, end)) {
       return { kind: 'more', size: 0, frame: null, error: null }
     }
     return {
       kind: 'bad',
-      size: resume(buffer, end),
+      size: nextAt,
       frame: null,
       error: `CRC mismatch on frame ${frame}`,
     }

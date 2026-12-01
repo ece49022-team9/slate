@@ -185,9 +185,10 @@ def scan(buffer: bytes | bytearray, nested: bool = False) -> Scan:
     body = bytes(buffer[len(MAGIC) : HEADER.size + size])
     (crc,) = CRC.unpack_from(buffer, HEADER.size + size)
     if zlib.crc32(body) & 0xFFFFFFFF != crc:
-        if partial_magic(buffer, end):
+        next_at = resume(buffer, end)
+        if next_at == end and partial_magic(buffer, end):
             return Scan("more", 0)
-        return Scan("bad", resume(buffer, end), error=f"CRC mismatch on frame {frame}")
+        return Scan("bad", next_at, error=f"CRC mismatch on frame {frame}")
     payload = body[HEADER.size - len(MAGIC) :]
     try:
         flat = (
