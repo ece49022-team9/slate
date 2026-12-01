@@ -1,6 +1,7 @@
 import argparse
 import asyncio
 import json
+import os
 import random
 import statistics
 import time
@@ -471,6 +472,11 @@ def report(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
+    if os.environ.get("SLATE_APP", "slate") == "slate":
+        raise SystemExit(
+            "slate.probe: refusing to run against the live slate app; "
+            "set SLATE_APP to an experiment app such as slate-turns-exp"
+        )
     parser = argparse.ArgumentParser()
     parser.add_argument("command", choices=("observe", "finalize", "report"))
     parser.add_argument("--clips", type=Path, required=True)

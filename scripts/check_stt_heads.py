@@ -1,4 +1,5 @@
 import json
+import os
 import time
 from pathlib import Path
 
@@ -83,6 +84,11 @@ async def run_clip(model, pcm: bytes, pauses: bool) -> dict:
 
 @app.local_entrypoint()
 async def main(clip: str):
+    if os.environ.get("SLATE_APP", "slate") == "slate":
+        raise SystemExit(
+            "slate.probe: refusing to run against the live slate app; "
+            "set SLATE_APP to an experiment app such as slate-turns-exp"
+        )
     speech = read_wav(Path(clip).read_bytes())
     pcm = speech + bytes(int(TRAILING_SECONDS * SAMPLE_RATE) * SAMPLE_BYTES)
     speech_end = len(speech) / SAMPLE_BYTES / SAMPLE_RATE

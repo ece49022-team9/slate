@@ -1,6 +1,7 @@
 import argparse
 import asyncio
 import json
+import os
 import time
 from pathlib import Path
 from uuid import uuid4
@@ -139,6 +140,11 @@ async def probe(clip: dict, wait_s: float) -> dict:
 
 
 def main() -> None:
+    if os.environ.get("SLATE_APP", "slate") == "slate":
+        raise SystemExit(
+            "slate.probe: refusing to run against the live slate app; "
+            "set SLATE_APP to an experiment app such as slate-turns-exp"
+        )
     parser = argparse.ArgumentParser()
     parser.add_argument("--clips", type=Path, required=True)
     parser.add_argument("--noise", type=Path, required=True)
