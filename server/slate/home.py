@@ -272,7 +272,7 @@ def fits(result: dict, within: list[str]) -> bool:
         clean(result.get(key, "")).lower()
         for key in ("admin1", "admin2", "admin3", "country")
     }
-    code = str(result.get("country_code", "")).lower()
+    code = str(result.get("country_code") or "").lower()
     for part in within:
         region = US_STATES.get(part) if code == "us" else None
         if part in fields or region in fields:
@@ -328,9 +328,9 @@ class Places:
                 continue
             try:
                 place = Spot(
-                    city=result.get("name", ""),
-                    region=result.get("admin1", ""),
-                    country=result.get("country") or result.get("country_code", ""),
+                    city=result.get("name") or "",
+                    region=result.get("admin1") or "",
+                    country=result.get("country") or result.get("country_code") or "",
                     latitude=result["latitude"],
                     longitude=result["longitude"],
                 ).place()

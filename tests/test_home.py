@@ -413,6 +413,24 @@ class LookupTests(unittest.IsolatedAsyncioTestCase):
         self.assertLessEqual(len(place.region), 80)
         self.assertLessEqual(len(place.country), 80)
 
+    async def test_a_city_with_no_region_is_still_found(self):
+        found = {
+            "results": [
+                {
+                    "name": "Singapore",
+                    "latitude": 1.28967,
+                    "longitude": 103.85007,
+                    "country_code": "SG",
+                    "country": "Singapore",
+                    "admin1": None,
+                }
+            ]
+        }
+        lookup = places(answering({"geocoding-api.open-meteo.com": found}))
+        place = await lookup.best("Singapore")
+        self.assertEqual(place.label, "Singapore, Singapore")
+        self.assertEqual(place.time_zone, "Asia/Singapore")
+
 
 class Clock:
     def __init__(self) -> None:
