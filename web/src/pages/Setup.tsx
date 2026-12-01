@@ -8,6 +8,7 @@ import type { Hello, Network } from '../setup/protocol.ts'
 import { openBluetooth, openBridge, openSerial, support, type Support, type Transport } from '../setup/transports.ts'
 import type { Choice, Failure } from '../setup/WifiStep.tsx'
 import { offlineHintFor } from '../setup/hints.ts'
+import { homeApi } from '../setup/homeApi.ts'
 import { useOfflineHint } from '../ui/hint.ts'
 import { Label, type Tone } from '../ui/Label.tsx'
 
@@ -179,6 +180,8 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
   }, [phase, device, wifiOnly, offline])
 
   const startHotspot = useCallback(async (alreadyReopened = false) => {
+    void loadHomeStep()
+    void loadFirstTurn()
     setError('')
     setCopied(false)
     if (wifiOnly) {
@@ -652,7 +655,7 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
             offline={offline}
             saveLabel="Save and continue"
             onSave={async place => {
-              setDevice({ ...await api.setHome(device.id, place), online: true })
+              setDevice(await homeApi.setHome(device.id, place))
               setPhase({ name: 'hello' })
             }}
             onSkip={() => setPhase({ name: 'hello' })}
