@@ -91,6 +91,8 @@ READ_TOOLS = (
     "device_get_status",
     "device_reset_orb",
     "report_outcome",
+    "delegate_task",
+    "list_tasks",
 )
 TOOL_LABELS = (
     ("get_weather", "Checking the forecast"),
@@ -105,6 +107,8 @@ TOOL_LABELS = (
     ("terminal", "Running a command"),
     ("start_background_task", "Starting it in the background"),
     ("schedule_task", "Scheduling it"),
+    ("delegate_task", "Working on parts in parallel"),
+    ("list_tasks", "Checking on your tasks"),
     ("report_outcome", "Checking it worked"),
     ("send_message", "Getting a message ready"),
     ("skill_view", "Reading my notes"),
