@@ -837,8 +837,8 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     retry_ms = min(retry_ms * 2, 30000UL);
     if (interrupted) slate_request_remote_state(IDLE);
   } else if (type == WStype_TEXT) {
-    link_unproven = false;
     receive_text(payload, length);
+    if (!revoked_heard) link_unproven = false;
   } else if (type == WStype_BIN) {
     if (live.load()) {
       note_reply_audio();
@@ -1397,6 +1397,7 @@ static void link_service(const char* origin) {
   link_unproven = true;
   memset(minted, 0, sizeof(minted));
   socket.disconnect();
+  revoke_requested = false;
   ready.store(false);
   configured = false;
   retry_ms = 1000;
@@ -1583,6 +1584,7 @@ static bool redeem_pending_claim(const char* address) {
   link_unproven = true;
   memset(minted, 0, sizeof(minted));
   socket.disconnect();
+  revoke_requested = false;
   ready.store(false);
   configured = false;
   retry_ms = 1000;
@@ -1852,6 +1854,7 @@ static void provision(char* line) {
     if (!save_preference("url", url)) return;
     if (!save_preference("token", token)) return;
     socket.disconnect();
+    revoke_requested = false;
     ready.store(false);
     configured = false;
     retry_ms = 1000;
