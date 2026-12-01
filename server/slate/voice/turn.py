@@ -8,9 +8,15 @@ from slate.voice.timing import Timeline
 
 
 class Turn:
-    def __init__(self, *, announcement: bool = False, id: str | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        announcement: bool = False,
+        id: str | None = None,
+    ) -> None:
         self.id = id or uuid4().hex
         self.announcement = announcement
+        self.hint: str | None = None
         self.scope = uuid4().hex
         self.audio: asyncio.Queue[bytes | None] = asyncio.Queue()
         self.receiving = True

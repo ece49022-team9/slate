@@ -28,11 +28,13 @@ from slate.time_zone import device_time_zone
 from slate.voice.audio import SAMPLE_BYTES, SAMPLE_RATE
 from slate.voice.client import (
     WARM_IDLE_SECONDS,
+    Pause,
     keep_warm,
     speak_stream,
     speech_backends,
     transcribe_stream,
 )
+from slate.voice.endpoint import Endpoint, Hint
 from slate.voice.live import LiveCall, Progress
 from slate.voice.reply import Sentences
 from slate.voice.turn import Turn
@@ -341,6 +343,12 @@ class VoiceSession:
         if turn is None or turn.ending or turn.announcement:
             return
         turn.ending = True
+        logger.info(
+            "Device %s ended turn %s after endpoint hint %s",
+            self.id,
+            turn.id,
+            turn.hint or "none",
+        )
         turn.timing.mark("end_requested")
         if self.resampler is not None:
             tail = self.resampler.resample_chunk(np.zeros(0, dtype="<i2"), last=True)
@@ -439,6 +447,20 @@ class VoiceSession:
                 await say(speech.approval_question(approval))
 
         return notice
+
+    async def hint(self, turn: Turn, state: Hint | None, endpoint: Endpoint) -> None:
+        if state is None or not turn.receiving or turn.ending:
+            return
+        turn.hint = state
+        turn.timing.mark(f"endpoint_{state}", replace=state == "done")
+        logger.info(
+            "Turn %s endpoint %s: head %.2f, transcript %r",
+            turn.id,
+            state,
+            endpoint.chance,
+            endpoint.text.strip()[-60:],
+        )
+        await self.publish(turn, "endpoint", state=state)
 
     async def publish(self, turn: Turn, event_type: str, /, **fields: Any) -> None:
         if self.closed or self.turn is not turn:
@@ -684,19 +706,24 @@ class VoiceSession:
         stage = "transcription"
         stt_timing = {} if self.profile else None
         tts_timing = []
+        endpoint = Endpoint()
         try:
             logger.info("Transcription started for turn %s", turn.id)
             turn.timing.mark("stt_requested")
             async with asyncio.timeout(180):
                 async with aclosing(
-                    transcribe_stream(turn.chunks(), timings=stt_timing)
+                    transcribe_stream(turn.chunks(), timings=stt_timing, pauses=True)
                 ) as stream:
                     async for piece in stream:
+                        if isinstance(piece, Pause):
+                            await self.hint(turn, endpoint.paused(piece), endpoint)
+                            continue
                         turn.timing.mark("stt_first_text")
                         text += piece
                         await self.publish(
                             turn, "transcript", text=text.strip(), final=False
                         )
+                        await self.hint(turn, endpoint.heard(piece), endpoint)
             turn.timing.mark("stt_completed")
             logger.info("Transcription finished for turn %s", turn.id)
             await self.publish(turn, "transcript", text=text.strip(), final=True)
@@ -717,7 +744,12 @@ class VoiceSession:
                 }
                 self.remember(
                     turn.id,
-                    {"transcript": text.strip(), "reply": reply, "timing": timing},
+                    {
+                        "transcript": text.strip(),
+                        "reply": reply,
+                        "endpoint": turn.hint,
+                        "timing": timing,
+                    },
                 )
                 fields = {"timing": timing} if self.send_timing else {}
                 await self.publish(turn, "outcome", kind=kind)

@@ -17,6 +17,7 @@ from slate.device import DeviceRejected, OrbRequest
 from slate.screen.cards import verdict
 from slate.tasks.service import Delivery
 from slate.voice.audio import MAX_AUDIO_SECONDS, SAMPLE_BYTES, SAMPLE_RATE
+from slate.voice.client import Pause
 from slate.voice.session import Hello, VoiceSession, VoiceSessions
 from slate.voice.turn import Turn
 from starlette.websockets import WebSocketDisconnect
@@ -124,7 +125,7 @@ class StartsTask(FakeAgent):
 
 @contextmanager
 def cloud(agent, heard=None, said=None):
-    async def transcribe(audio, *, timings):
+    async def transcribe(audio, *, timings, pauses=False):
         pcm = b"".join([chunk async for chunk in audio])
         if heard is not None:
             heard.append(pcm)
@@ -1043,6 +1044,108 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("I sent it to Sam.", " ".join(spoken))
         self.assertIn("I couldn't confirm that worked", " ".join(spoken))
         self.assertEqual(kind, "unsuccessful")
+
+
+def pause(step, head):
+    return Pause(step, (0.0, 0.0, head, 0.0))
+
+
+class TurnTakingTests(unittest.IsolatedAsyncioTestCase):
+    def session(self):
+        socket = Mock(send_text=AsyncMock(), send_bytes=AsyncMock(), close=AsyncMock())
+        with patch("slate.voice.session.create_agent", return_value=FakeAgent()):
+            session = VoiceSession(socket, Hello(type="hello", rate=SAMPLE_RATE))
+        session.turn = Turn(id="t1")
+        return session
+
+    def events(self, session):
+        return [
+            json.loads(call.args[0])
+            for call in session.socket.send_text.await_args_list
+        ]
+
+    async def run_turn(self, session, script, said="Twelve."):
+        requested = []
+
+        async def transcribe(audio, *, timings, pauses=False):
+            requested.append(pauses)
+            for item in script:
+                if callable(item):
+                    await item()
+                else:
+                    yield item
+
+        async def respond(turn, text, tts_timing):
+            turn.said = said
+            return said, "completed"
+
+        session.respond = AsyncMock(side_effect=respond)
+        with patch("slate.voice.session.transcribe_stream", transcribe):
+            await session.transcribe(session.turn)
+        self.assertEqual(requested, [True])
+
+    async def test_endpoint_hints_follow_the_pause_head_and_change_only_on_changes(
+        self,
+    ):
+        session = self.session()
+        await self.run_turn(
+            session,
+            [
+                pause(3, 0.9),
+                " What",
+                pause(12, 0.1),
+                pause(13, 0.2),
+                " is seven plus",
+                pause(14, 0.8),
+                " five?",
+                pause(15, 0.9),
+                pause(16, 0.05),
+                pause(17, 0.9),
+            ],
+        )
+        hints = [e for e in self.events(session) if e["type"] == "endpoint"]
+        self.assertEqual(
+            hints,
+            [
+                {"type": "endpoint", "turn_id": "t1", "state": state}
+                for state in ("pending", "done", "pending", "done")
+            ],
+        )
+        self.assertEqual(session.reports["t1"]["endpoint"], "done")
+
+    async def test_no_hint_reaches_the_device_once_it_ended_the_turn(self):
+        session = self.session()
+        turn = session.turn
+        await self.run_turn(
+            session,
+            [
+                " Turn the lights off.",
+                pause(12, 0.9),
+                lambda: session.end_turn("t1"),
+                pause(13, 0.0),
+                " And",
+                pause(14, 0.9),
+            ],
+        )
+        hints = [e["state"] for e in self.events(session) if e["type"] == "endpoint"]
+        self.assertEqual(hints, ["done"])
+        self.assertIn("endpoint_done", turn.timing.marks)
+        self.assertNotIn("endpoint_pending", turn.timing.marks)
+
+    async def test_without_pause_heads_the_frames_are_exactly_as_before(self):
+        session = self.session()
+        await self.run_turn(session, [" What is", " seven plus five?"])
+        self.assertEqual(
+            [(e["type"], e.get("final")) for e in self.events(session)],
+            [
+                ("transcript", False),
+                ("transcript", False),
+                ("transcript", True),
+                ("outcome", None),
+                ("reply", True),
+            ],
+        )
+        self.assertNotIn("expects_reply", self.events(session)[-1])
 
 
 if __name__ == "__main__":

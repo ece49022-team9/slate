@@ -293,6 +293,7 @@ class VoiceProfileTests(unittest.IsolatedAsyncioTestCase):
                     audio: AsyncIterator[bytes],
                     *,
                     timings: dict | None,
+                    pauses: bool = False,
                     calls=stt_calls,
                 ) -> AsyncIterator[str]:
                     calls.append(timings)
@@ -366,7 +367,7 @@ class VoiceProfileTests(unittest.IsolatedAsyncioTestCase):
         closed = asyncio.Event()
 
         async def transcribe(
-            audio: AsyncIterator[bytes], *, timings: dict | None
+            audio: AsyncIterator[bytes], *, timings: dict | None, pauses: bool = False
         ) -> AsyncIterator[str]:
             try:
                 started.set()
@@ -395,7 +396,7 @@ class VoiceProfileTests(unittest.IsolatedAsyncioTestCase):
         turn = session.turn
 
         async def transcribe(
-            audio: AsyncIterator[bytes], *, timings: dict | None
+            audio: AsyncIterator[bytes], *, timings: dict | None, pauses: bool = False
         ) -> AsyncIterator[str]:
             raise RuntimeError("STT test failure")
             yield "Unexpected text"
