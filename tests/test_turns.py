@@ -110,6 +110,7 @@ def python_run(steps: list[tuple]) -> list[str]:
             f"{int(out.before)} {int(out.after)} {int(out.actions)} {int(out.origin)} "
             f"{int(machine.muted)} {int(machine.online)} {int(machine.approval)} "
             f"{int(machine.heard)} {int(machine.wake_armed)} {int(machine.held)} "
+            f"{int(machine.answer_window)} "
             f"{float(machine.floor):.9g}"
         )
     return lines
@@ -272,6 +273,7 @@ class StateMachineProperties(unittest.TestCase):
             was_uploading = machine.uploading
             before = machine.state
             muted = machine.muted
+            windowed = machine.answer_window
             out = apply(machine, step)
             if machine.uploading and not was_uploading:
                 trigger = step[0] == "e" and step[1] in (
@@ -280,13 +282,22 @@ class StateMachineProperties(unittest.TestCase):
                     Event.LIVE_STARTED,
                 )
                 forced = step[0] == "f" and step[1] == State.LISTENING
-                onset = step[0] == "a" and before == State.FOLLOW_UP
+                onset = step[0] == "a" and (
+                    before == State.FOLLOW_UP or (before == State.APPROVAL and windowed)
+                )
                 self.assertTrue(trigger or forced or onset, (step, before))
                 if step[0] == "e" and step[1] == Event.WAKE:
                     self.assertFalse(muted)
                 if onset:
-                    self.assertEqual(out.origin, Origin.FOLLOW_UP)
+                    expected = (
+                        Origin.APPROVAL
+                        if before == State.APPROVAL
+                        else Origin.FOLLOW_UP
+                    )
+                    self.assertEqual(out.origin, expected)
                     self.assertIn(Action.SEND_PREROLL, out.actions)
+                    if before == State.APPROVAL:
+                        self.assertTrue(machine.approval)
             entered = machine.state == State.FOLLOW_UP and before != State.FOLLOW_UP
             if entered and step[0] != "f":
                 self.assertIn(before, (State.SPEAKING, State.THINKING))
@@ -526,6 +537,115 @@ class Scenarios(unittest.TestCase):
         out = machine.event(Event.RELEASE, 6200)
         self.assertEqual(out.after, State.APPROVAL)
         self.assertTrue(machine.approval)
+
+    def asked(self, expect=True):
+        machine = Machine()
+        machine.event(Event.WAKE, 0)
+        now = speak(machine, 0, 800)
+        now = speak(machine, now, 800, ROOM)
+        machine.event(Event.APPROVAL_OPENED, now)
+        machine.event(Event.REPLY_AUDIO, now + 100)
+        if expect:
+            machine.event(Event.ANSWER_EXPECTED, now + 200)
+        out = machine.event(Event.REPLY_DONE, now + 2000)
+        return machine, now + 2000, out
+
+    def test_a_spoken_approval_question_opens_an_answer_window(self):
+        machine, now, out = self.asked()
+        self.assertEqual(out.after, State.APPROVAL)
+        self.assertTrue(machine.answer_window)
+        self.assertTrue(machine.hearing_locally)
+        self.assertFalse(machine.uploading)
+        now = speak(machine, now, 400, ROOM)
+        start = now
+        while machine.state == State.APPROVAL:
+            now += FRAME
+            out = machine.audio(SPEECH, now)
+        self.assertEqual(out.after, State.LISTENING)
+        self.assertEqual(out.origin, Origin.APPROVAL)
+        self.assertIn(Action.SEND_PREROLL, out.actions)
+        self.assertTrue(machine.approval)
+        self.assertEqual(now - start, 160)
+
+    def test_the_answer_window_closes_quietly_and_the_card_stays(self):
+        machine, now, _ = self.asked()
+        now = speak(machine, now, 8280, ROOM)
+        self.assertTrue(machine.answer_window)
+        now = speak(machine, now, 40, ROOM)
+        self.assertFalse(machine.answer_window)
+        self.assertEqual(machine.state, State.APPROVAL)
+        now = speak(machine, now, 1000, SPEECH)
+        self.assertEqual(machine.state, State.APPROVAL)
+
+    def test_no_answer_window_without_the_servers_request(self):
+        machine, now, out = self.asked(expect=False)
+        self.assertEqual(out.after, State.APPROVAL)
+        self.assertFalse(machine.answer_window)
+        now = speak(machine, now, 2000, SPEECH)
+        self.assertEqual(machine.state, State.APPROVAL)
+
+    def test_a_talked_over_question_opens_no_answer_window(self):
+        machine = Machine()
+        machine.event(Event.WAKE, 0)
+        now = speak(machine, 0, 800)
+        now = speak(machine, now, 800, ROOM)
+        machine.event(Event.APPROVAL_OPENED, now)
+        machine.event(Event.REPLY_AUDIO, now + 100)
+        machine.event(Event.ANSWER_EXPECTED, now + 200)
+        out = machine.event(Event.PRESS, now + 500)
+        self.assertEqual(out.after, State.APPROVAL)
+        self.assertIn(Action.STOP_SPEECH, out.actions)
+        self.assertFalse(machine.answer_window)
+        speak(machine, now + 500, 2000, SPEECH)
+        self.assertEqual(machine.state, State.APPROVAL)
+
+    def test_the_button_still_answers_inside_the_window(self):
+        machine, now, _ = self.asked()
+        machine.event(Event.HOLD, now + 500)
+        speak(machine, now + 500, 600, SPEECH)
+        self.assertEqual(machine.state, State.APPROVAL)
+        out = machine.event(Event.RELEASE, now + 1700)
+        self.assertIn(Action.APPROVE, out.actions)
+        machine, now, _ = self.asked()
+        out = machine.event(Event.PRESS, now + 500)
+        self.assertIn(Action.DECLINE, out.actions)
+
+    def test_the_wake_word_in_the_window_starts_a_new_turn_that_replaces_it(self):
+        machine, now, _ = self.asked()
+        out = machine.event(Event.WAKE, now + 1000)
+        self.assertEqual((out.after, out.origin), (State.LISTENING, Origin.WAKE))
+        self.assertFalse(machine.approval)
+
+    def test_muted_devices_get_no_answer_window(self):
+        machine = Machine()
+        machine.event(Event.DOUBLE, 0)
+        machine.event(Event.APPROVAL_OPENED, 100)
+        machine.event(Event.ANNOUNCEMENT, 200)
+        machine.event(Event.ANSWER_EXPECTED, 300)
+        out = machine.event(Event.REPLY_DONE, 2000)
+        self.assertEqual(out.after, State.MUTED)
+        self.assertFalse(machine.answer_window)
+
+    def test_a_second_ask_opens_the_window_again(self):
+        machine, now, _ = self.asked()
+        now = speak(machine, now, 400, ROOM)
+        now = speak(machine, now, 600, SPEECH)
+        now = speak(machine, now, 800, ROOM)
+        self.assertEqual(machine.state, State.THINKING)
+        machine.event(Event.REPLY_AUDIO, now + 300)
+        machine.event(Event.ANSWER_EXPECTED, now + 400)
+        out = machine.event(Event.REPLY_DONE, now + 1500)
+        self.assertEqual(out.after, State.APPROVAL)
+        self.assertTrue(machine.answer_window)
+
+    def test_an_announced_approval_opens_the_window_too(self):
+        machine = Machine()
+        machine.event(Event.APPROVAL_OPENED, 0)
+        machine.event(Event.ANNOUNCEMENT, 100)
+        machine.event(Event.ANSWER_EXPECTED, 200)
+        out = machine.event(Event.REPLY_DONE, 3000)
+        self.assertEqual(out.after, State.APPROVAL)
+        self.assertTrue(machine.answer_window)
 
     def test_short_hold_on_an_approval_declines(self):
         machine = Machine()

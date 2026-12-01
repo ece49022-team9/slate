@@ -40,6 +40,7 @@ class Event(IntEnum):
     REMOTE_MUTE = 18
     DOWN = 19
     ANNOUNCEMENT = 20
+    ANSWER_EXPECTED = 21
 
 
 class Origin(IntEnum):
@@ -47,6 +48,7 @@ class Origin(IntEnum):
     WAKE = 1
     BUTTON = 2
     FOLLOW_UP = 3
+    APPROVAL = 4
 
 
 class Hint(IntEnum):
@@ -103,6 +105,7 @@ class Settings:
     approve_longest_ms: int = 3000
     follow_ms: int = 5000
     question_follow_ms: int = 8000
+    answer_ms: int = 8000
     guard_ms: int = 300
     error_ms: int = 1500
     thinking_ms: int = 130000
@@ -147,6 +150,8 @@ class Machine:
         self.announcement = False
         self.held = False
         self.ready = False
+        self.answer_expected = False
+        self.answer_window = False
         self.has_user_level = False
         self.now = 0
         self.quiet_until = 0
@@ -170,6 +175,12 @@ class Machine:
         if self.muted or i32(self.now - self.quiet_until) < 0:
             return False
         return self.state in WAKE_ARMED
+
+    @property
+    def hearing_locally(self) -> bool:
+        return self.state == State.FOLLOW_UP or (
+            self.state == State.APPROVAL and self.answer_window
+        )
 
     @property
     def uploading(self) -> bool:
@@ -240,6 +251,9 @@ class Machine:
         self.burst = 0
         self.held = False
         self.ready = False
+        self.answer_window = False
+        if to != State.SPEAKING:
+            self.answer_expected = False
         s = self.settings
         if to == State.FOLLOW_UP:
             window = s.question_follow_ms if self.expects_reply else s.follow_ms
@@ -272,12 +286,13 @@ class Machine:
             return self.go(State.ERROR, actions | Action.OFFLINE, now)
         self.origin = origin
         self.hint = Hint.NONE
-        self.heard = origin == Origin.FOLLOW_UP
+        self.heard = origin in (Origin.FOLLOW_UP, Origin.APPROVAL)
         self.speech_run = self.settings.speech_ms if self.heard else 0
         self.quiet = 0
         self.expects_reply = False
         self.announcement = False
-        self.approval = False
+        if origin != Origin.APPROVAL:
+            self.approval = False
         return self.go(State.LISTENING, actions | Action.OPEN_TURN, now)
 
     def event(self, event: Event, now: int) -> Output:
@@ -381,7 +396,20 @@ class Machine:
                 return self.stay()
             self.quiet_until = u32(now + s.guard_ms + SPEAKER_DRAIN_MS)
             if self.approval and not self.muted:
-                return self.go(State.APPROVAL, Action.NONE, now)
+                answer = (
+                    self.answer_expected
+                    and self.online
+                    and (
+                        not self.has_user_level
+                        or F(self.user_level - self.floor) >= F(s.follow_snr_db)
+                    )
+                )
+                out = self.go(State.APPROVAL, Action.NONE, now)
+                if answer:
+                    self.answer_window = True
+                    self.deadline = u32(now + s.guard_ms + s.answer_ms)
+                    self.has_deadline = True
+                return out
             if (
                 not self.announcement
                 and not self.muted
@@ -445,6 +473,10 @@ class Machine:
         if event == Event.EXPECTS_REPLY:
             self.expects_reply = True
             return self.stay()
+        if event == Event.ANSWER_EXPECTED:
+            if self.approval and st in (State.SPEAKING, State.THINKING):
+                self.answer_expected = True
+            return self.stay()
         if event == Event.REMOTE_MUTE:
             if self.muted:
                 return self.stay()
@@ -496,13 +528,20 @@ class Machine:
             if self.quiet >= s.live_quiet_ms:
                 return self.rest(Action.HANG_UP, now)
             return self.stay()
-        if self.state == State.FOLLOW_UP:
+        if self.hearing_locally:
             if i32(now - self.entered) < s.guard_ms:
+                return self.stay()
+            if self.held:
                 return self.stay()
             if level >= self.onset_threshold():
                 self.onset_run += s.frame_ms
                 if self.onset_run >= s.onset_ms:
-                    return self.open_turn(Origin.FOLLOW_UP, Action.SEND_PREROLL, now)
+                    origin = (
+                        Origin.APPROVAL
+                        if self.state == State.APPROVAL
+                        else Origin.FOLLOW_UP
+                    )
+                    return self.open_turn(origin, Action.SEND_PREROLL, now)
             else:
                 self.onset_run = max(self.onset_run - s.frame_ms, 0)
             self.track_floor(level)
@@ -538,6 +577,9 @@ class Machine:
                 return self.rest(Action.HANG_UP, now)
             return self.stay()
         if st == State.APPROVAL:
+            if self.answer_window and self.due(now):
+                self.answer_window = False
+                self.has_deadline = False
             if (
                 self.held
                 and not self.ready

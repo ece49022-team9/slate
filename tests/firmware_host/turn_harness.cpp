@@ -37,9 +37,9 @@ int main() {
     } else {
       return 2;
     }
-    printf("%u %u %u %u %d %d %d %d %d %d %.9g\n", unsigned(out.from), unsigned(out.to),
+    printf("%u %u %u %u %d %d %d %d %d %d %d %.9g\n", unsigned(out.from), unsigned(out.to),
            unsigned(out.actions), unsigned(out.origin), machine.muted(), machine.online(),
-           machine.approval_pending(), machine.heard_speech(), machine.wake_armed(), machine.held(),
+           machine.approval_pending(), machine.heard_speech(), machine.wake_armed(), machine.held(), machine.answer_window(),
            double(machine.floor_db()));
     fflush(stdout);
   }
