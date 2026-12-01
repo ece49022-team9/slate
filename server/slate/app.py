@@ -51,10 +51,18 @@ app.include_router(access_router, prefix="/api")
 class WebApp(StaticFiles):
     def file_response(self, full_path, stat_result, scope, status_code=200):
         response = super().file_response(full_path, stat_result, scope, status_code)
-        if Path(full_path).parent.name == "assets":
+        path = Path(full_path)
+        if path.parent.name == "assets":
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        elif path.name == "sw.js":
+            response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+            response.headers["Service-Worker-Allowed"] = "/"
         else:
             response.headers["Cache-Control"] = "no-cache"
+        if path.suffix == ".webmanifest":
+            response.headers["Content-Type"] = (
+                "application/manifest+json; charset=utf-8"
+            )
         return response
 
 

@@ -14,10 +14,12 @@ from slate.tasks.store import Store, open_store
 logger = logging.getLogger("slate.devices")
 
 INVITE_SECONDS = 60 * 60
+CLAIM_SECONDS = 10 * 60
 SESSION_SECONDS = 180 * 86400
 VERIFIER = re.compile(r"[0-9a-f]{64}")
 HARDWARE_ID = re.compile(r"[0-9a-f]{12}")
 DEVICE_ID = re.compile(r"[0-9a-f]{16}")
+CLAIM_ID = re.compile(r"[0-9a-f]{16}")
 NAME = re.compile(r"[ -~]{1,32}")
 OWNER_COOKIE = "slate_owner"
 
@@ -229,3 +231,148 @@ class Devices:
         if device is None or device.get("revoked_at"):
             return None
         return Principal("device", mapping["device_id"])
+
+    async def create_claim(
+        self, seconds: int = CLAIM_SECONDS
+    ) -> tuple[str, str, float]:
+        claim_id = secrets.token_hex(8)
+        code = secrets.token_urlsafe(24)
+        now = self.clock()
+        expires_at = now + seconds
+        code_hash = digest(code)
+        await self.store.put(
+            f"claim:{claim_id}",
+            {
+                "status": "pending",
+                "created_at": now,
+                "expires_at": expires_at,
+                "code_hash": code_hash,
+            },
+        )
+        await self.store.put(
+            f"claim-code:{code_hash}",
+            {"claim_id": claim_id, "expires_at": expires_at},
+        )
+        logger.info("slate.devices: setup claim %s created", claim_id)
+        return claim_id, code, expires_at
+
+    async def claim_status(self, claim_id: str) -> dict | None:
+        if not CLAIM_ID.fullmatch(claim_id):
+            return None
+        record = await self.store.get(f"claim:{claim_id}")
+        if record is None:
+            return None
+        status = record["status"]
+        if (
+            status in ("pending", "needs_replace")
+            and record["expires_at"] < self.clock()
+        ):
+            status = "expired"
+        out: dict = {
+            "id": claim_id,
+            "status": status,
+            "expires_at": record["expires_at"],
+        }
+        if record.get("device_id"):
+            out["device_id"] = record["device_id"]
+        if record.get("hardware_id"):
+            out["hardware_id"] = record["hardware_id"]
+        if record.get("name"):
+            out["name"] = record["name"]
+        return out
+
+    async def redeem_claim(
+        self, code: str, verifier: str, hardware_id: str, name: str
+    ) -> dict:
+        if not 16 <= len(code) <= 128:
+            raise DeviceError(400, "That setup code is not valid")
+        if not VERIFIER.fullmatch(verifier):
+            raise DeviceError(400, "That Slate sent a malformed link")
+        if not HARDWARE_ID.fullmatch(hardware_id):
+            raise DeviceError(400, "That Slate sent a malformed hardware id")
+        if not NAME.fullmatch(name):
+            raise DeviceError(400, "Names are 1 to 32 plain characters")
+        code_hash = digest(code)
+        lookup = await self.store.get(f"claim-code:{code_hash}")
+        if lookup is None:
+            raise DeviceError(404, "That setup code is not valid")
+        claim_id = lookup["claim_id"]
+        record = await self.store.get(f"claim:{claim_id}")
+        if record is None:
+            raise DeviceError(404, "That setup code is not valid")
+        if record["status"] == "cancelled":
+            raise DeviceError(410, "That setup code was cancelled")
+        if record["expires_at"] < self.clock():
+            raise DeviceError(410, "That setup code expired; make a new one")
+        if not await self.store.put_new(
+            f"claim-used:{code_hash}", {"at": self.clock(), "claim_id": claim_id}
+        ):
+            raise DeviceError(410, "That setup code was already used")
+        try:
+            device_id = await self.register(verifier, hardware_id, name, replace=False)
+        except DeviceError as error:
+            if error.status == 409 and str(error) == "already_linked":
+                await self.store.put(
+                    f"claim:{claim_id}",
+                    {
+                        **record,
+                        "status": "needs_replace",
+                        "verifier": verifier,
+                        "hardware_id": hardware_id,
+                        "name": name,
+                    },
+                )
+                logger.info(
+                    "slate.devices: setup claim %s waiting for relink confirmation",
+                    claim_id,
+                )
+                return {"status": "needs_replace"}
+            raise
+        await self.store.put(
+            f"claim:{claim_id}",
+            {
+                **record,
+                "status": "claimed",
+                "device_id": device_id,
+                "hardware_id": hardware_id,
+                "name": name,
+            },
+        )
+        logger.info("slate.devices: setup claim %s linked %s", claim_id, device_id)
+        return {"status": "claimed", "device_id": device_id}
+
+    async def confirm_claim(self, claim_id: str) -> str:
+        if not CLAIM_ID.fullmatch(claim_id):
+            raise DeviceError(404, "No such setup code")
+        record = await self.store.get(f"claim:{claim_id}")
+        if record is None:
+            raise DeviceError(404, "No such setup code")
+        if record["status"] == "claimed" and record.get("device_id"):
+            return record["device_id"]
+        if record["status"] != "needs_replace":
+            raise DeviceError(409, "That setup code is not waiting for confirmation")
+        if record["expires_at"] < self.clock():
+            raise DeviceError(410, "That setup code expired; make a new one")
+        device_id = await self.register(
+            record["verifier"], record["hardware_id"], record["name"], replace=True
+        )
+        updated = {key: value for key, value in record.items() if key != "verifier"}
+        updated["status"] = "claimed"
+        updated["device_id"] = device_id
+        await self.store.put(f"claim:{claim_id}", updated)
+        logger.info(
+            "slate.devices: setup claim %s confirmed relink %s", claim_id, device_id
+        )
+        return device_id
+
+    async def cancel_claim(self, claim_id: str) -> None:
+        if not CLAIM_ID.fullmatch(claim_id):
+            raise DeviceError(404, "No such setup code")
+        record = await self.store.get(f"claim:{claim_id}")
+        if record is None:
+            raise DeviceError(404, "No such setup code")
+        if record["status"] in ("pending", "needs_replace"):
+            updated = {key: value for key, value in record.items() if key != "verifier"}
+            updated["status"] = "cancelled"
+            await self.store.put(f"claim:{claim_id}", updated)
+            logger.info("slate.devices: setup claim %s cancelled", claim_id)

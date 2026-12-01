@@ -34,6 +34,13 @@ class Rename(Body):
     name: str = Field(min_length=1, max_length=32)
 
 
+class RedeemClaim(Body):
+    code: str = Field(min_length=16, max_length=128)
+    verifier: str = Field(min_length=64, max_length=64)
+    hardware_id: str = Field(min_length=12, max_length=12)
+    name: str = Field(min_length=1, max_length=32)
+
+
 def devices(request: Request) -> Devices:
     return request.app.state.devices
 
@@ -105,7 +112,7 @@ async def sign_in(body: SignIn, request: Request, registry: Registry) -> Respons
         session,
         max_age=SESSION_SECONDS,
         httponly=True,
-        secure=True,
+        secure=service_url(request).startswith("https://"),
         samesite="strict",
         path="/api",
     )
@@ -147,6 +154,73 @@ async def register(body: Register, request: Request, registry: Registry) -> dict
             await stale.close()
     device = await registry.device(device_id)
     return {**device, "online": session_of(request, device_id) is not None}
+
+
+@router.post("/devices/claims", dependencies=[Owner])
+async def create_claim(request: Request, registry: Registry) -> dict:
+    claim_id, code, expires_at = await registry.create_claim()
+    origin = service_url(request)
+    return {
+        "id": claim_id,
+        "code": code,
+        "origin": origin,
+        "bundle": f"{origin}#{code}",
+        "expires_at": expires_at,
+    }
+
+
+@router.get("/devices/claims/{claim_id}", dependencies=[Owner])
+async def get_claim(claim_id: str, request: Request, registry: Registry) -> dict:
+    found = await registry.claim_status(claim_id)
+    if found is None:
+        raise HTTPException(404, "No such setup code")
+    device_id = found.pop("device_id", None)
+    if device_id:
+        device = await registry.device(device_id)
+        if device is not None:
+            found["device"] = {
+                **device,
+                "online": session_of(request, device_id) is not None,
+            }
+    return found
+
+
+@router.post("/devices/claims/{claim_id}/confirm", dependencies=[Owner])
+async def confirm_claim(claim_id: str, request: Request, registry: Registry) -> dict:
+    try:
+        device_id = await registry.confirm_claim(claim_id)
+    except DeviceError as error:
+        raise failed(error) from error
+    stale = session_of(request, device_id)
+    if stale is not None:
+        await stale.socket.close(4401, "Linked again")
+        await stale.close()
+    device = await registry.device(device_id)
+    return {**device, "online": session_of(request, device_id) is not None}
+
+
+@router.delete("/devices/claims/{claim_id}", status_code=204, dependencies=[Owner])
+async def cancel_claim(claim_id: str, registry: Registry) -> Response:
+    try:
+        await registry.cancel_claim(claim_id)
+    except DeviceError as error:
+        raise failed(error) from error
+    return Response(status_code=204)
+
+
+@router.post("/devices/claim")
+async def redeem_claim(
+    body: RedeemClaim, response: Response, registry: Registry
+) -> dict:
+    try:
+        result = await registry.redeem_claim(
+            body.code, body.verifier, body.hardware_id, body.name
+        )
+    except DeviceError as error:
+        raise failed(error) from error
+    if result["status"] == "needs_replace":
+        response.status_code = 202
+    return result
 
 
 @router.get("/devices/{device_id}", dependencies=[Owner])
