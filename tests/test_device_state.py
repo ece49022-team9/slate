@@ -125,6 +125,8 @@ class DeviceStateTests(unittest.IsolatedAsyncioTestCase):
             if f["type"] == "reply" and f.get("delivery_id")
         }
         self.assertEqual(replies, {task.delivery_id + "-1"})
+        stored = await self.tasks.ledger.task(task.id)
+        self.assertIsNotNone(stored.spoken_at)
 
     async def test_the_device_volume_is_learned_on_every_state(self):
         await self.session.control(

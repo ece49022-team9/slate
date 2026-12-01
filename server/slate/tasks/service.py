@@ -875,10 +875,12 @@ class Tasks:
                 return
             if result == "cancelled":
                 logger.info(
-                    "slate.tasks: %s was stopped on the device; not replayed on "
-                    "this connection",
+                    "slate.tasks: %s was stopped on the device; the user dismissed "
+                    "it, so it is not replayed",
                     item.delivery_id,
                 )
+                if item.task_id is not None:
+                    await self.ledger.mark_spoken(item.task_id, item.delivery_id)
                 return
 
     async def played(self, delivery_id: str) -> None:
