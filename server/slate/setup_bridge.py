@@ -90,6 +90,7 @@ class Bridge:
             await socket.send(
                 json.dumps({"type": "closed", "reason": "Slate ended Bluetooth setup"})
             )
+            await socket.close()
 
         relay = asyncio.create_task(notifications())
         watch = asyncio.create_task(disconnected())

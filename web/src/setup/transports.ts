@@ -206,7 +206,10 @@ class BridgeTransport implements Transport {
     socket.addEventListener('message', ({ data }) => {
       const event = JSON.parse(String(data)) as BridgeEvent
       if (event.type === 'line') this.onLine(event.line)
-      if (event.type === 'closed') this.onClose(event.reason)
+      if (event.type === 'closed') {
+        this.onClose(event.reason)
+        socket.close()
+      }
     })
     socket.addEventListener('close', () => this.onClose('Bridge closed'))
   }
