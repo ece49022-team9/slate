@@ -71,6 +71,8 @@ class Listener(Protocol):
 
     async def clear(self, request_id: str) -> bool: ...
 
+    def background(self, running: int) -> None: ...
+
 
 @dataclass
 class Delivery:
@@ -250,7 +252,13 @@ class Tasks:
     def connect(self, listener: Listener) -> None:
         self.connection = Connection(listener)
         logger.info("slate.tasks: a device connected; replaying unspoken results")
+        self.tally()
         self.kick()
+
+    def tally(self) -> None:
+        connection = self.connection
+        if connection is not None and not connection.listener.closed:
+            connection.listener.background(self.active)
 
     def disconnect(self, listener: Listener) -> None:
         if self.connection is not None and self.connection.listener is listener:
@@ -332,15 +340,19 @@ class Tasks:
     def launch(self, task: Task) -> None:
         if task.id in self.running:
             return
-        worker = asyncio.create_task(self.execute(task.id))
-        self.running[task.id] = worker
+        self.track(task.id, asyncio.create_task(self.execute(task.id)))
+
+    def track(self, task_id: str, worker: asyncio.Task) -> None:
+        self.running[task_id] = worker
         worker.add_done_callback(
-            lambda done, task_id=task.id: self.finished(task_id, done)
+            lambda done, task_id=task_id: self.finished(task_id, done)
         )
+        self.tally()
 
     def finished(self, task_id: str, worker: asyncio.Task) -> None:
         if self.running.get(task_id) is worker:
             del self.running[task_id]
+            self.tally()
         if not worker.cancelled() and (error := worker.exception()):
             logger.error("slate.tasks: worker for %s crashed", task_id, exc_info=error)
 

@@ -60,6 +60,7 @@ ORIGINS = ("wake", "button", "follow_up")
 DELIVERY_ID = re.compile(r"[0-9A-Za-z-]{1,80}")
 PLAYED_GRACE_SECONDS = 15
 TIME_ZONE_GLANCE_SECONDS = 60
+MAX_SHOWN_TASKS = 99
 READ_TOOLS = (
     "web_search",
     "web_extract",
@@ -179,6 +180,9 @@ class VoiceSession:
         self.call_output: soxr.ResampleStream | None = None
         self.playhead = 0.0
         self.last_turn = time.monotonic()
+        self.resting: bool | None = None
+        self.muted = False
+        self.shown_tasks: int | None = None
 
     def speech_wanted(self) -> bool:
         return time.monotonic() - self.last_turn < WARM_IDLE_SECONDS
@@ -281,8 +285,42 @@ class VoiceSession:
             await self.approve(message)
         elif kind == "played":
             self.played(message.get("delivery_id"))
+        elif kind == "device_state":
+            self.device_state(message)
         else:
             logger.warning("Ignored unknown device message type %r", kind)
+
+    def device_state(self, message: dict) -> None:
+        resting, muted = message.get("resting"), message.get("muted")
+        if not isinstance(resting, bool) or not isinstance(muted, bool):
+            logger.warning(
+                "Ignored a device_state from %s without resting and muted: %s",
+                self.id,
+                str(message)[:120],
+            )
+            return
+        first = self.resting is None
+        changed = resting != self.resting or muted != self.muted
+        self.resting, self.muted = resting, muted
+        if changed:
+            logger.info(
+                "Device %s is %s%s",
+                self.id,
+                "resting" if resting else "busy",
+                " and muted" if muted else "",
+            )
+        if first:
+            self.background(self.tasks.active)
+        if resting:
+            self.tasks.kick()
+
+    def background(self, running: int) -> None:
+        running = min(running, MAX_SHOWN_TASKS)
+        if self.closed or self.resting is None or running == self.shown_tasks:
+            return
+        self.shown_tasks = running
+        logger.info("Device %s shows %d background tasks", self.id, running)
+        self.spawn(self.send({"type": "tasks", "running": running}))
 
     async def send(self, event: dict) -> None:
         if self.closed:
@@ -1045,6 +1083,13 @@ class VoiceSession:
                 self.call.say(item.text)
                 return "said in call"
             if self.turn is not None or self.call is not None:
+                return "busy"
+            if self.resting is False:
+                logger.info(
+                    "Device %s is busy; %s waits until it rests",
+                    self.id,
+                    item.delivery_id,
+                )
                 return "busy"
             turn = Turn(announcement=True)
             turn.finish()

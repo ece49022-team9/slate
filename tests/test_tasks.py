@@ -51,6 +51,7 @@ class Listener:
         self.heard: list[Delivery] = []
         self.cleared: list[str] = []
         self.answers = list(answers or [])
+        self.counts: list[int] = []
 
     async def deliver(self, item: Delivery) -> str:
         self.heard.append(item)
@@ -61,6 +62,9 @@ class Listener:
             return False
         self.cleared.append(request_id)
         return True
+
+    def background(self, running: int) -> None:
+        self.counts.append(running)
 
 
 async def settle(tasks: Tasks) -> None:
@@ -936,6 +940,28 @@ class TaskServiceTests(unittest.IsolatedAsyncioTestCase):
             await tasks.deliver_all()
         self.assertEqual(len(listener.heard), 4)
         self.assertIsNotNone((await tasks.ledger.task(task.id)).spoken_at)
+
+    async def test_the_device_hears_every_change_in_running_tasks(self):
+        release = asyncio.Event()
+
+        async def script(agent, progress):
+            await release.wait()
+            return "Done."
+
+        tasks, _ = self.service(script)
+        listener = Listener()
+        tasks.connect(listener)
+        token, _ = turn_scope(tasks)
+        await tasks.accept(token, "First", "one", True)
+        await tasks.accept(token, "Second", "two", True)
+        self.assertEqual(listener.counts, [0, 1, 2])
+        release.set()
+        await settle(tasks)
+        self.assertEqual(listener.counts, [0, 1, 2, 1, 0])
+        late = Listener()
+        late.closed = True
+        tasks.connect(late)
+        self.assertEqual(late.counts, [])
 
     async def test_forced_failure_is_spoken_as_failure(self):
         async def script(agent, progress):
