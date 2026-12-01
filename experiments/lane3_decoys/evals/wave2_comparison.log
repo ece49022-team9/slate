@@ -1,0 +1,26 @@
+=== exp5_v2_s3_res_p35_best.tflite (size=80288 arena=26864 s=3) ===
+  raw    : ok=False w=4 c=192 margin=-0.0118 h_rec=0.9167 h_far=0.0000 (minW=0.929 maxD=0.941) l_rec=0.7500 l_far=0.0000 l_mar=-0.0667 talk=0 str96=0.8542
+  post100: ok=False w=6 c=186 margin=-0.3333 h_rec=0.9167 h_far=0.0000 (minW=0.278 maxD=0.612) l_rec=0.7500 l_far=0.0000 l_mar=-0.0235 talk=0 str96=0.8542
+=== exp5_v2_s3_res_p35_ema_last.tflite (size=80392 arena=26736 s=3) ===
+  raw    : ok=True  w=3 c=174 margin=-0.0157 h_rec=0.9167 h_far=0.0000 (minW=0.949 maxD=0.965) l_rec=0.8750 l_far=0.0000 l_mar=-0.1255 talk=0 str96=0.8958
+  post100: ok=True  w=5 c=156 margin=-0.3843 h_rec=0.9167 h_far=0.0000 (minW=0.059 maxD=0.443) l_rec=0.8750 l_far=0.0000 l_mar=-0.0745 talk=0 str96=0.8958
+=== exp6_v2_s3_ms_p45_best.tflite (size=82072 arena=28080 s=3) ===
+  raw    : ok=False w=3 c=216 margin=-0.3451 h_rec=0.8333 h_far=0.0000 (minW=0.498 maxD=0.843) l_rec=0.6250 l_far=0.0000 l_mar=+0.1804 talk=0 str96=0.8646
+  post100: ok=False w=6 c=180 margin=-0.6275 h_rec=0.9167 h_far=0.0000 (minW=0.028 maxD=0.655) l_rec=0.6250 l_far=0.0000 l_mar=+0.1333 talk=1 str96=0.8854
+=== exp6_v2_s3_ms_p45_ema_last.tflite (size=82168 arena=27888 s=3) ===
+  raw    : ok=False w=6 c=144 margin=-0.2431 h_rec=0.9583 h_far=0.0000 (minW=0.251 maxD=0.494) l_rec=0.7500 l_far=0.0000 l_mar=+0.0627 talk=1 str96=0.9062
+  post100: ok=False w=6 c=144 margin=-0.4549 h_rec=0.9583 h_far=0.0000 (minW=0.039 maxD=0.494) l_rec=0.7500 l_far=0.0000 l_mar=+0.0627 talk=1 str96=0.9062
+=== exp7_v2_s3_f40_p30_best.tflite (size=86968 arena=28512 s=3) ===
+  raw    : ok=False w=4 c=216 margin=-0.0078 h_rec=0.9167 h_far=0.0000 (minW=0.965 maxD=0.973) l_rec=0.5000 l_far=0.0000 l_mar=-0.3725 talk=0 str96=0.8438
+  post100: ok=False w=6 c=204 margin=-0.7020 h_rec=0.9167 h_far=0.0000 (minW=0.008 maxD=0.710) l_rec=0.3750 l_far=0.0000 l_mar=-0.3294 talk=0 str96=0.8229
+=== exp7_v2_s3_f40_p30_ema_last.tflite (size=87064 arena=28192 s=3) ===
+  raw    : ok=False w=6 c=216 margin=-0.0078 h_rec=0.9167 h_far=0.0000 (minW=0.875 maxD=0.882) l_rec=0.1250 l_far=0.0000 l_mar=-0.1882 talk=0 str96=0.8021
+  post100: ok=False w=6 c=216 margin=-0.8118 h_rec=0.9167 h_far=0.0000 (minW=0.016 maxD=0.828) l_rec=0.1250 l_far=0.0000 l_mar=-0.1882 talk=0 str96=0.8021
+=== exp8_v2_s4_res_p35_best.tflite (size=83872 arena=27440 s=4) ===
+  raw    : ok=False w=6 c=174 margin=-0.0235 h_rec=0.8750 h_far=0.0000 (minW=0.427 maxD=0.451) l_rec=0.3750 l_far=0.0000 l_mar=-0.5333 talk=0 str96=0.8542
+  post100: ok=False w=6 c=174 margin=-0.3804 h_rec=0.8750 h_far=0.0000 (minW=0.051 maxD=0.431) l_rec=0.3750 l_far=0.0000 l_mar=-0.5333 talk=0 str96=0.8542
+=== exp8_v2_s4_res_p35_ema_last.tflite (size=83968 arena=27600 s=4) ===
+  raw    : ok=False w=3 c=246 margin=-0.0157 h_rec=0.6250 h_far=0.0000 (minW=0.882 maxD=0.898) l_rec=0.2500 l_far=0.0000 l_mar=-0.9529 talk=0 str96=0.7188
+  post100: ok=False w=5 c=216 margin=-0.5608 h_rec=0.8750 h_far=0.0000 (minW=0.071 maxD=0.631) l_rec=0.2500 l_far=0.0000 l_mar=-0.7725 talk=0 str96=0.7604
+
+[exited with code 0]

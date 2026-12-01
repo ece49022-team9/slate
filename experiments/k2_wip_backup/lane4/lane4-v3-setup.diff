@@ -1,0 +1,3967 @@
+diff --git a/experiments/lane4/runs/exp1_metrics.log b/experiments/lane4/runs/exp1_metrics.log
+new file mode 100644
+index 0000000..3b6a5e6
+--- /dev/null
++++ b/experiments/lane4/runs/exp1_metrics.log
+@@ -0,0 +1,10 @@
++[exp1_s4_64_g1.0] step= 1000 lr=0.00149 loss=0.4424 rec@90=0.4925 rec@95=0.3117 fp@90=0.0086 fp@95=0.0021 p05=0.369 n99=0.866 score=0.1563 t=68s
++[exp1_s4_64_g1.0] step= 2000 lr=0.00141 loss=0.2555 rec@90=0.6758 rec@95=0.5450 fp@90=0.0086 fp@95=0.0029 p05=0.407 n99=0.858 score=0.4010 t=118s
++[exp1_s4_64_g1.0] step= 3000 lr=0.00126 loss=0.2219 rec@90=0.7408 rec@95=0.6217 fp@90=0.0050 fp@95=0.0007 p05=0.433 n99=0.865 score=0.4900 t=173s
++[exp1_s4_64_g1.0] step= 4000 lr=0.00106 loss=0.1983 rec@90=0.8108 rec@95=0.7175 fp@90=0.0086 fp@95=0.0029 p05=0.482 n99=0.899 score=0.5837 t=208s
++[exp1_s4_64_g1.0] step= 5000 lr=0.00083 loss=0.1869 rec@90=0.8092 rec@95=0.7408 fp@90=0.0079 fp@95=0.0029 p05=0.521 n99=0.833 score=0.6388 t=240s
++[exp1_s4_64_g1.0] step= 6000 lr=0.00059 loss=0.1710 rec@90=0.8033 rec@95=0.7308 fp@90=0.0071 fp@95=0.0021 p05=0.549 n99=0.825 score=0.6416 t=275s
++[exp1_s4_64_g1.0] step= 7000 lr=0.00037 loss=0.1609 rec@90=0.8233 rec@95=0.7492 fp@90=0.0057 fp@95=0.0007 p05=0.567 n99=0.849 score=0.6627 t=310s
++[exp1_s4_64_g1.0] step= 8000 lr=0.00019 loss=0.1280 rec@90=0.8175 rec@95=0.7392 fp@90=0.0057 fp@95=0.0014 p05=0.536 n99=0.818 score=0.6503 t=356s
++[exp1_s4_64_g1.0] step= 9000 lr=0.00008 loss=0.1214 rec@90=0.8283 rec@95=0.7558 fp@90=0.0050 fp@95=0.0014 p05=0.554 n99=0.826 score=0.6699 t=390s
++[exp1_s4_64_g1.0] step=10000 lr=0.00004 loss=0.1200 rec@90=0.8308 rec@95=0.7542 fp@90=0.0050 fp@95=0.0014 p05=0.596 n99=0.800 score=0.6886 t=421s
+diff --git a/experiments/lane4/runs/exp1_s4_64_g1.0_train_summary.json b/experiments/lane4/runs/exp1_s4_64_g1.0_train_summary.json
+new file mode 100644
+index 0000000..d58d52a
+--- /dev/null
++++ b/experiments/lane4/runs/exp1_s4_64_g1.0_train_summary.json
+@@ -0,0 +1,12 @@
++{
++  "name": "exp1_s4_64_g1.0",
++  "params": 25601,
++  "spec_len": 244,
++  "stride": 4,
++  "best_val_score": 0.6886,
++  "tflite_ema": "/tmp/lane4-wake/runs/exp1_s4_64_g1.0/export_exp1_s4_64_g1.0_ema/tflite/exp1_s4_64_g1.0_ema.tflite",
++  "tflite_ema_bytes": 61592,
++  "tflite_raw": "/tmp/lane4-wake/runs/exp1_s4_64_g1.0/export_exp1_s4_64_g1.0_raw/tflite/exp1_s4_64_g1.0_raw.tflite",
++  "tflite_raw_bytes": 61704,
++  "seconds": 439.7
++}
+diff --git a/experiments/lane4/runs/exp2_metrics.log b/experiments/lane4/runs/exp2_metrics.log
+new file mode 100644
+index 0000000..8592fcf
+--- /dev/null
++++ b/experiments/lane4/runs/exp2_metrics.log
+@@ -0,0 +1,10 @@
++[exp2_s4_64_g2.0] step= 1000 lr=0.00149 loss=0.4449 rec@90=0.5083 rec@95=0.3292 fp@90=0.0079 fp@95=0.0036 p05=0.377 n99=0.867 score=0.1714 t=68s
++[exp2_s4_64_g2.0] step= 2000 lr=0.00141 loss=0.2552 rec@90=0.6708 rec@95=0.5533 fp@90=0.0093 fp@95=0.0021 p05=0.433 n99=0.892 score=0.4091 t=115s
++[exp2_s4_64_g2.0] step= 3000 lr=0.00126 loss=0.2177 rec@90=0.7642 rec@95=0.6583 fp@90=0.0064 fp@95=0.0014 p05=0.491 n99=0.858 score=0.5441 t=170s
++[exp2_s4_64_g2.0] step= 4000 lr=0.00106 loss=0.1960 rec@90=0.8083 rec@95=0.7225 fp@90=0.0093 fp@95=0.0036 p05=0.538 n99=0.885 score=0.6077 t=200s
++[exp2_s4_64_g2.0] step= 5000 lr=0.00083 loss=0.1840 rec@90=0.8233 rec@95=0.7350 fp@90=0.0114 fp@95=0.0057 p05=0.625 n99=0.907 score=0.6333 t=235s
++[exp2_s4_64_g2.0] step= 6000 lr=0.00059 loss=0.1671 rec@90=0.8358 rec@95=0.7358 fp@90=0.0086 fp@95=0.0021 p05=0.595 n99=0.875 score=0.6454 t=267s
++[exp2_s4_64_g2.0] step= 7000 lr=0.00037 loss=0.1574 rec@90=0.8400 rec@95=0.7658 fp@90=0.0086 fp@95=0.0021 p05=0.627 n99=0.871 score=0.6862 t=296s
++[exp2_s4_64_g2.0] step= 8000 lr=0.00019 loss=0.1264 rec@90=0.8375 rec@95=0.7583 fp@90=0.0086 fp@95=0.0021 p05=0.610 n99=0.813 score=0.6908 t=342s
++[exp2_s4_64_g2.0] step= 9000 lr=0.00008 loss=0.1202 rec@90=0.8458 rec@95=0.7558 fp@90=0.0064 fp@95=0.0014 p05=0.604 n99=0.794 score=0.6946 t=380s
++[exp2_s4_64_g2.0] step=10000 lr=0.00004 loss=0.1194 rec@90=0.8525 rec@95=0.7650 fp@90=0.0036 fp@95=0.0014 p05=0.604 n99=0.831 score=0.6926 t=408s
+diff --git a/experiments/lane4/runs/exp2_s4_64_g2.0_train_summary.json b/experiments/lane4/runs/exp2_s4_64_g2.0_train_summary.json
+new file mode 100644
+index 0000000..b107b49
+--- /dev/null
++++ b/experiments/lane4/runs/exp2_s4_64_g2.0_train_summary.json
+@@ -0,0 +1,12 @@
++{
++  "name": "exp2_s4_64_g2.0",
++  "params": 25601,
++  "spec_len": 244,
++  "stride": 4,
++  "best_val_score": 0.6946,
++  "tflite_ema": "/tmp/lane4-wake/runs/exp2_s4_64_g2.0/export_exp2_s4_64_g2.0_ema/tflite/exp2_s4_64_g2.0_ema.tflite",
++  "tflite_ema_bytes": 61592,
++  "tflite_raw": "/tmp/lane4-wake/runs/exp2_s4_64_g2.0/export_exp2_s4_64_g2.0_raw/tflite/exp2_s4_64_g2.0_raw.tflite",
++  "tflite_raw_bytes": 61704,
++  "seconds": 428.5
++}
+diff --git a/experiments/lane4/runs/exp3_metrics.log b/experiments/lane4/runs/exp3_metrics.log
+new file mode 100644
+index 0000000..319463c
+--- /dev/null
++++ b/experiments/lane4/runs/exp3_metrics.log
+@@ -0,0 +1,14 @@
++[exp3_s3_72_g2.0] step= 1000 lr=0.00150 loss=0.6022 rec@90=0.3227 rec@95=0.1987 fp@90=0.0071 fp@95=0.0041 p05=0.146 n99=0.862 score=-0.0682 t=67s
++[exp3_s3_72_g2.0] step= 2000 lr=0.00146 loss=0.3925 rec@90=0.3007 rec@95=0.1680 fp@90=0.0035 fp@95=0.0012 p05=0.195 n99=0.788 score=-0.0440 t=134s
++[exp3_s3_72_g2.0] step= 3000 lr=0.00139 loss=0.3482 rec@90=0.3700 rec@95=0.2353 fp@90=0.0053 fp@95=0.0024 p05=0.231 n99=0.810 score=0.0232 t=197s
++[exp3_s3_72_g2.0] step= 4000 lr=0.00128 loss=0.3232 rec@90=0.4380 rec@95=0.3000 fp@90=0.0065 fp@95=0.0024 p05=0.258 n99=0.832 score=0.0898 t=271s
++[exp3_s3_72_g2.0] step= 5000 lr=0.00114 loss=0.2958 rec@90=0.4993 rec@95=0.3660 fp@90=0.0053 fp@95=0.0018 p05=0.273 n99=0.859 score=0.1538 t=307s
++[exp3_s3_72_g2.0] step= 6000 lr=0.00099 loss=0.2827 rec@90=0.5320 rec@95=0.4000 fp@90=0.0047 fp@95=0.0012 p05=0.278 n99=0.832 score=0.2014 t=359s
++[exp3_s3_72_g2.0] step= 7000 lr=0.00082 loss=0.2699 rec@90=0.5573 rec@95=0.4307 fp@90=0.0047 fp@95=0.0012 p05=0.282 n99=0.819 score=0.2382 t=406s
++[exp3_s3_72_g2.0] step= 8000 lr=0.00064 loss=0.2575 rec@90=0.5820 rec@95=0.4620 fp@90=0.0053 fp@95=0.0012 p05=0.282 n99=0.841 score=0.2616 t=448s
++[exp3_s3_72_g2.0] step= 9000 lr=0.00048 loss=0.2512 rec@90=0.5960 rec@95=0.4800 fp@90=0.0047 fp@95=0.0018 p05=0.262 n99=0.799 score=0.2849 t=480s
++[exp3_s3_72_g2.0] step=10000 lr=0.00033 loss=0.1986 rec@90=0.6033 rec@95=0.4987 fp@90=0.0041 fp@95=0.0012 p05=0.261 n99=0.772 score=0.3152 t=515s
++[exp3_s3_72_g2.0] step=11000 lr=0.00020 loss=0.1843 rec@90=0.6207 rec@95=0.5247 fp@90=0.0047 fp@95=0.0012 p05=0.256 n99=0.789 score=0.3333 t=566s
++[exp3_s3_72_g2.0] step=12000 lr=0.00011 loss=0.1757 rec@90=0.6373 rec@95=0.5247 fp@90=0.0053 fp@95=0.0012 p05=0.244 n99=0.777 score=0.3335 t=626s
++[exp3_s3_72_g2.0] step=13000 lr=0.00005 loss=0.1726 rec@90=0.6433 rec@95=0.5453 fp@90=0.0047 fp@95=0.0012 p05=0.257 n99=0.795 score=0.3523 t=684s
++[exp3_s3_72_g2.0] step=14000 lr=0.00003 loss=0.1681 rec@90=0.6500 rec@95=0.5527 fp@90=0.0047 fp@95=0.0012 p05=0.259 n99=0.784 score=0.3643 t=716s
+diff --git a/experiments/lane4/runs/exp3_s3_72_g2.0_train_summary.json b/experiments/lane4/runs/exp3_s3_72_g2.0_train_summary.json
+new file mode 100644
+index 0000000..9eeff6d
+--- /dev/null
++++ b/experiments/lane4/runs/exp3_s3_72_g2.0_train_summary.json
+@@ -0,0 +1,12 @@
++{
++  "name": "exp3_s3_72_g2.0",
++  "params": 30057,
++  "spec_len": 198,
++  "stride": 3,
++  "best_val_score": 0.3643,
++  "tflite_ema": "/tmp/lane4-wake/runs/exp3_s3_72_g2.0/export_exp3_s3_72_g2.0_ema/tflite/exp3_s3_72_g2.0_ema.tflite",
++  "tflite_ema_bytes": 67864,
++  "tflite_raw": "/tmp/lane4-wake/runs/exp3_s3_72_g2.0/export_exp3_s3_72_g2.0_raw/tflite/exp3_s3_72_g2.0_raw.tflite",
++  "tflite_raw_bytes": 67976,
++  "seconds": 741.5
++}
+diff --git a/experiments/lane4/runs/exp4_metrics.log b/experiments/lane4/runs/exp4_metrics.log
+new file mode 100644
+index 0000000..13ac4fd
+--- /dev/null
++++ b/experiments/lane4/runs/exp4_metrics.log
+@@ -0,0 +1,14 @@
++[exp4_s4_72_res_g2.0] step= 1000 lr=0.00150 loss=0.6099 rec@90=0.1727 rec@95=0.0813 fp@90=0.0012 fp@95=0.0006 p05=0.088 n99=0.750 score=-0.1526 t=81s
++[exp4_s4_72_res_g2.0] step= 2000 lr=0.00146 loss=0.3981 rec@90=0.2413 rec@95=0.1453 fp@90=0.0029 fp@95=0.0006 p05=0.167 n99=0.766 score=-0.0666 t=147s
++[exp4_s4_72_res_g2.0] step= 3000 lr=0.00139 loss=0.3494 rec@90=0.3273 rec@95=0.1920 fp@90=0.0012 fp@95=0.0000 p05=0.225 n99=0.814 score=-0.0139 t=231s
++[exp4_s4_72_res_g2.0] step= 4000 lr=0.00128 loss=0.3176 rec@90=0.4060 rec@95=0.2693 fp@90=0.0006 fp@95=0.0000 p05=0.250 n99=0.811 score=0.0727 t=287s
++[exp4_s4_72_res_g2.0] step= 5000 lr=0.00114 loss=0.2984 rec@90=0.4827 rec@95=0.3367 fp@90=0.0012 fp@95=0.0006 p05=0.264 n99=0.826 score=0.1376 t=338s
++[exp4_s4_72_res_g2.0] step= 6000 lr=0.00099 loss=0.2777 rec@90=0.5307 rec@95=0.3893 fp@90=0.0041 fp@95=0.0012 p05=0.238 n99=0.835 score=0.1757 t=396s
++[exp4_s4_72_res_g2.0] step= 7000 lr=0.00082 loss=0.2691 rec@90=0.5387 rec@95=0.4173 fp@90=0.0035 fp@95=0.0000 p05=0.232 n99=0.828 score=0.2088 t=444s
++[exp4_s4_72_res_g2.0] step= 8000 lr=0.00064 loss=0.2519 rec@90=0.5660 rec@95=0.4473 fp@90=0.0041 fp@95=0.0000 p05=0.218 n99=0.809 score=0.2407 t=480s
++[exp4_s4_72_res_g2.0] step= 9000 lr=0.00048 loss=0.2452 rec@90=0.5920 rec@95=0.4653 fp@90=0.0053 fp@95=0.0012 p05=0.223 n99=0.790 score=0.2621 t=521s
++[exp4_s4_72_res_g2.0] step=10000 lr=0.00033 loss=0.1955 rec@90=0.6013 rec@95=0.4893 fp@90=0.0053 fp@95=0.0024 p05=0.219 n99=0.798 score=0.2773 t=577s
++[exp4_s4_72_res_g2.0] step=11000 lr=0.00020 loss=0.1822 rec@90=0.6173 rec@95=0.5100 fp@90=0.0053 fp@95=0.0024 p05=0.229 n99=0.808 score=0.2983 t=649s
++[exp4_s4_72_res_g2.0] step=12000 lr=0.00011 loss=0.1758 rec@90=0.6387 rec@95=0.5287 fp@90=0.0053 fp@95=0.0024 p05=0.244 n99=0.825 score=0.3159 t=700s
++[exp4_s4_72_res_g2.0] step=13000 lr=0.00005 loss=0.1687 rec@90=0.6500 rec@95=0.5373 fp@90=0.0053 fp@95=0.0024 p05=0.246 n99=0.822 score=0.3264 t=747s
++[exp4_s4_72_res_g2.0] step=14000 lr=0.00003 loss=0.1719 rec@90=0.6600 rec@95=0.5420 fp@90=0.0047 fp@95=0.0024 p05=0.250 n99=0.824 score=0.3316 t=796s
+diff --git a/experiments/lane4/runs/exp4_s4_72_res_g2.0_train_summary.json b/experiments/lane4/runs/exp4_s4_72_res_g2.0_train_summary.json
+new file mode 100644
+index 0000000..203008b
+--- /dev/null
++++ b/experiments/lane4/runs/exp4_s4_72_res_g2.0_train_summary.json
+@@ -0,0 +1,12 @@
++{
++  "name": "exp4_s4_72_res_g2.0",
++  "params": 46761,
++  "spec_len": 244,
++  "stride": 4,
++  "best_val_score": 0.3316,
++  "tflite_ema": "/tmp/lane4-wake/runs/exp4_s4_72_res_g2.0/export_exp4_s4_72_res_g2.0_ema/tflite/exp4_s4_72_res_g2.0_ema.tflite",
++  "tflite_ema_bytes": 92960,
++  "tflite_raw": "/tmp/lane4-wake/runs/exp4_s4_72_res_g2.0/export_exp4_s4_72_res_g2.0_raw/tflite/exp4_s4_72_res_g2.0_raw.tflite",
++  "tflite_raw_bytes": 93064,
++  "seconds": 819.6
++}
+diff --git a/experiments/lane4/runs/features_v1_gain1.0_summary.json b/experiments/lane4/runs/features_v1_gain1.0_summary.json
+new file mode 100644
+index 0000000..c4ee7c2
+--- /dev/null
++++ b/experiments/lane4/runs/features_v1_gain1.0_summary.json
+@@ -0,0 +1,23 @@
++{
++  "gain_scale": 1.0,
++  "step_ms": 10,
++  "seconds": 42.45,
++  "stats": {
++    "pos_el": {
++      "train": 17670,
++      "val": 930
++    },
++    "pos_kokoro": {
++      "train": 17510,
++      "val": 922
++    },
++    "neg_hard_board": {
++      "train": 33227,
++      "val": 1749
++    },
++    "neg_noise_board": {
++      "train": 3800,
++      "val": 200
++    }
++  }
++}
+diff --git a/experiments/lane4/runs/features_v1_gain2.0_summary.json b/experiments/lane4/runs/features_v1_gain2.0_summary.json
+new file mode 100644
+index 0000000..30c7f31
+--- /dev/null
++++ b/experiments/lane4/runs/features_v1_gain2.0_summary.json
+@@ -0,0 +1,23 @@
++{
++  "gain_scale": 2.0,
++  "step_ms": 10,
++  "seconds": 41.73,
++  "stats": {
++    "pos_el": {
++      "train": 17670,
++      "val": 930
++    },
++    "pos_kokoro": {
++      "train": 17510,
++      "val": 922
++    },
++    "neg_hard_board": {
++      "train": 33227,
++      "val": 1749
++    },
++    "neg_noise_board": {
++      "train": 3800,
++      "val": 200
++    }
++  }
++}
+diff --git a/experiments/lane4/runs/features_v2_gain1.0_summary.json b/experiments/lane4/runs/features_v2_gain1.0_summary.json
+new file mode 100644
+index 0000000..61a4bec
+--- /dev/null
++++ b/experiments/lane4/runs/features_v2_gain1.0_summary.json
+@@ -0,0 +1,31 @@
++{
++  "gain_scale": 1.0,
++  "step_ms": 10,
++  "seconds": 106.01,
++  "stats": {
++    "pos_el": {
++      "train": 19142,
++      "val": 1008
++    },
++    "pos_kokoro": {
++      "train": 22435,
++      "val": 1181
++    },
++    "pos_piper": {
++      "train": 19374,
++      "val": 1020
++    },
++    "neg_hard_board": {
++      "train": 51699,
++      "val": 2721
++    },
++    "neg_broad_board": {
++      "train": 14592,
++      "val": 768
++    },
++    "neg_noise_board": {
++      "train": 4750,
++      "val": 250
++    }
++  }
++}
+diff --git a/experiments/lane4/runs/features_v2_gain2.0_summary.json b/experiments/lane4/runs/features_v2_gain2.0_summary.json
+new file mode 100644
+index 0000000..fa23bbb
+--- /dev/null
++++ b/experiments/lane4/runs/features_v2_gain2.0_summary.json
+@@ -0,0 +1,31 @@
++{
++  "gain_scale": 2.0,
++  "step_ms": 10,
++  "seconds": 107.72,
++  "stats": {
++    "pos_el": {
++      "train": 19142,
++      "val": 1008
++    },
++    "pos_kokoro": {
++      "train": 22435,
++      "val": 1181
++    },
++    "pos_piper": {
++      "train": 19374,
++      "val": 1020
++    },
++    "neg_hard_board": {
++      "train": 51699,
++      "val": 2721
++    },
++    "neg_broad_board": {
++      "train": 14592,
++      "val": 768
++    },
++    "neg_noise_board": {
++      "train": 4750,
++      "val": 250
++    }
++  }
++}
+diff --git a/experiments/lane4/runs/features_v3_gain1.0_summary.json b/experiments/lane4/runs/features_v3_gain1.0_summary.json
+new file mode 100644
+index 0000000..85cca81
+--- /dev/null
++++ b/experiments/lane4/runs/features_v3_gain1.0_summary.json
+@@ -0,0 +1,31 @@
++{
++  "gain_scale": 1.0,
++  "step_ms": 10,
++  "seconds": 124.75,
++  "stats": {
++    "pos_el": {
++      "train": 22088,
++      "val": 1162
++    },
++    "pos_kokoro": {
++      "train": 24928,
++      "val": 1312
++    },
++    "pos_piper": {
++      "train": 22897,
++      "val": 1205
++    },
++    "neg_hard_board": {
++      "train": 57412,
++      "val": 3022
++    },
++    "neg_broad_board": {
++      "train": 14592,
++      "val": 768
++    },
++    "neg_noise_board": {
++      "train": 4750,
++      "val": 250
++    }
++  }
++}
+diff --git a/experiments/lane4/runs/features_v3_gain2.0_summary.json b/experiments/lane4/runs/features_v3_gain2.0_summary.json
+new file mode 100644
+index 0000000..b8b6190
+--- /dev/null
++++ b/experiments/lane4/runs/features_v3_gain2.0_summary.json
+@@ -0,0 +1,31 @@
++{
++  "gain_scale": 2.0,
++  "step_ms": 10,
++  "seconds": 160.85,
++  "stats": {
++    "pos_el": {
++      "train": 22088,
++      "val": 1162
++    },
++    "pos_kokoro": {
++      "train": 24928,
++      "val": 1312
++    },
++    "pos_piper": {
++      "train": 22897,
++      "val": 1205
++    },
++    "neg_hard_board": {
++      "train": 57412,
++      "val": 3022
++    },
++    "neg_broad_board": {
++      "train": 14592,
++      "val": 768
++    },
++    "neg_noise_board": {
++      "train": 4750,
++      "val": 250
++    }
++  }
++}
+diff --git a/experiments/lane4/scripts/build_features.py b/experiments/lane4/scripts/build_features.py
+new file mode 100644
+index 0000000..db15159
+--- /dev/null
++++ b/experiments/lane4/scripts/build_features.py
+@@ -0,0 +1,389 @@
++import argparse
++import ctypes
++import json
++import math
++import time
++import wave
++from concurrent.futures import ProcessPoolExecutor
++from pathlib import Path
++
++import numpy as np
++from mmap_ninja.ragged import RaggedMmap
++from scipy.signal import fftconvolve, resample_poly
++
++LIB_PATH = "/tmp/lane4-wake/lib/libesp_frontend.so"
++BOARD_CAPTURE = Path("/workspace/slate/.local/sprint3/board-capture")
++EL_ROOT = Path("/workspace/slate/.local/sprint3/train-blob-clips")
++KOKORO_ROOT = Path("/tmp/lane4-wake/data/kokoro_clips")
++
++_LIB = None
++
++
++def get_lib():
++    global _LIB
++    if _LIB is None:
++        lib = ctypes.CDLL(LIB_PATH)
++        lib.extract_esp_features.argtypes = [
++            ctypes.POINTER(ctypes.c_int16),
++            ctypes.c_int,
++            ctypes.c_int,
++            ctypes.POINTER(ctypes.c_uint16),
++            ctypes.c_int,
++        ]
++        lib.extract_esp_features.restype = ctypes.c_int
++        _LIB = lib
++    return _LIB
++
++
++def extract_features(pcm: np.ndarray, step_ms: int = 10) -> np.ndarray:
++    lib = get_lib()
++    arr = np.ascontiguousarray(pcm, dtype=np.int16)
++    hop = step_ms * 16
++    max_frames = max(1, len(arr) // hop + 4)
++    out = np.empty((max_frames, 40), dtype=np.uint16)
++    n = lib.extract_esp_features(
++        arr.ctypes.data_as(ctypes.POINTER(ctypes.c_int16)),
++        len(arr),
++        step_ms,
++        out.ctypes.data_as(ctypes.POINTER(ctypes.c_uint16)),
++        max_frames,
++    )
++    if n <= 0:
++        return np.zeros((1, 40), dtype=np.uint16)
++    return out[:n].copy()
++
++
++def read_wav_int16(path: Path) -> np.ndarray:
++    with wave.open(str(path), "rb") as w:
++        return np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").copy()
++
++
++def p95_hop_dbfs(pcm: np.ndarray) -> float:
++    arr = pcm.astype(np.float64)
++    n = (len(arr) // 160) * 160
++    if n == 0:
++        return -120.0
++    frames = arr[:n].reshape(-1, 160)
++    db = 20.0 * np.log10(np.sqrt(np.mean(frames * frames, axis=1)) / 32768.0 + 1e-6)
++    return float(np.percentile(db, 95))
++
++
++def stretch_pcm(pcm: np.ndarray, rate: float) -> np.ndarray:
++    if abs(rate - 1.0) < 1e-3 or len(pcm) < 32:
++        return pcm
++    out_len = max(160, int(round(len(pcm) / rate)))
++    xs = np.linspace(0.0, len(pcm) - 1, out_len, dtype=np.float64)
++    return np.clip(np.interp(xs, np.arange(len(pcm)), pcm), -32768, 32767).astype(
++        np.int16
++    )
++
++
++def build_rir_bank(base_rir: np.ndarray, count: int, seed: int) -> list[np.ndarray]:
++    rng = np.random.default_rng(seed)
++    rir = base_rir.astype(np.float64) / 32768.0
++    rir = rir / (math.sqrt(float(np.sum(rir * rir))) + 1e-12)
++    peak_idx = int(np.argmax(np.abs(rir)))
++    n = len(rir)
++    t = np.maximum(0.0, np.arange(n, dtype=np.float64) - peak_idx) / 16000.0
++    freqs = np.fft.rfftfreq(n, d=1.0 / 16000.0)
++    log_f = np.log2(np.clip(freqs, 125.0, 7500.0) / 1000.0)
++    log_f_norm = log_f / 3.0
++
++    bank = []
++    for i in range(count):
++        if i < 20:
++            r = rir.copy()
++            tilt_db = float(rng.uniform(-1.5, 1.5)) if i > 0 else 0.0
++            spec = np.fft.rfft(r)
++            spec *= 10.0 ** ((tilt_db * log_f_norm) / 20.0)
++            r = np.fft.irfft(spec, n=n)
++        elif i < count - 12:
++            decay_scale = float(rng.uniform(0.4, 1.8))
++            tau_base = 0.045
++            alpha = (1.0 / (tau_base * decay_scale)) - (1.0 / tau_base)
++            env = np.exp(np.clip(-alpha * t, -8.0, 2.5))
++            r = rir * env
++            tilt_db = float(rng.uniform(-6.0, 6.0))
++            spec = np.fft.rfft(r)
++            eq_db = tilt_db * log_f_norm
++            for _ in range(2):
++                fc = float(rng.uniform(250.0, 5500.0))
++                bw = float(rng.uniform(0.4, 1.2))
++                g = float(rng.uniform(-3.0, 3.0))
++                eq_db = eq_db + g * np.exp(-0.5 * ((np.log2(np.maximum(freqs, 20.0) / fc)) / bw) ** 2)
++            spec *= 10.0 ** (eq_db / 20.0)
++            r = np.fft.irfft(spec, n=n)
++        else:
++            r = np.zeros(n, dtype=np.float64)
++            r[0] = 1.0
++            for k in range(1, 5):
++                pos = int(rng.integers(20, 600))
++                r[pos] += float(rng.uniform(-0.25, 0.25)) * (0.6 ** k)
++            tilt_db = float(rng.uniform(-5.0, 2.0))
++            spec = np.fft.rfft(r)
++            spec *= 10.0 ** ((tilt_db * log_f_norm) / 20.0)
++            r = np.fft.irfft(spec, n=n)
++        norm = math.sqrt(float(np.sum(r * r))) + 1e-12
++        bank.append((r / norm).astype(np.float64))
++    return bank
++
++
++def synth_colored_noise(length: int, rng: np.random.Generator) -> np.ndarray:
++    white = rng.standard_normal(length)
++    spec = np.fft.rfft(white)
++    freqs = np.fft.rfftfreq(length, d=1.0 / 16000.0)
++    slope = float(rng.uniform(0.3, 1.3))
++    spec /= np.maximum(freqs, 30.0) ** (slope / 2.0)
++    if rng.random() < 0.4:
++        hum_f = float(rng.choice([50.0, 60.0, 120.0]))
++        idx = int(round(hum_f * length / 16000.0))
++        if 1 <= idx < len(spec):
++            spec[idx] *= float(rng.uniform(2.0, 8.0))
++    out = np.fft.irfft(spec, n=length)
++    rms = math.sqrt(float(np.mean(out * out)) + 1e-12)
++    return out / rms
++
++
++def make_noise_segment(
++    noise_pool: np.ndarray, total: int, rng: np.random.Generator, target_db: float
++) -> np.ndarray:
++    offset = int(rng.integers(0, max(1, len(noise_pool))))
++    rolled = np.roll(noise_pool, offset)
++    repeats = (total // len(rolled)) + 2
++    bg = np.tile(rolled, repeats)[:total].astype(np.float64)
++    if rng.random() < 0.35:
++        bg_rms_raw = math.sqrt(float(np.mean(bg * bg)) + 1e-12)
++        col = synth_colored_noise(total, rng) * bg_rms_raw
++        mix = float(rng.uniform(0.15, 0.55))
++        bg = (1.0 - mix) * bg + mix * col
++    bg_rms = math.sqrt(float(np.mean(bg * bg)) + 1e-12) / 32768.0
++    bg_db = 20.0 * math.log10(max(bg_rms, 1e-6))
++    bg *= 10.0 ** ((target_db - bg_db) / 20.0)
++    return bg
++
++
++def augment_and_extract_batch(task: dict) -> list[np.ndarray]:
++    rng = np.random.default_rng(task["seed"])
++    rir_bank = task["rir_bank"]
++    noise_pool = task["noise_pool"]
++    gain_scale = task["gain_scale"]
++    step_ms = task["step_ms"]
++    is_pos = task["is_pos"]
++    mode = task["mode"]
++    out = []
++
++    if mode == "pure_noise":
++        for _ in range(task["count"]):
++            dur_s = float(rng.uniform(3.0, 4.5))
++            total = int(round(dur_s * 16000))
++            noise_db = float(rng.uniform(-55.0, -35.0))
++            bg = make_noise_segment(noise_pool, total, rng, noise_db)
++            if abs(gain_scale - 1.0) > 1e-4:
++                bg = bg * gain_scale
++            pcm = np.clip(bg, -32768, 32767).astype(np.int16)
++            out.append(extract_features(pcm, step_ms))
++        return out
++
++    try:
++        import python_stretch
++    except ImportError:
++        python_stretch = None
++
++    for path_str, copies in task["items"]:
++        clean = read_wav_int16(Path(path_str))
++        if len(clean) < 1600:
++            continue
++        for _ in range(copies):
++            wav = clean
++            r_choice = rng.random()
++            if r_choice < 0.50:
++                rate = float(rng.uniform(0.80, 1.22))
++                wav = stretch_pcm(wav, rate)
++            elif r_choice < 0.75 and python_stretch is not None:
++                try:
++                    st = python_stretch.Signalsmith.Stretch()
++                    st.preset(1, 16000)
++                    semitones = float(rng.uniform(-2.5, 2.5))
++                    tempo = float(rng.uniform(0.84, 1.20))
++                    st.setTransposeSemitones(semitones)
++                    arr_f = (wav.astype(np.float32) / 32768.0).reshape(1, -1)
++                    out_n = max(1600, int(round(len(wav) / tempo)))
++                    stretched = st.process(arr_f, out_n).reshape(-1)
++                    wav = np.clip(stretched * 32768.0, -32768, 32767).astype(np.int16)
++                except Exception:
++                    wav = stretch_pcm(wav, float(rng.uniform(0.82, 1.20)))
++
++            rir = rir_bank[int(rng.integers(0, len(rir_bank)))]
++            conv = fftconvolve(wav.astype(np.float64), rir, mode="full")
++            cur_p95 = p95_hop_dbfs(np.clip(conv, -32768, 32767).astype(np.int16))
++
++            u = rng.random()
++            if u < 0.32:
++                target_sp_db = float(rng.uniform(-46.0, -37.0))
++            elif u < 0.74:
++                target_sp_db = float(rng.uniform(-37.0, -26.5))
++            else:
++                target_sp_db = float(rng.uniform(-26.5, -14.0))
++
++            v = rng.random()
++            if v < 0.25:
++                target_n_db = float(rng.uniform(-55.0, -48.0))
++            elif v < 0.72:
++                target_n_db = float(rng.uniform(-48.0, -41.5))
++            else:
++                target_n_db = float(rng.uniform(-41.5, -35.5))
++
++            if is_pos and (target_sp_db - target_n_db) < 4.5:
++                if rng.random() < 0.5:
++                    target_n_db = max(-55.0, target_sp_db - float(rng.uniform(5.0, 12.0)))
++                else:
++                    target_sp_db = min(-14.0, target_n_db + float(rng.uniform(5.0, 12.0)))
++
++            gain = 10.0 ** ((target_sp_db - cur_p95) / 20.0) if cur_p95 > -90 else 1.0
++            speech = conv * gain
++
++            lead_s = float(rng.uniform(1.5, 2.2))
++            if is_pos:
++                tail_s = float(rng.uniform(0.06, 0.34))
++            else:
++                tail_s = float(rng.uniform(0.06, 0.45))
++
++            lead = int(round(lead_s * 16000))
++            tail = int(round(tail_s * 16000))
++            total = lead + len(speech) + tail
++            if total < 42000:
++                extra = 42000 - total
++                lead += extra
++                total = 42000
++
++            bg = make_noise_segment(noise_pool, total, rng, target_n_db)
++            bg[lead : lead + len(speech)] += speech
++            if abs(gain_scale - 1.0) > 1e-4:
++                bg = bg * gain_scale
++            pcm = np.clip(bg, -32768, 32767).astype(np.int16)
++            out.append(extract_features(pcm, step_ms))
++
++    return out
++
++
++def save_split_mmap(specs: list[np.ndarray], out_root: Path, val_frac: float, seed: int) -> dict:
++    rng = np.random.default_rng(seed)
++    idx = np.arange(len(specs))
++    rng.shuffle(idx)
++    n_val = max(1, int(round(len(specs) * val_frac))) if val_frac > 0 else 0
++    val_idx = idx[:n_val]
++    tr_idx = idx[n_val:]
++
++    tr_dir = out_root / "training" / "features_mmap"
++    tr_dir.parent.mkdir(parents=True, exist_ok=True)
++    RaggedMmap.from_lists(str(tr_dir), [specs[i] for i in tr_idx])
++
++    if n_val > 0:
++        va_dir = out_root / "validation" / "features_mmap"
++        va_dir.parent.mkdir(parents=True, exist_ok=True)
++        RaggedMmap.from_lists(str(va_dir), [specs[i] for i in val_idx])
++
++    return {"train": len(tr_idx), "val": len(val_idx)}
++
++
++def run_pool(tasks: list[dict], workers: int) -> list[np.ndarray]:
++    all_specs = []
++    with ProcessPoolExecutor(max_workers=workers) as pool:
++        for res in pool.map(augment_and_extract_batch, tasks):
++            all_specs.extend(res)
++    return all_specs
++
++
++def main() -> None:
++    parser = argparse.ArgumentParser()
++    parser.add_argument("--gain-scale", type=float, default=1.0)
++    parser.add_argument("--step-ms", type=int, default=10)
++    parser.add_argument("--out-dir", type=Path, required=True)
++    parser.add_argument("--workers", type=int, default=28)
++    parser.add_argument("--el-pos-copies", type=int, default=120)
++    parser.add_argument("--kokoro-pos-copies", type=int, default=36)
++    parser.add_argument("--el-neg-copies", type=int, default=40)
++    parser.add_argument("--kokoro-neg-copies", type=int, default=8)
++    parser.add_argument("--noise-clips", type=int, default=4000)
++    args = parser.parse_args()
++
++    t0 = time.time()
++    base_rir = read_wav_int16(BOARD_CAPTURE / "board_rir.wav")
++    noise_pool = read_wav_int16(BOARD_CAPTURE / "board_noise.wav")
++    rir_bank = build_rir_bank(base_rir, 256, seed=20261201)
++
++    el_pos = sorted((EL_ROOT / "pos").glob("*.wav"))
++    el_neg = sorted((EL_ROOT / "neg").glob("*.wav"))
++    k_pos = sorted((KOKORO_ROOT / "pos").glob("*.wav"))
++    k_neg = sorted((KOKORO_ROOT / "neg").glob("*.wav"))
++
++    def chunk_tasks(files, copies, is_pos, seed_base):
++        items = [(str(p), copies) for p in files]
++        tasks = []
++        for w in range(args.workers):
++            part = items[w :: args.workers]
++            if part:
++                tasks.append(
++                    {
++                        "mode": "clips",
++                        "items": part,
++                        "is_pos": is_pos,
++                        "rir_bank": rir_bank,
++                        "noise_pool": noise_pool,
++                        "gain_scale": args.gain_scale,
++                        "step_ms": args.step_ms,
++                        "seed": seed_base + w,
++                    }
++                )
++        return tasks
++
++    stats = {}
++    el_pos_specs = run_pool(chunk_tasks(el_pos, args.el_pos_copies, True, 10000), args.workers)
++    stats["pos_el"] = save_split_mmap(el_pos_specs, args.out_dir / "pos_el", 0.05, 101)
++    print(f"pos_el done: {stats['pos_el']} ({time.time() - t0:.1f}s)", flush=True)
++
++    k_pos_specs = run_pool(chunk_tasks(k_pos, args.kokoro_pos_copies, True, 20000), args.workers)
++    stats["pos_kokoro"] = save_split_mmap(k_pos_specs, args.out_dir / "pos_kokoro", 0.05, 202)
++    print(f"pos_kokoro done: {stats['pos_kokoro']} ({time.time() - t0:.1f}s)", flush=True)
++
++    neg_tasks = chunk_tasks(el_neg, args.el_neg_copies, False, 30000) + chunk_tasks(
++        k_neg, args.kokoro_neg_copies, False, 40000
++    )
++    neg_specs = run_pool(neg_tasks, args.workers)
++    stats["neg_hard_board"] = save_split_mmap(
++        neg_specs, args.out_dir / "neg_hard_board", 0.05, 303
++    )
++    print(f"neg_hard_board done: {stats['neg_hard_board']} ({time.time() - t0:.1f}s)", flush=True)
++
++    per_w = args.noise_clips // args.workers
++    noise_tasks = [
++        {
++            "mode": "pure_noise",
++            "count": per_w + (1 if w < args.noise_clips % args.workers else 0),
++            "is_pos": False,
++            "rir_bank": rir_bank,
++            "noise_pool": noise_pool,
++            "gain_scale": args.gain_scale,
++            "step_ms": args.step_ms,
++            "seed": 50000 + w,
++        }
++        for w in range(args.workers)
++    ]
++    noise_specs = run_pool(noise_tasks, args.workers)
++    stats["neg_noise_board"] = save_split_mmap(
++        noise_specs, args.out_dir / "neg_noise_board", 0.05, 404
++    )
++    print(f"neg_noise_board done: {stats['neg_noise_board']} ({time.time() - t0:.1f}s)", flush=True)
++
++    meta = {
++        "gain_scale": args.gain_scale,
++        "step_ms": args.step_ms,
++        "seconds": round(time.time() - t0, 2),
++        "stats": stats,
++    }
++    (args.out_dir / "summary.json").write_text(json.dumps(meta, indent=2) + "\n")
++    print(json.dumps(meta, indent=2))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/experiments/lane4/scripts/build_features_v2.py b/experiments/lane4/scripts/build_features_v2.py
+new file mode 100644
+index 0000000..ecf3c4b
+--- /dev/null
++++ b/experiments/lane4/scripts/build_features_v2.py
+@@ -0,0 +1,433 @@
++import argparse
++import ctypes
++import json
++import math
++import time
++import wave
++from concurrent.futures import ProcessPoolExecutor
++from pathlib import Path
++
++import numpy as np
++from mmap_ninja.ragged import RaggedMmap
++from scipy.signal import fftconvolve
++
++LIB_PATH = "/tmp/lane4-wake/lib/libesp_frontend.so"
++BOARD_CAPTURE = Path("/workspace/slate/.local/sprint3/board-capture")
++EL_ROOT = Path("/workspace/slate/.local/sprint3/train-blob-clips")
++KOKORO_ROOT = Path("/tmp/lane4-wake/data/kokoro_clips")
++PIPER_ROOT = Path("/tmp/lane4-wake/data/piper_clips")
++
++_LIB = None
++
++
++def get_lib():
++    global _LIB
++    if _LIB is None:
++        lib = ctypes.CDLL(LIB_PATH)
++        lib.extract_esp_features.argtypes = [
++            ctypes.POINTER(ctypes.c_int16),
++            ctypes.c_int,
++            ctypes.c_int,
++            ctypes.POINTER(ctypes.c_uint16),
++            ctypes.c_int,
++        ]
++        lib.extract_esp_features.restype = ctypes.c_int
++        _LIB = lib
++    return _LIB
++
++
++def extract_features(pcm: np.ndarray, step_ms: int = 10) -> np.ndarray:
++    lib = get_lib()
++    arr = np.ascontiguousarray(pcm, dtype=np.int16)
++    hop = step_ms * 16
++    max_frames = max(1, len(arr) // hop + 4)
++    out = np.empty((max_frames, 40), dtype=np.uint16)
++    n = lib.extract_esp_features(
++        arr.ctypes.data_as(ctypes.POINTER(ctypes.c_int16)),
++        len(arr),
++        step_ms,
++        out.ctypes.data_as(ctypes.POINTER(ctypes.c_uint16)),
++        max_frames,
++    )
++    if n <= 0:
++        return np.zeros((1, 40), dtype=np.uint16)
++    return out[:n].copy()
++
++
++def read_wav_int16(path: Path) -> np.ndarray:
++    with wave.open(str(path), "rb") as w:
++        return np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").copy()
++
++
++def p95_hop_dbfs(pcm: np.ndarray) -> float:
++    arr = pcm.astype(np.float64)
++    n = (len(arr) // 160) * 160
++    if n == 0:
++        return -120.0
++    frames = arr[:n].reshape(-1, 160)
++    db = 20.0 * np.log10(np.sqrt(np.mean(frames * frames, axis=1)) / 32768.0 + 1e-6)
++    return float(np.percentile(db, 95))
++
++
++def stretch_pcm(pcm: np.ndarray, rate: float) -> np.ndarray:
++    if abs(rate - 1.0) < 1e-3 or len(pcm) < 32:
++        return pcm
++    out_len = max(160, int(round(len(pcm) / rate)))
++    xs = np.linspace(0.0, len(pcm) - 1, out_len, dtype=np.float64)
++    return np.clip(np.interp(xs, np.arange(len(pcm)), pcm), -32768, 32767).astype(
++        np.int16
++    )
++
++
++def build_rir_bank(base_rir: np.ndarray, count: int, seed: int) -> list[np.ndarray]:
++    rng = np.random.default_rng(seed)
++    rir = base_rir.astype(np.float64) / 32768.0
++    rir = rir / (math.sqrt(float(np.sum(rir * rir))) + 1e-12)
++    peak_idx = int(np.argmax(np.abs(rir)))
++    n = len(rir)
++    t = np.maximum(0.0, np.arange(n, dtype=np.float64) - peak_idx) / 16000.0
++    freqs = np.fft.rfftfreq(n, d=1.0 / 16000.0)
++    log_f = np.log2(np.clip(freqs, 125.0, 7500.0) / 1000.0)
++    log_f_norm = log_f / 3.0
++
++    bank = []
++    for i in range(count):
++        if i < int(count * 0.15):
++            r = rir.copy()
++            tilt_db = float(rng.uniform(-1.5, 1.5)) if i > 0 else 0.0
++            spec = np.fft.rfft(r)
++            spec *= 10.0 ** ((tilt_db * log_f_norm) / 20.0)
++            r = np.fft.irfft(spec, n=n)
++        elif i < int(count * 0.70):
++            decay_scale = float(rng.uniform(0.35, 2.0))
++            tau_base = 0.045
++            alpha = (1.0 / (tau_base * decay_scale)) - (1.0 / tau_base)
++            env = np.exp(np.clip(-alpha * t, -8.0, 2.5))
++            r = rir * env
++            tilt_db = float(rng.uniform(-6.5, 6.5))
++            spec = np.fft.rfft(r)
++            eq_db = tilt_db * log_f_norm
++            for _ in range(2):
++                fc = float(rng.uniform(220.0, 5800.0))
++                bw = float(rng.uniform(0.35, 1.2))
++                g = float(rng.uniform(-4.0, 4.0))
++                eq_db = eq_db + g * np.exp(-0.5 * ((np.log2(np.maximum(freqs, 20.0) / fc)) / bw) ** 2)
++            spec *= 10.0 ** (eq_db / 20.0)
++            r = np.fft.irfft(spec, n=n)
++        elif i < int(count * 0.92):
++            rt60 = float(rng.uniform(0.12, 0.42))
++            tau = rt60 / 6.91
++            tail_n = min(n, 4800)
++            late = rng.standard_normal(tail_n) * np.exp(-np.arange(tail_n) / (16000.0 * tau))
++            late[:48] = 0.0
++            late *= float(rng.uniform(0.08, 0.35)) / (math.sqrt(float(np.sum(late * late))) + 1e-12)
++            room_ir = np.zeros(tail_n, dtype=np.float64)
++            room_ir[0] = 1.0
++            for k in range(1, 6):
++                pos = int(rng.integers(24, 900))
++                if pos < tail_n:
++                    room_ir[pos] += float(rng.uniform(-0.4, 0.4)) * (0.72 ** k)
++            room_ir += late
++            r_full = fftconvolve(rir, room_ir, mode="full")[:n]
++            spec = np.fft.rfft(r_full)
++            eq_db = float(rng.uniform(-7.0, 4.0)) * log_f_norm
++            hf_cut = float(rng.uniform(-10.0, 0.0)) * np.clip((freqs - 3500.0) / 4000.0, 0.0, 1.0)
++            eq_db = eq_db + hf_cut
++            for _ in range(3):
++                fc = float(rng.uniform(250.0, 4800.0))
++                bw = float(rng.uniform(0.25, 0.9))
++                g = float(rng.uniform(-6.0, 6.0))
++                eq_db = eq_db + g * np.exp(-0.5 * ((np.log2(np.maximum(freqs, 20.0) / fc)) / bw) ** 2)
++            spec *= 10.0 ** (eq_db / 20.0)
++            r = np.fft.irfft(spec, n=n)
++        else:
++            r = np.zeros(n, dtype=np.float64)
++            r[0] = 1.0
++            for k in range(1, 4):
++                pos = int(rng.integers(15, 450))
++                r[pos] += float(rng.uniform(-0.2, 0.2)) * (0.6 ** k)
++            spec = np.fft.rfft(r)
++            spec *= 10.0 ** ((float(rng.uniform(-5.0, 3.0)) * log_f_norm) / 20.0)
++            r = np.fft.irfft(spec, n=n)
++        norm = math.sqrt(float(np.sum(r * r))) + 1e-12
++        bank.append((r / norm).astype(np.float64))
++    return bank
++
++
++def synth_room_noise(length: int, rng: np.random.Generator) -> np.ndarray:
++    white = rng.standard_normal(length)
++    spec = np.fft.rfft(white)
++    freqs = np.fft.rfftfreq(length, d=1.0 / 16000.0)
++    kind = rng.random()
++    if kind < 0.45:
++        slope = float(rng.uniform(0.4, 1.4))
++        spec /= np.maximum(freqs, 40.0) ** (slope / 2.0)
++    elif kind < 0.80:
++        fc = float(rng.uniform(250.0, 1600.0))
++        bw = float(rng.uniform(0.8, 2.2))
++        shaped = np.exp(-0.5 * ((np.log2(np.maximum(freqs, 20.0) / fc)) / bw) ** 2)
++        spec *= 0.25 + 0.75 * shaped
++    else:
++        slope = float(rng.uniform(0.0, 0.5))
++        spec /= np.maximum(freqs, 80.0) ** (slope / 2.0)
++    if rng.random() < 0.5:
++        for hum_f in [60.0, 120.0, 180.0, float(rng.uniform(200.0, 450.0))]:
++            if rng.random() < 0.45:
++                idx = int(round(hum_f * length / 16000.0))
++                if 1 <= idx < len(spec):
++                    spec[idx] *= float(rng.uniform(2.0, 10.0))
++    out = np.fft.irfft(spec, n=length)
++    rms = math.sqrt(float(np.mean(out * out)) + 1e-12)
++    return out / rms
++
++
++def make_noise_segment(
++    noise_pool: np.ndarray, total: int, rng: np.random.Generator, target_db: float
++) -> np.ndarray:
++    mode = rng.random()
++    if mode < 0.35:
++        offset = int(rng.integers(0, max(1, len(noise_pool))))
++        rolled = np.roll(noise_pool, offset)
++        repeats = (total // len(rolled)) + 2
++        bg = np.tile(rolled, repeats)[:total].astype(np.float64)
++    elif mode < 0.75:
++        offset = int(rng.integers(0, max(1, len(noise_pool))))
++        rolled = np.roll(noise_pool, offset)
++        repeats = (total // len(rolled)) + 2
++        bg = np.tile(rolled, repeats)[:total].astype(np.float64)
++        bg_rms_raw = math.sqrt(float(np.mean(bg * bg)) + 1e-12)
++        col = synth_room_noise(total, rng) * bg_rms_raw
++        mix = float(rng.uniform(0.25, 0.80))
++        bg = (1.0 - mix) * bg + mix * col
++    else:
++        bg = synth_room_noise(total, rng) * 1000.0
++
++    bg_rms = math.sqrt(float(np.mean(bg * bg)) + 1e-12) / 32768.0
++    bg_db = 20.0 * math.log10(max(bg_rms, 1e-6))
++    bg *= 10.0 ** ((target_db - bg_db) / 20.0)
++    return bg
++
++
++def augment_and_extract_batch(task: dict) -> list[np.ndarray]:
++    rng = np.random.default_rng(task["seed"])
++    rir_bank = task["rir_bank"]
++    noise_pool = task["noise_pool"]
++    gain_scale = task["gain_scale"]
++    step_ms = task["step_ms"]
++    is_pos = task["is_pos"]
++    mode = task["mode"]
++    out = []
++
++    if mode == "pure_noise":
++        for _ in range(task["count"]):
++            dur_s = float(rng.uniform(3.0, 4.5))
++            total = int(round(dur_s * 16000))
++            noise_db = float(rng.uniform(-55.0, -34.0))
++            bg = make_noise_segment(noise_pool, total, rng, noise_db)
++            if abs(gain_scale - 1.0) > 1e-4:
++                bg = bg * gain_scale
++            pcm = np.clip(bg, -32768, 32767).astype(np.int16)
++            out.append(extract_features(pcm, step_ms))
++        return out
++
++    try:
++        import python_stretch
++    except ImportError:
++        python_stretch = None
++
++    for path_str, copies in task["items"]:
++        clean = read_wav_int16(Path(path_str))
++        if len(clean) < 1600:
++            continue
++        for _ in range(copies):
++            wav = clean
++            r_choice = rng.random()
++            if r_choice < 0.45:
++                rate = float(rng.uniform(0.78, 1.24))
++                wav = stretch_pcm(wav, rate)
++            elif r_choice < 0.78 and python_stretch is not None:
++                try:
++                    st = python_stretch.Signalsmith.Stretch()
++                    st.preset(1, 16000)
++                    semitones = float(rng.uniform(-3.0, 3.0))
++                    tempo = float(rng.uniform(0.80, 1.24))
++                    st.setTransposeSemitones(semitones)
++                    arr_f = (wav.astype(np.float32) / 32768.0).reshape(1, -1)
++                    out_n = max(1600, int(round(len(wav) / tempo)))
++                    stretched = st.process(arr_f, out_n).reshape(-1)
++                    wav = np.clip(stretched * 32768.0, -32768, 32767).astype(np.int16)
++                except Exception:
++                    wav = stretch_pcm(wav, float(rng.uniform(0.80, 1.22)))
++
++            rir = rir_bank[int(rng.integers(0, len(rir_bank)))]
++            conv = fftconvolve(wav.astype(np.float64), rir, mode="full")
++            cur_p95 = p95_hop_dbfs(np.clip(conv, -32768, 32767).astype(np.int16))
++
++            regime = rng.random()
++            if regime < 0.28:
++                target_n_db = float(rng.uniform(-44.0, -35.5))
++                snr_db = float(rng.uniform(0.8, 7.5))
++                target_sp_db = min(-24.0, target_n_db + snr_db)
++            elif regime < 0.52:
++                target_sp_db = float(rng.uniform(-46.5, -36.5))
++                target_n_db = float(rng.uniform(-55.0, min(-44.0, target_sp_db - 2.5)))
++            elif regime < 0.78:
++                target_sp_db = float(rng.uniform(-36.5, -26.5))
++                target_n_db = float(rng.uniform(-51.0, -38.5))
++            else:
++                target_sp_db = float(rng.uniform(-26.5, -13.0))
++                target_n_db = float(rng.uniform(-53.0, -37.5))
++
++            gain = 10.0 ** ((target_sp_db - cur_p95) / 20.0) if cur_p95 > -90 else 1.0
++            speech = conv * gain
++
++            lead_s = float(rng.uniform(1.5, 2.2))
++            if is_pos:
++                tail_s = float(rng.uniform(0.05, 0.34))
++            else:
++                tail_s = float(rng.uniform(0.05, 0.45))
++
++            lead = int(round(lead_s * 16000))
++            tail = int(round(tail_s * 16000))
++            total = lead + len(speech) + tail
++            if total < 42000:
++                lead += 42000 - total
++                total = 42000
++
++            bg = make_noise_segment(noise_pool, total, rng, target_n_db)
++            bg[lead : lead + len(speech)] += speech
++            if abs(gain_scale - 1.0) > 1e-4:
++                bg = bg * gain_scale
++            pcm = np.clip(bg, -32768, 32767).astype(np.int16)
++            out.append(extract_features(pcm, step_ms))
++
++    return out
++
++
++def save_split_mmap(specs: list[np.ndarray], out_root: Path, val_frac: float, seed: int) -> dict:
++    rng = np.random.default_rng(seed)
++    idx = np.arange(len(specs))
++    rng.shuffle(idx)
++    n_val = max(1, int(round(len(specs) * val_frac))) if val_frac > 0 else 0
++    val_idx = idx[:n_val]
++    tr_idx = idx[n_val:]
++
++    tr_dir = out_root / "training" / "features_mmap"
++    tr_dir.parent.mkdir(parents=True, exist_ok=True)
++    RaggedMmap.from_lists(str(tr_dir), [specs[i] for i in tr_idx])
++
++    if n_val > 0:
++        va_dir = out_root / "validation" / "features_mmap"
++        va_dir.parent.mkdir(parents=True, exist_ok=True)
++        RaggedMmap.from_lists(str(va_dir), [specs[i] for i in val_idx])
++
++    return {"train": len(tr_idx), "val": len(val_idx)}
++
++
++def run_pool(tasks: list[dict], workers: int) -> list[np.ndarray]:
++    all_specs = []
++    with ProcessPoolExecutor(max_workers=workers) as pool:
++        for res in pool.map(augment_and_extract_batch, tasks):
++            all_specs.extend(res)
++    return all_specs
++
++
++def main() -> None:
++    parser = argparse.ArgumentParser()
++    parser.add_argument("--gain-scale", type=float, default=2.0)
++    parser.add_argument("--step-ms", type=int, default=10)
++    parser.add_argument("--out-dir", type=Path, required=True)
++    parser.add_argument("--workers", type=int, default=28)
++    args = parser.parse_args()
++
++    t0 = time.time()
++    base_rir = read_wav_int16(BOARD_CAPTURE / "board_rir.wav")
++    noise_pool = read_wav_int16(BOARD_CAPTURE / "board_noise.wav")
++    rir_bank = build_rir_bank(base_rir, 320, seed=20261215)
++
++    el_pos = sorted((EL_ROOT / "pos").glob("*.wav"))
++    el_neg = sorted((EL_ROOT / "neg").glob("*.wav"))
++    k_pos = sorted((KOKORO_ROOT / "pos").glob("*.wav"))
++    k_neg_broad = sorted((KOKORO_ROOT / "neg").glob("*.wav"))
++    k_neg_hard = sorted((KOKORO_ROOT / "hard_neg").glob("*.wav"))
++    p_pos = sorted((PIPER_ROOT / "pos").glob("*.wav"))
++    p_neg_hard = sorted((PIPER_ROOT / "hard_neg").glob("*.wav"))
++
++    def chunk_tasks(files, copies, is_pos, seed_base):
++        items = [(str(p), copies) for p in files]
++        tasks = []
++        for w in range(args.workers):
++            part = items[w :: args.workers]
++            if part:
++                tasks.append(
++                    {
++                        "mode": "clips",
++                        "items": part,
++                        "is_pos": is_pos,
++                        "rir_bank": rir_bank,
++                        "noise_pool": noise_pool,
++                        "gain_scale": args.gain_scale,
++                        "step_ms": args.step_ms,
++                        "seed": seed_base + w,
++                    }
++                )
++        return tasks
++
++    stats = {}
++
++    el_pos_specs = run_pool(chunk_tasks(el_pos, 130, True, 11000), args.workers)
++    stats["pos_el"] = save_split_mmap(el_pos_specs, args.out_dir / "pos_el", 0.05, 111)
++    print(f"pos_el: {stats['pos_el']} ({time.time() - t0:.1f}s)", flush=True)
++
++    k_pos_specs = run_pool(chunk_tasks(k_pos, 18, True, 21000), args.workers)
++    stats["pos_kokoro"] = save_split_mmap(k_pos_specs, args.out_dir / "pos_kokoro", 0.05, 222)
++    print(f"pos_kokoro: {stats['pos_kokoro']} ({time.time() - t0:.1f}s)", flush=True)
++
++    p_pos_specs = run_pool(chunk_tasks(p_pos, 22, True, 26000), args.workers)
++    stats["pos_piper"] = save_split_mmap(p_pos_specs, args.out_dir / "pos_piper", 0.05, 266)
++    print(f"pos_piper: {stats['pos_piper']} ({time.time() - t0:.1f}s)", flush=True)
++
++    hard_tasks = (
++        chunk_tasks(el_neg, 50, False, 31000)
++        + chunk_tasks(k_neg_hard, 8, False, 35000)
++        + chunk_tasks(p_neg_hard, 10, False, 38000)
++    )
++    hard_specs = run_pool(hard_tasks, args.workers)
++    stats["neg_hard_board"] = save_split_mmap(hard_specs, args.out_dir / "neg_hard_board", 0.05, 333)
++    print(f"neg_hard_board: {stats['neg_hard_board']} ({time.time() - t0:.1f}s)", flush=True)
++
++    broad_specs = run_pool(chunk_tasks(k_neg_broad, 5, False, 41000), args.workers)
++    stats["neg_broad_board"] = save_split_mmap(broad_specs, args.out_dir / "neg_broad_board", 0.05, 444)
++    print(f"neg_broad_board: {stats['neg_broad_board']} ({time.time() - t0:.1f}s)", flush=True)
++
++    n_noise = 5000
++    per_w = n_noise // args.workers
++    noise_tasks = [
++        {
++            "mode": "pure_noise",
++            "count": per_w + (1 if w < n_noise % args.workers else 0),
++            "is_pos": False,
++            "rir_bank": rir_bank,
++            "noise_pool": noise_pool,
++            "gain_scale": args.gain_scale,
++            "step_ms": args.step_ms,
++            "seed": 51000 + w,
++        }
++        for w in range(args.workers)
++    ]
++    noise_specs = run_pool(noise_tasks, args.workers)
++    stats["neg_noise_board"] = save_split_mmap(noise_specs, args.out_dir / "neg_noise_board", 0.05, 555)
++    print(f"neg_noise_board: {stats['neg_noise_board']} ({time.time() - t0:.1f}s)", flush=True)
++
++    meta = {
++        "gain_scale": args.gain_scale,
++        "step_ms": args.step_ms,
++        "seconds": round(time.time() - t0, 2),
++        "stats": stats,
++    }
++    (args.out_dir / "summary.json").write_text(json.dumps(meta, indent=2) + "\n")
++    print(json.dumps(meta, indent=2))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/experiments/lane4/scripts/build_features_v3.py b/experiments/lane4/scripts/build_features_v3.py
+new file mode 100644
+index 0000000..5529d5b
+--- /dev/null
++++ b/experiments/lane4/scripts/build_features_v3.py
+@@ -0,0 +1,439 @@
++import argparse
++import ctypes
++import json
++import math
++import time
++import wave
++from concurrent.futures import ProcessPoolExecutor
++from pathlib import Path
++
++import numpy as np
++from mmap_ninja.ragged import RaggedMmap
++from scipy.signal import fftconvolve
++
++LIB_PATH = "/tmp/lane4-wake/lib/libesp_frontend.so"
++BOARD_CAPTURE = Path("/workspace/slate/.local/sprint3/board-capture")
++EL_ROOT = Path("/workspace/slate/.local/sprint3/train-blob-clips")
++KOKORO_ROOT = Path("/tmp/lane4-wake/data/kokoro_clips")
++PIPER_ROOT = Path("/tmp/lane4-wake/data/piper_clips")
++
++_LIB = None
++
++
++def get_lib():
++    global _LIB
++    if _LIB is None:
++        lib = ctypes.CDLL(LIB_PATH)
++        lib.extract_esp_features.argtypes = [
++            ctypes.POINTER(ctypes.c_int16),
++            ctypes.c_int,
++            ctypes.c_int,
++            ctypes.POINTER(ctypes.c_uint16),
++            ctypes.c_int,
++        ]
++        lib.extract_esp_features.restype = ctypes.c_int
++        _LIB = lib
++    return _LIB
++
++
++def extract_features(pcm: np.ndarray, step_ms: int = 10) -> np.ndarray:
++    lib = get_lib()
++    arr = np.ascontiguousarray(pcm, dtype=np.int16)
++    hop = step_ms * 16
++    max_frames = max(1, len(arr) // hop + 4)
++    out = np.empty((max_frames, 40), dtype=np.uint16)
++    n = lib.extract_esp_features(
++        arr.ctypes.data_as(ctypes.POINTER(ctypes.c_int16)),
++        len(arr),
++        step_ms,
++        out.ctypes.data_as(ctypes.POINTER(ctypes.c_uint16)),
++        max_frames,
++    )
++    if n <= 0:
++        return np.zeros((1, 40), dtype=np.uint16)
++    return out[:n].copy()
++
++
++def read_wav_int16(path: Path) -> np.ndarray:
++    with wave.open(str(path), "rb") as w:
++        return np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").copy()
++
++
++def p95_hop_dbfs(pcm: np.ndarray) -> float:
++    arr = pcm.astype(np.float64)
++    n = (len(arr) // 160) * 160
++    if n == 0:
++        return -120.0
++    frames = arr[:n].reshape(-1, 160)
++    db = 20.0 * np.log10(np.sqrt(np.mean(frames * frames, axis=1)) / 32768.0 + 1e-6)
++    return float(np.percentile(db, 95))
++
++
++def stretch_pcm(pcm: np.ndarray, rate: float) -> np.ndarray:
++    if abs(rate - 1.0) < 1e-3 or len(pcm) < 32:
++        return pcm
++    out_len = max(160, int(round(len(pcm) / rate)))
++    xs = np.linspace(0.0, len(pcm) - 1, out_len, dtype=np.float64)
++    return np.clip(np.interp(xs, np.arange(len(pcm)), pcm), -32768, 32767).astype(
++        np.int16
++    )
++
++
++def build_rir_bank(base_rir: np.ndarray, count: int, seed: int) -> list[np.ndarray]:
++    rng = np.random.default_rng(seed)
++    rir = base_rir.astype(np.float64) / 32768.0
++    rir = rir / (math.sqrt(float(np.sum(rir * rir))) + 1e-12)
++    peak_idx = int(np.argmax(np.abs(rir)))
++    n = len(rir)
++    t = np.maximum(0.0, np.arange(n, dtype=np.float64) - peak_idx) / 16000.0
++    freqs = np.fft.rfftfreq(n, d=1.0 / 16000.0)
++    log_f = np.log2(np.clip(freqs, 125.0, 7500.0) / 1000.0)
++    log_f_norm = log_f / 3.0
++
++    bank = []
++    for i in range(count):
++        if i < int(count * 0.14):
++            r = rir.copy()
++            tilt_db = float(rng.uniform(-1.5, 1.5)) if i > 0 else 0.0
++            spec = np.fft.rfft(r)
++            spec *= 10.0 ** ((tilt_db * log_f_norm) / 20.0)
++            r = np.fft.irfft(spec, n=n)
++        elif i < int(count * 0.62):
++            decay_scale = float(rng.uniform(0.35, 2.0))
++            tau_base = 0.045
++            alpha = (1.0 / (tau_base * decay_scale)) - (1.0 / tau_base)
++            env = np.exp(np.clip(-alpha * t, -8.0, 2.5))
++            r = rir * env
++            tilt_db = float(rng.uniform(-7.0, 6.5))
++            spec = np.fft.rfft(r)
++            eq_db = tilt_db * log_f_norm
++            for _ in range(2):
++                fc = float(rng.uniform(200.0, 5800.0))
++                bw = float(rng.uniform(0.35, 1.2))
++                g = float(rng.uniform(-4.5, 4.5))
++                eq_db = eq_db + g * np.exp(-0.5 * ((np.log2(np.maximum(freqs, 20.0) / fc)) / bw) ** 2)
++            spec *= 10.0 ** (eq_db / 20.0)
++            r = np.fft.irfft(spec, n=n)
++        elif i < int(count * 0.90):
++            rt60 = float(rng.uniform(0.10, 0.45))
++            tau = rt60 / 6.91
++            tail_n = min(n, 4800)
++            late = rng.standard_normal(tail_n) * np.exp(-np.arange(tail_n) / (16000.0 * tau))
++            late[:48] = 0.0
++            late *= float(rng.uniform(0.08, 0.38)) / (math.sqrt(float(np.sum(late * late))) + 1e-12)
++            room_ir = np.zeros(tail_n, dtype=np.float64)
++            room_ir[0] = 1.0
++            for k in range(1, 7):
++                pos = int(rng.integers(24, 960))
++                if pos < tail_n:
++                    room_ir[pos] += float(rng.uniform(-0.42, 0.42)) * (0.72 ** k)
++            room_ir += late
++            r_full = fftconvolve(rir, room_ir, mode="full")[:n]
++            spec = np.fft.rfft(r_full)
++            eq_db = float(rng.uniform(-8.0, 4.0)) * log_f_norm
++            hf_cut = float(rng.uniform(-16.0, -2.0)) * np.clip((freqs - 3000.0) / 4500.0, 0.0, 1.0)
++            eq_db = eq_db + hf_cut
++            for _ in range(3):
++                fc = float(rng.uniform(220.0, 4800.0))
++                bw = float(rng.uniform(0.25, 0.9))
++                g = float(rng.uniform(-6.5, 6.5))
++                eq_db = eq_db + g * np.exp(-0.5 * ((np.log2(np.maximum(freqs, 20.0) / fc)) / bw) ** 2)
++            spec *= 10.0 ** (eq_db / 20.0)
++            r = np.fft.irfft(spec, n=n)
++        else:
++            r = np.zeros(n, dtype=np.float64)
++            r[0] = 1.0
++            for k in range(1, 4):
++                pos = int(rng.integers(15, 450))
++                r[pos] += float(rng.uniform(-0.2, 0.2)) * (0.6 ** k)
++            spec = np.fft.rfft(r)
++            spec *= 10.0 ** ((float(rng.uniform(-6.0, 3.0)) * log_f_norm) / 20.0)
++            r = np.fft.irfft(spec, n=n)
++        norm = math.sqrt(float(np.sum(r * r))) + 1e-12
++        bank.append((r / norm).astype(np.float64))
++    return bank
++
++
++def synth_room_noise(length: int, rng: np.random.Generator) -> np.ndarray:
++    white = rng.standard_normal(length)
++    spec = np.fft.rfft(white)
++    freqs = np.fft.rfftfreq(length, d=1.0 / 16000.0)
++    kind = rng.random()
++    if kind < 0.45:
++        slope = float(rng.uniform(0.35, 1.45))
++        spec /= np.maximum(freqs, 40.0) ** (slope / 2.0)
++    elif kind < 0.80:
++        fc = float(rng.uniform(220.0, 1800.0))
++        bw = float(rng.uniform(0.7, 2.3))
++        shaped = np.exp(-0.5 * ((np.log2(np.maximum(freqs, 20.0) / fc)) / bw) ** 2)
++        spec *= 0.20 + 0.80 * shaped
++    else:
++        slope = float(rng.uniform(0.0, 0.5))
++        spec /= np.maximum(freqs, 80.0) ** (slope / 2.0)
++    if rng.random() < 0.55:
++        for hum_f in [60.0, 120.0, 180.0, float(rng.uniform(200.0, 500.0))]:
++            if rng.random() < 0.45:
++                idx = int(round(hum_f * length / 16000.0))
++                if 1 <= idx < len(spec):
++                    spec[idx] *= float(rng.uniform(2.0, 10.0))
++    out = np.fft.irfft(spec, n=length)
++    rms = math.sqrt(float(np.mean(out * out)) + 1e-12)
++    return out / rms
++
++
++def make_noise_segment(
++    noise_pool: np.ndarray, total: int, rng: np.random.Generator, target_db: float
++) -> np.ndarray:
++    mode = rng.random()
++    if mode < 0.35:
++        offset = int(rng.integers(0, max(1, len(noise_pool))))
++        rolled = np.roll(noise_pool, offset)
++        repeats = (total // len(rolled)) + 2
++        bg = np.tile(rolled, repeats)[:total].astype(np.float64)
++    elif mode < 0.78:
++        offset = int(rng.integers(0, max(1, len(noise_pool))))
++        rolled = np.roll(noise_pool, offset)
++        repeats = (total // len(rolled)) + 2
++        bg = np.tile(rolled, repeats)[:total].astype(np.float64)
++        bg_rms_raw = math.sqrt(float(np.mean(bg * bg)) + 1e-12)
++        col = synth_room_noise(total, rng) * bg_rms_raw
++        mix = float(rng.uniform(0.25, 0.85))
++        bg = (1.0 - mix) * bg + mix * col
++    else:
++        bg = synth_room_noise(total, rng) * 1000.0
++
++    bg_rms = math.sqrt(float(np.mean(bg * bg)) + 1e-12) / 32768.0
++    bg_db = 20.0 * math.log10(max(bg_rms, 1e-6))
++    bg *= 10.0 ** ((target_db - bg_db) / 20.0)
++    return bg
++
++
++def augment_and_extract_batch(task: dict) -> list[np.ndarray]:
++    rng = np.random.default_rng(task["seed"])
++    rir_bank = task["rir_bank"]
++    noise_pool = task["noise_pool"]
++    gain_scale = task["gain_scale"]
++    step_ms = task["step_ms"]
++    is_pos = task["is_pos"]
++    mode = task["mode"]
++    out = []
++
++    if mode == "pure_noise":
++        for _ in range(task["count"]):
++            dur_s = float(rng.uniform(3.0, 4.5))
++            total = int(round(dur_s * 16000))
++            noise_db = float(rng.uniform(-55.0, -33.5))
++            bg = make_noise_segment(noise_pool, total, rng, noise_db)
++            if abs(gain_scale - 1.0) > 1e-4:
++                bg = bg * gain_scale
++            pcm = np.clip(bg, -32768, 32767).astype(np.int16)
++            out.append(extract_features(pcm, step_ms))
++        return out
++
++    try:
++        import python_stretch
++    except ImportError:
++        python_stretch = None
++
++    for path_str, copies in task["items"]:
++        clean = read_wav_int16(Path(path_str))
++        if len(clean) < 1600:
++            continue
++        for _ in range(copies):
++            wav = clean
++            r_choice = rng.random()
++            if r_choice < 0.48:
++                u_r = rng.random()
++                if u_r < 0.30:
++                    rate = float(rng.uniform(0.74, 0.90))
++                elif u_r < 0.65:
++                    rate = float(rng.uniform(0.90, 1.12))
++                else:
++                    rate = float(rng.uniform(1.12, 1.36))
++                wav = stretch_pcm(wav, rate)
++            elif r_choice < 0.80 and python_stretch is not None:
++                try:
++                    st = python_stretch.Signalsmith.Stretch()
++                    st.preset(1, 16000)
++                    semitones = float(rng.uniform(-3.2, 3.2))
++                    tempo = float(rng.uniform(0.76, 1.32))
++                    st.setTransposeSemitones(semitones)
++                    arr_f = (wav.astype(np.float32) / 32768.0).reshape(1, -1)
++                    out_n = max(1600, int(round(len(wav) / tempo)))
++                    stretched = st.process(arr_f, out_n).reshape(-1)
++                    wav = np.clip(stretched * 32768.0, -32768, 32767).astype(np.int16)
++                except Exception:
++                    wav = stretch_pcm(wav, float(rng.uniform(0.78, 1.30)))
++
++            rir = rir_bank[int(rng.integers(0, len(rir_bank)))]
++            conv = fftconvolve(wav.astype(np.float64), rir, mode="full")
++            cur_p95 = p95_hop_dbfs(np.clip(conv, -32768, 32767).astype(np.int16))
++
++            regime = rng.random()
++            if regime < 0.30:
++                target_n_db = float(rng.uniform(-44.0, -35.0))
++                snr_db = float(rng.uniform(0.2, 7.0))
++                target_sp_db = min(-23.0, target_n_db + snr_db)
++            elif regime < 0.54:
++                target_sp_db = float(rng.uniform(-46.5, -36.5))
++                target_n_db = float(rng.uniform(-55.0, min(-44.0, target_sp_db - 2.0)))
++            elif regime < 0.78:
++                target_sp_db = float(rng.uniform(-36.5, -26.5))
++                target_n_db = float(rng.uniform(-51.0, -38.0))
++            else:
++                target_sp_db = float(rng.uniform(-26.5, -13.0))
++                target_n_db = float(rng.uniform(-53.0, -37.0))
++
++            gain = 10.0 ** ((target_sp_db - cur_p95) / 20.0) if cur_p95 > -90 else 1.0
++            speech = conv * gain
++
++            lead_s = float(rng.uniform(1.5, 2.2))
++            if is_pos:
++                tail_s = float(rng.uniform(0.04, 0.34))
++            else:
++                tail_s = float(rng.uniform(0.04, 0.45))
++
++            lead = int(round(lead_s * 16000))
++            tail = int(round(tail_s * 16000))
++            total = lead + len(speech) + tail
++            if total < 42000:
++                lead += 42000 - total
++                total = 42000
++
++            bg = make_noise_segment(noise_pool, total, rng, target_n_db)
++            bg[lead : lead + len(speech)] += speech
++            if abs(gain_scale - 1.0) > 1e-4:
++                bg = bg * gain_scale
++            pcm = np.clip(bg, -32768, 32767).astype(np.int16)
++            out.append(extract_features(pcm, step_ms))
++
++    return out
++
++
++def save_split_mmap(specs: list[np.ndarray], out_root: Path, val_frac: float, seed: int) -> dict:
++    rng = np.random.default_rng(seed)
++    idx = np.arange(len(specs))
++    rng.shuffle(idx)
++    n_val = max(1, int(round(len(specs) * val_frac))) if val_frac > 0 else 0
++    val_idx = idx[:n_val]
++    tr_idx = idx[n_val:]
++
++    tr_dir = out_root / "training" / "features_mmap"
++    tr_dir.parent.mkdir(parents=True, exist_ok=True)
++    RaggedMmap.from_lists(str(tr_dir), [specs[i] for i in tr_idx])
++
++    if n_val > 0:
++        va_dir = out_root / "validation" / "features_mmap"
++        va_dir.parent.mkdir(parents=True, exist_ok=True)
++        RaggedMmap.from_lists(str(va_dir), [specs[i] for i in val_idx])
++
++    return {"train": len(tr_idx), "val": len(val_idx)}
++
++
++def run_pool(tasks: list[dict], workers: int) -> list[np.ndarray]:
++    all_specs = []
++    with ProcessPoolExecutor(max_workers=workers) as pool:
++        for res in pool.map(augment_and_extract_batch, tasks):
++            all_specs.extend(res)
++    return all_specs
++
++
++def main() -> None:
++    parser = argparse.ArgumentParser()
++    parser.add_argument("--gain-scale", type=float, default=2.0)
++    parser.add_argument("--step-ms", type=int, default=10)
++    parser.add_argument("--out-dir", type=Path, required=True)
++    parser.add_argument("--workers", type=int, default=28)
++    args = parser.parse_args()
++
++    t0 = time.time()
++    base_rir = read_wav_int16(BOARD_CAPTURE / "board_rir.wav")
++    noise_pool = read_wav_int16(BOARD_CAPTURE / "board_noise.wav")
++    rir_bank = build_rir_bank(base_rir, 360, seed=20261222)
++
++    el_pos = sorted((EL_ROOT / "pos").glob("*.wav"))
++    el_neg = sorted((EL_ROOT / "neg").glob("*.wav"))
++    k_pos = sorted((KOKORO_ROOT / "pos").glob("*.wav"))
++    k_neg_broad = sorted((KOKORO_ROOT / "neg").glob("*.wav"))
++    k_neg_hard = sorted((KOKORO_ROOT / "hard_neg").glob("*.wav"))
++    p_pos = sorted((PIPER_ROOT / "pos").glob("*.wav"))
++    p_neg_hard = sorted((PIPER_ROOT / "hard_neg").glob("*.wav"))
++
++    def chunk_tasks(files, copies, is_pos, seed_base):
++        items = [(str(p), copies) for p in files]
++        tasks = []
++        for w in range(args.workers):
++            part = items[w :: args.workers]
++            if part:
++                tasks.append(
++                    {
++                        "mode": "clips",
++                        "items": part,
++                        "is_pos": is_pos,
++                        "rir_bank": rir_bank,
++                        "noise_pool": noise_pool,
++                        "gain_scale": args.gain_scale,
++                        "step_ms": args.step_ms,
++                        "seed": seed_base + w,
++                    }
++                )
++        return tasks
++
++    stats = {}
++
++    el_pos_specs = run_pool(chunk_tasks(el_pos, 150, True, 11100), args.workers)
++    stats["pos_el"] = save_split_mmap(el_pos_specs, args.out_dir / "pos_el", 0.05, 111)
++    print(f"pos_el: {stats['pos_el']} ({time.time() - t0:.1f}s)", flush=True)
++
++    k_pos_specs = run_pool(chunk_tasks(k_pos, 20, True, 21100), args.workers)
++    stats["pos_kokoro"] = save_split_mmap(k_pos_specs, args.out_dir / "pos_kokoro", 0.05, 222)
++    print(f"pos_kokoro: {stats['pos_kokoro']} ({time.time() - t0:.1f}s)", flush=True)
++
++    p_pos_specs = run_pool(chunk_tasks(p_pos, 26, True, 26100), args.workers)
++    stats["pos_piper"] = save_split_mmap(p_pos_specs, args.out_dir / "pos_piper", 0.05, 266)
++    print(f"pos_piper: {stats['pos_piper']} ({time.time() - t0:.1f}s)", flush=True)
++
++    hard_tasks = (
++        chunk_tasks(el_neg, 55, False, 31100)
++        + chunk_tasks(k_neg_hard, 9, False, 35100)
++        + chunk_tasks(p_neg_hard, 11, False, 38100)
++    )
++    hard_specs = run_pool(hard_tasks, args.workers)
++    stats["neg_hard_board"] = save_split_mmap(hard_specs, args.out_dir / "neg_hard_board", 0.05, 333)
++    print(f"neg_hard_board: {stats['neg_hard_board']} ({time.time() - t0:.1f}s)", flush=True)
++
++    broad_specs = run_pool(chunk_tasks(k_neg_broad, 5, False, 41100), args.workers)
++    stats["neg_broad_board"] = save_split_mmap(broad_specs, args.out_dir / "neg_broad_board", 0.05, 444)
++    print(f"neg_broad_board: {stats['neg_broad_board']} ({time.time() - t0:.1f}s)", flush=True)
++
++    n_noise = 5000
++    per_w = n_noise // args.workers
++    noise_tasks = [
++        {
++            "mode": "pure_noise",
++            "count": per_w + (1 if w < n_noise % args.workers else 0),
++            "is_pos": False,
++            "rir_bank": rir_bank,
++            "noise_pool": noise_pool,
++            "gain_scale": args.gain_scale,
++            "step_ms": args.step_ms,
++            "seed": 51100 + w,
++        }
++        for w in range(args.workers)
++    ]
++    noise_specs = run_pool(noise_tasks, args.workers)
++    stats["neg_noise_board"] = save_split_mmap(noise_specs, args.out_dir / "neg_noise_board", 0.05, 555)
++    print(f"neg_noise_board: {stats['neg_noise_board']} ({time.time() - t0:.1f}s)", flush=True)
++
++    meta = {
++        "gain_scale": args.gain_scale,
++        "step_ms": args.step_ms,
++        "seconds": round(time.time() - t0, 2),
++        "stats": stats,
++    }
++    (args.out_dir / "summary.json").write_text(json.dumps(meta, indent=2) + "\n")
++    print(json.dumps(meta, indent=2))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/experiments/lane4/scripts/build_frontend.py b/experiments/lane4/scripts/build_frontend.py
+new file mode 100644
+index 0000000..e2164a4
+--- /dev/null
++++ b/experiments/lane4/scripts/build_frontend.py
+@@ -0,0 +1,94 @@
++import ctypes
++import subprocess
++import sys
++from pathlib import Path
++
++import numpy as np
++
++FRONTEND_SRC = Path(
++    "/home/blob/.cache/slate/esp-micro-speech-features-351c4c69530f5a802da5433581c4863afadf0a00"
++)
++OUT_DIR = Path("/tmp/lane4-wake/lib")
++OUT_DIR.mkdir(parents=True, exist_ok=True)
++
++WRAPPER_C = r'''
++#include <stddef.h>
++#include <stdint.h>
++#include "frontend.h"
++#include "frontend_util.h"
++
++int extract_esp_features(
++    const int16_t* pcm,
++    int num_samples,
++    int step_ms,
++    uint16_t* out_features,
++    int max_frames
++) {
++  struct FrontendConfig cfg = {};
++  cfg.window.size_ms = 30;
++  cfg.window.step_size_ms = step_ms;
++  cfg.filterbank.num_channels = 40;
++  cfg.filterbank.lower_band_limit = 125.0f;
++  cfg.filterbank.upper_band_limit = 7500.0f;
++  cfg.noise_reduction.smoothing_bits = 10;
++  cfg.noise_reduction.even_smoothing = 0.025f;
++  cfg.noise_reduction.odd_smoothing = 0.06f;
++  cfg.noise_reduction.min_signal_remaining = 0.05f;
++  cfg.pcan_gain_control.enable_pcan = 1;
++  cfg.pcan_gain_control.strength = 0.95f;
++  cfg.pcan_gain_control.offset = 80.0f;
++  cfg.pcan_gain_control.gain_bits = 21;
++  cfg.log_scale.enable_log = 1;
++  cfg.log_scale.scale_shift = 6;
++
++  struct FrontendState state;
++  if (!FrontendPopulateState(&cfg, &state, 16000)) {
++    return -1;
++  }
++
++  int hop = step_ms * 16;
++  int frames = 0;
++  for (int pos = 0; pos + hop <= num_samples && frames < max_frames; pos += hop) {
++    size_t used = 0;
++    struct FrontendOutput feat = FrontendProcessSamples(&state, pcm + pos, (size_t)hop, &used);
++    if (feat.size == 40) {
++      for (int k = 0; k < 40; ++k) {
++        out_features[frames * 40 + k] = feat.values[k];
++      }
++      ++frames;
++    }
++  }
++  FrontendFreeStateContents(&state);
++  return frames;
++}
++'''
++
++
++def build() -> Path:
++    wrapper = OUT_DIR / "esp_frontend_wrap.c"
++    wrapper.write_text(WRAPPER_C)
++    so_path = OUT_DIR / "libesp_frontend.so"
++    c_sources = sorted((FRONTEND_SRC / "src").glob("*.c"))
++    cmd = [
++        "gcc",
++        "-std=c11",
++        "-O3",
++        "-fPIC",
++        "-shared",
++        "-ffp-contract=off",
++        "-DFIXED_POINT=16",
++        f"-I{FRONTEND_SRC / 'include'}",
++        f"-I{FRONTEND_SRC / 'src'}",
++        str(wrapper),
++        *[str(p) for p in c_sources],
++        "-lm",
++        "-o",
++        str(so_path),
++    ]
++    subprocess.run(cmd, check=True)
++    return so_path
++
++
++if __name__ == "__main__":
++    so = build()
++    print(f"Built {so}")
+diff --git a/experiments/lane4/scripts/gen_kokoro_clips.py b/experiments/lane4/scripts/gen_kokoro_clips.py
+new file mode 100644
+index 0000000..fc34620
+--- /dev/null
++++ b/experiments/lane4/scripts/gen_kokoro_clips.py
+@@ -0,0 +1,312 @@
++import json
++import os
++import wave
++from concurrent.futures import ProcessPoolExecutor
++from pathlib import Path
++
++import numpy as np
++from scipy.signal import resample_poly
++
++HELD_OUT_NAMES = {
++    "alice",
++    "bill",
++    "charlie",
++    "daniel",
++    "eric",
++    "jessica",
++    "river",
++    "sarah",
++}
++
++POS_PROMPTS = [
++    "Hey Slate",
++    "Hey, Slate",
++    "Hey Slate!",
++    "Hey Slate?",
++    "Hey Slate.",
++    "hey slate",
++    "Hey... Slate",
++    "Hey, slate!",
++]
++
++NEG_PROMPTS = [
++    "Hey Siri",
++    "Hey Google",
++    "Alexa",
++    "Hey Alexa",
++    "OK Google",
++    "Hey there",
++    "Today's date",
++    "Hey Cortana",
++    "Hey Claude",
++    "Hey slay",
++    "Hey sleigh",
++    "Hey lay",
++    "Hey late",
++    "Hey state",
++    "Hey plate",
++    "Hey skate",
++    "Hey gate",
++    "Hey mate",
++    "Hey wait",
++    "Hey rate",
++    "Hey date",
++    "Hey hate",
++    "Hey weight",
++    "Hey crate",
++    "Hey freight",
++    "Hey straight",
++    "Hey great",
++    "Hey trait",
++    "Hey bait",
++    "Hey fate",
++    "Hey flake",
++    "Hey lake",
++    "Hey make",
++    "Hey take",
++    "Hey shake",
++    "Hey wake",
++    "Hey snake",
++    "Hey steak",
++    "Hey slave",
++    "Hey stay",
++    "Hey clay",
++    "Hey play",
++    "Hey say",
++    "Hey slight",
++    "Hey slot",
++    "Hey sled",
++    "Hey sleep",
++    "Hey slip",
++    "Hey slide",
++    "Hey slow",
++    "Hey slice",
++    "Hey sling",
++    "Hey slim",
++    "Hey slop",
++    "Hey slug",
++    "Hey slam",
++    "Hey slap",
++    "Hey slash",
++    "Hey slant",
++    "Hey slake",
++    "Clean slate",
++    "Blank slate",
++    "New slate",
++    "Gray slate",
++    "Blue slate",
++    "The slate",
++    "My slate",
++    "A slate",
++    "On slate",
++    "Hi slate",
++    "Bye slate",
++    "Okay slate",
++    "Hello slate",
++    "Say slate",
++    "Play slate",
++    "They slate",
++    "May slate",
++    "Hey it's late",
++    "It's late",
++    "Too late",
++    "So late",
++    "Stay late",
++    "Play late",
++    "Way late",
++    "Hey what time is it",
++    "Hey how are you",
++    "Hey can you help me",
++    "Wipe the slate clean",
++    "Start with a clean slate",
++    "A slate of candidates",
++    "Slate gray roof",
++    "What is on the slate today",
++    "Running late today",
++    "Save the date",
++    "Check the state",
++    "Clear your plate",
++    "That sounds great",
++    "Wait a minute",
++    "Let's skate",
++    "Take a break",
++    "Hey plates",
++    "Hey states",
++    "Hey skates",
++    "Hey steaks",
++    "Hey snakes",
++    "Hey slaves",
++    "Hey sleight",
++    "Hey flate",
++    "Hey blate",
++    "Hey glate",
++    "Hey clate",
++    "Hey prate",
++    "Hey spate",
++    "Hey swate",
++]
++
++MODEL_PATH = "/tmp/lane4-wake/data/kokoro/kokoro-v1.0.onnx"
++VOICES_PATH = "/tmp/lane4-wake/data/kokoro/voices-v1.0.bin"
++OUT_ROOT = Path("/tmp/lane4-wake/data/kokoro_clips")
++
++
++def trim_and_resample(samples: np.ndarray, sr: int) -> np.ndarray:
++    arr = samples.astype(np.float64)
++    if sr == 24000:
++        arr = resample_poly(arr, 2, 3)
++    elif sr != 16000:
++        from math import gcd
++
++        g = gcd(16000, sr)
++        arr = resample_poly(arr, 16000 // g, sr // g)
++    peak = float(np.max(np.abs(arr))) if len(arr) else 0.0
++    if peak < 1e-5:
++        return np.zeros(0, dtype=np.int16)
++    thresh = peak * 0.015
++    nz = np.flatnonzero(np.abs(arr) >= thresh)
++    if len(nz) == 0:
++        return np.zeros(0, dtype=np.int16)
++    pad = 960
++    start = max(0, int(nz[0]) - pad)
++    end = min(len(arr), int(nz[-1]) + pad)
++    arr = arr[start:end]
++    scale = 24000.0 / max(peak, 1e-6)
++    return np.clip(arr * scale, -32768, 32767).astype(np.int16)
++
++
++def write_wav(path: Path, pcm: np.ndarray) -> None:
++    with wave.open(str(path), "wb") as w:
++        w.setnchannels(1)
++        w.setsampwidth(2)
++        w.setframerate(16000)
++        w.writeframes(pcm.astype("<i2").tobytes())
++
++
++def worker_job(job: dict) -> tuple[int, int]:
++    os.environ["OMP_NUM_THREADS"] = "2"
++    os.environ["ORT_NUM_THREADS"] = "2"
++    import onnxruntime as ort
++    from kokoro_onnx import Kokoro
++
++    sess_opts = ort.SessionOptions()
++    sess_opts.intra_op_num_threads = 2
++    sess_opts.inter_op_num_threads = 1
++    kokoro = Kokoro(MODEL_PATH, VOICES_PATH)
++    kokoro.sess = ort.InferenceSession(
++        MODEL_PATH, sess_options=sess_opts, providers=["CPUExecutionProvider"]
++    )
++    voices_npz = np.load(VOICES_PATH)
++
++    pos_dir = OUT_ROOT / "pos"
++    neg_dir = OUT_ROOT / "neg"
++    pos_count = 0
++    neg_count = 0
++
++    for spec in job["specs"]:
++        sid = spec["id"]
++        lang = spec["lang"]
++        if spec["kind"] == "single":
++            vec = voices_npz[spec["v1"]]
++        else:
++            alpha = spec["alpha"]
++            vec = (1.0 - alpha) * voices_npz[spec["v1"]] + alpha * voices_npz[spec["v2"]]
++
++        rng = np.random.default_rng(spec["seed"])
++        speeds = [0.78, 0.88, 0.96, 1.04, 1.14, 1.24]
++        for pi, prompt in enumerate(POS_PROMPTS):
++            spd = float(speeds[(pi + spec["idx"]) % len(speeds)] + rng.uniform(-0.04, 0.04))
++            spd = max(0.74, min(1.30, spd))
++            out_path = pos_dir / f"k_{sid}_p{pi:02d}.wav"
++            if not out_path.exists():
++                audio, sr = kokoro.create(prompt, voice=vec, speed=spd, lang=lang)
++                pcm = trim_and_resample(audio, sr)
++                if len(pcm) >= 4800:
++                    write_wav(out_path, pcm)
++                    pos_count += 1
++
++        chosen_negs = rng.choice(len(NEG_PROMPTS), size=min(48, len(NEG_PROMPTS)), replace=False)
++        for ni, n_idx in enumerate(chosen_negs):
++            prompt = NEG_PROMPTS[int(n_idx)]
++            spd = float(rng.uniform(0.82, 1.22))
++            out_path = neg_dir / f"k_{sid}_n{ni:02d}.wav"
++            if not out_path.exists():
++                audio, sr = kokoro.create(prompt, voice=vec, speed=spd, lang=lang)
++                pcm = trim_and_resample(audio, sr)
++                if len(pcm) >= 4800:
++                    write_wav(out_path, pcm)
++                    neg_count += 1
++
++    return pos_count, neg_count
++
++
++def main() -> None:
++    (OUT_ROOT / "pos").mkdir(parents=True, exist_ok=True)
++    (OUT_ROOT / "neg").mkdir(parents=True, exist_ok=True)
++
++    voices_npz = np.load(VOICES_PATH)
++    allowed_us = []
++    allowed_gb = []
++    for name in sorted(voices_npz.files):
++        if not name.startswith(("af_", "am_", "bf_", "bm_")):
++            continue
++        short = name.split("_", 1)[1].lower()
++        if short in HELD_OUT_NAMES:
++            continue
++        if name.startswith(("af_", "am_")):
++            allowed_us.append(name)
++        else:
++            allowed_gb.append(name)
++
++    specs = []
++    idx = 0
++    for v in allowed_us:
++        specs.append({"idx": idx, "id": f"s{idx:02d}_{v}", "kind": "single", "v1": v, "lang": "en-us", "seed": 1000 + idx})
++        idx += 1
++    for v in allowed_gb:
++        specs.append({"idx": idx, "id": f"s{idx:02d}_{v}", "kind": "single", "v1": v, "lang": "en-gb", "seed": 1000 + idx})
++        idx += 1
++
++    rng = np.random.default_rng(20261201)
++    all_allowed = allowed_us + allowed_gb
++    for b in range(42):
++        v1, v2 = rng.choice(all_allowed, size=2, replace=False)
++        alpha = float(rng.uniform(0.25, 0.75))
++        lang = "en-gb" if (str(v1).startswith(("bf_", "bm_")) and alpha < 0.5) else "en-us"
++        specs.append(
++            {
++                "idx": idx,
++                "id": f"b{b:02d}",
++                "kind": "blend",
++                "v1": str(v1),
++                "v2": str(v2),
++                "alpha": alpha,
++                "lang": lang,
++                "seed": 2000 + b,
++            }
++        )
++        idx += 1
++
++    n_workers = 16
++    chunks = [{"specs": specs[i::n_workers]} for i in range(n_workers)]
++    total_pos = 0
++    total_neg = 0
++    with ProcessPoolExecutor(max_workers=n_workers) as pool:
++        for p, n in pool.map(worker_job, chunks):
++            total_pos += p
++            total_neg += n
++
++    meta = {
++        "excluded_held_out": sorted(HELD_OUT_NAMES),
++        "allowed_us": allowed_us,
++        "allowed_gb": allowed_gb,
++        "num_speakers": len(specs),
++        "pos_generated": total_pos,
++        "neg_generated": total_neg,
++    }
++    (OUT_ROOT / "summary.json").write_text(json.dumps(meta, indent=2) + "\n")
++    print(json.dumps(meta, indent=2))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/experiments/lane4/scripts/gen_kokoro_hard.py b/experiments/lane4/scripts/gen_kokoro_hard.py
+new file mode 100644
+index 0000000..b54556d
+--- /dev/null
++++ b/experiments/lane4/scripts/gen_kokoro_hard.py
+@@ -0,0 +1,230 @@
++import json
++import os
++import wave
++from concurrent.futures import ProcessPoolExecutor
++from pathlib import Path
++
++import numpy as np
++from scipy.signal import resample_poly
++
++HELD_OUT_NAMES = {
++    "alice",
++    "bill",
++    "charlie",
++    "daniel",
++    "eric",
++    "jessica",
++    "river",
++    "sarah",
++}
++
++HARD_CONFUSABLES = [
++    "Hey plate",
++    "Hey, plate",
++    "Hey state",
++    "Hey, state",
++    "Hey skate",
++    "Hey great",
++    "Hey crate",
++    "Hey straight",
++    "Hey flake",
++    "Hey slay",
++    "Hey sleigh",
++    "Hey late",
++    "Hey wait",
++    "Hey weight",
++    "Hey gate",
++    "Hey mate",
++    "Hey rate",
++    "Hey date",
++    "Hey Kate",
++    "Hey eight",
++    "Hey snake",
++    "Hey steak",
++    "Hey slave",
++    "Hey blade",
++    "Hey glade",
++    "Hey spade",
++    "Hey shade",
++    "Hey trade",
++    "Hey grade",
++    "Hey blate",
++    "Hey clate",
++    "Hey flate",
++    "Hey plait",
++    "Hey splay",
++    "Hey sleight",
++    "Hey slight",
++    "Hey slot",
++    "Hey sled",
++    "Hey sleep",
++    "Hey slide",
++    "Clean slate",
++    "Blank slate",
++    "Hello slate",
++    "Hi slate",
++    "Okay slate",
++    "The slate",
++    "A slate",
++    "My slate",
++    "Gray slate",
++    "Slate",
++    "Hey Siri",
++    "Hey Google",
++    "Alexa",
++    "Today's date",
++    "Hey there",
++]
++
++POS_PROMPTS_EXTRA = [
++    "Hey Slate",
++    "Hey, Slate",
++    "Hey Slate!",
++    "Hey Slate?",
++    "hey slate",
++    "Hey... Slate",
++    "Hey, slate.",
++    "HEY SLATE",
++]
++
++MODEL_PATH = "/tmp/lane4-wake/data/kokoro/kokoro-v1.0.onnx"
++VOICES_PATH = "/tmp/lane4-wake/data/kokoro/voices-v1.0.bin"
++OUT_ROOT = Path("/tmp/lane4-wake/data/kokoro_clips")
++
++
++def trim_and_resample(samples: np.ndarray, sr: int) -> np.ndarray:
++    arr = samples.astype(np.float64)
++    if sr == 24000:
++        arr = resample_poly(arr, 2, 3)
++    peak = float(np.max(np.abs(arr))) if len(arr) else 0.0
++    if peak < 1e-5:
++        return np.zeros(0, dtype=np.int16)
++    nz = np.flatnonzero(np.abs(arr) >= peak * 0.015)
++    if len(nz) == 0:
++        return np.zeros(0, dtype=np.int16)
++    pad = 960
++    start = max(0, int(nz[0]) - pad)
++    end = min(len(arr), int(nz[-1]) + pad)
++    arr = arr[start:end]
++    return np.clip(arr * (24000.0 / max(peak, 1e-6)), -32768, 32767).astype(np.int16)
++
++
++def write_wav(path: Path, pcm: np.ndarray) -> None:
++    with wave.open(str(path), "wb") as w:
++        w.setnchannels(1)
++        w.setsampwidth(2)
++        w.setframerate(16000)
++        w.writeframes(pcm.astype("<i2").tobytes())
++
++
++def worker_job(job: dict) -> tuple[int, int]:
++    os.environ["OMP_NUM_THREADS"] = "2"
++    os.environ["ORT_NUM_THREADS"] = "2"
++    import onnxruntime as ort
++    from kokoro_onnx import Kokoro
++
++    sess_opts = ort.SessionOptions()
++    sess_opts.intra_op_num_threads = 2
++    sess_opts.inter_op_num_threads = 1
++    kokoro = Kokoro(MODEL_PATH, VOICES_PATH)
++    kokoro.sess = ort.InferenceSession(
++        MODEL_PATH, sess_options=sess_opts, providers=["CPUExecutionProvider"]
++    )
++    voices_npz = np.load(VOICES_PATH)
++    pos_dir = OUT_ROOT / "pos"
++    hard_dir = OUT_ROOT / "hard_neg"
++    p_cnt = 0
++    h_cnt = 0
++
++    for spec in job["specs"]:
++        sid = spec["id"]
++        lang = spec["lang"]
++        if spec["kind"] == "single":
++            vec = voices_npz[spec["v1"]]
++        else:
++            alpha = spec["alpha"]
++            vec = (1.0 - alpha) * voices_npz[spec["v1"]] + alpha * voices_npz[spec["v2"]]
++        rng = np.random.default_rng(spec["seed"])
++
++        if spec["gen_pos"]:
++            for pi, prompt in enumerate(POS_PROMPTS_EXTRA):
++                spd = float(rng.uniform(0.75, 1.28))
++                out_path = pos_dir / f"kx_{sid}_p{pi:02d}.wav"
++                if not out_path.exists():
++                    audio, sr = kokoro.create(prompt, voice=vec, speed=spd, lang=lang)
++                    pcm = trim_and_resample(audio, sr)
++                    if len(pcm) >= 4800:
++                        write_wav(out_path, pcm)
++                        p_cnt += 1
++
++        if spec["gen_hard"]:
++            for hi, prompt in enumerate(HARD_CONFUSABLES):
++                spd = float(rng.uniform(0.80, 1.24))
++                out_path = hard_dir / f"kh_{sid}_h{hi:02d}.wav"
++                if not out_path.exists():
++                    audio, sr = kokoro.create(prompt, voice=vec, speed=spd, lang=lang)
++                    pcm = trim_and_resample(audio, sr)
++                    if len(pcm) >= 4000:
++                        write_wav(out_path, pcm)
++                        h_cnt += 1
++
++    return p_cnt, h_cnt
++
++
++def main() -> None:
++    (OUT_ROOT / "pos").mkdir(parents=True, exist_ok=True)
++    (OUT_ROOT / "hard_neg").mkdir(parents=True, exist_ok=True)
++    voices_npz = np.load(VOICES_PATH)
++    allowed_us, allowed_gb = [], []
++    for name in sorted(voices_npz.files):
++        if not name.startswith(("af_", "am_", "bf_", "bm_")):
++            continue
++        short = name.split("_", 1)[1].lower()
++        if short in HELD_OUT_NAMES:
++            continue
++        if name.startswith(("af_", "am_")):
++            allowed_us.append(name)
++        else:
++            allowed_gb.append(name)
++
++    specs = []
++    idx = 0
++    for v in allowed_us:
++        specs.append({"idx": idx, "id": f"s{idx:02d}_{v}", "kind": "single", "v1": v, "lang": "en-us", "seed": 5000 + idx, "gen_pos": True, "gen_hard": True})
++        idx += 1
++    for v in allowed_gb:
++        specs.append({"idx": idx, "id": f"s{idx:02d}_{v}", "kind": "single", "v1": v, "lang": "en-gb", "seed": 5000 + idx, "gen_pos": True, "gen_hard": True})
++        idx += 1
++
++    rng = np.random.default_rng(20261209)
++    all_allowed = allowed_us + allowed_gb
++    for b in range(78):
++        v1, v2 = rng.choice(all_allowed, size=2, replace=False)
++        alpha = float(rng.uniform(0.2, 0.8))
++        lang = "en-gb" if (str(v1).startswith(("bf_", "bm_")) and alpha < 0.5) else "en-us"
++        specs.append({
++            "idx": idx,
++            "id": f"bx{b:02d}",
++            "kind": "blend",
++            "v1": str(v1),
++            "v2": str(v2),
++            "alpha": alpha,
++            "lang": lang,
++            "seed": 6000 + b,
++            "gen_pos": True,
++            "gen_hard": (b < 30),
++        })
++        idx += 1
++
++    n_workers = 16
++    chunks = [{"specs": specs[i::n_workers]} for i in range(n_workers)]
++    tp, th = 0, 0
++    with ProcessPoolExecutor(max_workers=n_workers) as pool:
++        for p, h in pool.map(worker_job, chunks):
++            tp += p
++            th += h
++    print(json.dumps({"extra_pos": tp, "hard_neg": th, "total_pos": len(list((OUT_ROOT / "pos").glob("*.wav")))}, indent=2))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/experiments/lane4/scripts/gen_piper_clips.py b/experiments/lane4/scripts/gen_piper_clips.py
+new file mode 100644
+index 0000000..15e9d7e
+--- /dev/null
++++ b/experiments/lane4/scripts/gen_piper_clips.py
+@@ -0,0 +1,204 @@
++import json
++import os
++import urllib.request
++import wave
++from concurrent.futures import ProcessPoolExecutor
++from pathlib import Path
++
++import numpy as np
++from scipy.signal import resample_poly
++
++PIPER_DIR = Path("/tmp/lane4-wake/data/piper_models")
++OUT_ROOT = Path("/tmp/lane4-wake/data/piper_clips")
++
++MODELS = [
++    (
++        "libritts_r",
++        "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/libritts_r/medium/en_US-libritts_r-medium.onnx",
++        "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/libritts_r/medium/en_US-libritts_r-medium.onnx.json",
++        300,
++    ),
++    (
++        "vctk",
++        "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/vctk/medium/en_GB-vctk-medium.onnx",
++        "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/vctk/medium/en_GB-vctk-medium.onnx.json",
++        109,
++    ),
++]
++
++POS_PROMPTS = [
++    "Hey Slate",
++    "Hey, Slate",
++    "Hey Slate!",
++    "Hey Slate?",
++]
++
++HARD_NEGS = [
++    "Hey plate",
++    "Hey state",
++    "Hey skate",
++    "Hey great",
++    "Hey crate",
++    "Hey straight",
++    "Hey flake",
++    "Hey slay",
++    "Hey sleigh",
++    "Hey late",
++    "Hey wait",
++    "Hey gate",
++    "Hey mate",
++    "Hey rate",
++    "Hey date",
++    "Hey Kate",
++    "Hey eight",
++    "Hey snake",
++    "Hey steak",
++    "Hey slave",
++    "Hey blade",
++    "Hey shade",
++    "Hey trade",
++    "Hey grade",
++    "Clean slate",
++    "Blank slate",
++    "Hello slate",
++    "Hi slate",
++    "The slate",
++    "Slate",
++    "Hey Siri",
++    "Hey Google",
++    "Alexa",
++    "Today's date",
++    "Hey there",
++    "Hey slight",
++    "Hey slot",
++    "Hey sled",
++    "Hey sleep",
++    "Hey slide",
++]
++
++
++def trim_and_resample(pcm_bytes: bytes, sr: int) -> np.ndarray:
++    arr = np.frombuffer(pcm_bytes, dtype="<i2").astype(np.float64)
++    if sr == 22050:
++        arr = resample_poly(arr, 320, 441)
++    elif sr != 16000:
++        from math import gcd
++
++        g = gcd(16000, sr)
++        arr = resample_poly(arr, 16000 // g, sr // g)
++    peak = float(np.max(np.abs(arr))) if len(arr) else 0.0
++    if peak < 100.0:
++        return np.zeros(0, dtype=np.int16)
++    nz = np.flatnonzero(np.abs(arr) >= peak * 0.015)
++    if len(nz) == 0:
++        return np.zeros(0, dtype=np.int16)
++    pad = 960
++    start = max(0, int(nz[0]) - pad)
++    end = min(len(arr), int(nz[-1]) + pad)
++    arr = arr[start:end]
++    return np.clip(arr * (24000.0 / max(peak, 1e-6)), -32768, 32767).astype(np.int16)
++
++
++def write_wav(path: Path, pcm: np.ndarray) -> None:
++    with wave.open(str(path), "wb") as w:
++        w.setnchannels(1)
++        w.setsampwidth(2)
++        w.setframerate(16000)
++        w.writeframes(pcm.astype("<i2").tobytes())
++
++
++def synth_one(voice, text: str, sid: int, length_scale: float) -> tuple[bytes, int]:
++    from piper.config import SynthesisConfig
++
++    syn_cfg = SynthesisConfig(speaker_id=sid, length_scale=length_scale, noise_scale=0.667, noise_w_scale=0.8)
++    chunks = list(voice.synthesize(text, syn_config=syn_cfg))
++    if not chunks:
++        return b"", voice.config.sample_rate
++    raw = b"".join(c.audio_int16_bytes for c in chunks)
++    return raw, chunks[0].sample_rate
++
++
++def worker(task: dict) -> tuple[int, int]:
++    os.environ["OMP_NUM_THREADS"] = "2"
++    os.environ["ORT_NUM_THREADS"] = "2"
++    from piper import PiperVoice
++
++    voice = PiperVoice.load(task["onnx_path"])
++    pos_dir = OUT_ROOT / "pos"
++    neg_dir = OUT_ROOT / "hard_neg"
++    rng = np.random.default_rng(task["seed"])
++    p_cnt = 0
++    n_cnt = 0
++    tag = task["tag"]
++
++    for sid in task["speaker_ids"]:
++        for pi in range(task["pos_per_spk"]):
++            prompt = POS_PROMPTS[(sid + pi) % len(POS_PROMPTS)]
++            lscale = float(rng.uniform(0.78, 1.25))
++            out_p = pos_dir / f"p_{tag}_s{sid:04d}_p{pi}.wav"
++            if not out_p.exists():
++                raw, sr = synth_one(voice, prompt, sid, lscale)
++                pcm = trim_and_resample(raw, sr)
++                if len(pcm) >= 4800:
++                    write_wav(out_p, pcm)
++                    p_cnt += 1
++
++        chosen = rng.choice(len(HARD_NEGS), size=task["neg_per_spk"], replace=False)
++        for ni, idx in enumerate(chosen):
++            prompt = HARD_NEGS[int(idx)]
++            lscale = float(rng.uniform(0.80, 1.22))
++            out_n = neg_dir / f"p_{tag}_s{sid:04d}_n{ni:02d}.wav"
++            if not out_n.exists():
++                raw, sr = synth_one(voice, prompt, sid, lscale)
++                pcm = trim_and_resample(raw, sr)
++                if len(pcm) >= 4000:
++                    write_wav(out_n, pcm)
++                    n_cnt += 1
++
++    return p_cnt, n_cnt
++
++
++def main() -> None:
++    PIPER_DIR.mkdir(parents=True, exist_ok=True)
++    (OUT_ROOT / "pos").mkdir(parents=True, exist_ok=True)
++    (OUT_ROOT / "hard_neg").mkdir(parents=True, exist_ok=True)
++
++    tasks = []
++    for tag, onnx_url, json_url, n_spk in MODELS:
++        onnx_p = PIPER_DIR / f"{tag}.onnx"
++        json_p = PIPER_DIR / f"{tag}.onnx.json"
++        if not onnx_p.exists():
++            print(f"Downloading {tag}.onnx...", flush=True)
++            urllib.request.urlretrieve(onnx_url, onnx_p)
++        if not json_p.exists():
++            urllib.request.urlretrieve(json_url, json_p)
++        meta = json.loads(json_p.read_text())
++        max_spk = int(meta.get("num_speakers", 1))
++        rng = np.random.default_rng(777 if tag == "libritts_r" else 888)
++        sids = sorted(rng.choice(max_spk, size=min(n_spk, max_spk), replace=False).tolist())
++        n_workers = 8
++        for w in range(n_workers):
++            part = sids[w::n_workers]
++            if part:
++                tasks.append(
++                    {
++                        "tag": tag,
++                        "onnx_path": str(onnx_p),
++                        "speaker_ids": part,
++                        "pos_per_spk": 3 if tag == "vctk" else 2,
++                        "neg_per_spk": 6 if tag == "vctk" else 4,
++                        "seed": 9000 + len(tasks),
++                    }
++                )
++
++    tp, tn = 0, 0
++    with ProcessPoolExecutor(max_workers=16) as pool:
++        for p, n in pool.map(worker, tasks):
++            tp += p
++            tn += n
++
++    print(json.dumps({"piper_pos": tp, "piper_hard_neg": tn}, indent=2))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/experiments/lane4/scripts/train_lane4.py b/experiments/lane4/scripts/train_lane4.py
+new file mode 100644
+index 0000000..d0189e1
+--- /dev/null
++++ b/experiments/lane4/scripts/train_lane4.py
+@@ -0,0 +1,371 @@
++import argparse
++import json
++import math
++import os
++import queue
++import random
++import threading
++import time
++from pathlib import Path
++
++os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
++
++import numpy as np
++import tensorflow as tf
++from mmap_ninja.ragged import RaggedMmap
++from microwakeword import mixednet, utils
++from microwakeword.layers import modes
++
++
++def spec_augment(spec: np.ndarray, t_max: int, t_cnt: int, f_max: int, f_cnt: int, rng: np.random.Generator) -> np.ndarray:
++    out = spec.copy()
++    t_len, f_len = out.shape
++    for _ in range(t_cnt):
++        if t_max > 0:
++            t = int(rng.integers(0, t_max + 1))
++            if 0 < t < t_len:
++                t0 = int(rng.integers(0, t_len - t + 1))
++                out[t0 : t0 + t, :] = 0.0
++    for _ in range(f_cnt):
++        if f_max > 0:
++            f = int(rng.integers(0, f_max + 1))
++            if 0 < f < f_len:
++                f0 = int(rng.integers(0, f_len - f + 1))
++                out[:, f0 : f0 + f] = 0.0
++    return out
++
++
++def crop_spec(spec: np.ndarray, target_len: int, strategy: str, rng: np.random.Generator, right_jitter: int = 0) -> np.ndarray:
++    n = spec.shape[0]
++    if n > target_len:
++        if strategy == "random":
++            off = int(rng.integers(0, n - target_len + 1))
++        elif strategy == "truncate_start":
++            jit = int(rng.integers(0, min(right_jitter, n - target_len) + 1)) if right_jitter > 0 else 0
++            off = n - target_len - jit
++        else:
++            off = 0
++        arr = spec[off : off + target_len]
++    elif n < target_len:
++        pad = target_len - n
++        arr = np.pad(spec, ((pad, 0), (0, 0)), constant_values=0)
++    else:
++        arr = spec
++    if np.issubdtype(arr.dtype, np.uint16):
++        return arr.astype(np.float32) * 0.0390625
++    return arr.astype(np.float32)
++
++
++class FastSource:
++    def __init__(self, dirs: list[Path], label: float, sample_w: float, penalty_w: float, strategy: str, right_jitter: int = 0):
++        self.mmaps = []
++        self.lengths = []
++        for d in dirs:
++            for mdir in sorted(d.glob("*_mmap")):
++                rm = RaggedMmap(str(mdir))
++                if len(rm) > 0:
++                    self.mmaps.append(rm)
++                    self.lengths.append(len(rm))
++        self.total = sum(self.lengths)
++        self.cum = np.cumsum(self.lengths)
++        self.label = label
++        self.sample_w = sample_w
++        self.penalty_w = penalty_w
++        self.strategy = strategy
++        self.right_jitter = right_jitter
++
++    def sample(self, target_len: int, rng: np.random.Generator) -> np.ndarray:
++        idx = int(rng.integers(0, self.total))
++        m_i = int(np.searchsorted(self.cum, idx, side="right"))
++        sub = idx - (int(self.cum[m_i - 1]) if m_i > 0 else 0)
++        raw = self.mmaps[m_i][sub]
++        return crop_spec(raw, target_len, self.strategy, rng, self.right_jitter)
++
++    def sample_many(self, count: int, target_len: int, rng: np.random.Generator) -> list[np.ndarray]:
++        return [self.sample(target_len, rng) for _ in range(count)]
++
++
++class RepDataAdapter:
++    def __init__(self, sources: list[FastSource], seed: int = 999):
++        self.sources = sources
++        self.rng = np.random.default_rng(seed)
++        weights = np.array([s.sample_w for s in sources], dtype=np.float64)
++        self.probs = weights / weights.sum()
++
++    def get_data(self, mode: str, batch_size: int, features_length: int):
++        xs = np.empty((batch_size, features_length, 40), dtype=np.float32)
++        ys = np.empty((batch_size,), dtype=np.float32)
++        ws = np.empty((batch_size,), dtype=np.float32)
++        picks = self.rng.choice(len(self.sources), size=batch_size, p=self.probs)
++        for i, p in enumerate(picks):
++            src = self.sources[int(p)]
++            xs[i] = src.sample(features_length, self.rng)
++            ys[i] = src.label
++            ws[i] = src.penalty_w
++        return xs, ys, ws
++
++
++def export_streaming_tflite(model, flags, cfg, rep_adapter, out_dir: Path, name: str) -> Path:
++    export_dir = out_dir / f"export_{name}"
++    export_dir.mkdir(parents=True, exist_ok=True)
++    cfg_exp = dict(cfg)
++    cfg_exp["train_dir"] = str(export_dir)
++    inf_model = mixednet.model(flags, shape=cfg["training_input_shape"], batch_size=1)
++    inf_model.set_weights(model.get_weights())
++    utils.convert_model_saved(
++        inf_model,
++        cfg_exp,
++        folder="stream_state_internal",
++        mode=modes.Modes.STREAM_INTERNAL_STATE_INFERENCE,
++    )
++    utils.convert_saved_model_to_tflite(
++        cfg_exp,
++        audio_processor=rep_adapter,
++        path_to_model=str(export_dir / "stream_state_internal"),
++        folder=str(export_dir / "tflite"),
++        fname=f"{name}.tflite",
++        quantize=True,
++    )
++    return export_dir / "tflite" / f"{name}.tflite"
++
++
++def main() -> None:
++    parser = argparse.ArgumentParser()
++    parser.add_argument("--features-dir", type=Path, required=True)
++    parser.add_argument("--out-dir", type=Path, required=True)
++    parser.add_argument("--name", type=str, required=True)
++    parser.add_argument("--stride", type=int, default=4)
++    parser.add_argument("--first-conv-filters", type=int, default=32)
++    parser.add_argument("--first-conv-kernel-size", type=int, default=5)
++    parser.add_argument("--pointwise-filters", type=str, default="64,64,64,64")
++    parser.add_argument("--mixconv-kernel-sizes", type=str, default="[5],[7,11],[9,15],[23]")
++    parser.add_argument("--repeat-in-block", type=str, default="1,1,1,1")
++    parser.add_argument("--residual-connection", type=str, default="0,0,0,0")
++    parser.add_argument("--spatial-attention", type=int, default=0)
++    parser.add_argument("--pooled", type=int, default=0)
++    parser.add_argument("--max-pool", type=int, default=0)
++    parser.add_argument("--clip-duration-ms", type=int, default=1500)
++    parser.add_argument("--steps", type=int, default=10000)
++    parser.add_argument("--batch-size", type=int, default=128)
++    parser.add_argument("--lr-max", type=float, default=1.5e-3)
++    parser.add_argument("--lr-min", type=float, default=4e-5)
++    parser.add_argument("--weight-decay", type=float, default=1e-4)
++    parser.add_argument("--pos-weight", type=float, default=1.0)
++    parser.add_argument("--neg-weight", type=float, default=1.2)
++    parser.add_argument("--hard-neg-penalty", type=float, default=2.5)
++    parser.add_argument("--hard-neg-sampling", type=float, default=3.2)
++    parser.add_argument("--label-smoothing", type=float, default=0.01)
++    parser.add_argument("--ema-decay", type=float, default=0.995)
++    parser.add_argument("--seed", type=int, default=42)
++    parser.add_argument("--threads", type=int, default=16)
++    parser.add_argument("--eval-every", type=int, default=1000)
++    args = parser.parse_args()
++
++    tf.config.threading.set_intra_op_parallelism_threads(args.threads)
++    tf.config.threading.set_inter_op_parallelism_threads(2)
++    tf.keras.utils.set_random_seed(args.seed)
++    random.seed(args.seed)
++    np.random.seed(args.seed)
++
++    args.out_dir.mkdir(parents=True, exist_ok=True)
++    flags = argparse.Namespace(
++        pointwise_filters=args.pointwise_filters,
++        residual_connection=args.residual_connection,
++        repeat_in_block=args.repeat_in_block,
++        mixconv_kernel_sizes=args.mixconv_kernel_sizes,
++        max_pool=args.max_pool,
++        first_conv_filters=args.first_conv_filters,
++        first_conv_kernel_size=args.first_conv_kernel_size,
++        spatial_attention=args.spatial_attention,
++        pooled=args.pooled,
++        stride=args.stride,
++    )
++
++    dropped = mixednet.spectrogram_slices_dropped(flags)
++    desired_samples = int(16000 * args.clip_duration_ms / 1000)
++    final_layer = 1 + int((desired_samples - 480) / (args.stride * 160))
++    spec_len = final_layer + dropped
++    if spec_len % args.stride != 0:
++        spec_len += args.stride - (spec_len % args.stride)
++
++    cfg = {
++        "stride": args.stride,
++        "window_step_ms": 10,
++        "spectrogram_length": spec_len,
++        "spectrogram_length_final_layer": final_layer,
++        "batch_size": args.batch_size,
++        "flags": vars(flags),
++    }
++    cfg["training_input_shape"] = modes.get_input_data_shape(cfg, modes.Modes.TRAINING)
++
++    hf_root = Path("/tmp/lane4-wake/data/hf_neg")
++    train_sources = [
++        FastSource([args.features_dir / "pos_el/training"], 1.0, 2.8, args.pos_weight, "truncate_start", right_jitter=6),
++        FastSource([args.features_dir / "pos_kokoro/training"], 1.0, 2.2, args.pos_weight, "truncate_start", right_jitter=6),
++        FastSource([args.features_dir / "neg_hard_board/training"], 0.0, args.hard_neg_sampling, args.hard_neg_penalty, "truncate_start", right_jitter=12),
++        FastSource([args.features_dir / "neg_noise_board/training"], 0.0, 0.7, 1.5, "random"),
++        FastSource([hf_root / "no_speech/no_speech/training"], 0.0, 1.4, 1.5, "random"),
++        FastSource([hf_root / "speech/speech/training"], 0.0, 2.4, 2.0, "random"),
++        FastSource([hf_root / "dinner_party/dinner_party/training"], 0.0, 1.5, 2.0, "random"),
++    ]
++    val_pos_el = FastSource([args.features_dir / "pos_el/validation"], 1.0, 1.0, 1.0, "truncate_start")
++    val_pos_k = FastSource([args.features_dir / "pos_kokoro/validation"], 1.0, 1.0, 1.0, "truncate_start")
++    val_neg_hard = FastSource([args.features_dir / "neg_hard_board/validation"], 0.0, 1.0, 1.0, "truncate_start")
++    val_neg_noise = FastSource([args.features_dir / "neg_noise_board/validation"], 0.0, 1.0, 1.0, "random")
++
++    val_rng = np.random.default_rng(args.seed + 777)
++    val_x_list = (
++        val_pos_el.sample_many(600, spec_len, val_rng)
++        + val_pos_k.sample_many(600, spec_len, val_rng)
++        + val_neg_hard.sample_many(1200, spec_len, val_rng)
++        + val_neg_noise.sample_many(200, spec_len, val_rng)
++    )
++    val_x = np.stack(val_x_list, axis=0)
++    val_y = np.array([1.0] * 1200 + [0.0] * 1400, dtype=np.float32)
++
++    model = mixednet.model(flags, cfg["training_input_shape"], batch_size=None)
++    print(f"Model {args.name}: params={model.count_params()}, spec_len={spec_len}, stride={args.stride}", flush=True)
++
++    optimizer = tf.keras.optimizers.AdamW(
++        learning_rate=args.lr_max,
++        weight_decay=args.weight_decay,
++        clipnorm=1.0,
++    )
++    bce = tf.keras.losses.BinaryCrossentropy(
++        from_logits=False,
++        label_smoothing=args.label_smoothing,
++        reduction="none",
++    )
++
++    @tf.function
++    def train_step(x, y, w):
++        with tf.GradientTape() as tape:
++            preds = model(x, training=True)
++            per_sample = bce(y, preds)
++            loss = tf.reduce_mean(per_sample * w)
++        grads = tape.gradient(loss, model.trainable_variables)
++        optimizer.apply_gradients(zip(grads, model.trainable_variables))
++        return loss, preds
++
++    weights_arr = np.array([s.sample_w for s in train_sources], dtype=np.float64)
++    probs = weights_arr / weights_arr.sum()
++
++    batch_q: queue.Queue = queue.Queue(maxsize=12)
++    stop_ev = threading.Event()
++
++    def producer():
++        rng = np.random.default_rng(args.seed + 12345)
++        step_idx = 0
++        while not stop_ev.is_set() and step_idx < args.steps + 8:
++            step_idx += 1
++            frac = step_idx / max(1, args.steps)
++            if frac < 0.7:
++                t_max, t_cnt, f_max, f_cnt = 10, 2, 5, 2
++            else:
++                t_max, t_cnt, f_max, f_cnt = 6, 1, 3, 1
++            xs = np.empty((args.batch_size, spec_len, 40), dtype=np.float32)
++            ys = np.empty((args.batch_size, 1), dtype=np.float32)
++            ws = np.empty((args.batch_size,), dtype=np.float32)
++            picks = rng.choice(len(train_sources), size=args.batch_size, p=probs)
++            for i, p in enumerate(picks):
++                src = train_sources[int(p)]
++                sp = src.sample(spec_len, rng)
++                if rng.random() < 0.75:
++                    sp = spec_augment(sp, t_max, t_cnt, f_max, f_cnt, rng)
++                xs[i] = sp
++                ys[i, 0] = src.label
++                ws[i] = src.penalty_w * (1.0 if src.label > 0.5 else args.neg_weight)
++            batch_q.put((xs, ys, ws))
++
++    prod_thread = threading.Thread(target=producer, daemon=True)
++    prod_thread.start()
++
++    ema_weights = [w.copy() for w in model.get_weights()]
++    best_score = -1.0
++    best_weights = None
++    best_ema_weights = None
++    warmup_steps = min(500, args.steps // 10)
++    t0 = time.time()
++    loss_acc = 0.0
++
++    for step in range(1, args.steps + 1):
++        if step <= warmup_steps:
++            lr = args.lr_max * (step / max(1, warmup_steps))
++        else:
++            prog = (step - warmup_steps) / max(1, args.steps - warmup_steps)
++            lr = args.lr_min + 0.5 * (args.lr_max - args.lr_min) * (1.0 + math.cos(math.pi * prog))
++        optimizer.learning_rate.assign(lr)
++
++        xs, ys, ws = batch_q.get()
++        loss_t, _ = train_step(
++            tf.convert_to_tensor(xs),
++            tf.convert_to_tensor(ys),
++            tf.convert_to_tensor(ws),
++        )
++        loss_acc += float(loss_t.numpy())
++
++        if step % 4 == 0:
++            d = args.ema_decay if step > warmup_steps else 0.9
++            cur_w = model.get_weights()
++            for i in range(len(ema_weights)):
++                if np.issubdtype(ema_weights[i].dtype, np.floating):
++                    ema_weights[i] = d * ema_weights[i] + (1.0 - d) * cur_w[i]
++                else:
++                    ema_weights[i] = cur_w[i].copy()
++
++        if step % args.eval_every == 0 or step == args.steps:
++            raw_w = [w.copy() for w in model.get_weights()]
++            model.set_weights(ema_weights)
++            preds = model.predict(val_x, batch_size=256, verbose=0).reshape(-1)
++            pos_p = preds[val_y > 0.5]
++            neg_p = preds[val_y < 0.5]
++            rec90 = float(np.mean(pos_p >= 0.90))
++            rec95 = float(np.mean(pos_p >= 0.95))
++            fp90 = float(np.mean(neg_p >= 0.90))
++            fp95 = float(np.mean(neg_p >= 0.95))
++            pos_p05 = float(np.percentile(pos_p, 5))
++            neg_p99 = float(np.percentile(neg_p, 99))
++            score = rec95 - 3.0 * fp95 + 0.3 * (pos_p05 - neg_p99)
++            elapsed = time.time() - t0
++            print(
++                f"[{args.name}] step={step:5d} lr={lr:.5f} loss={loss_acc / args.eval_every:.4f} "
++                f"rec@90={rec90:.4f} rec@95={rec95:.4f} fp@90={fp90:.4f} fp@95={fp95:.4f} "
++                f"p05={pos_p05:.3f} n99={neg_p99:.3f} score={score:.4f} t={elapsed:.0f}s",
++                flush=True,
++            )
++            loss_acc = 0.0
++            if score > best_score:
++                best_score = score
++                best_ema_weights = [w.copy() for w in ema_weights]
++                best_weights = raw_w
++            model.set_weights(raw_w)
++
++    stop_ev.set()
++    rep_adapter = RepDataAdapter(train_sources, seed=args.seed + 999)
++
++    model.set_weights(best_ema_weights if best_ema_weights is not None else ema_weights)
++    tflite_ema = export_streaming_tflite(model, flags, cfg, rep_adapter, args.out_dir, f"{args.name}_ema")
++    print(f"Exported EMA TFLite: {tflite_ema} ({tflite_ema.stat().st_size} bytes)", flush=True)
++
++    model.set_weights(best_weights if best_weights is not None else model.get_weights())
++    tflite_raw = export_streaming_tflite(model, flags, cfg, rep_adapter, args.out_dir, f"{args.name}_raw")
++    print(f"Exported RAW TFLite: {tflite_raw} ({tflite_raw.stat().st_size} bytes)", flush=True)
++
++    summary = {
++        "name": args.name,
++        "params": int(model.count_params()),
++        "spec_len": spec_len,
++        "stride": args.stride,
++        "best_val_score": round(best_score, 4),
++        "tflite_ema": str(tflite_ema),
++        "tflite_ema_bytes": tflite_ema.stat().st_size,
++        "tflite_raw": str(tflite_raw),
++        "tflite_raw_bytes": tflite_raw.stat().st_size,
++        "seconds": round(time.time() - t0, 1),
++    }
++    (args.out_dir / f"{args.name}_train_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
++    print(json.dumps(summary, indent=2), flush=True)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/experiments/lane4/scripts/train_lane4_v2.py b/experiments/lane4/scripts/train_lane4_v2.py
+new file mode 100644
+index 0000000..ba89ae0
+--- /dev/null
++++ b/experiments/lane4/scripts/train_lane4_v2.py
+@@ -0,0 +1,383 @@
++import argparse
++import json
++import math
++import os
++import queue
++import random
++import threading
++import time
++from pathlib import Path
++
++os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
++
++import numpy as np
++import tensorflow as tf
++from mmap_ninja.ragged import RaggedMmap
++from microwakeword import mixednet, utils
++from microwakeword.layers import modes
++
++
++def spec_augment(spec: np.ndarray, t_max: int, t_cnt: int, f_max: int, f_cnt: int, rng: np.random.Generator) -> np.ndarray:
++    out = spec.copy()
++    t_len, f_len = out.shape
++    for _ in range(t_cnt):
++        if t_max > 0:
++            t = int(rng.integers(0, t_max + 1))
++            if 0 < t < t_len:
++                t0 = int(rng.integers(0, t_len - t + 1))
++                out[t0 : t0 + t, :] = 0.0
++    for _ in range(f_cnt):
++        if f_max > 0:
++            f = int(rng.integers(0, f_max + 1))
++            if 0 < f < f_len:
++                f0 = int(rng.integers(0, f_len - f + 1))
++                out[:, f0 : f0 + f] = 0.0
++    return out
++
++
++def crop_spec(spec: np.ndarray, target_len: int, strategy: str, rng: np.random.Generator, right_jitter: int = 0) -> np.ndarray:
++    n = spec.shape[0]
++    if n > target_len:
++        if strategy == "random":
++            off = int(rng.integers(0, n - target_len + 1))
++        elif strategy == "truncate_start":
++            jit = int(rng.integers(0, min(right_jitter, n - target_len) + 1)) if right_jitter > 0 else 0
++            off = n - target_len - jit
++        else:
++            off = 0
++        arr = spec[off : off + target_len]
++    elif n < target_len:
++        pad = target_len - n
++        arr = np.pad(spec, ((pad, 0), (0, 0)), constant_values=0)
++    else:
++        arr = spec
++    if np.issubdtype(arr.dtype, np.uint16):
++        return arr.astype(np.float32) * 0.0390625
++    return arr.astype(np.float32)
++
++
++class FastSource:
++    def __init__(self, dirs: list[Path], label: float, sample_w: float, penalty_w: float, strategy: str, right_jitter: int = 0):
++        self.mmaps = []
++        self.lengths = []
++        for d in dirs:
++            if not d.exists():
++                continue
++            for mdir in sorted(d.glob("*_mmap")):
++                rm = RaggedMmap(str(mdir))
++                if len(rm) > 0:
++                    self.mmaps.append(rm)
++                    self.lengths.append(len(rm))
++        self.total = sum(self.lengths)
++        self.cum = np.cumsum(self.lengths)
++        self.label = label
++        self.sample_w = sample_w
++        self.penalty_w = penalty_w
++        self.strategy = strategy
++        self.right_jitter = right_jitter
++
++    def sample(self, target_len: int, rng: np.random.Generator) -> np.ndarray:
++        idx = int(rng.integers(0, self.total))
++        m_i = int(np.searchsorted(self.cum, idx, side="right"))
++        sub = idx - (int(self.cum[m_i - 1]) if m_i > 0 else 0)
++        raw = self.mmaps[m_i][sub]
++        return crop_spec(raw, target_len, self.strategy, rng, self.right_jitter)
++
++    def sample_many(self, count: int, target_len: int, rng: np.random.Generator) -> list[np.ndarray]:
++        return [self.sample(target_len, rng) for _ in range(count)]
++
++
++class RepDataAdapter:
++    def __init__(self, sources: list[FastSource], seed: int = 999):
++        self.sources = sources
++        self.rng = np.random.default_rng(seed)
++        weights = np.array([s.sample_w for s in sources], dtype=np.float64)
++        self.probs = weights / weights.sum()
++
++    def get_data(self, mode: str, batch_size: int, features_length: int):
++        xs = np.empty((batch_size, features_length, 40), dtype=np.float32)
++        ys = np.empty((batch_size,), dtype=np.float32)
++        ws = np.empty((batch_size,), dtype=np.float32)
++        picks = self.rng.choice(len(self.sources), size=batch_size, p=self.probs)
++        for i, p in enumerate(picks):
++            src = self.sources[int(p)]
++            xs[i] = src.sample(features_length, self.rng)
++            ys[i] = src.label
++            ws[i] = src.penalty_w
++        return xs, ys, ws
++
++
++def export_streaming_tflite(model, flags, cfg, rep_adapter, out_dir: Path, name: str) -> Path:
++    export_dir = out_dir / f"export_{name}"
++    export_dir.mkdir(parents=True, exist_ok=True)
++    cfg_exp = dict(cfg)
++    cfg_exp["train_dir"] = str(export_dir)
++    inf_model = mixednet.model(flags, shape=cfg["training_input_shape"], batch_size=1)
++    inf_model.set_weights(model.get_weights())
++    utils.convert_model_saved(
++        inf_model,
++        cfg_exp,
++        folder="stream_state_internal",
++        mode=modes.Modes.STREAM_INTERNAL_STATE_INFERENCE,
++    )
++    utils.convert_saved_model_to_tflite(
++        cfg_exp,
++        audio_processor=rep_adapter,
++        path_to_model=str(export_dir / "stream_state_internal"),
++        folder=str(export_dir / "tflite"),
++        fname=f"{name}.tflite",
++        quantize=True,
++    )
++    return export_dir / "tflite" / f"{name}.tflite"
++
++
++def main() -> None:
++    parser = argparse.ArgumentParser()
++    parser.add_argument("--features-dir", type=Path, required=True)
++    parser.add_argument("--out-dir", type=Path, required=True)
++    parser.add_argument("--name", type=str, required=True)
++    parser.add_argument("--stride", type=int, default=3)
++    parser.add_argument("--first-conv-filters", type=int, default=40)
++    parser.add_argument("--first-conv-kernel-size", type=int, default=5)
++    parser.add_argument("--pointwise-filters", type=str, default="64,64,72,72")
++    parser.add_argument("--mixconv-kernel-sizes", type=str, default="[5],[7,11],[9,15],[21]")
++    parser.add_argument("--repeat-in-block", type=str, default="1,1,1,1")
++    parser.add_argument("--residual-connection", type=str, default="0,0,0,0")
++    parser.add_argument("--spatial-attention", type=int, default=0)
++    parser.add_argument("--pooled", type=int, default=0)
++    parser.add_argument("--max-pool", type=int, default=0)
++    parser.add_argument("--clip-duration-ms", type=int, default=1450)
++    parser.add_argument("--steps", type=int, default=14000)
++    parser.add_argument("--batch-size", type=int, default=128)
++    parser.add_argument("--lr-max", type=float, default=1.5e-3)
++    parser.add_argument("--lr-min", type=float, default=3e-5)
++    parser.add_argument("--weight-decay", type=float, default=1e-4)
++    parser.add_argument("--pos-weight", type=float, default=1.0)
++    parser.add_argument("--neg-weight", type=float, default=1.2)
++    parser.add_argument("--hard-neg-penalty", type=float, default=3.2)
++    parser.add_argument("--hard-neg-sampling", type=float, default=3.8)
++    parser.add_argument("--label-smoothing", type=float, default=0.0)
++    parser.add_argument("--focal-gamma", type=float, default=0.0)
++    parser.add_argument("--ema-decay", type=float, default=0.996)
++    parser.add_argument("--seed", type=int, default=42)
++    parser.add_argument("--threads", type=int, default=16)
++    parser.add_argument("--eval-every", type=int, default=1000)
++    args = parser.parse_args()
++
++    tf.config.threading.set_intra_op_parallelism_threads(args.threads)
++    tf.config.threading.set_inter_op_parallelism_threads(2)
++    tf.keras.utils.set_random_seed(args.seed)
++    random.seed(args.seed)
++    np.random.seed(args.seed)
++
++    args.out_dir.mkdir(parents=True, exist_ok=True)
++    flags = argparse.Namespace(
++        pointwise_filters=args.pointwise_filters,
++        residual_connection=args.residual_connection,
++        repeat_in_block=args.repeat_in_block,
++        mixconv_kernel_sizes=args.mixconv_kernel_sizes,
++        max_pool=args.max_pool,
++        first_conv_filters=args.first_conv_filters,
++        first_conv_kernel_size=args.first_conv_kernel_size,
++        spatial_attention=args.spatial_attention,
++        pooled=args.pooled,
++        stride=args.stride,
++    )
++
++    dropped = mixednet.spectrogram_slices_dropped(flags)
++    desired_samples = int(16000 * args.clip_duration_ms / 1000)
++    final_layer = 1 + int((desired_samples - 480) / (args.stride * 160))
++    spec_len = final_layer + dropped
++    if spec_len % args.stride != 0:
++        spec_len += args.stride - (spec_len % args.stride)
++
++    cfg = {
++        "stride": args.stride,
++        "window_step_ms": 10,
++        "spectrogram_length": spec_len,
++        "spectrogram_length_final_layer": final_layer,
++        "batch_size": args.batch_size,
++        "flags": vars(flags),
++    }
++    cfg["training_input_shape"] = modes.get_input_data_shape(cfg, modes.Modes.TRAINING)
++
++    hf_root = Path("/tmp/lane4-wake/data/hf_neg")
++    train_sources = [
++        FastSource([args.features_dir / "pos_el/training"], 1.0, 2.2, args.pos_weight, "truncate_start", right_jitter=6),
++        FastSource([args.features_dir / "pos_kokoro/training"], 1.0, 1.8, args.pos_weight, "truncate_start", right_jitter=6),
++        FastSource([args.features_dir / "pos_piper/training"], 1.0, 1.8, args.pos_weight, "truncate_start", right_jitter=6),
++        FastSource([args.features_dir / "neg_hard_board/training"], 0.0, args.hard_neg_sampling, args.hard_neg_penalty, "truncate_start", right_jitter=14),
++        FastSource([args.features_dir / "neg_broad_board/training"], 0.0, 1.0, 2.0, "truncate_start", right_jitter=16),
++        FastSource([args.features_dir / "neg_noise_board/training"], 0.0, 0.7, 1.5, "random"),
++        FastSource([hf_root / "no_speech/no_speech/training"], 0.0, 1.5, 1.6, "random"),
++        FastSource([hf_root / "speech/speech/training"], 0.0, 2.4, 2.2, "random"),
++        FastSource([hf_root / "dinner_party/dinner_party/training"], 0.0, 1.6, 2.2, "random"),
++    ]
++    val_pos_el = FastSource([args.features_dir / "pos_el/validation"], 1.0, 1.0, 1.0, "truncate_start")
++    val_pos_k = FastSource([args.features_dir / "pos_kokoro/validation"], 1.0, 1.0, 1.0, "truncate_start")
++    val_pos_p = FastSource([args.features_dir / "pos_piper/validation"], 1.0, 1.0, 1.0, "truncate_start")
++    val_neg_hard = FastSource([args.features_dir / "neg_hard_board/validation"], 0.0, 1.0, 1.0, "truncate_start")
++    val_neg_noise = FastSource([args.features_dir / "neg_noise_board/validation"], 0.0, 1.0, 1.0, "random")
++
++    val_rng = np.random.default_rng(args.seed + 777)
++    val_x_list = (
++        val_pos_el.sample_many(500, spec_len, val_rng)
++        + val_pos_k.sample_many(500, spec_len, val_rng)
++        + val_pos_p.sample_many(500, spec_len, val_rng)
++        + val_neg_hard.sample_many(1500, spec_len, val_rng)
++        + val_neg_noise.sample_many(200, spec_len, val_rng)
++    )
++    val_x = np.stack(val_x_list, axis=0)
++    val_y = np.array([1.0] * 1500 + [0.0] * 1700, dtype=np.float32)
++
++    model = mixednet.model(flags, cfg["training_input_shape"], batch_size=None)
++    print(f"Model {args.name}: params={model.count_params()}, spec_len={spec_len}, stride={args.stride}", flush=True)
++
++    optimizer = tf.keras.optimizers.AdamW(
++        learning_rate=args.lr_max,
++        weight_decay=args.weight_decay,
++        clipnorm=1.0,
++    )
++    bce = tf.keras.losses.BinaryCrossentropy(
++        from_logits=False,
++        label_smoothing=args.label_smoothing,
++        reduction="none",
++    )
++    focal_gamma = float(args.focal_gamma)
++
++    @tf.function
++    def train_step(x, y, w):
++        with tf.GradientTape() as tape:
++            preds = model(x, training=True)
++            per_sample = bce(y, preds)
++            if focal_gamma > 0.0:
++                p_clip = tf.clip_by_value(preds, 1e-6, 1.0 - 1e-6)
++                pt = tf.squeeze(y * p_clip + (1.0 - y) * (1.0 - p_clip), axis=-1)
++                per_sample = per_sample * tf.pow(1.0 - pt, focal_gamma)
++            loss = tf.reduce_mean(per_sample * w)
++        grads = tape.gradient(loss, model.trainable_variables)
++        optimizer.apply_gradients(zip(grads, model.trainable_variables))
++        return loss, preds
++
++    weights_arr = np.array([s.sample_w for s in train_sources], dtype=np.float64)
++    probs = weights_arr / weights_arr.sum()
++
++    batch_q: queue.Queue = queue.Queue(maxsize=12)
++    stop_ev = threading.Event()
++
++    def producer():
++        rng = np.random.default_rng(args.seed + 12345)
++        step_idx = 0
++        while not stop_ev.is_set() and step_idx < args.steps + 8:
++            step_idx += 1
++            frac = step_idx / max(1, args.steps)
++            if frac < 0.65:
++                t_max, t_cnt, f_max, f_cnt = 10, 2, 5, 2
++            else:
++                t_max, t_cnt, f_max, f_cnt = 5, 1, 3, 1
++            xs = np.empty((args.batch_size, spec_len, 40), dtype=np.float32)
++            ys = np.empty((args.batch_size, 1), dtype=np.float32)
++            ws = np.empty((args.batch_size,), dtype=np.float32)
++            picks = rng.choice(len(train_sources), size=args.batch_size, p=probs)
++            for i, p in enumerate(picks):
++                src = train_sources[int(p)]
++                sp = src.sample(spec_len, rng)
++                if rng.random() < 0.75:
++                    sp = spec_augment(sp, t_max, t_cnt, f_max, f_cnt, rng)
++                xs[i] = sp
++                ys[i, 0] = src.label
++                ws[i] = src.penalty_w * (1.0 if src.label > 0.5 else args.neg_weight)
++            batch_q.put((xs, ys, ws))
++
++    prod_thread = threading.Thread(target=producer, daemon=True)
++    prod_thread.start()
++
++    ema_weights = [w.copy() for w in model.get_weights()]
++    best_score = -10.0
++    best_weights = None
++    best_ema_weights = None
++    warmup_steps = min(600, args.steps // 10)
++    t0 = time.time()
++    loss_acc = 0.0
++
++    for step in range(1, args.steps + 1):
++        if step <= warmup_steps:
++            lr = args.lr_max * (step / max(1, warmup_steps))
++        else:
++            prog = (step - warmup_steps) / max(1, args.steps - warmup_steps)
++            lr = args.lr_min + 0.5 * (args.lr_max - args.lr_min) * (1.0 + math.cos(math.pi * prog))
++        optimizer.learning_rate.assign(lr)
++
++        xs, ys, ws = batch_q.get()
++        loss_t, _ = train_step(
++            tf.convert_to_tensor(xs),
++            tf.convert_to_tensor(ys),
++            tf.convert_to_tensor(ws),
++        )
++        loss_acc += float(loss_t.numpy())
++
++        if step % 4 == 0:
++            d = args.ema_decay if step > warmup_steps else 0.9
++            cur_w = model.get_weights()
++            for i in range(len(ema_weights)):
++                if np.issubdtype(ema_weights[i].dtype, np.floating):
++                    ema_weights[i] = d * ema_weights[i] + (1.0 - d) * cur_w[i]
++                else:
++                    ema_weights[i] = cur_w[i].copy()
++
++        if step % args.eval_every == 0 or step == args.steps:
++            raw_w = [w.copy() for w in model.get_weights()]
++            model.set_weights(ema_weights)
++            preds = model.predict(val_x, batch_size=256, verbose=0).reshape(-1)
++            pos_p = preds[val_y > 0.5]
++            neg_p = preds[val_y < 0.5]
++            rec90 = float(np.mean(pos_p >= 0.90))
++            rec95 = float(np.mean(pos_p >= 0.95))
++            fp90 = float(np.mean(neg_p >= 0.90))
++            fp95 = float(np.mean(neg_p >= 0.95))
++            pos_p05 = float(np.percentile(pos_p, 5))
++            neg_p99 = float(np.percentile(neg_p, 99))
++            score = rec95 - 4.0 * fp95 + 0.35 * (pos_p05 - neg_p99)
++            elapsed = time.time() - t0
++            print(
++                f"[{args.name}] step={step:5d} lr={lr:.5f} loss={loss_acc / args.eval_every:.4f} "
++                f"rec@90={rec90:.4f} rec@95={rec95:.4f} fp@90={fp90:.4f} fp@95={fp95:.4f} "
++                f"p05={pos_p05:.3f} n99={neg_p99:.3f} score={score:.4f} t={elapsed:.0f}s",
++                flush=True,
++            )
++            loss_acc = 0.0
++            if score > best_score:
++                best_score = score
++                best_ema_weights = [w.copy() for w in ema_weights]
++                best_weights = raw_w
++            model.set_weights(raw_w)
++
++    stop_ev.set()
++    rep_adapter = RepDataAdapter(train_sources, seed=args.seed + 999)
++
++    model.set_weights(best_ema_weights if best_ema_weights is not None else ema_weights)
++    tflite_ema = export_streaming_tflite(model, flags, cfg, rep_adapter, args.out_dir, f"{args.name}_ema")
++    print(f"Exported EMA TFLite: {tflite_ema} ({tflite_ema.stat().st_size} bytes)", flush=True)
++
++    model.set_weights(best_weights if best_weights is not None else model.get_weights())
++    tflite_raw = export_streaming_tflite(model, flags, cfg, rep_adapter, args.out_dir, f"{args.name}_raw")
++    print(f"Exported RAW TFLite: {tflite_raw} ({tflite_raw.stat().st_size} bytes)", flush=True)
++
++    summary = {
++        "name": args.name,
++        "params": int(model.count_params()),
++        "spec_len": spec_len,
++        "stride": args.stride,
++        "best_val_score": round(best_score, 4),
++        "tflite_ema": str(tflite_ema),
++        "tflite_ema_bytes": tflite_ema.stat().st_size,
++        "tflite_raw": str(tflite_raw),
++        "tflite_raw_bytes": tflite_raw.stat().st_size,
++        "seconds": round(time.time() - t0, 1),
++    }
++    (args.out_dir / f"{args.name}_train_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
++    print(json.dumps(summary, indent=2), flush=True)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/experiments/lane4/scripts/train_lane4_v3.py b/experiments/lane4/scripts/train_lane4_v3.py
+new file mode 100644
+index 0000000..6c3702f
+--- /dev/null
++++ b/experiments/lane4/scripts/train_lane4_v3.py
+@@ -0,0 +1,383 @@
++import argparse
++import json
++import math
++import os
++import queue
++import random
++import threading
++import time
++from pathlib import Path
++
++os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
++
++import numpy as np
++import tensorflow as tf
++from mmap_ninja.ragged import RaggedMmap
++from microwakeword import mixednet, utils
++from microwakeword.layers import modes
++
++
++def spec_augment(spec: np.ndarray, t_max: int, t_cnt: int, f_max: int, f_cnt: int, rng: np.random.Generator) -> np.ndarray:
++    out = spec.copy()
++    t_len, f_len = out.shape
++    for _ in range(t_cnt):
++        if t_max > 0:
++            t = int(rng.integers(0, t_max + 1))
++            if 0 < t < t_len:
++                t0 = int(rng.integers(0, t_len - t + 1))
++                out[t0 : t0 + t, :] = 0.0
++    for _ in range(f_cnt):
++        if f_max > 0:
++            f = int(rng.integers(0, f_max + 1))
++            if 0 < f < f_len:
++                f0 = int(rng.integers(0, f_len - f + 1))
++                out[:, f0 : f0 + f] = 0.0
++    return out
++
++
++def crop_spec(spec: np.ndarray, target_len: int, strategy: str, rng: np.random.Generator, right_jitter: int = 0) -> np.ndarray:
++    n = spec.shape[0]
++    if n > target_len:
++        if strategy == "random":
++            off = int(rng.integers(0, n - target_len + 1))
++        elif strategy == "truncate_start":
++            jit = int(rng.integers(0, min(right_jitter, n - target_len) + 1)) if right_jitter > 0 else 0
++            off = n - target_len - jit
++        else:
++            off = 0
++        arr = spec[off : off + target_len]
++    elif n < target_len:
++        pad = target_len - n
++        arr = np.pad(spec, ((pad, 0), (0, 0)), constant_values=0)
++    else:
++        arr = spec
++    if np.issubdtype(arr.dtype, np.uint16):
++        return arr.astype(np.float32) * 0.0390625
++    return arr.astype(np.float32)
++
++
++class FastSource:
++    def __init__(self, dirs: list[Path], label: float, sample_w: float, penalty_w: float, strategy: str, right_jitter: int = 0):
++        self.mmaps = []
++        self.lengths = []
++        for d in dirs:
++            if not d.exists():
++                continue
++            for mdir in sorted(d.glob("*_mmap")):
++                rm = RaggedMmap(str(mdir))
++                if len(rm) > 0:
++                    self.mmaps.append(rm)
++                    self.lengths.append(len(rm))
++        self.total = sum(self.lengths)
++        self.cum = np.cumsum(self.lengths)
++        self.label = label
++        self.sample_w = sample_w
++        self.penalty_w = penalty_w
++        self.strategy = strategy
++        self.right_jitter = right_jitter
++
++    def sample(self, target_len: int, rng: np.random.Generator) -> np.ndarray:
++        idx = int(rng.integers(0, self.total))
++        m_i = int(np.searchsorted(self.cum, idx, side="right"))
++        sub = idx - (int(self.cum[m_i - 1]) if m_i > 0 else 0)
++        raw = self.mmaps[m_i][sub]
++        return crop_spec(raw, target_len, self.strategy, rng, self.right_jitter)
++
++    def sample_many(self, count: int, target_len: int, rng: np.random.Generator) -> list[np.ndarray]:
++        return [self.sample(target_len, rng) for _ in range(count)]
++
++
++class RepDataAdapter:
++    def __init__(self, sources: list[FastSource], seed: int = 999):
++        self.sources = sources
++        self.rng = np.random.default_rng(seed)
++        weights = np.array([s.sample_w for s in sources], dtype=np.float64)
++        self.probs = weights / weights.sum()
++
++    def get_data(self, mode: str, batch_size: int, features_length: int):
++        xs = np.empty((batch_size, features_length, 40), dtype=np.float32)
++        ys = np.empty((batch_size,), dtype=np.float32)
++        ws = np.empty((batch_size,), dtype=np.float32)
++        picks = self.rng.choice(len(self.sources), size=batch_size, p=self.probs)
++        for i, p in enumerate(picks):
++            src = self.sources[int(p)]
++            xs[i] = src.sample(features_length, self.rng)
++            ys[i] = src.label
++            ws[i] = src.penalty_w
++        return xs, ys, ws
++
++
++def export_streaming_tflite(model, flags, cfg, rep_adapter, out_dir: Path, name: str) -> Path:
++    export_dir = out_dir / f"export_{name}"
++    export_dir.mkdir(parents=True, exist_ok=True)
++    cfg_exp = dict(cfg)
++    cfg_exp["train_dir"] = str(export_dir)
++    inf_model = mixednet.model(flags, shape=cfg["training_input_shape"], batch_size=1)
++    inf_model.set_weights(model.get_weights())
++    utils.convert_model_saved(
++        inf_model,
++        cfg_exp,
++        folder="stream_state_internal",
++        mode=modes.Modes.STREAM_INTERNAL_STATE_INFERENCE,
++    )
++    utils.convert_saved_model_to_tflite(
++        cfg_exp,
++        audio_processor=rep_adapter,
++        path_to_model=str(export_dir / "stream_state_internal"),
++        folder=str(export_dir / "tflite"),
++        fname=f"{name}.tflite",
++        quantize=True,
++    )
++    return export_dir / "tflite" / f"{name}.tflite"
++
++
++def main() -> None:
++    parser = argparse.ArgumentParser()
++    parser.add_argument("--features-dir", type=Path, required=True)
++    parser.add_argument("--out-dir", type=Path, required=True)
++    parser.add_argument("--name", type=str, required=True)
++    parser.add_argument("--stride", type=int, default=3)
++    parser.add_argument("--first-conv-filters", type=int, default=40)
++    parser.add_argument("--first-conv-kernel-size", type=int, default=5)
++    parser.add_argument("--pointwise-filters", type=str, default="64,72,72,72")
++    parser.add_argument("--mixconv-kernel-sizes", type=str, default="[5],[7,11],[9,15],[21]")
++    parser.add_argument("--repeat-in-block", type=str, default="1,1,1,1")
++    parser.add_argument("--residual-connection", type=str, default="0,1,1,1")
++    parser.add_argument("--spatial-attention", type=int, default=0)
++    parser.add_argument("--pooled", type=int, default=0)
++    parser.add_argument("--max-pool", type=int, default=0)
++    parser.add_argument("--clip-duration-ms", type=int, default=1450)
++    parser.add_argument("--steps", type=int, default=20000)
++    parser.add_argument("--batch-size", type=int, default=128)
++    parser.add_argument("--lr-max", type=float, default=1.8e-3)
++    parser.add_argument("--lr-min", type=float, default=2e-5)
++    parser.add_argument("--weight-decay", type=float, default=1e-4)
++    parser.add_argument("--pos-weight", type=float, default=1.0)
++    parser.add_argument("--neg-weight", type=float, default=1.25)
++    parser.add_argument("--hard-neg-penalty", type=float, default=4.0)
++    parser.add_argument("--hard-neg-sampling", type=float, default=4.2)
++    parser.add_argument("--label-smoothing", type=float, default=0.0)
++    parser.add_argument("--focal-gamma", type=float, default=1.0)
++    parser.add_argument("--ema-decay", type=float, default=0.996)
++    parser.add_argument("--seed", type=int, default=42)
++    parser.add_argument("--threads", type=int, default=16)
++    parser.add_argument("--eval-every", type=int, default=1000)
++    args = parser.parse_args()
++
++    tf.config.threading.set_intra_op_parallelism_threads(args.threads)
++    tf.config.threading.set_inter_op_parallelism_threads(2)
++    tf.keras.utils.set_random_seed(args.seed)
++    random.seed(args.seed)
++    np.random.seed(args.seed)
++
++    args.out_dir.mkdir(parents=True, exist_ok=True)
++    flags = argparse.Namespace(
++        pointwise_filters=args.pointwise_filters,
++        residual_connection=args.residual_connection,
++        repeat_in_block=args.repeat_in_block,
++        mixconv_kernel_sizes=args.mixconv_kernel_sizes,
++        max_pool=args.max_pool,
++        first_conv_filters=args.first_conv_filters,
++        first_conv_kernel_size=args.first_conv_kernel_size,
++        spatial_attention=args.spatial_attention,
++        pooled=args.pooled,
++        stride=args.stride,
++    )
++
++    dropped = mixednet.spectrogram_slices_dropped(flags)
++    desired_samples = int(16000 * args.clip_duration_ms / 1000)
++    final_layer = 1 + int((desired_samples - 480) / (args.stride * 160))
++    spec_len = final_layer + dropped
++    if spec_len % args.stride != 0:
++        spec_len += args.stride - (spec_len % args.stride)
++
++    cfg = {
++        "stride": args.stride,
++        "window_step_ms": 10,
++        "spectrogram_length": spec_len,
++        "spectrogram_length_final_layer": final_layer,
++        "batch_size": args.batch_size,
++        "flags": vars(flags),
++    }
++    cfg["training_input_shape"] = modes.get_input_data_shape(cfg, modes.Modes.TRAINING)
++
++    hf_root = Path("/tmp/lane4-wake/data/hf_neg")
++    train_sources = [
++        FastSource([args.features_dir / "pos_el/training"], 1.0, 2.4, args.pos_weight, "truncate_start", right_jitter=6),
++        FastSource([args.features_dir / "pos_kokoro/training"], 1.0, 2.0, args.pos_weight, "truncate_start", right_jitter=6),
++        FastSource([args.features_dir / "pos_piper/training"], 1.0, 2.0, args.pos_weight, "truncate_start", right_jitter=6),
++        FastSource([args.features_dir / "neg_hard_board/training"], 0.0, args.hard_neg_sampling, args.hard_neg_penalty, "truncate_start", right_jitter=14),
++        FastSource([args.features_dir / "neg_broad_board/training"], 0.0, 1.0, 2.4, "truncate_start", right_jitter=16),
++        FastSource([args.features_dir / "neg_noise_board/training"], 0.0, 0.8, 1.8, "random"),
++        FastSource([hf_root / "no_speech/no_speech/training"], 0.0, 2.0, 2.2, "random"),
++        FastSource([hf_root / "speech/speech/training"], 0.0, 3.6, 3.0, "random"),
++        FastSource([hf_root / "dinner_party/dinner_party/training"], 0.0, 2.8, 3.2, "random"),
++    ]
++    val_pos_el = FastSource([args.features_dir / "pos_el/validation"], 1.0, 1.0, 1.0, "truncate_start")
++    val_pos_k = FastSource([args.features_dir / "pos_kokoro/validation"], 1.0, 1.0, 1.0, "truncate_start")
++    val_pos_p = FastSource([args.features_dir / "pos_piper/validation"], 1.0, 1.0, 1.0, "truncate_start")
++    val_neg_hard = FastSource([args.features_dir / "neg_hard_board/validation"], 0.0, 1.0, 1.0, "truncate_start")
++    val_neg_noise = FastSource([args.features_dir / "neg_noise_board/validation"], 0.0, 1.0, 1.0, "random")
++
++    val_rng = np.random.default_rng(args.seed + 777)
++    val_x_list = (
++        val_pos_el.sample_many(500, spec_len, val_rng)
++        + val_pos_k.sample_many(500, spec_len, val_rng)
++        + val_pos_p.sample_many(500, spec_len, val_rng)
++        + val_neg_hard.sample_many(1500, spec_len, val_rng)
++        + val_neg_noise.sample_many(200, spec_len, val_rng)
++    )
++    val_x = np.stack(val_x_list, axis=0)
++    val_y = np.array([1.0] * 1500 + [0.0] * 1700, dtype=np.float32)
++
++    model = mixednet.model(flags, cfg["training_input_shape"], batch_size=None)
++    print(f"Model {args.name}: params={model.count_params()}, spec_len={spec_len}, stride={args.stride}", flush=True)
++
++    optimizer = tf.keras.optimizers.AdamW(
++        learning_rate=args.lr_max,
++        weight_decay=args.weight_decay,
++        clipnorm=1.0,
++    )
++    bce = tf.keras.losses.BinaryCrossentropy(
++        from_logits=False,
++        label_smoothing=args.label_smoothing,
++        reduction="none",
++    )
++    focal_gamma = float(args.focal_gamma)
++
++    @tf.function
++    def train_step(x, y, w):
++        with tf.GradientTape() as tape:
++            preds = model(x, training=True)
++            per_sample = bce(y, preds)
++            if focal_gamma > 0.0:
++                p_clip = tf.clip_by_value(preds, 1e-6, 1.0 - 1e-6)
++                pt = tf.squeeze(y * p_clip + (1.0 - y) * (1.0 - p_clip), axis=-1)
++                per_sample = per_sample * tf.pow(1.0 - pt, focal_gamma)
++            loss = tf.reduce_mean(per_sample * w)
++        grads = tape.gradient(loss, model.trainable_variables)
++        optimizer.apply_gradients(zip(grads, model.trainable_variables))
++        return loss, preds
++
++    weights_arr = np.array([s.sample_w for s in train_sources], dtype=np.float64)
++    probs = weights_arr / weights_arr.sum()
++
++    batch_q: queue.Queue = queue.Queue(maxsize=12)
++    stop_ev = threading.Event()
++
++    def producer():
++        rng = np.random.default_rng(args.seed + 12345)
++        step_idx = 0
++        while not stop_ev.is_set() and step_idx < args.steps + 8:
++            step_idx += 1
++            frac = step_idx / max(1, args.steps)
++            if frac < 0.65:
++                t_max, t_cnt, f_max, f_cnt = 10, 2, 5, 2
++            else:
++                t_max, t_cnt, f_max, f_cnt = 5, 1, 3, 1
++            xs = np.empty((args.batch_size, spec_len, 40), dtype=np.float32)
++            ys = np.empty((args.batch_size, 1), dtype=np.float32)
++            ws = np.empty((args.batch_size,), dtype=np.float32)
++            picks = rng.choice(len(train_sources), size=args.batch_size, p=probs)
++            for i, p in enumerate(picks):
++                src = train_sources[int(p)]
++                sp = src.sample(spec_len, rng)
++                if rng.random() < 0.72:
++                    sp = spec_augment(sp, t_max, t_cnt, f_max, f_cnt, rng)
++                xs[i] = sp
++                ys[i, 0] = src.label
++                ws[i] = src.penalty_w * (1.0 if src.label > 0.5 else args.neg_weight)
++            batch_q.put((xs, ys, ws))
++
++    prod_thread = threading.Thread(target=producer, daemon=True)
++    prod_thread.start()
++
++    ema_weights = [w.copy() for w in model.get_weights()]
++    best_score = -10.0
++    best_weights = None
++    best_ema_weights = None
++    warmup_steps = min(800, args.steps // 10)
++    t0 = time.time()
++    loss_acc = 0.0
++
++    for step in range(1, args.steps + 1):
++        if step <= warmup_steps:
++            lr = args.lr_max * (step / max(1, warmup_steps))
++        else:
++            prog = (step - warmup_steps) / max(1, args.steps - warmup_steps)
++            lr = args.lr_min + 0.5 * (args.lr_max - args.lr_min) * (1.0 + math.cos(math.pi * prog))
++        optimizer.learning_rate.assign(lr)
++
++        xs, ys, ws = batch_q.get()
++        loss_t, _ = train_step(
++            tf.convert_to_tensor(xs),
++            tf.convert_to_tensor(ys),
++            tf.convert_to_tensor(ws),
++        )
++        loss_acc += float(loss_t.numpy())
++
++        if step % 4 == 0:
++            d = args.ema_decay if step > warmup_steps else 0.9
++            cur_w = model.get_weights()
++            for i in range(len(ema_weights)):
++                if np.issubdtype(ema_weights[i].dtype, np.floating):
++                    ema_weights[i] = d * ema_weights[i] + (1.0 - d) * cur_w[i]
++                else:
++                    ema_weights[i] = cur_w[i].copy()
++
++        if step % args.eval_every == 0 or step == args.steps:
++            raw_w = [w.copy() for w in model.get_weights()]
++            model.set_weights(ema_weights)
++            preds = model.predict(val_x, batch_size=256, verbose=0).reshape(-1)
++            pos_p = preds[val_y > 0.5]
++            neg_p = preds[val_y < 0.5]
++            rec85 = float(np.mean(pos_p >= 0.85))
++            rec92 = float(np.mean(pos_p >= 0.92))
++            fp85 = float(np.mean(neg_p >= 0.85))
++            fp92 = float(np.mean(neg_p >= 0.92))
++            pos_p05 = float(np.percentile(pos_p, 5))
++            neg_p99 = float(np.percentile(neg_p, 99))
++            score = rec92 - 4.5 * fp92 + 0.35 * (pos_p05 - neg_p99)
++            elapsed = time.time() - t0
++            print(
++                f"[{args.name}] step={step:5d} lr={lr:.5f} loss={loss_acc / args.eval_every:.4f} "
++                f"rec@85={rec85:.4f} rec@92={rec92:.4f} fp@85={fp85:.4f} fp@92={fp92:.4f} "
++                f"p05={pos_p05:.3f} n99={neg_p99:.3f} score={score:.4f} t={elapsed:.0f}s",
++                flush=True,
++            )
++            loss_acc = 0.0
++            if score > best_score:
++                best_score = score
++                best_ema_weights = [w.copy() for w in ema_weights]
++                best_weights = raw_w
++            model.set_weights(raw_w)
++
++    stop_ev.set()
++    rep_adapter = RepDataAdapter(train_sources, seed=args.seed + 999)
++
++    model.set_weights(best_ema_weights if best_ema_weights is not None else ema_weights)
++    tflite_ema = export_streaming_tflite(model, flags, cfg, rep_adapter, args.out_dir, f"{args.name}_ema")
++    print(f"Exported EMA TFLite: {tflite_ema} ({tflite_ema.stat().st_size} bytes)", flush=True)
++
++    model.set_weights(best_weights if best_weights is not None else model.get_weights())
++    tflite_raw = export_streaming_tflite(model, flags, cfg, rep_adapter, args.out_dir, f"{args.name}_raw")
++    print(f"Exported RAW TFLite: {tflite_raw} ({tflite_raw.stat().st_size} bytes)", flush=True)
++
++    summary = {
++        "name": args.name,
++        "params": int(model.count_params()),
++        "spec_len": spec_len,
++        "stride": args.stride,
++        "best_val_score": round(best_score, 4),
++        "tflite_ema": str(tflite_ema),
++        "tflite_ema_bytes": tflite_ema.stat().st_size,
++        "tflite_raw": str(tflite_raw),
++        "tflite_raw_bytes": tflite_raw.stat().st_size,
++        "seconds": round(time.time() - t0, 1),
++    }
++    (args.out_dir / f"{args.name}_train_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
++    print(json.dumps(summary, indent=2), flush=True)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/firmware/main/wake.cpp b/firmware/main/wake.cpp
+index 0c56bcd..50e3584 100644
+--- a/firmware/main/wake.cpp
++++ b/firmware/main/wake.cpp
+@@ -29,8 +29,8 @@
+ #include "wake_model.h"
+ 
+ static constexpr size_t BUFFER_SAMPLES = MIC_SAMPLE_HZ;
+-static constexpr size_t ARENA_BYTES = 32 * 1024;
+-static constexpr size_t VARIABLE_ARENA_BYTES = 1024;
++static constexpr size_t ARENA_BYTES = 40 * 1024;
++static constexpr size_t VARIABLE_ARENA_BYTES = 2048;
+ static constexpr uint32_t REPORT_US = 10000000;
+ static constexpr uint32_t SCORE_US = 500000;
+ static constexpr int64_t TURN_SETTLE_US = 500000;
+@@ -125,13 +125,13 @@ static bool start_model() {
+   }
+   model_crc = wake_crc32(wake_model_data, wake_model_size, 0);
+   const uint8_t* model_bytes = wake_model_data;
+-  bool internal_model = false;
++  bool psram_model = false;
+   uint8_t* copy = static_cast<uint8_t*>(
+-      heap_caps_aligned_alloc(16, wake_model_size, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
++      heap_caps_aligned_alloc(16, wake_model_size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+   if (copy) {
+     memcpy(copy, wake_model_data, wake_model_size);
+     model_bytes = copy;
+-    internal_model = true;
++    psram_model = true;
+   }
+   const tflite::Model* model = tflite::GetModel(model_bytes);
+   if (model->version() != TFLITE_SCHEMA_VERSION) {
+@@ -145,13 +145,13 @@ static bool start_model() {
+     variables = static_cast<uint8_t*>(
+         heap_caps_aligned_alloc(16, VARIABLE_ARENA_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+   }
+-  bool internal_arena = true;
++  bool psram_arena = true;
+   uint8_t* arena = static_cast<uint8_t*>(
+-      heap_caps_aligned_alloc(16, ARENA_BYTES, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
++      heap_caps_aligned_alloc(16, ARENA_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+   if (!arena) {
+-    internal_arena = false;
++    psram_arena = false;
+     arena = static_cast<uint8_t*>(
+-        heap_caps_aligned_alloc(16, ARENA_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
++        heap_caps_aligned_alloc(16, ARENA_BYTES, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+   }
+   if (!variables || !arena) {
+     console_line("slate.wake.error: could not allocate the model arena");
+@@ -180,13 +180,14 @@ static bool start_model() {
+   }
+   stride = uint8_t(input->dims->data[1]);
+   console_printf("slate.wake: model %s %u bytes in %s, arena %u of %u bytes in %s, frontend in %s, "
+-                 "stride %u, cutoff %u, window %u\n",
++                 "stride %u, cutoff %u, window %u, gain %.2f\n",
+                  wake_model_name, unsigned(wake_model_size),
+-                 internal_model ? "internal RAM" : "flash",
++                 psram_model ? "PSRAM" : "flash",
+                  unsigned(interpreter->arena_used_bytes()), unsigned(ARENA_BYTES),
+-                 internal_arena ? "internal RAM" : "PSRAM",
++                 psram_arena ? "PSRAM" : "internal RAM",
+                  internal_frontend ? "internal RAM" : "PSRAM", unsigned(stride),
+-                 unsigned(wake_model_cutoff), unsigned(wake_model_window));
++                 unsigned(wake_model_cutoff), unsigned(wake_model_window),
++                 double(wake_model_gain));
+   return true;
+ }
+ 
+@@ -246,6 +247,7 @@ static void run(void*) {
+   Perf perf;
+   perf.since = esp_timer_get_time();
+   int16_t hop[WAKE_HOP_SAMPLES];
++  int16_t scaled_hop[WAKE_HOP_SAMPLES];
+   int8_t quantized[WAKE_FEATURES];
+   char trace_line[WAKE_TRACE_LINE_MAX];
+   size_t filled = 0;
+@@ -364,7 +366,13 @@ static void run(void*) {
+ 
+       int64_t started = esp_timer_get_time();
+       size_t used = 0;
+-      FrontendOutput features = FrontendProcessSamples(&frontend, hop, WAKE_HOP_SAMPLES, &used);
++      const int16_t* frontend_hop = hop;
++      if (fabsf(wake_model_gain - 1.0f) > 1e-4f) {
++        wake_scale_pcm(hop, scaled_hop, WAKE_HOP_SAMPLES, wake_model_gain);
++        frontend_hop = scaled_hop;
++      }
++      FrontendOutput features =
++          FrontendProcessSamples(&frontend, frontend_hop, WAKE_HOP_SAMPLES, &used);
+       uint32_t frontend_us = uint32_t(esp_timer_get_time() - started);
+       perf.frontend_us += frontend_us;
+       if (frontend_us > perf.frontend_max) perf.frontend_max = frontend_us;
+diff --git a/firmware/main/wake_logic.cpp b/firmware/main/wake_logic.cpp
+index 875277e..920421f 100644
+--- a/firmware/main/wake_logic.cpp
++++ b/firmware/main/wake_logic.cpp
+@@ -10,6 +10,17 @@ int8_t wake_quantize(uint16_t feature) {
+   return int8_t(value);
+ }
+ 
++void wake_scale_pcm(const int16_t* in, int16_t* out, size_t count, float gain) {
++  if (!in || !out || !count) return;
++  if (!isfinite(gain) || gain < 0.0f) gain = 1.0f;
++  for (size_t i = 0; i < count; ++i) {
++    double scaled = double(in[i]) * double(gain);
++    if (scaled > 32767.0) scaled = 32767.0;
++    if (scaled < -32768.0) scaled = -32768.0;
++    out[i] = int16_t(scaled);
++  }
++}
++
+ float wake_level_db(const int16_t* samples, size_t count) {
+   if (!samples || !count) return -120.0f;
+   double energy = 0;
+diff --git a/firmware/main/wake_logic.h b/firmware/main/wake_logic.h
+index b182446..b353b5c 100644
+--- a/firmware/main/wake_logic.h
++++ b/firmware/main/wake_logic.h
+@@ -17,6 +17,7 @@ constexpr uint8_t WAKE_TRACE_PCM = 1 << 4;
+ constexpr uint8_t WAKE_TRACE_SPEAKING = 1 << 5;
+ 
+ int8_t wake_quantize(uint16_t feature);
++void wake_scale_pcm(const int16_t* in, int16_t* out, size_t count, float gain);
+ float wake_level_db(const int16_t* samples, size_t count);
+ uint32_t wake_crc32(const uint8_t* data, size_t size, uint32_t seed = 0);
+ size_t wake_base64_encode(const uint8_t* data, size_t size, char* out, size_t capacity);
+diff --git a/firmware/main/wake_model.cpp b/firmware/main/wake_model.cpp
+index 1213941..f8429d5 100644
+--- a/firmware/main/wake_model.cpp
++++ b/firmware/main/wake_model.cpp
+@@ -4,6 +4,7 @@ const char wake_model_name[] = "hey slate";
+ const size_t wake_model_size = 61496;
+ const uint8_t wake_model_cutoff = 242;
+ const uint8_t wake_model_window = 4;
++const float wake_model_gain = 1.0000f;
+ alignas(16) const uint8_t wake_model_data[] = {
+   0x1c, 0x00, 0x00, 0x00, 0x54, 0x46, 0x4c, 0x33, 0x14, 0x00, 0x20, 0x00, 0x1c, 0x00, 0x18, 0x00,
+   0x14, 0x00, 0x10, 0x00, 0x0c, 0x00, 0x00, 0x00, 0x08, 0x00, 0x04, 0x00, 0x14, 0x00, 0x00, 0x00,
+diff --git a/firmware/main/wake_model.h b/firmware/main/wake_model.h
+index 7211895..887413f 100644
+--- a/firmware/main/wake_model.h
++++ b/firmware/main/wake_model.h
+@@ -7,3 +7,4 @@ extern const size_t wake_model_size;
+ extern const char wake_model_name[];
+ extern const uint8_t wake_model_cutoff;
+ extern const uint8_t wake_model_window;
++extern const float wake_model_gain;
+diff --git a/scripts/wake_model.py b/scripts/wake_model.py
+index f2116d0..673d9c0 100644
+--- a/scripts/wake_model.py
++++ b/scripts/wake_model.py
+@@ -8,7 +8,9 @@ MANIFEST = ROOT / "firmware/wake/hey_slate.json"
+ OUTPUT = ROOT / "firmware/main/wake_model.cpp"
+ 
+ 
+-def render(model: bytes, name: str, cutoff: int, window: int) -> str:
++def render(
++    model: bytes, name: str, cutoff: int, window: int, gain: float = 1.0
++) -> str:
+     rows = []
+     for at in range(0, len(model), 16):
+         rows.append("  " + ", ".join(f"0x{b:02x}" for b in model[at : at + 16]) + ",")
+@@ -19,6 +21,7 @@ def render(model: bytes, name: str, cutoff: int, window: int) -> str:
+         f"const size_t wake_model_size = {len(model)};\n"
+         f"const uint8_t wake_model_cutoff = {cutoff};\n"
+         f"const uint8_t wake_model_window = {window};\n"
++        f"const float wake_model_gain = {float(gain):.4f}f;\n"
+         "alignas(16) const uint8_t wake_model_data[] = {\n"
+         f"{body}\n"
+         "};\n"
+@@ -38,6 +41,7 @@ def main() -> None:
+             manifest["name"],
+             int(manifest["probability_cutoff"]),
+             int(manifest["sliding_window_size"]),
++            float(manifest.get("mic_gain_scale", 1.0)),
+         )
+     )
+     print(f"slate.wake: wrote {args.output} from {args.model}")
+diff --git a/server/slate/wake.py b/server/slate/wake.py
+index 2bdba10..38769b1 100644
+--- a/server/slate/wake.py
++++ b/server/slate/wake.py
+@@ -12,6 +12,20 @@ def quantize(feature: int) -> int:
+     return max(-128, min(127, value))
+ 
+ 
++def scale_pcm(samples, gain: float) -> list[int]:
++    if not math.isfinite(gain) or gain < 0.0:
++        gain = 1.0
++    out = []
++    for sample in samples:
++        scaled = float(sample) * float(gain)
++        if scaled > 32767.0:
++            scaled = 32767.0
++        elif scaled < -32768.0:
++            scaled = -32768.0
++        out.append(int(scaled))
++    return out
++
++
+ def level_db(samples) -> float:
+     if len(samples) == 0:
+         return -120.0
+diff --git a/server/slate/wake_replay.py b/server/slate/wake_replay.py
+index 81ab136..5aeab84 100644
+--- a/server/slate/wake_replay.py
++++ b/server/slate/wake_replay.py
+@@ -25,7 +25,7 @@ import numpy as np
+ ROOT = Path(__file__).resolve().parents[2]
+ FEATURES = 40
+ HOP_SAMPLES = 160
+-BOARD_ARENA_LIMIT = 32768
++BOARD_ARENA_LIMIT = 40960
+ BATCH_HOPS = 128
+ 
+ WAKE_TRACE_VALID = 1 << 0
+diff --git a/tests/firmware_host/wake_harness.cpp b/tests/firmware_host/wake_harness.cpp
+index e19b01d..06dba27 100644
+--- a/tests/firmware_host/wake_harness.cpp
++++ b/tests/firmware_host/wake_harness.cpp
+@@ -144,6 +144,21 @@ static void level() {
+   printf("%.4f\n", wake_level_db(samples.data(), samples.size()));
+ }
+ 
++static void scale_pcm() {
++  float gain;
++  unsigned count;
++  if (scanf("%f %u", &gain, &count) != 2) exit(2);
++  std::vector<int16_t> samples(count);
++  std::vector<int16_t> scaled(count);
++  for (unsigned i = 0; i < count; ++i) {
++    int sample;
++    if (scanf("%d", &sample) != 1) exit(2);
++    samples[i] = int16_t(sample);
++  }
++  wake_scale_pcm(samples.data(), scaled.data(), scaled.size(), gain);
++  for (size_t i = 0; i < scaled.size(); ++i) printf("%d\n", int(scaled[i]));
++}
++
+ static void features() {
+   unsigned count;
+   if (scanf("%u", &count) != 1) exit(2);
+@@ -192,6 +207,7 @@ int main() {
+     else if (name == "gate") gate();
+     else if (name == "energy") energy();
+     else if (name == "level") level();
++    else if (name == "scale_pcm") scale_pcm();
+     else if (name == "features") features();
+     else if (name == "trace_hop") trace_hop();
+     else return 2;
+diff --git a/tests/test_wake.py b/tests/test_wake.py
+index c633bb8..7b7cea7 100644
+--- a/tests/test_wake.py
++++ b/tests/test_wake.py
+@@ -25,6 +25,7 @@ from slate.wake import (
+     WakeSettings,
+     level_db,
+     quantize,
++    scale_pcm,
+ )
+ 
+ ROOT = Path(__file__).resolve().parents[1]
+@@ -440,6 +441,19 @@ class LevelTest(unittest.TestCase):
+         device_level = float(device().run("level", [len(samples), *samples])[0])
+         self.assertAlmostEqual(device_level, level_db(samples), places=2)
+ 
++    @settings(max_examples=120, deadline=None)
++    @given(
++        st.lists(st.integers(-32768, 32767), min_size=1, max_size=160),
++        st.sampled_from([0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 8.0]),
++    )
++    def test_device_scale_pcm_matches_python_with_saturation_guard(
++        self, samples, gain
++    ) -> None:
++        lines = device().run("scale_pcm", [gain, len(samples), *samples])
++        got = [int(v) for v in lines]
++        self.assertEqual(got, scale_pcm(samples, gain))
++        self.assertTrue(all(-32768 <= v <= 32767 for v in got))
++
+     def test_noise_floor_settles_on_the_quiet_level_and_ignores_speech_bursts(
+         self,
+     ) -> None:
+@@ -505,11 +519,12 @@ class ModelGeneratorTest(unittest.TestCase):
+         assert spec is not None and spec.loader is not None
+         module = importlib.util.module_from_spec(spec)
+         spec.loader.exec_module(module)
+-        rendered = module.render(bytes([0, 1, 255, 16]), "hey slate", 242, 5)
++        rendered = module.render(bytes([0, 1, 255, 16]), "hey slate", 242, 5, 2.0)
+         self.assertIn('const char wake_model_name[] = "hey slate";', rendered)
+         self.assertIn("const size_t wake_model_size = 4;", rendered)
+         self.assertIn("const uint8_t wake_model_cutoff = 242;", rendered)
+         self.assertIn("const uint8_t wake_model_window = 5;", rendered)
++        self.assertIn("const float wake_model_gain = 2.0000f;", rendered)
+         self.assertIn("0x00, 0x01, 0xff, 0x10,", rendered)
+ 
+     def test_committed_model_matches_manifest_and_firmware_array(self) -> None:
+@@ -527,10 +542,22 @@ class ModelGeneratorTest(unittest.TestCase):
+             manifest["name"],
+             int(manifest["probability_cutoff"]),
+             int(manifest["sliding_window_size"]),
++            float(manifest.get("mic_gain_scale", 1.0)),
+         )
+         actual = (ROOT / "firmware/main/wake_model.cpp").read_text()
+         self.assertEqual(actual, expected)
+ 
++    def test_wake_firmware_keeps_weights_and_40kb_arena_in_psram_without_touching_mic(
++        self,
++    ) -> None:
++        wake_src = (ROOT / "firmware/main/wake.cpp").read_text()
++        self.assertIn("ARENA_BYTES = 40 * 1024", wake_src)
++        self.assertIn("wake_scale_pcm(", wake_src)
++        self.assertIn("MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT", wake_src)
++        mic_src = (ROOT / "firmware/main/mic.cpp").read_text()
++        self.assertNotIn("wake_model_gain", mic_src)
++        self.assertNotIn("wake_scale_pcm", mic_src)
++
+ 
+ class MicGateSourceTest(unittest.TestCase):
+     def test_wake_opens_the_mic_only_from_idle_and_never_from_cloud(self) -> None:

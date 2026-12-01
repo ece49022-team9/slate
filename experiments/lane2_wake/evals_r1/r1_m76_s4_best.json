@@ -1,0 +1,236 @@
+{
+  "model": "/home/blob/wake/trained_models/lane2_r1_m76_s4/best_tflite/stream_state_internal_quant.tflite",
+  "model_size": 74512,
+  "stride": 4,
+  "arena_used": 27392,
+  "est_cpu_pct": 13.89,
+  "ambient_hours": 18.78,
+  "seconds": 500.5,
+  "top": [
+    {
+      "window": 6,
+      "cutoff": 228,
+      "hard_ok": false,
+      "composite": 0.8333,
+      "live_rec": 0.75,
+      "held_rec": 0.9167,
+      "held_far": 0.025,
+      "stress_rec": 0.8646,
+      "cap_rec": 0.375,
+      "cap_far": 0.125,
+      "margin": -0.251,
+      "live_margin": -0.0824,
+      "amb_fa": 502,
+      "amb_faph": 26.7351
+    },
+    {
+      "window": 6,
+      "cutoff": 226,
+      "hard_ok": false,
+      "composite": 0.8333,
+      "live_rec": 0.75,
+      "held_rec": 0.9167,
+      "held_far": 0.025,
+      "stress_rec": 0.8646,
+      "cap_rec": 0.375,
+      "cap_far": 0.125,
+      "margin": -0.251,
+      "live_margin": -0.0824,
+      "amb_fa": 540,
+      "amb_faph": 28.7588
+    },
+    {
+      "window": 5,
+      "cutoff": 242,
+      "hard_ok": false,
+      "composite": 0.8333,
+      "live_rec": 0.75,
+      "held_rec": 0.9167,
+      "held_far": 0.025,
+      "stress_rec": 0.8229,
+      "cap_rec": 0.3125,
+      "cap_far": 0.125,
+      "margin": -0.2353,
+      "live_margin": -0.0902,
+      "amb_fa": 383,
+      "amb_faph": 20.3975
+    },
+    {
+      "window": 5,
+      "cutoff": 240,
+      "hard_ok": false,
+      "composite": 0.8333,
+      "live_rec": 0.75,
+      "held_rec": 0.9167,
+      "held_far": 0.025,
+      "stress_rec": 0.8229,
+      "cap_rec": 0.3125,
+      "cap_far": 0.125,
+      "margin": -0.2353,
+      "live_margin": -0.0902,
+      "amb_fa": 405,
+      "amb_faph": 21.5691
+    },
+    {
+      "window": 4,
+      "cutoff": 244,
+      "hard_ok": false,
+      "composite": 0.8333,
+      "live_rec": 0.75,
+      "held_rec": 0.9167,
+      "held_far": 0.025,
+      "stress_rec": 0.8229,
+      "cap_rec": 0.3125,
+      "cap_far": 0.125,
+      "margin": -0.2275,
+      "live_margin": -0.1216,
+      "amb_fa": 412,
+      "amb_faph": 21.9419
+    },
+    {
+      "window": 4,
+      "cutoff": 246,
+      "hard_ok": false,
+      "composite": 0.8333,
+      "live_rec": 0.75,
+      "held_rec": 0.9167,
+      "held_far": 0.025,
+      "stress_rec": 0.7917,
+      "cap_rec": 0.3125,
+      "cap_far": 0.125,
+      "margin": -0.2275,
+      "live_margin": -0.1216,
+      "amb_fa": 379,
+      "amb_faph": 20.1845
+    },
+    {
+      "window": 6,
+      "cutoff": 230,
+      "hard_ok": false,
+      "composite": 0.8125,
+      "live_rec": 0.75,
+      "held_rec": 0.875,
+      "held_far": 0.025,
+      "stress_rec": 0.8646,
+      "cap_rec": 0.375,
+      "cap_far": 0.125,
+      "margin": -0.251,
+      "live_margin": -0.0824,
+      "amb_fa": 471,
+      "amb_faph": 25.0841
+    },
+    {
+      "window": 6,
+      "cutoff": 232,
+      "hard_ok": false,
+      "composite": 0.8125,
+      "live_rec": 0.75,
+      "held_rec": 0.875,
+      "held_far": 0.025,
+      "stress_rec": 0.8542,
+      "cap_rec": 0.375,
+      "cap_far": 0.125,
+      "margin": -0.251,
+      "live_margin": -0.0824,
+      "amb_fa": 451,
+      "amb_faph": 24.019
+    },
+    {
+      "window": 6,
+      "cutoff": 236,
+      "hard_ok": false,
+      "composite": 0.8125,
+      "live_rec": 0.75,
+      "held_rec": 0.875,
+      "held_far": 0.025,
+      "stress_rec": 0.8333,
+      "cap_rec": 0.375,
+      "cap_far": 0.125,
+      "margin": -0.251,
+      "live_margin": -0.0824,
+      "amb_fa": 391,
+      "amb_faph": 20.8235
+    },
+    {
+      "window": 6,
+      "cutoff": 234,
+      "hard_ok": false,
+      "composite": 0.8125,
+      "live_rec": 0.75,
+      "held_rec": 0.875,
+      "held_far": 0.025,
+      "stress_rec": 0.8333,
+      "cap_rec": 0.375,
+      "cap_far": 0.125,
+      "margin": -0.251,
+      "live_margin": -0.0824,
+      "amb_fa": 431,
+      "amb_faph": 22.9538
+    }
+  ],
+  "missed_heldout": [
+    {
+      "file": "wake_16.wav",
+      "voice": "Jessica",
+      "text": "hey slate",
+      "max_avg": 191
+    },
+    {
+      "file": "wake_22.wav",
+      "voice": "Sarah",
+      "text": "hey slate",
+      "max_avg": 225
+    }
+  ],
+  "top_decoys": [
+    {
+      "file": "decoy_07.wav",
+      "voice": "Sarah",
+      "text": "hey plate",
+      "heard": true,
+      "max_avg": 255
+    },
+    {
+      "file": "decoy_12.wav",
+      "voice": "Eric",
+      "text": "hey sleigh",
+      "heard": false,
+      "max_avg": 225
+    },
+    {
+      "file": "decoy_23.wav",
+      "voice": "Sarah",
+      "text": "clean slate",
+      "heard": false,
+      "max_avg": 219
+    },
+    {
+      "file": "decoy_30.wav",
+      "voice": "River",
+      "text": "hey great",
+      "heard": false,
+      "max_avg": 196
+    },
+    {
+      "file": "decoy_04.wav",
+      "voice": "Eric",
+      "text": "hey state",
+      "heard": false,
+      "max_avg": 194
+    },
+    {
+      "file": "decoy_01.wav",
+      "voice": "Bill",
+      "text": "hey slay",
+      "heard": false,
+      "max_avg": 172
+    },
+    {
+      "file": "decoy_27.wav",
+      "voice": "Daniel",
+      "text": "what's the date",
+      "heard": false,
+      "max_avg": 121
+    }
+  ]
+}
