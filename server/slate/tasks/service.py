@@ -702,8 +702,8 @@ class Tasks:
             if result in ("busy", "closed"):
                 connection.tries.pop(item.key, None)
                 return
-            if result == "cancelled":
-                await self.talked_over(connection, item)
+            if result in ("cancelled", "dismissed"):
+                await self.talked_over(connection, item, result)
                 return
             if item in self.notes:
                 self.notes.remove(item)
@@ -720,11 +720,25 @@ class Tasks:
                     task.unconfirmed,
                 )
 
-    async def talked_over(self, connection: Connection, item: Delivery) -> None:
+    async def talked_over(
+        self, connection: Connection, item: Delivery, result: str
+    ) -> None:
         connection.tries.pop(item.key, None)
         connection.talked_over[item.key] = connection.talked_over.get(item.key, 0) + 1
+        if result == "dismissed" and item in self.notes:
+            self.notes.remove(item)
+            logger.info("slate.tasks: %s was dismissed; dropped the note", item.key)
+            return
         if item.task_id is not None:
-            await self.ledger.note_delivery(item.task_id, "cancelled")
+            task = await self.ledger.note_delivery(item.task_id, result)
+            if task is not None and task.given_up_at is not None:
+                logger.error(
+                    "slate.tasks: gave up speaking %s after %d deliveries the user "
+                    "dismissed or did not confirm; it stays in the ledger unspoken",
+                    item.task_id,
+                    task.unconfirmed,
+                )
+                return
         wait = connection.held(item) or QUIET_SECONDS
         logger.info(
             "slate.tasks: %s was talked over %d times; it waits for %.0f s of quiet",

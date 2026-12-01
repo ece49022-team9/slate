@@ -1414,6 +1414,34 @@ class TaskServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn(note, tasks.notes)
         self.assertEqual([item.delivery_id for item in listener.heard], ["n1", "n1"])
 
+    async def test_a_result_the_user_keeps_dismissing_is_retired_after_eight(self):
+        tasks, _ = self.service(answer("Ok."))
+        token, _ = turn_scope(tasks)
+        task = await tasks.accept(token, "Dismissed", "r", True)
+        await settle(tasks)
+        listener = Listener(["dismissed"] * 20)
+        tasks.connect(listener)
+        with self.assertLogs("slate.tasks", "ERROR") as logs:
+            for _ in range(20):
+                listener.quiet = service_module.LONGEST_QUIET_SECONDS
+                await tasks.deliver_all()
+        stored = await tasks.ledger.task(task.id)
+        self.assertEqual(len(listener.heard), 8)
+        self.assertIsNotNone(stored.given_up_at)
+        self.assertIsNone(stored.spoken_at)
+        self.assertIn("dismissed", logs.output[0])
+
+    async def test_a_dismissed_note_is_dropped(self):
+        tasks, _ = self.service(answer("Ok."))
+        note = Delivery(
+            delivery_id="n2", text="Too late.", screen="Too late", kind=None
+        )
+        tasks.notes.append(note)
+        listener = Listener(["dismissed"])
+        tasks.connect(listener)
+        await tasks.deliver_all()
+        self.assertNotIn(note, tasks.notes)
+
     async def test_quiet_timers_stop_with_their_connection(self):
         tasks, _ = self.service(answer("Ok."))
         token, _ = turn_scope(tasks)
