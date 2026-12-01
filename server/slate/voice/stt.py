@@ -6,7 +6,7 @@ from pathlib import Path
 
 import modal
 
-from slate.stack import STT_APP
+from slate.stack import STT_APP, STT_MODELS
 from slate.voice.audio import (
     IDLE_SECONDS,
     MAX_AUDIO_SECONDS,
@@ -16,7 +16,7 @@ from slate.voice.audio import (
 from slate.voice.queues import QueueSender
 
 app = modal.App(STT_APP)
-cache = modal.Volume.from_name("slate-stt-models", create_if_missing=True)
+cache = modal.Volume.from_name(STT_MODELS, create_if_missing=True)
 image = (
     modal.Image.debian_slim(python_version="3.12")
     .uv_pip_install("moshi==0.2.9", "torch==2.7.1", "huggingface-hub==0.33.5")
