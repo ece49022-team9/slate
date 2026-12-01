@@ -79,11 +79,11 @@ p { color: var(--dim); font-size: 13px; line-height: 1.55; margin: 12px 0 0; }
 <section class="wide">
 <h2>Serial</h2>
 <pre id="console" aria-live="polite"></pre>
-<form id="keys"><input id="text" autocomplete="off" placeholder="0-5 state · l/r/m mic · a/x audio · t speaker"><button>Send</button></form>
+<form id="keys"><input id="text" autocomplete="off" placeholder="0-6 state · l/r/m mic · a/x audio · t speaker"><button>Send</button></form>
 </section>
 </main>
 <script>
-const NAMES = ['Idle', 'Listen', 'Mute', 'Transcribe', 'Respond', 'Error'];
+const NAMES = ['Idle', 'Listen', 'Mute', 'Transcribe', 'Respond', 'Error', 'Follow-up'];
 const COLORS = {oled: '#7fd1c7', tft: '#7fd1c7', mic: '#f0c674'};
 const svg = document.querySelector('#board');
 const error = document.querySelector('#error');

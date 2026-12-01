@@ -18,6 +18,7 @@ from slate.board import BOARD, check, load
 from slate.breadboard import Breadboard, breadboard, build_image, tone
 
 ENVIRONMENTS = {"oled": "sim", "tft": "sim-tft"}
+STATE_COUNT = 7
 PANELS = {"oled": "1.5 in SSD1351 OLED", "tft": "2.0 in ST7789 TFT"}
 
 
@@ -202,7 +203,7 @@ async def frame(request: Request):
 
 @app.post("/state/{state}")
 async def state(state: int, request: Request):
-    if not 0 <= state <= 5:
+    if not 0 <= state < STATE_COUNT:
         raise HTTPException(400, "Unknown display state")
     running(request).link.type(str(state))
     return {"state": state}
