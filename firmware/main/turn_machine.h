@@ -80,7 +80,7 @@ struct TurnSettings {
   float onset_margin_db;
   float onset_floor_db;
   float onset_below_user_db;
-  float follow_noise_db;
+  float follow_snr_db;
   float floor_db;
   float floor_seed_db;
   uint16_t speech_ms;
@@ -89,6 +89,7 @@ struct TurnSettings {
   uint16_t fast_silence_ms;
   uint16_t base_silence_ms;
   uint16_t slow_silence_ms;
+  uint16_t held_silence_ms;
   uint16_t no_speech_ms;
   uint16_t max_turn_ms;
   uint16_t held_max_ms;
@@ -106,11 +107,11 @@ struct TurnSettings {
 };
 
 constexpr TurnSettings TURN_DEFAULTS = {20,
-                                        10.0f,
-                                        12.0f,
+                                        8.0f,
+                                        8.0f,
                                         -42.0f,
                                         8.0f,
-                                        -50.0f,
+                                        6.0f,
                                         -58.0f,
                                         -60.0f,
                                         120,
@@ -119,6 +120,7 @@ constexpr TurnSettings TURN_DEFAULTS = {20,
                                         300,
                                         800,
                                         2000,
+                                        4000,
                                         5000,
                                         30000,
                                         60000,

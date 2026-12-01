@@ -633,10 +633,21 @@ class Scenarios(unittest.TestCase):
         machine.event(Event.HOLD, 0)
         now = speak(machine, 0, 800)
         machine.event(Event.HINT_DONE, now)
-        now = speak(machine, now, 1900, ROOM)
+        now = speak(machine, now, 3900, ROOM)
         self.assertEqual(machine.state, State.LISTENING)
         now = speak(machine, now, 120, ROOM)
         self.assertEqual(machine.state, State.THINKING)
+
+    def test_held_turn_with_a_pause_mid_sentence_stays_one_turn(self):
+        machine = Machine()
+        machine.event(Event.HOLD, 0)
+        now = speak(machine, 0, 1500)
+        now = speak(machine, now, 1200, ROOM)
+        now = speak(machine, now, 1500)
+        now = speak(machine, now, 200, ROOM)
+        self.assertEqual(machine.state, State.LISTENING)
+        out = machine.event(Event.RELEASE, now)
+        self.assertEqual(out.after, State.THINKING)
 
     def test_done_hint_is_dropped_when_speech_resumes(self):
         machine = Machine()
@@ -655,11 +666,25 @@ class Scenarios(unittest.TestCase):
         now = speak(machine, now, 3000, -48.0)
         self.assertEqual(machine.state, State.THINKING)
 
-    def test_noisy_room_skips_the_follow_up_window(self):
+    def test_follow_up_opens_in_a_loud_room_when_speech_clears_it(self):
         machine = Machine()
         machine.event(Event.WAKE, 0)
+        now = speak(machine, 0, 3000, -42.0)
+        now = speak(machine, now, 1200, -31.0)
+        now = speak(machine, now, 3000, -42.0)
+        self.assertEqual(machine.state, State.THINKING)
+        machine.event(Event.REPLY_AUDIO, now)
+        out = machine.event(Event.REPLY_DONE, now + 1000)
+        self.assertEqual(out.after, State.FOLLOW_UP)
+        now = speak(machine, now + 1000, 400, -42.0)
+        now = speak(machine, now, 400, -31.0)
+        self.assertEqual(machine.state, State.LISTENING)
+
+    def test_follow_up_is_skipped_when_speech_barely_clears_the_room(self):
+        machine = Machine(Settings(follow_snr_db=12.0))
+        machine.event(Event.WAKE, 0)
         now = speak(machine, 0, 3000, -45.0)
-        now = speak(machine, now, 800, -15.0)
+        now = speak(machine, now, 800, -36.0)
         now = speak(machine, now, 3000, -45.0)
         self.assertEqual(machine.state, State.THINKING)
         machine.event(Event.REPLY_AUDIO, now)

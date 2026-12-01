@@ -80,7 +80,7 @@ bool TurnMachine::uploading() const {
 }
 
 uint32_t TurnMachine::silence_needed_ms() const {
-  if (held_) return settings_.slow_silence_ms;
+  if (held_) return settings_.held_silence_ms;
   switch (hint_) {
     case EndHint::DONE:
       return settings_.fast_silence_ms;
@@ -319,7 +319,7 @@ TurnOutput TurnMachine::event(TurnEvent event, uint32_t now_ms) {
       quiet_until_ms_ = now_ms + settings_.guard_ms + SPEAKER_DRAIN_MS;
       if (approval_ && !muted_) return go(TurnState::APPROVAL, ACT_NONE, now_ms);
       if (!announcement_ && !muted_ && online_ && origin_ != TurnOrigin::NONE &&
-          floor_ <= settings_.follow_noise_db) {
+          has_user_level_ && user_level_ - floor_ >= settings_.follow_snr_db) {
         return go(TurnState::FOLLOW_UP, ACT_NONE, now_ms);
       }
       return rest(ACT_NONE, now_ms);
@@ -459,7 +459,7 @@ TurnOutput TurnMachine::audio(float level_db, uint32_t now_ms) {
         return open_turn(TurnOrigin::FOLLOW_UP, ACT_SEND_PREROLL, now_ms);
       }
     } else {
-      onset_run_ms_ = 0;
+      onset_run_ms_ = onset_run_ms_ > settings_.frame_ms ? onset_run_ms_ - settings_.frame_ms : 0;
     }
     track_floor(level_db);
   }

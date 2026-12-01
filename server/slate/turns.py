@@ -82,11 +82,11 @@ WAKE_ARMED = (State.IDLE, State.FOLLOW_UP, State.THINKING, State.APPROVAL, State
 @dataclass(frozen=True)
 class Settings:
     frame_ms: int = 20
-    margin_db: float = 10.0
-    onset_margin_db: float = 12.0
+    margin_db: float = 8.0
+    onset_margin_db: float = 8.0
     onset_floor_db: float = -42.0
     onset_below_user_db: float = 8.0
-    follow_noise_db: float = -50.0
+    follow_snr_db: float = 6.0
     floor_db: float = -58.0
     floor_seed_db: float = -60.0
     speech_ms: int = 120
@@ -95,6 +95,7 @@ class Settings:
     fast_silence_ms: int = 300
     base_silence_ms: int = 800
     slow_silence_ms: int = 2000
+    held_silence_ms: int = 4000
     no_speech_ms: int = 5000
     max_turn_ms: int = 30000
     held_max_ms: int = 60000
@@ -180,7 +181,7 @@ class Machine:
     def silence_needed(self) -> int:
         s = self.settings
         if self.held:
-            return s.slow_silence_ms
+            return s.held_silence_ms
         if self.hint == Hint.DONE:
             return s.fast_silence_ms
         if self.hint == Hint.PENDING:
@@ -386,7 +387,8 @@ class Machine:
                 and not self.muted
                 and self.online
                 and self.origin != Origin.NONE
-                and self.floor <= F(s.follow_noise_db)
+                and self.has_user_level
+                and F(self.user_level - self.floor) >= F(s.follow_snr_db)
             ):
                 return self.go(State.FOLLOW_UP, Action.NONE, now)
             return self.rest(Action.NONE, now)
@@ -502,7 +504,7 @@ class Machine:
                 if self.onset_run >= s.onset_ms:
                     return self.open_turn(Origin.FOLLOW_UP, Action.SEND_PREROLL, now)
             else:
-                self.onset_run = 0
+                self.onset_run = max(self.onset_run - s.frame_ms, 0)
             self.track_floor(level)
         return self.stay()
 
