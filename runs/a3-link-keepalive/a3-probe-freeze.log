@@ -1,0 +1,26 @@
+[   0.21 s] device connected {'at': 1796157117.710911, 'kind': 'connected'}
+[   2.30 s] connected to container ta-01M8SM4HZ6T1C3G92EV0MQCZBR; keepalives arriving
+[  14.30 s] still connected after 12 s; lost=None
+[  15.71 s] froze uvicorn with SIGSTOP inside the container
+[  30.25 s] device socket closed {'at': 1796157147.757521, 'kind': 'socket closed', 'code': <CloseCode.ABNORMAL_CLOSURE: 1006>}
+[  30.26 s] device silent {'at': 1796157147.7615948, 'kind': 'silent', 'seconds': 15.0}
+[  30.26 s] client saw the link end: silent
+[  31.49 s] stopped the frozen container
+[  41.50 s] reconnect attempt 1 failed: TimeoutError('timed out during opening handshake')
+[  53.50 s] reconnect attempt 2 failed: TimeoutError('timed out during opening handshake')
+[  65.51 s] reconnect attempt 3 failed: TimeoutError('timed out during opening handshake')
+[  77.51 s] reconnect attempt 4 failed: TimeoutError('timed out during opening handshake')
+[  81.97 s] device connected {'at': 1796157199.47343, 'kind': 'connected'}
+[  84.59 s] reconnected after 5 attempts; containers now ['ta-01M8SMYVHMXS6PEFRJDQ5HYW2R']
+{
+  "mode": "freeze",
+  "outcome": "silent",
+  "last_frame_to_notice_s": 15.01,
+  "cut_started_to_notice_s": 15.95,
+  "cut_started_to_reconnect_s": 68.67,
+  "old_container": "ta-01M8SM4HZ6T1C3G92EV0MQCZBR",
+  "new_containers": [
+    "ta-01M8SMYVHMXS6PEFRJDQ5HYW2R"
+  ]
+}
+exit 0

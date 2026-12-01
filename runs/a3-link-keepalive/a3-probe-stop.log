@@ -1,0 +1,22 @@
+[   0.25 s] device connected {'at': 1796157203.3619862, 'kind': 'connected'}
+[   2.91 s] connected to container ta-01M8SMYVHMXS6PEFRJDQ5HYW2R; keepalives arriving
+[  14.91 s] still connected after 12 s; lost=None
+[  17.16 s] modal container stop returned
+[  24.14 s] device socket closed {'at': 1796157227.251022, 'kind': 'socket closed', 'code': <CloseCode.ABNORMAL_CLOSURE: 1006>}
+[  24.14 s] client saw the link end: closed
+[  34.14 s] reconnect attempt 1 failed: TimeoutError('timed out during opening handshake')
+[  46.15 s] reconnect attempt 2 failed: TimeoutError('timed out during opening handshake')
+[  52.17 s] device connected {'at': 1796157255.2738318, 'kind': 'connected'}
+[  55.64 s] reconnected after 3 attempts; containers now ['ta-01M8SN0GAAYFDKTCSQ5DBZY0NR']
+{
+  "mode": "stop",
+  "outcome": "closed",
+  "last_frame_to_notice_s": 8.78,
+  "cut_started_to_notice_s": 9.23,
+  "cut_started_to_reconnect_s": 38.25,
+  "old_container": "ta-01M8SMYVHMXS6PEFRJDQ5HYW2R",
+  "new_containers": [
+    "ta-01M8SN0GAAYFDKTCSQ5DBZY0NR"
+  ]
+}
+exit 0
