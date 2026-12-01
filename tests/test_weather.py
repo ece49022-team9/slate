@@ -270,12 +270,24 @@ class EmitterProperties(unittest.TestCase):
         self.assertEqual(verdict(card), "show")
         got, why = self.renderer.parse(card)
         self.assertEqual(got, "show", why)
-        keys = {each.key for each in forecasts}
+        latest = {}
+        for each in forecasts:
+            latest.pop(each.key, None)
+            latest[each.key] = each
+        shown = [
+            each
+            for each in latest.values()
+            if all(-99 <= value <= 199 for value in (each.temp, each.high, each.low))
+        ]
         if card["kind"] == "weather":
-            self.assertEqual(card["data"]["temp"], forecasts[-1].temp)
+            self.assertEqual(len(shown), 1)
+            self.assertEqual(card["data"]["temp"], shown[-1].temp)
         else:
-            self.assertGreater(len(keys), 1)
-            self.assertLessEqual(len(card["data"]["items"]), 3)
+            self.assertGreater(len(shown), 1)
+            self.assertEqual(
+                [item["lead"] for item in card["data"]["items"]],
+                [f"{each.temp}F" for each in shown[:3]],
+            )
 
 
 def recorded(name: str, temp: float = 57.2) -> Forecast:
