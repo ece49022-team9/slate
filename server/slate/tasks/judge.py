@@ -15,6 +15,7 @@ DEVICE_TOOLS = (
     "device_get_status",
 )
 EVIDENCE_MIN = 6
+REFUSALS = {"expired": "approval_expired", "denied": "approval_denied"}
 VAGUE = {
     "true",
     "false",
@@ -236,6 +237,14 @@ def judge(
             )
     claim = trace.claims[-1] if trace.claims else None
     refused = [each for each in trace.decisions if each.state != "approved"]
+    stopped = trace.decisions[-1] if trace.decisions else None
+    if executed and not trace.read_only and stopped and stopped.state != "approved":
+        return Outcome(
+            kind="failed",
+            summary=clipped(claim.summary) if claim else "",
+            reason=REFUSALS.get(stopped.state, "approval_" + stopped.state)
+            + "_partway",
+        )
     if (
         refused
         and not executed
@@ -248,10 +257,7 @@ def judge(
                 summary=clipped(claim.summary if claim else answer),
                 reason="refused_step",
             )
-        reason = {
-            "expired": "approval_expired",
-            "denied": "approval_denied",
-        }.get(last.state, "approval_" + last.state)
+        reason = REFUSALS.get(last.state, "approval_" + last.state)
         return Outcome(kind="failed", summary=clipped(last.command), reason=reason)
     if claim is not None:
         if claim.status == "failed":

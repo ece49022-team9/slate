@@ -602,6 +602,76 @@ class JudgeProperties(unittest.TestCase):
             ("approval_expired", "unable_to_continue"),
         )
 
+    def test_declining_a_later_step_after_an_allowed_one_cannot_continue(self):
+        trace = RunTrace()
+        trace.tool_started("browser_click")
+        trace.approval_opened("one", 'Click "medium"', "browser_click")
+        trace.approval_closed("one", "approved")
+        trace.tool_completed("browser_click", "clicked medium", False)
+        trace.tool_started("browser_click")
+        trace.approval_opened("two", 'Click "submit order"', "browser_click")
+        trace.approval_closed("two", "denied")
+        trace.tool_completed("browser_click", "BLOCKED: declined", True)
+        trace.claim("failed", "The form was filled but not sent.", "")
+        outcome = judge(trace, status="completed", answer="It was blocked.")
+        self.assertEqual(
+            (outcome.kind, outcome.reason, outcome.display),
+            ("failed", "approval_denied_partway", "unable_to_continue"),
+        )
+        said = speech.turn_result(outcome)
+        self.assertIn("declined the next OK", said)
+        self.assertIn("The form was filled but not sent.", said)
+        self.assertNotIn("nothing was done", said)
+        self.assertNotIn("Slate needs your OK", said)
+
+    def test_a_denial_the_run_got_past_still_needs_its_report(self):
+        trace = RunTrace()
+        trace.approval_opened("one", "Click Donate")
+        trace.approval_closed("one", "denied")
+        trace.approval_opened("two", "Click Search")
+        trace.approval_closed("two", "approved")
+        trace.tool_completed("browser_click", "results", False)
+        self.assertEqual(
+            judge(trace, status="completed", answer="Here.").reason, "no_report"
+        )
+
+    @settings(max_examples=400, deadline=None)
+    @given(
+        states=st.lists(
+            st.sampled_from(["approved", "denied", "expired", "cancelled"]),
+            min_size=1,
+            max_size=5,
+        ),
+        report=st.sampled_from([None, "finished", "failed"]),
+        read_only=st.booleans(),
+    )
+    def test_a_run_stopped_by_a_declined_step_never_counts_as_done(
+        self, states, report, read_only
+    ):
+        trace = RunTrace(read_only=read_only)
+        if read_only:
+            states = ["denied" for _ in states]
+        for index, state in enumerate(states):
+            trace.tool_started("browser_click")
+            trace.approval_opened(f"ask-{index}", f"step {index}", "browser_click")
+            trace.approval_closed(f"ask-{index}", state)
+            trace.tool_completed(
+                "browser_click",
+                RECEIPT if state == "approved" else "BLOCKED: declined",
+                state != "approved",
+            )
+        if report is not None:
+            trace.claim(report, "Stopped.", RECEIPT)
+        outcome = judge(trace, status="completed", answer="Stopped.")
+        if states[-1] != "approved":
+            self.assertIsNotNone(outcome)
+            self.assertNotEqual(outcome.kind, "finished")
+        if not read_only and states[-1] in ("denied", "expired"):
+            self.assertEqual(outcome.display, "unable_to_continue")
+            if "approved" in states:
+                self.assertTrue(outcome.reason.endswith("_partway"))
+                self.assertNotIn("nothing was done", speech.turn_result(outcome))
+
     def test_guard_approvals_are_named_by_their_reason(self):
         self.assertEqual(
             described(

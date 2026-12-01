@@ -7,6 +7,18 @@ REASONS = {
         "the OK it needed expired after two minutes, so nothing was done"
     ),
     "approval_denied": "you declined the OK it needed, so nothing was done",
+    "approval_denied_partway": (
+        "you declined the next OK it needed, so it stopped there after the steps "
+        "you allowed"
+    ),
+    "approval_expired_partway": (
+        "the next OK it needed was never given, so it stopped there after the "
+        "steps you allowed"
+    ),
+    "approval_cancelled_partway": (
+        "the next OK it needed was cancelled, so it stopped there after the steps "
+        "you allowed"
+    ),
     "approval_cancelled": "the OK it needed was cancelled, so nothing was done",
     "action_failed": "the action reported an error",
     "action_unobserved": "Slate could not see the action finish",
