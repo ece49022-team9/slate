@@ -73,8 +73,10 @@ bool slate_request_state(SlateState) { return true; }
 SlateState slate_get_state() { return IDLE; }
 bool slate_event(TurnEvent) { return true; }
 void slate_audio_level(float) {}
-TurnState slate_turn_state() { return TurnState::IDLE; }
-bool slate_turn_heard() { return false; }
+static TurnState fake_turn = TurnState::IDLE;
+static bool fake_heard = false;
+TurnState slate_turn_state() { return fake_turn; }
+bool slate_turn_heard() { return fake_heard; }
 bool slate_take_preroll() { return false; }
 bool speaker_playing() { return false; }
 size_t speaker_write(const uint8_t*, size_t bytes) { return bytes; }
@@ -95,6 +97,20 @@ int main(int argc, char** argv) {
   if (!POWER_ENABLED) {
     press_shutdown();
     assert(fake_writes.empty() && capture_stops == 0 && speaker_stops == 0);
+    return 0;
+  }
+  if (test == "spoken-hold") {
+    tick(30);
+    fake_levels[POWER_SENSE] = LOW;
+    tick(100); tick(130);
+    fake_turn = TurnState::LISTENING;
+    tick(500);
+    fake_heard = true;
+    tick(1500);
+    fake_turn = TurnState::THINKING;
+    for (uint32_t now = 1600; now <= 9000; now += 100) tick(now);
+    assert(fake_writes.size() == 0 || fake_writes.back().second == HIGH);
+    assert(Serial.output.find("shutdown requested") == std::string::npos);
     return 0;
   }
   if (test == "producer") {
