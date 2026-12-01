@@ -1,11 +1,11 @@
-import { Stage } from '../ui/Orb.tsx'
+import { Label } from '../ui/Label.tsx'
 
 export function SignIn({ error }: { error: string }) {
   return (
     <>
-      <Stage tone="offline" word="SIGNED OUT" motion="still" />
+      <Label tone="off">Signed out</Label>
       <h1>Open your setup link</h1>
-      <p>This page signs in once, with the setup link your Slate service gives you. Open that link on this computer or phone and you stay signed in here.</p>
+      <p className="quiet">Your Slate service gives you a link that signs this browser in. Open it here once and you stay signed in.</p>
       {error && <p className="error" role="alert">{error}</p>}
     </>
   )

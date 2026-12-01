@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, type Device } from '../api.ts'
-import { Stage } from '../ui/Orb.tsx'
+import { Label } from '../ui/Label.tsx'
 import { seen } from '../seen.ts'
 
 export function Home() {
@@ -20,28 +20,29 @@ export function Home() {
   if (devices.length === 0) {
     return (
       <>
-        <Stage tone="idle" word="NEW SLATE" />
+        <Label tone="idle">New Slate</Label>
         <h1>Set up your Slate</h1>
-        <p>Turn Slate on. It shows its name and waits for you. Setup takes about two minutes: pair it, pick its Wi-Fi, then say hello.</p>
-        <div className="actions"><button className="primary" onClick={() => { location.hash = '#/setup' }}>Set up a Slate</button></div>
+        <p className="quiet">Turn Slate on and keep it nearby. It takes about two minutes.</p>
+        <div className="actions"><button className="pill solid" onClick={() => { location.hash = '#/setup' }}>Set up a Slate</button></div>
       </>
     )
   }
   return (
     <>
-      <Stage tone={online ? 'done' : 'offline'} word={online ? 'ONLINE' : 'OFFLINE'} motion={online ? 'breathing' : 'still'} />
+      <Label tone={online ? 'good' : 'off'}>{online ? 'Online' : 'Offline'}</Label>
       <h1>Your Slates</h1>
-      <ul className="list">
+      <ul className="tiles">
         {devices.map(device => (
           <li key={device.id}>
-            <a className="row" href={`#/device/${device.id}`}>
+            <a className="tile" href={`#/device/${device.id}`}>
+              <span aria-hidden="true" className={`dot ${device.online ? 'good' : 'off'}`} />
               <span className="grow">{device.name}</span>
-              <span className={`status note ${device.online ? 'online' : ''}`}>{seen(device)}</span>
+              <span className="meta">{seen(device)}</span>
             </a>
           </li>
         ))}
       </ul>
-      <div className="actions"><button className="quiet" onClick={() => { location.hash = '#/setup' }}>Set up another Slate</button></div>
+      <div className="actions"><button className="pill" onClick={() => { location.hash = '#/setup' }}>Set up another Slate</button></div>
       {error && <p className="error" role="alert">{error}</p>}
     </>
   )

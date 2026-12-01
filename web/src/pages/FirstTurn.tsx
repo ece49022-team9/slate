@@ -19,7 +19,7 @@ function DemoMicrophone() {
   if (state === 'offline') {
     return (
       <div className="actions">
-        <button className="quiet" onClick={start}>Use this computer’s microphone as the demo Slate</button>
+        <button className="pill" onClick={start}>Use this computer’s microphone</button>
         {error && <p className="error" role="alert">{error}</p>}
       </div>
     )
@@ -28,7 +28,7 @@ function DemoMicrophone() {
   return (
     <div className="actions">
       <button
-        className={`primary talk ${recording ? 'active' : ''}`}
+        className={`pill solid talk ${recording ? 'active' : ''}`}
         disabled={state === 'connecting'}
         onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); void connection.current?.start() }}
         onPointerUp={() => void connection.current?.finish()}
@@ -70,7 +70,7 @@ export function FirstTurn({ device, onDone }: { device: Device; onDone: () => vo
       <h1>Say hello to {device.name}</h1>
       {!heard && (
         <>
-          <p>Hold the button on Slate, ask “What can you do?”, then let go. Slate answers out loud and this page shows what it heard.</p>
+          <p className="quiet">Hold the button on Slate, ask “What can you do?”, then let go.</p>
           {demo && <DemoMicrophone />}
           {turn && !turn.online && <p className="error">Slate just went offline. Check its screen.</p>}
         </>
@@ -78,16 +78,16 @@ export function FirstTurn({ device, onDone }: { device: Device; onDone: () => vo
       {heard && (
         <>
           <dl className="said">
-            <dt>Slate heard</dt>
-            <dd>{heard.transcript || 'Nothing it could make out'}</dd>
-            <dt>Slate said</dt>
-            <dd>{(heard.reply ?? '').length > 240 ? `${heard.reply!.slice(0, 240).trimEnd()}…` : heard.reply}</dd>
+            <div><dt className="mono">Slate heard</dt>
+            <dd>{heard.transcript || 'Nothing it could make out'}</dd></div>
+            <div><dt className="mono">Slate said</dt>
+            <dd>{(heard.reply ?? '').length > 240 ? `${heard.reply!.slice(0, 240).trimEnd()}…` : heard.reply}</dd></div>
           </dl>
-          <p>{heard.transcript ? 'The microphone, speaker and your account all work.' : 'Slate is listening but heard nothing clear. Try again a little closer.'}</p>
+          {!heard.transcript && <p className="quiet" style={{ marginTop: '1.5rem' }}>Slate heard nothing clear. Try again a little closer.</p>}
         </>
       )}
       <div className="actions">
-        {heard?.transcript ? <button className="primary" onClick={onDone}>Finish</button> : <button className="link" onClick={onDone}>Skip for now</button>}
+        {heard?.transcript ? <button className="pill solid" onClick={onDone}>Finish</button> : <button className="text" onClick={onDone}>Skip for now</button>}
       </div>
     </>
   )

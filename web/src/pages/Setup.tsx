@@ -5,7 +5,7 @@ import { SlateLink, SetupError, type JoinStep } from '../setup/link.ts'
 import type { Hello } from '../setup/protocol.ts'
 import { openBluetooth, openBridge, openSerial, support, type Support, type Transport } from '../setup/transports.ts'
 import { WifiStep, type Choice, type Failure } from '../setup/WifiStep.tsx'
-import { Stage, type Tone } from '../ui/Orb.tsx'
+import { Label, type Tone } from '../ui/Label.tsx'
 import { FirstTurn } from './FirstTurn.tsx'
 
 type Phase =
@@ -23,31 +23,22 @@ type Phase =
   | { name: 'finished' }
 
 const ONLINE_WAIT_MS = 90_000
-const stages: Record<Phase['name'], [Tone, string, 'breathing' | 'busy' | 'still']> = {
-  connect: ['idle', 'SETUP', 'breathing'],
-  reopening: ['thinking', 'RESTARTING', 'busy'],
-  pairing: ['listening', 'PAIRING', 'breathing'],
-  linking: ['thinking', 'LINKING', 'busy'],
-  relink: ['warning', 'LINKED', 'still'],
-  wifi: ['listening', 'WI-FI', 'breathing'],
-  joining: ['thinking', 'JOINING', 'busy'],
-  reaching: ['thinking', 'CONNECTING', 'busy'],
-  unreached: ['warning', 'NO SERVICE', 'still'],
-  portal: ['warning', 'SIGN-IN PAGE', 'still'],
-  hello: ['done', 'ONLINE', 'breathing'],
-  finished: ['done', 'ALL SET', 'still'],
+const stages: Record<Phase['name'], [Tone, string]> = {
+  connect: ['idle', 'Connect'],
+  reopening: ['working', 'Opening setup'],
+  pairing: ['working', 'Pairing'],
+  linking: ['working', 'Linking'],
+  relink: ['bad', 'Already linked'],
+  wifi: ['idle', 'Wi-Fi'],
+  joining: ['working', 'Joining'],
+  reaching: ['working', 'Connecting'],
+  unreached: ['bad', 'No connection'],
+  portal: ['bad', 'Sign-in page'],
+  hello: ['good', 'Online'],
+  finished: ['good', 'Done'],
 }
 const progress: Record<Phase['name'], number> = {
-  connect: 0, reopening: 0, pairing: 0, linking: 0, relink: 0, wifi: 1, joining: 2, reaching: 2, unreached: 2, portal: 2, hello: 3, finished: 4,
-}
-
-function Steps({ at, wifiOnly }: { at: number; wifiOnly: boolean }) {
-  const names = wifiOnly ? ['Connect', 'Wi-Fi', 'Online', 'Done'] : ['Connect', 'Wi-Fi', 'Online', 'Say hello']
-  return (
-    <div className="steps"><ol>
-      {names.map((name, index) => <li key={name} data-state={index < at ? 'done' : index === at ? 'now' : 'later'}>{name}</li>)}
-    </ol></div>
-  )
+  connect: 1, reopening: 1, pairing: 1, linking: 1, relink: 1, wifi: 2, joining: 3, reaching: 3, unreached: 3, portal: 3, hello: 4, finished: 4,
 }
 
 const LOCAL = ['127.0.0.1', 'localhost']
@@ -215,11 +206,10 @@ export function Setup({ deviceId }: { deviceId?: string }) {
     }
   }
 
-  const [tone, word, motion] = stages[phase.name]
+  const [tone, word] = stages[phase.name]
   return (
     <>
-      <Stage tone={tone} word={word} motion={motion} />
-      <Steps at={progress[phase.name]} wifiOnly={wifiOnly} />
+      <Label tone={tone}>Step {progress[phase.name]} of 4 <span className="dim">{word}</span></Label>
       {phase.name === 'connect' && (
         <Connect
           abilities={abilities}
@@ -233,45 +223,45 @@ export function Setup({ deviceId }: { deviceId?: string }) {
       {phase.name === 'reopening' && (
         <>
           <h1>Slate is restarting into setup</h1>
-          <p>It keeps its current Wi-Fi until the new one works. When its screen shows a pairing code, connect.</p>
+          <p className="quiet">It keeps its Wi-Fi until a new one works. Connect when it shows a pairing code.</p>
         </>
       )}
       {phase.name === 'pairing' && (
         <>
-          <h1>Type the code from Slate’s screen</h1>
-          {phase.how === 'bluetooth' && <p>Your computer or phone asks for a code to pair with {phase.slate}. Type the six digits Slate shows. On Android the request can appear in the notification shade, and on a Mac the box can open behind this window.</p>}
-          {phase.how !== 'bluetooth' && phase.code && <><p>{phase.slate} shows this code, and this page pairs with it for you.</p><p className="code">{phase.code.slice(0, 3)} {phase.code.slice(3)}</p></>}
-          {phase.how === 'serial' && <p>Connected over USB.</p>}
+          <h1>Enter the pairing code</h1>
+          {phase.how === 'bluetooth' && <p className="quiet">Type the six digits from {phase.slate}’s screen into the box your computer or phone shows. On Android it can be in the notification shade.</p>}
+          {phase.how !== 'bluetooth' && phase.code && <><p className="quiet">{phase.slate} shows this code.</p><p className="code">{phase.code.slice(0, 3)} {phase.code.slice(3)}</p></>}
+          {phase.how === 'serial' && <p className="quiet">Connected over USB.</p>}
         </>
       )}
       {phase.name === 'linking' && (
         <>
           <h1>Linking {hello?.name ?? 'Slate'} to your account</h1>
-          <p>Slate makes its own key and keeps it. This page only sees a fingerprint of it.</p>
+          <p className="quiet">Slate makes its own key and keeps it.</p>
         </>
       )}
       {phase.name === 'relink' && (
         <>
           <h1>{hello?.name ?? 'This Slate'} is already on your account</h1>
-          <p>Link it again only if you’re setting up this Slate on purpose, such as after a reset. Its old link stops working at once.</p>
+          <p className="quiet">Link it again only if you meant to, such as after a reset. The old link stops working.</p>
           <div className="actions">
-            <button className="primary" onClick={() => void relink(phase.verifier, phase.hardwareId)}>Link it again</button>
-            <button className="link" onClick={() => { void link.current?.close(); location.hash = '#/' }}>Cancel</button>
+            <button className="pill solid" onClick={() => void relink(phase.verifier, phase.hardwareId)}>Link it again</button>
+            <button className="text" onClick={() => { void link.current?.close(); location.hash = '#/' }}>Cancel</button>
           </div>
         </>
       )}
       {phase.name === 'wifi' && active && (
         <>
           <h1>Choose Slate’s Wi-Fi</h1>
-          <p>{hello?.name ?? 'Slate'} found these networks. It keeps its current one until the new one works.</p>
+          <p className="quiet">{hello?.name ?? 'Slate'} found these networks.</p>
           <WifiStep link={active} busy={false} failed={phase.failed} onJoin={choice => void join(choice)} />
         </>
       )}
       {(phase.name === 'joining' || phase.name === 'reaching') && (
         <>
           <h1>Connecting to {phase.network}</h1>
-          <p>Slate’s screen shows the same progress.</p>
-          <ul className="check">
+          <p className="quiet">This takes up to a minute.</p>
+          <ul className="steps">
             <li data-state={phase.name === 'joining' && phase.step === 'joining' ? 'now' : 'done'}><span className="dot" />Joining {phase.network}</li>
             <li data-state={phase.name === 'reaching' || phase.step === 'online' || phase.step === 'done' ? 'done' : phase.step === 'joined' ? 'now' : 'later'}><span className="dot" />Checking the internet</li>
             <li data-state={phase.name === 'reaching' ? 'now' : 'later'}><span className="dot" />Reaching your Slate service</li>
@@ -280,28 +270,28 @@ export function Setup({ deviceId }: { deviceId?: string }) {
       )}
       {phase.name === 'unreached' && (
         <>
-          <h1>{phase.internet ? `Slate joined ${phase.network} but can’t reach your Slate service` : `${phase.network} has no internet right now`}</h1>
-          <p>{phase.internet ? 'Some networks block devices like Slate. Look at Slate’s screen for the reason. A phone hotspot usually works.' : 'Slate joined it, but nothing gets through. Check that the router is online, or use a phone hotspot.'}</p>
+          <h1>{phase.internet ? 'Slate can’t reach its service' : `${phase.network} has no internet`}</h1>
+          <p className="quiet">{phase.internet ? 'Some networks block devices like Slate. Look at Slate’s screen for the reason. A phone hotspot usually works.' : 'Slate joined it, but nothing gets through. Check that the router is online, or use a phone hotspot.'}</p>
           <div className="actions">
-            {phase.internet && <button className="primary" onClick={() => setPhase({ name: 'reaching', network: phase.network, since: Date.now() })}>Check again</button>}
-            <button className={phase.internet ? 'quiet' : 'primary'} onClick={() => setPhase(active && !active.closed ? { name: 'wifi' } : { name: 'connect' })}>Pick another network</button>
+            {phase.internet && <button className="pill solid" onClick={() => setPhase({ name: 'reaching', network: phase.network, since: Date.now() })}>Check again</button>}
+            <button className={phase.internet ? 'pill' : 'pill solid'} onClick={() => setPhase(active && !active.closed ? { name: 'wifi' } : { name: 'connect' })}>Pick another network</button>
           </div>
         </>
       )}
       {phase.name === 'portal' && (
         <>
-          <h1>{phase.network} wants a sign-in page</h1>
-          <p>Hotel, café and some campus networks ask you to sign in on a web page first. Slate has no browser, so it can’t.</p>
-          {hello?.mac && <p>If the network lets you register a device, use Slate’s Wi-Fi address: <span className="mono">{hello.mac}</span></p>}
-          <div className="actions"><button className="primary" onClick={() => setPhase(active && !active.closed ? { name: 'wifi' } : { name: 'connect' })}>Pick another network</button></div>
+          <h1>{phase.network} needs a sign-in page</h1>
+          <p className="quiet">It wants a web sign-in first, and Slate has no browser.</p>
+          {hello?.mac && <p className="quiet">If the network registers devices, use Slate’s Wi-Fi address <span className="mono" style={{ color: 'var(--ink)' }}>{hello.mac}</span></p>}
+          <div className="actions"><button className="pill solid" onClick={() => setPhase(active && !active.closed ? { name: 'wifi' } : { name: 'connect' })}>Pick another network</button></div>
         </>
       )}
       {phase.name === 'hello' && device && <FirstTurn device={device} onDone={() => setPhase({ name: 'finished' })} />}
       {phase.name === 'finished' && (
         <>
           <h1>{device?.name ?? 'Slate'} is ready</h1>
-          <p>{wifiOnly ? 'It’s back online on its new network.' : 'Hold Slate’s button and ask anything. You can change its Wi-Fi or remove it from your account any time.'}</p>
-          <div className="actions"><button className="primary" onClick={() => { location.hash = device ? `#/device/${device.id}` : '#/' }}>Done</button></div>
+          <p className="quiet">{wifiOnly ? 'It’s back online on its new network.' : 'Hold Slate’s button and ask anything.'}</p>
+          <div className="actions"><button className="pill solid" onClick={() => { location.hash = device ? `#/device/${device.id}` : '#/' }}>Done</button></div>
         </>
       )}
       {error && <p className="error" role="alert">{error}</p>}
@@ -325,29 +315,28 @@ function Connect({ abilities, wifiOnly, device, onConnect, onReopen, bridge }: {
         <>
           <h1>Change {device?.name ?? 'Slate'}’s Wi-Fi</h1>
           {device?.online
-            ? <p>Slate needs to open Bluetooth setup first. It restarts and shows a pairing code, then you connect.</p>
-            : <p>Hold the <strong>BOOT</strong> button on Slate for five seconds, until its screen shows a pairing code. Then connect.</p>}
-          {device?.online && <div className="actions"><button className="primary" onClick={onReopen}>Open setup on Slate</button></div>}
+            ? <p className="quiet">Slate restarts into setup and shows a pairing code.</p>
+            : <p className="quiet">Hold Slate’s BOOT button for five seconds, until it shows a pairing code.</p>}
+          {device?.online && <div className="actions"><button className="pill solid" onClick={onReopen}>Open setup on Slate</button></div>}
         </>
       ) : (
         <>
           <h1>Connect to your Slate</h1>
-          <p>Turn Slate on and keep it close. Its screen shows its name, such as Slate-4F81.</p>
+          <p className="quiet">Turn Slate on and keep it close. Its screen shows its name.</p>
         </>
       )}
       {none && (
-        <div className="callout">
+        <div className="note">
           <p><strong>This browser can’t reach Slate.</strong> {abilities.ios ? 'iPhone and iPad browsers can’t talk to Bluetooth or USB devices from a web page.' : 'It has no Web Bluetooth or Web Serial.'} Open this page in Chrome or Edge on a computer or an Android phone.</p>
-          <div className="actions"><button className="quiet" onClick={() => void navigator.clipboard.writeText(location.href)}>Copy this page’s link</button></div>
+          <div className="actions"><button className="pill" onClick={() => void navigator.clipboard.writeText(location.href)}>Copy this page’s link</button></div>
         </div>
       )}
       <div className="actions">
-        {bridge && <button className="primary" onClick={() => onConnect('bridge')}>Pair simulated Slate</button>}
-        {abilities.bluetooth && <button className={bridge ? 'quiet' : 'primary'} onClick={() => onConnect('bluetooth')}>Pair Bluetooth</button>}
-        {abilities.serial && <button className={abilities.bluetooth || bridge ? 'quiet' : 'primary'} onClick={() => onConnect('serial')}>Use a USB cable</button>}
+        {bridge && <button className="pill solid" onClick={() => onConnect('bridge')}>Pair simulated Slate</button>}
+        {abilities.bluetooth && <button className={bridge ? 'pill' : 'pill solid'} onClick={() => onConnect('bluetooth')}>Pair Bluetooth</button>}
+        {abilities.serial && <button className={abilities.bluetooth || bridge ? 'pill' : 'pill solid'} onClick={() => onConnect('serial')}>Use a USB cable</button>}
       </div>
-      {abilities.serial && abilities.bluetooth && <p style={{ marginTop: '1rem' }}>Use the cable if Bluetooth won’t pair. Any USB cable that carries data works.</p>}
-      {(!wifiOnly || device?.hardware_id === demoSlate.hardwareId) && <p style={{ marginTop: '2rem' }}><button className="link" onClick={() => onConnect('demo')}>{wifiOnly ? 'Connect the demo Slate' : 'Try it with a demo Slate'}</button></p>}
+      {(!wifiOnly || device?.hardware_id === demoSlate.hardwareId) && <p style={{ marginTop: '2rem' }}><button className="text" onClick={() => onConnect('demo')}>{wifiOnly ? 'Connect the demo Slate' : 'Try it with a demo Slate'}</button></p>}
     </>
   )
 }

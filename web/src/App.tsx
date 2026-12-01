@@ -5,15 +5,12 @@ import { DevicePage } from './pages/DevicePage.tsx'
 import { Home } from './pages/Home.tsx'
 import { Setup } from './pages/Setup.tsx'
 import { SignIn } from './pages/SignIn.tsx'
-import { Talk } from './pages/Talk.tsx'
-import { Orb } from './ui/Orb.tsx'
 
-type Route = { page: 'home' } | { page: 'setup' } | { page: 'device'; id: string } | { page: 'wifi'; id: string } | { page: 'talk' }
+type Route = { page: 'home' } | { page: 'setup' } | { page: 'device'; id: string } | { page: 'wifi'; id: string }
 
 function route(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/')
   if (parts[0] === 'setup') return { page: 'setup' }
-  if (parts[0] === 'talk') return { page: 'talk' }
   if (parts[0] === 'device' && parts[1]) return parts[2] === 'wifi' ? { page: 'wifi', id: parts[1] } : { page: 'device', id: parts[1] }
   return { page: 'home' }
 }
@@ -62,24 +59,19 @@ export default function App() {
     return () => window.removeEventListener('hashchange', invited)
   }, [])
 
-  const tab = where.page === 'talk' ? 'talk' : 'slates'
   return (
     <main>
-      <header className="top">
-        <a className="brand" href="#/"><Orb tone="idle" size={18} motion="still" />Slate</a>
-        {signedIn && (
-          <nav className="nav">
-            <a href="#/" aria-current={tab === 'slates' ? 'page' : undefined}>Slates</a>
-            <a href="#/talk" aria-current={tab === 'talk' ? 'page' : undefined}>Talk</a>
-          </nav>
-        )}
+      <header className="bar mono">
+        <a href="#/">Slate</a>
+        {signedIn && where.page !== 'home' && <nav><a href="#/">Your Slates</a></nav>}
       </header>
-      {signedIn === false && <SignIn error={error} />}
-      {signedIn && where.page === 'home' && <Home />}
-      {signedIn && where.page === 'setup' && <Setup key="setup" />}
-      {signedIn && where.page === 'wifi' && <Setup key={`wifi-${where.id}`} deviceId={where.id} />}
-      {signedIn && where.page === 'device' && <DevicePage id={where.id} />}
-      {signedIn && where.page === 'talk' && <Talk />}
+      <div className="column">
+        {signedIn === false && <SignIn error={error} />}
+        {signedIn && where.page === 'home' && <Home />}
+        {signedIn && where.page === 'setup' && <Setup key="setup" />}
+        {signedIn && where.page === 'wifi' && <Setup key={`wifi-${where.id}`} deviceId={where.id} />}
+        {signedIn && where.page === 'device' && <DevicePage id={where.id} />}
+      </div>
     </main>
   )
 }

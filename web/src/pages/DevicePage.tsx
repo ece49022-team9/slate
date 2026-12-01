@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, type Device } from '../api.ts'
-import { Stage } from '../ui/Orb.tsx'
+import { Label } from '../ui/Label.tsx'
 import { seen } from '../seen.ts'
 
 export function DevicePage({ id }: { id: string }) {
@@ -40,34 +40,33 @@ export function DevicePage({ id }: { id: string }) {
 
   return (
     <>
-      <Stage tone={device.online ? 'done' : 'offline'} word={device.online ? 'ONLINE' : 'OFFLINE'} motion={device.online ? 'breathing' : 'still'} />
+      <Label tone={device.online ? 'good' : 'off'}>{seen(device)}</Label>
       {renaming ? (
         <form onSubmit={event => { event.preventDefault(); void rename() }}>
           <label htmlFor="name">Name</label>
           <input id="name" value={name} maxLength={32} autoFocus onChange={event => setName(event.target.value)} />
           <div className="actions">
-            <button className="primary" disabled={!name.trim()}>Save name</button>
-            <button type="button" className="link" onClick={() => setRenaming(false)}>Cancel</button>
+            <button className="pill solid" disabled={!name.trim()}>Save name</button>
+            <button type="button" className="pill" onClick={() => setRenaming(false)}>Cancel</button>
           </div>
         </form>
       ) : (
-        <h1>{device.name} <button className="link" style={{ fontSize: '0.9rem', marginLeft: '0.5rem', fontWeight: 500 }} onClick={() => { setName(device.name); setRenaming(true) }}>Rename</button></h1>
+        <h1>{device.name}</h1>
       )}
-      <p className={`status ${device.online ? 'online' : ''}`}>{seen(device)}</p>
 
-      <h2>Wi-Fi</h2>
-      <p>Move Slate to a new network or add another one, such as your phone’s hotspot. Slate remembers up to four and joins whichever is in range.</p>
-      <div className="actions"><button className="quiet" onClick={() => { location.hash = `#/device/${device.id}/wifi` }}>Change or add Wi-Fi</button></div>
-
-      <h2>Remove from your account</h2>
-      <p>Slate stops working with your account at once. If it’s online, it also forgets its key and waits to be set up again. Its Wi-Fi stays saved.</p>
-      {confirming ? (
-        <div className="actions">
-          <button className="danger" onClick={() => void forget()}>Remove {device.name}</button>
-          <button className="link" onClick={() => setConfirming(false)}>Keep it</button>
-        </div>
-      ) : (
-        <div className="actions"><button className="danger" onClick={() => setConfirming(true)}>Remove this Slate</button></div>
+      <ul className="tiles">
+        <li><button className="tile" onClick={() => { location.hash = `#/device/${device.id}/wifi` }}><span className="grow">Change or add Wi-Fi</span><span className="meta">Up to four networks</span></button></li>
+        {!renaming && <li><button className="tile" onClick={() => { setName(device.name); setRenaming(true) }}><span className="grow">Rename</span></button></li>}
+        {!confirming && <li><button className="tile danger" onClick={() => setConfirming(true)}><span className="grow">Remove from your account</span></button></li>}
+      </ul>
+      {confirming && (
+        <>
+          <p className="quiet" style={{ marginTop: '2rem' }}>{device.name} stops working with your account at once. If it’s online, it forgets its key and waits to be set up again. Its Wi-Fi stays saved.</p>
+          <div className="actions">
+            <button className="pill solid" style={{ background: 'var(--accent)', borderColor: 'var(--accent)' }} onClick={() => void forget()}>Remove {device.name}</button>
+            <button className="pill" onClick={() => setConfirming(false)}>Keep it</button>
+          </div>
+        </>
       )}
       {error && <p className="error" role="alert">{error}</p>}
     </>
