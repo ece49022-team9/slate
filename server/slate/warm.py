@@ -18,7 +18,7 @@ logger = logging.getLogger("slate.warm")
 FLAG = "warm/flag"
 PING_SECONDS = 20.0
 GEMINI_SECONDS = 300.0
-HERMES_SECONDS = 600.0
+HERMES_SECONDS = 240.0
 APPLY_SECONDS = 600.0
 WARM_SCALEDOWN_SECONDS = 1200
 DEFAULT_HOURS = 12.0
@@ -29,8 +29,10 @@ AUTOSCALER_FIELDS = (
     "buffer_containers",
     "scaledown_window",
 )
-HERMES_PROMPT = "Reply with OK."
-HERMES_INSTRUCTIONS = "Reply with OK. Do not use tools or save memories."
+HERMES_PROMPT = (
+    "This is a warm-up check, not a request. Reply with only OK. Do not use tools "
+    "or save memories."
+)
 
 
 class Backend:

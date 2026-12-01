@@ -12,7 +12,7 @@ from slate.tasks.store import open_store
 from slate.voice.client import speak_stream, speech_backends
 from slate.voice.routes import router as voice_router
 from slate.voice.session import VoiceSessions
-from slate.warm import HERMES_INSTRUCTIONS, Backend, Keeper
+from slate.warm import Backend, Keeper
 from slate.warm_routes import router as warm_router
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -26,7 +26,7 @@ async def lifespan(app: FastAPI):
     app.state.warm = Keeper(
         app.state.tasks.ledger.store,
         lambda: [Backend(name, service) for name, service in speech_backends().items()],
-        lambda: create_agent(instructions=HERMES_INSTRUCTIONS),
+        create_agent,
         speak_stream,
     )
     await app.state.warm.start()
