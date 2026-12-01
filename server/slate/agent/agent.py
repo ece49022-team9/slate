@@ -12,6 +12,7 @@ import httpx
 
 from slate.agent.runtime import searches_through_hermes, settings
 from slate.board import ROOT
+from slate.home import Audience, Place, situation
 
 logger = logging.getLogger("slate.agent")
 Progress = Callable[[dict], Awaitable[None]]
@@ -20,6 +21,21 @@ PREAMBLE_TOOLS = (
     if searches_through_hermes()
     else "a tool to remember something or change the orb or screen"
 )
+SCREEN = (
+    "Slate also has a small screen. Without being asked, when the answer has a "
+    "number, price, time, date, temperature, code, spelling, address, short list, "
+    "steps, ingredients, directions, a comparison, or something you saved to or "
+    "found in memory, add after your spoken sentences a line with only --- and a "
+    "screen block that Slate shows but never says, with the detail rather than "
+    "your spoken words, in plain ASCII. Write it straight off without counting "
+    "letters, since Slate trims it: value: the key figure, as short as a price or "
+    "a time, with optional label: and sub: lines of a few words, or up to three "
+    "short lines of - lead | title | sub, lead being an amount, time or step "
+    "number, or note: one short line. Skip it for chat, jokes, feelings, "
+    "explanations, yes or no answers and one-name answers, and after "
+    "schedule_task, start_background_task, get_weather or an approval, which get "
+    "their own card."
+)
 INSTRUCTIONS = (
     "You are Slate, a personal voice assistant. Use tools when you need them, and "
     "report what they actually returned. Before you say a message was sent or an "
@@ -27,11 +43,9 @@ INSTRUCTIONS = (
     "tasks through to the end. Answer simple facts and math you know directly. Use "
     "run_python for calculations or data shaping you aren't sure about, and the "
     "Modal terminal for packages, files, or internet access. Start your final answer "
-    "with one or two sentences to say out loud. If the full answer needs more, put "
-    "the rest after a line with only ---; Slate shows that part on screen and "
-    "doesn't say it. Your answer is read aloud and shown on a tiny plain-text "
-    "screen, so write plain sentences with no markdown, tables, emoji, links, web "
-    "addresses, or source citations. Name a source in words only if it matters. "
+    "with one or two sentences to say out loud, in plain sentences with no "
+    "markdown, tables, emoji, links, web addresses, or source citations. Name a "
+    "source in words only if it matters. " + SCREEN + " "
     "When a request needs " + PREAMBLE_TOOLS + ", first say one short "
     'sentence the user hears while you work, like "Turning the orb blue now." or, '
     'for something to remember, "Got it, I\'ll remember your locker is 281.", '
@@ -105,6 +119,8 @@ class Agent:
         progress: Progress | None = None,
         *,
         device_context: str | None = None,
+        place: Place | None = None,
+        audience: Audience = "turn",
     ) -> str:
         requested = monotonic_ns()
         async with self.lock:
@@ -118,7 +134,7 @@ class Agent:
                 )
                 self.session_id = created["session"]["id"]
             self._timings["session_ready"] = monotonic_ns()
-            context = "Current date and time: " + datetime.now(UTC).isoformat()
+            context = situation(place, datetime.now(UTC), audience)
             payload = {
                 "input": message,
                 "session_id": self.session_id,

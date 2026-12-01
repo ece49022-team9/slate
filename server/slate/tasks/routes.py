@@ -6,6 +6,9 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from slate.access.devices import DeviceError
+from slate.access.routes import save_home
+from slate.home import QUERY_LIMIT, PlaceError
 from slate.tasks.ledger import LedgerError, MootError
 from slate.tasks.records import REQUEST_LIMIT, SUMMARY_LIMIT, TITLE_LIMIT
 from slate.tasks.service import Tasks
@@ -44,6 +47,10 @@ class OutcomeReport(Body):
     status: Literal["finished", "failed"]
     summary: str = Field(min_length=1, max_length=SUMMARY_LIMIT)
     evidence: str = Field(default="", max_length=1000)
+
+
+class HomeRequest(Body):
+    place: str = Field(min_length=1, max_length=QUERY_LIMIT)
 
 
 class ApprovalChoice(Body):
@@ -108,6 +115,49 @@ async def report_outcome(body: OutcomeReport, service: Service, token: Scoped) -
         "recorded": True,
         "note": "Slate checks the evidence against your tool results before "
         "telling the user.",
+    }
+
+
+@router.post("/home")
+async def set_home(
+    body: HomeRequest, request: Request, service: Service, token: Scoped
+) -> dict:
+    try:
+        entry = service.require_home_turn(token)
+    except LedgerError as error:
+        raise HTTPException(409, str(error)) from error
+    try:
+        place = await request.app.state.places.best(body.place)
+    except PlaceError as error:
+        raise HTTPException(error.status, str(error)) from error
+    if service.scope(token) is not entry:
+        logger.warning(
+            "slate.tasks: turn %s ended while %s was looked up; home not changed",
+            entry.turn_id,
+            place.label,
+        )
+        raise HTTPException(
+            409, "This turn ended before the place was found, so nothing was saved"
+        )
+    try:
+        await save_home(request.app.state, entry.device_id, place)
+    except DeviceError as error:
+        logger.warning(
+            "slate.tasks: turn %s could not move Slate %s: %s",
+            entry.turn_id,
+            entry.device_id,
+            error,
+        )
+        raise HTTPException(error.status, str(error)) from error
+    entry.place = place
+    logger.info(
+        "slate.tasks: turn %s moved its Slate to %s", entry.turn_id, place.label
+    )
+    return {
+        "saved": place.label,
+        "time_zone": place.time_zone,
+        "note": f"Saved. Slate's home is now {place.label}. Tell the user in a few "
+        "words, and if that is not the place they meant, ask which one.",
     }
 
 

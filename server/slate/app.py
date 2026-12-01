@@ -16,6 +16,7 @@ from slate.access.routes import router as access_router
 from slate.agent import create_agent, create_task_agent
 from slate.device import router as device_router
 from slate.health import router as health_router
+from slate.home import Places
 from slate.tasks.routes import router as tasks_router
 from slate.tasks.service import Tasks
 from slate.tasks.store import open_store
@@ -43,10 +44,15 @@ PRELOAD_SCRIPTS = re.compile(r'<script[^>]+type="module"[^>]+src="([^"]+)"')
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.events = EventBus()
-    app.state.tasks = Tasks.from_store(open_store(), create_task_agent)
-    await app.state.tasks.start()
-    app.state.voice = VoiceSessions(app.state.tasks, events=app.state.events)
     app.state.devices = Devices.from_environment()
+    app.state.places = Places()
+    app.state.tasks = Tasks.from_store(
+        open_store(), create_task_agent, homes=app.state.devices.home
+    )
+    await app.state.tasks.start()
+    app.state.voice = VoiceSessions(
+        app.state.tasks, events=app.state.events, homes=app.state.devices.home
+    )
     app.state.eduroam = Directory()
     app.state.warm = Keeper(
         app.state.tasks.ledger.store,
@@ -59,6 +65,7 @@ async def lifespan(app: FastAPI):
     await app.state.warm.close()
     await app.state.voice.close()
     await app.state.tasks.close()
+    await app.state.places.close()
 
 
 app = FastAPI(

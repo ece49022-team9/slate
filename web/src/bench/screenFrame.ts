@@ -227,7 +227,8 @@ function findMagic(buffer: Uint8Array, from: number, limit = buffer.length): num
 
 export function partialMagic(buffer: Uint8Array, end: number): boolean {
   const start = Math.max(1, end - MAGIC.length + 1)
-  for (let at = start; at < buffer.length; at++) {
+  const stop = Math.min(end, buffer.length)
+  for (let at = start; at < stop; at++) {
     const remaining = buffer.length - at
     if (remaining < MAGIC.length && startsWithMagicPrefix(buffer, at, remaining)) {
       return true
@@ -299,12 +300,13 @@ export function scan(buffer: Uint8Array, nested = false): ScanResult {
   const expectedCrc = view.getUint32(HEADER_SIZE + size, true)
   const computedCrc = crc32(buffer, MAGIC.length, HEADER_SIZE + size)
   if (computedCrc !== expectedCrc) {
-    if (partialMagic(buffer, end)) {
+    const nextAt = resume(buffer, end)
+    if (nextAt === end && partialMagic(buffer, end)) {
       return { kind: 'more', size: 0, frame: null, error: null }
     }
     return {
       kind: 'bad',
-      size: resume(buffer, end),
+      size: nextAt,
       frame: null,
       error: `CRC mismatch on frame ${frame}`,
     }

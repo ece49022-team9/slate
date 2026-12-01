@@ -1,4 +1,4 @@
-import type { Bootstrap, Device } from './api.ts'
+import type { Device } from './api.ts'
 
 export interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>
@@ -74,14 +74,9 @@ export function writeCachedOrigin(origin: string): void {
   }
 }
 
-export type EarlyBootstrap =
-  | { ok: true; data: Bootstrap }
-  | { ok: false; network: true; message: string }
-  | { ok: false; status: number; message: string }
-
-export function takeEarlyBootstrap(): Promise<EarlyBootstrap> | null {
+export function takeEarlyBootstrap(): Promise<Response | Error> | null {
   if (typeof window === 'undefined') return null
-  const win = window as Window & { __sb?: Promise<EarlyBootstrap> }
+  const win = window as Window & { __sb?: Promise<Response | Error> }
   const pending = win.__sb ?? null
   delete win.__sb
   return pending
@@ -214,7 +209,7 @@ class PwaController {
     })
 
     window.addEventListener('online', () => this.update({ online: true }))
-    window.addEventListener('offline', () => this.update({ online: false, reachable: false }))
+    window.addEventListener('offline', () => this.update({ online: false }))
     window.addEventListener('slate-network', event => {
       const ok = Boolean((event as CustomEvent<boolean>).detail)
       this.setReachable(ok)

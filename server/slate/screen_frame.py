@@ -138,7 +138,7 @@ def partial_magic(buffer: bytes | bytearray, end: int) -> bool:
     start = max(1, end - len(MAGIC) + 1)
     return any(
         MAGIC.startswith(bytes(buffer[at:]))
-        for at in range(start, len(buffer))
+        for at in range(start, min(end, len(buffer)))
         if len(buffer) - at < len(MAGIC)
     )
 
@@ -185,9 +185,10 @@ def scan(buffer: bytes | bytearray, nested: bool = False) -> Scan:
     body = bytes(buffer[len(MAGIC) : HEADER.size + size])
     (crc,) = CRC.unpack_from(buffer, HEADER.size + size)
     if zlib.crc32(body) & 0xFFFFFFFF != crc:
-        if partial_magic(buffer, end):
+        next_at = resume(buffer, end)
+        if next_at == end and partial_magic(buffer, end):
             return Scan("more", 0)
-        return Scan("bad", resume(buffer, end), error=f"CRC mismatch on frame {frame}")
+        return Scan("bad", next_at, error=f"CRC mismatch on frame {frame}")
     payload = body[HEADER.size - len(MAGIC) :]
     try:
         flat = (

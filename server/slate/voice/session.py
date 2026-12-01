@@ -6,6 +6,7 @@ import re
 import time
 from collections.abc import Callable, Coroutine
 from contextlib import aclosing
+from datetime import UTC, datetime
 from typing import Any, Literal
 from uuid import uuid4
 
@@ -18,9 +19,17 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 
 from slate.access.events import EventBus, ObservableLatest
 from slate.agent import create_agent, create_task_agent
-from slate.device import DeviceCommand, DeviceSDK, agent_context
+from slate.device import (
+    DeviceCommand,
+    DeviceRejected,
+    DeviceSDK,
+    TextRequest,
+    agent_context,
+)
+from slate.home import Homes, Place, situation
 from slate.plain_text import PlainStream, for_display, for_speech
 from slate.screen.cards import verdict
+from slate.screen.compose import compose, schedule_card, task_card
 from slate.tasks import speech
 from slate.tasks.judge import RunTrace, judge
 from slate.tasks.ledger import LedgerError, MootError
@@ -82,6 +91,23 @@ READ_TOOLS = (
     "device_reset_orb",
     "report_outcome",
 )
+TOOL_LABELS = (
+    ("get_weather", "Checking the forecast"),
+    ("web_search", "Searching the web"),
+    ("web_extract", "Reading a page"),
+    ("browser_", "Looking at a page"),
+    ("vision_analyze", "Looking at the picture"),
+    ("session_search", "Checking past chats"),
+    ("memory", "Using my memory"),
+    ("run_python", "Working it out"),
+    ("execute_code", "Working it out"),
+    ("terminal", "Running a command"),
+    ("start_background_task", "Starting it in the background"),
+    ("schedule_task", "Scheduling it"),
+    ("report_outcome", "Checking it worked"),
+    ("send_message", "Getting a message ready"),
+    ("skill_view", "Reading my notes"),
+)
 PROFILE = os.getenv("SLATE_PROFILE") == "1"
 
 
@@ -117,6 +143,14 @@ def reads_only(tool: str) -> bool:
     return tool.endswith(READ_TOOLS)
 
 
+def tool_fields(tool: str) -> dict:
+    name = tool.rsplit("__", 1)[-1].rsplit(".", 1)[-1]
+    for prefix, label in TOOL_LABELS:
+        if name.startswith(prefix) or name.endswith(prefix):
+            return {"label": label}
+    return {}
+
+
 def pieces(text: str) -> list[str]:
     return Sentences().feed(PlainStream("speech").feed(text, final=True), final=True)
 
@@ -128,8 +162,10 @@ class VoiceSession:
         hello: Hello,
         tasks: Tasks | None = None,
         latest: dict[str | None, tuple[str, dict]] | None = None,
+        homes: Homes | None = None,
     ) -> None:
         self.socket = socket
+        self.homes = homes
         self.latest = latest if latest is not None else {}
         self.tasks = tasks or Tasks.in_memory(create_task_agent)
         self.playouts: dict[str, asyncio.Future] = {}
@@ -171,6 +207,15 @@ class VoiceSession:
         self.call_output: soxr.ResampleStream | None = None
         self.playhead = 0.0
         self.last_turn = time.monotonic()
+
+    async def place(self) -> Place | None:
+        if self.homes is None:
+            return None
+        try:
+            return await self.homes(self.device_id)
+        except Exception:
+            logger.exception("Could not read the home of device %s", self.device_id)
+            return None
 
     def speech_wanted(self) -> bool:
         return time.monotonic() - self.last_turn < WARM_IDLE_SECONDS
@@ -391,8 +436,16 @@ class VoiceSession:
                 }
             )
 
+    async def home_changed(self) -> None:
+        if self.board:
+            await self.send_time_zone()
+        if self.call is not None:
+            place = await self.place()
+            self.call.resituate(situation(place, datetime.now(UTC), "live"))
+
     async def send_time_zone(self) -> None:
-        zone = device_time_zone()
+        place = await self.place()
+        zone = device_time_zone(place.time_zone if place else None)
         if zone is None:
             return
         frame = {"type": "glance", "tz": zone, "ttl_s": TIME_ZONE_GLANCE_SECONDS}
@@ -433,6 +486,7 @@ class VoiceSession:
             if self.turn is not turn:
                 return
             if kind in ("accepted", "scheduled"):
+                await self.show_card(turn, self.planned_card(turn, kind, detail))
                 await say(detail["text"])
             elif kind == "approval":
                 approval = detail["approval"]
@@ -446,6 +500,56 @@ class VoiceSession:
                 await say(speech.approval_question(approval))
 
         return notice
+
+    def planned_card(self, turn: Turn, kind: str, detail: dict) -> dict | None:
+        scope = self.tasks.scope(turn.scope)
+        where = scope.place.time_zone if scope and scope.place else None
+        if kind == "accepted":
+            task = detail["task"]
+            return task_card(
+                turn.screen_id, task.id, task.title, task.created_at, where
+            )
+        job = detail["job"]
+        return schedule_card(
+            turn.screen_id,
+            job.title,
+            job.next_at,
+            self.tasks.clock(),
+            job.every_seconds,
+            where,
+        )
+
+    async def show_card(self, turn: Turn, card: dict | None) -> None:
+        if card is None or self.closed or self.turn is not turn:
+            return
+        turn.card = card
+        await self.send(card)
+        logger.info(
+            "Sent device %s a %s card for %s", self.id, card["kind"], card["turn_id"]
+        )
+
+    async def show_screen(self, turn: Turn, answer: str) -> str:
+        _, marker, block = answer.partition(SPOKEN_END)
+        if not marker or turn.card is not None or turn.trace.sensitive:
+            return answer
+        shown = compose(turn.screen_id, block)
+        if shown.card is not None:
+            await self.show_card(turn, shown.card)
+        elif shown.detail:
+            turn.detail = shown.detail
+            if self.board and turn.screen_id == turn.id:
+                self.spawn(self.show_note(turn, shown.detail))
+        if not shown.structured:
+            return answer
+        return "\n".join(filter(None, [answer.partition(SPOKEN_END)[0], shown.text]))
+
+    async def show_note(self, turn: Turn, text: str) -> None:
+        try:
+            await self.device_sdk(turn).show_text(TextRequest(text=text))
+        except (DeviceRejected, ValueError, RuntimeError, TimeoutError) as error:
+            logger.warning(
+                "Turn %s note waits for the final reply instead: %s", turn.id, error
+            )
 
     async def publish(self, turn: Turn, event_type: str, /, **fields: Any) -> None:
         if self.closed or self.turn is not turn:
@@ -611,7 +715,7 @@ class VoiceSession:
             kind = event["type"]
             if kind == "tool.started":
                 tool = str(event.get("tool") or "tool")
-                await self.publish(turn, "tool", tool=tool)
+                await self.publish(turn, "tool", tool=tool, **tool_fields(tool))
                 if not reads_only(tool):
                     if not held:
                         logger.info(
@@ -677,11 +781,16 @@ class VoiceSession:
             try:
                 turn.timing.mark("agent_requested")
                 answer = await self.agent.run(
-                    text, progress, device_context=agent_context(turn.scope)
+                    text,
+                    progress,
+                    device_context=agent_context(turn.scope),
+                    place=place,
                 )
                 turn.timing.mark("agent_completed")
                 if held:
                     said, display, kind = self.settle(trace, answer, told)
+                    if display == answer and kind == "completed":
+                        display = await self.show_screen(turn, answer)
                     if said:
                         await self.publish(
                             turn, "reply", text=for_display(display), final=False
@@ -706,12 +815,21 @@ class VoiceSession:
                     )
                     turn.timing.mark("reply_text_published")
                 await stream(streamed, final=True)
-                return answer, "completed"
+                return await self.show_screen(turn, answer), "completed"
             finally:
                 await queue.put(None)
 
+        place = await self.place()
         self.tasks.open_scope(
-            turn.scope, Scope(kind="turn", trace=trace, notice=notice, turn_id=turn.id)
+            turn.scope,
+            Scope(
+                kind="turn",
+                trace=trace,
+                notice=notice,
+                turn_id=turn.id,
+                device_id=self.device_id,
+                place=place,
+            ),
         )
         try:
             async with asyncio.TaskGroup() as tasks:
@@ -758,11 +876,13 @@ class VoiceSession:
                     "stt": stt_timing,
                     "tts": {"segments": tts_timing},
                 }
-                self.remember(
-                    turn.id,
-                    {"transcript": text.strip(), "reply": reply, "timing": timing},
-                )
+                report = {"transcript": text.strip(), "reply": reply, "timing": timing}
+                if turn.card is not None:
+                    report["card"] = turn.card
+                self.remember(turn.id, report)
                 fields = {"timing": timing} if self.send_timing else {}
+                if turn.detail:
+                    fields["detail"] = turn.detail
                 await self.publish(turn, "outcome", kind=kind)
                 await self.publish(
                     turn, "reply", text=for_display(reply), final=True, **fields
@@ -813,7 +933,9 @@ class VoiceSession:
             await self._abort()
             rate = self.rate if self.rate in CALL_RATES else SAMPLE_RATE
             voice: asyncio.Queue[bytes] = asyncio.Queue()
+            place = await self.place()
             call = LiveCall(
+                situation=situation(place, datetime.now(UTC), "live"),
                 delegate=self.handoff,
                 approve=self.live_approve,
                 speak=voice.put_nowait,
@@ -949,6 +1071,8 @@ class VoiceSession:
     async def handoff(self, request: str, progress: Progress) -> tuple[str, dict]:
         turn = Turn()
         turn.finish()
+        if self.call is not None:
+            turn.screen_id = self.call.id
         self.turn = turn
         trace = turn.trace
         told: list[str] = []
@@ -979,17 +1103,31 @@ class VoiceSession:
                     event, self.agent, trace, notice, None, turn.id
                 )
                 if event["type"] == "tool.started":
-                    await self.publish(turn, "tool", tool=event.get("tool", "tool"))
+                    tool = str(event.get("tool") or "tool")
+                    await self.publish(turn, "tool", tool=tool, **tool_fields(tool))
             await progress(event)
 
+        place = await self.place()
         self.tasks.open_scope(
-            turn.scope, Scope(kind="turn", trace=trace, notice=notice, turn_id=turn.id)
+            turn.scope,
+            Scope(
+                kind="turn",
+                trace=trace,
+                notice=notice,
+                turn_id=turn.id,
+                device_id=self.device_id,
+                place=place,
+            ),
         )
         try:
             await self.publish(turn, "tool", tool="slate agent")
             reply = await self.agent.run(
-                request, relay, device_context=agent_context(turn.scope)
+                request,
+                relay,
+                device_context=agent_context(turn.scope),
+                place=place,
             )
+            await self.show_screen(turn, reply)
         finally:
             self.tasks.close_scope(turn.scope)
             await self.tasks.release(trace)
@@ -1165,18 +1303,22 @@ def fitted(event: dict) -> str:
 
 class VoiceSessions:
     def __init__(
-        self, tasks: Tasks | None = None, events: EventBus | None = None
+        self,
+        tasks: Tasks | None = None,
+        events: EventBus | None = None,
+        homes: Homes | None = None,
     ) -> None:
         self.latest: dict[str | None, tuple[str, dict]] = ObservableLatest(events)
         self.current: VoiceSession | None = None
         self.lock = asyncio.Lock()
         self.tasks = tasks or Tasks.in_memory(create_task_agent)
+        self.homes = homes
 
     async def connect(self, socket: WebSocket, hello: Hello) -> VoiceSession:
         async with self.lock:
             previous, self.current = (
                 self.current,
-                VoiceSession(socket, hello, self.tasks, self.latest),
+                VoiceSession(socket, hello, self.tasks, self.latest, self.homes),
             )
             if previous is not None and not previous.closed:
                 logger.warning("Device %s replaced by a new connection", previous.id)

@@ -55,7 +55,7 @@ function DemoMicrophone() {
   )
 }
 
-export function FirstTurn({ device, onDone }: { device: Device; onDone: () => void }) {
+export function FirstTurn({ device, offline = false, onDone }: { device: Device; offline?: boolean; onDone: () => void }) {
   const [baseline, setBaseline] = useState<string | null | undefined>(undefined)
   const [turn, setTurn] = useState<Turn>()
   const demo = isDemoHardware(device.hardware_id)
@@ -64,6 +64,10 @@ export function FirstTurn({ device, onDone }: { device: Device; onDone: () => vo
     let live = true
     let timer: ReturnType<typeof setTimeout>
     const poll = async () => {
+      if (navigator.onLine === false) {
+        if (live) timer = setTimeout(poll, 5_000)
+        return
+      }
       try {
         const found = await api.turn(device.id)
         if (!live) return
@@ -97,7 +101,7 @@ export function FirstTurn({ device, onDone }: { device: Device; onDone: () => vo
         <>
           <p className="quiet">Hold the button on Slate, ask “What can you do?”, then let go.</p>
           {demo && <DemoMicrophone />}
-          {turn && !turn.online && <p className="error" role="alert">Slate just went offline. Check its screen.</p>}
+          {!offline && turn && !turn.online && <p className="error" role="alert">Slate just went offline. Check its screen.</p>}
         </>
       )}
       {heard && (
