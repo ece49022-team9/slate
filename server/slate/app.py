@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from slate.access.devices import Devices
+from slate.access.eduroam import Directory
 from slate.access.routes import router as access_router
 from slate.agent import create_task_agent
 from slate.device import router as device_router
@@ -23,6 +24,7 @@ async def lifespan(app: FastAPI):
     await app.state.tasks.start()
     app.state.voice = VoiceSessions(app.state.tasks)
     app.state.devices = Devices.from_environment()
+    app.state.eduroam = Directory()
     yield
     await app.state.voice.close()
     await app.state.tasks.close()

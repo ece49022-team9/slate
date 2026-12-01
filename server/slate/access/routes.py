@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from slate.access.devices import OWNER_COOKIE, DeviceError, Devices
+from slate.access.eduroam import EduroamError
 
 logger = logging.getLogger("slate.access.api")
 router = APIRouter(tags=["devices"])
@@ -193,3 +194,20 @@ async def latest_turn(device_id: str, request: Request, registry: Registry) -> d
         "transcript": report["transcript"],
         "reply": report.get("reply", ""),
     }
+
+
+@router.get("/wifi/eduroam", dependencies=[Owner])
+async def eduroam(
+    request: Request, realm: str = "", institution: str = "", search: str = ""
+) -> dict:
+    directory = request.app.state.eduroam
+    try:
+        if search:
+            return {"institutions": await directory.search(search)}
+        if institution:
+            return await directory.settings(institution)
+        return await directory.lookup(realm)
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    except EduroamError as error:
+        raise HTTPException(503, str(error)) from error

@@ -1,0 +1,62 @@
+[
+ {
+  "entityID": "1",
+  "country": "PL",
+  "icon": "1",
+  "title": "Nicolaus Copernicus University",
+  "keywords": [
+   [
+    "Nicolaus Copernicus University"
+   ],
+   [
+    "Uniwersytet Miko\u0142aja Kopernika"
+   ],
+   [
+    "Uniwersytet Mikolaja Kopernika"
+   ],
+   [
+    "umk.pl"
+   ],
+   [
+    "stud.umk.pl"
+   ],
+   [
+    "abs.umk.pl"
+   ],
+   [
+    "v.umk.pl"
+   ]
+  ],
+  "geo": [
+   {
+    "lon": "18.008437800000024",
+    "lat": "53.12348040000001"
+   },
+   {
+    "lon": "18.570886299999984",
+    "lat": "53.01843179999999"
+   }
+  ],
+  "idp": "1",
+  "id": "1"
+ },
+ {
+  "entityID": "1180",
+  "country": "US",
+  "icon": "1180",
+  "title": "Purdue University North Central",
+  "keywords": [
+   [
+    "Purdue University North Central"
+   ]
+  ],
+  "geo": [
+   {
+    "lon": "-86.89370079999998",
+    "lat": "41.5844119"
+   }
+  ],
+  "idp": "1180",
+  "id": "1180"
+ }
+]
