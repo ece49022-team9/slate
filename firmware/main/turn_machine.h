@@ -34,6 +34,7 @@ enum class TurnEvent : uint8_t {
   HINT_DONE,
   HINT_PENDING,
   EXPECTS_REPLY,
+  REMOTE_MUTE,
   COUNT
 };
 

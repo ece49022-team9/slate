@@ -37,6 +37,7 @@ class Event(IntEnum):
     HINT_DONE = 15
     HINT_PENDING = 16
     EXPECTS_REPLY = 17
+    REMOTE_MUTE = 18
 
 
 class Origin(IntEnum):
@@ -386,6 +387,18 @@ class Machine:
         if event == Event.EXPECTS_REPLY:
             self.expects_reply = True
             return self.stay()
+        if event == Event.REMOTE_MUTE:
+            if self.muted:
+                return self.stay()
+            self.muted = True
+            if st in (State.SPEAKING, State.THINKING):
+                return self.stay(Action.MUTE)
+            if st == State.LISTENING:
+                return self.rest(Action.MUTE | Action.CANCEL_TURN, now)
+            if st == State.LIVE:
+                return self.rest(Action.MUTE | Action.HANG_UP, now)
+            self.held = False
+            return self.rest(Action.MUTE, now)
         return self.stay()
 
     def audio(self, level_db: float, now: int) -> Output:

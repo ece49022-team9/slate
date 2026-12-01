@@ -8,7 +8,7 @@ static const char* EVENT_NAMES[] = {"WAKE",          "PRESS",          "HOLD",  
                                     "REPLY_DONE",    "APPROVAL_OPENED", "APPROVAL_CLOSED",
                                     "CANCELLED",     "FAILED",         "LINK_DOWN",    "LINK_UP",
                                     "LIVE_STARTED",  "LIVE_ENDED",     "HINT_DONE",    "HINT_PENDING",
-                                    "EXPECTS_REPLY"};
+                                    "EXPECTS_REPLY", "REMOTE_MUTE"};
 
 float turn_level_db(const int16_t* samples, size_t count) {
   if (!samples || !count) return -120.0f;
@@ -346,6 +346,22 @@ TurnOutput TurnMachine::event(TurnEvent event, uint32_t now_ms) {
     case TurnEvent::EXPECTS_REPLY:
       expects_reply_ = true;
       return stay();
+
+    case TurnEvent::REMOTE_MUTE:
+      if (muted_) return stay();
+      muted_ = true;
+      switch (state_) {
+        case TurnState::SPEAKING:
+        case TurnState::THINKING:
+          return stay(ACT_MUTE);
+        case TurnState::LISTENING:
+          return rest(ACT_MUTE | ACT_CANCEL_TURN, now_ms);
+        case TurnState::LIVE:
+          return rest(ACT_MUTE | ACT_HANG_UP, now_ms);
+        default:
+          held_ = false;
+          return rest(ACT_MUTE, now_ms);
+      }
 
     default:
       return stay();

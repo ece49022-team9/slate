@@ -569,6 +569,18 @@ class Scenarios(unittest.TestCase):
         self.assertEqual(out.actions, Action.HINT)
         self.assertFalse(machine.uploading)
 
+    def test_stop_listening_by_voice_mutes_after_the_reply(self):
+        machine, now = answered()
+        machine.event(Event.WAKE, now)
+        now = speak(machine, now, 600)
+        now = speak(machine, now, 800, ROOM)
+        machine.event(Event.REPLY_AUDIO, now)
+        machine.event(Event.REMOTE_MUTE, now + 10)
+        self.assertEqual(machine.state, State.SPEAKING)
+        out = machine.event(Event.REPLY_DONE, now + 1500)
+        self.assertEqual(out.after, State.MUTED)
+        self.assertFalse(machine.wake_armed)
+
     def test_quiet_live_call_hangs_up_by_itself(self):
         machine = Machine()
         machine.event(Event.LIVE_STARTED, 0)
