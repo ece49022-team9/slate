@@ -164,7 +164,7 @@ class AgentScreenBlocks(unittest.TestCase):
         self.assertEqual(verdict(cards[0]), "show")
         self.assertEqual(said, ["Seven plus five is twelve."])
         final = events[-1]
-        self.assertEqual(final["text"], "Seven plus five is twelve.")
+        self.assertEqual(final["text"], "Seven plus five is twelve.\n7 + 5: 12")
         self.assertNotIn("detail", final)
         self.assertLess(events.index(cards[0]), events.index(of(events, "outcome")[0]))
 
@@ -190,7 +190,7 @@ class AgentScreenBlocks(unittest.TestCase):
         self.assertEqual(commands[0]["operation"], "show_text")
         self.assertEqual(commands[0]["arguments"], {"text": "Saved: gate code 4512"})
         self.assertEqual(events[-1]["detail"], "Saved: gate code 4512")
-        self.assertEqual(events[-1]["text"], "Got it.")
+        self.assertEqual(events[-1]["text"], "Got it.\nSaved: gate code 4512")
         self.assertEqual(said, ["Got it."])
 
     def test_a_browser_gets_the_note_only_on_the_final_reply(self):
@@ -221,6 +221,35 @@ class AgentScreenBlocks(unittest.TestCase):
         self.assertIn("only when the user asks", agent.contexts[0])
 
 
+class FailsToSchedule(Answers):
+    def __init__(self) -> None:
+        super().__init__(
+            "Your reminder is set.\n---\nvalue: 5:00 PM\nlabel: Reminder set"
+        )
+
+    async def run(self, message, progress, *, device_context):
+        await progress(
+            {"type": "tool.started", "tool": "mcp_slate_device_schedule_task"}
+        )
+        await progress(
+            {
+                "type": "tool.completed",
+                "tool": "mcp_slate_device_schedule_task",
+                "preview": "error",
+                "error": True,
+            }
+        )
+        return self.reply
+
+
+class UnverifiedWork(unittest.TestCase):
+    def test_a_schedule_that_failed_shows_no_card_from_the_agent(self):
+        _, events, said = turn(FailsToSchedule())
+        self.assertEqual(of(events, "card"), [])
+        self.assertEqual(of(events, "outcome")[0]["kind"], "unsuccessful")
+        self.assertIn("couldn't save that task", said[0])
+
+
 class ServerMadeCards(unittest.TestCase):
     def test_a_short_schedule_shows_a_timer(self):
         agent = Schedules({"title": "Ten minute timer", "in_seconds": 600})
@@ -246,6 +275,7 @@ class ServerMadeCards(unittest.TestCase):
         card = of(events, "card")[0]
         self.assertEqual(card["kind"], "task")
         self.assertEqual(card["data"]["title"], "Headphones")
+        self.assertEqual(card["ttl_s"], 1800)
         self.assertTrue(said[0].startswith("Started in the background"))
 
 

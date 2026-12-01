@@ -131,6 +131,17 @@ class ListBlocks(unittest.TestCase):
             two.card["data"]["items"], [{"title": "2 tablespoons", "sub": "Olive oil"}]
         )
 
+    def test_an_item_with_nothing_to_show_is_skipped_not_the_whole_list(self):
+        shown = compose(TURN, "- 3 | |\n- Jupiter\n- |  | ")
+        self.assertEqual(shown.card["data"]["items"], [{"title": "Jupiter"}])
+
+    def test_the_reply_text_gets_a_readable_copy_of_the_card(self):
+        listed = compose(TURN, "label: Pancakes\n- 1 cup | Flour | sifted\n- Milk")
+        self.assertEqual(listed.text, "Pancakes\n1 cup Flour, sifted\nMilk")
+        answered = compose(TURN, "value: 391\nlabel: 17 x 23\nsub: exact")
+        self.assertEqual(answered.text, "17 x 23: 391, exact")
+        self.assertEqual(compose(TURN, "note: Saved: oat milk").text, "Saved: oat milk")
+
     def test_items_win_over_a_value(self):
         shown = compose(TURN, "value: 3\n- Jupiter\n- Saturn")
         self.assertEqual(shown.card["kind"], "list")
@@ -187,6 +198,12 @@ class ScheduleCards(unittest.TestCase):
         self.assertEqual(card["kind"], "answer")
         self.assertEqual(card["data"]["label"], "Repeating reminder")
         self.assertEqual(card["data"]["sub"], "Every hour")
+
+    def test_a_real_task_id_keeps_its_unique_digest(self):
+        task_id = "t" + "0123456789abcdef" * 2
+        card = task_card(TURN, task_id, "Headphones", NOON)
+        self.assertEqual(card["data"]["task_id"], task_id[1:])
+        self.assertEqual(card["ttl_s"], 1800)
 
     def test_a_background_task_card(self):
         card = task_card(TURN, "task-1", "Find the best headphones", NOON)

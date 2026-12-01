@@ -513,7 +513,9 @@ class VoiceSession:
             turn.detail = shown.detail
             if self.board and turn.screen_id == turn.id:
                 self.spawn(self.show_note(turn, shown.detail))
-        return answer.partition(SPOKEN_END)[0] if shown.structured else answer
+        if not shown.structured:
+            return answer
+        return "\n".join(filter(None, [answer.partition(SPOKEN_END)[0], shown.text]))
 
     async def show_note(self, turn: Turn, text: str) -> None:
         try:
@@ -722,10 +724,8 @@ class VoiceSession:
                 turn.timing.mark("agent_completed")
                 if held:
                     said, display, kind = self.settle(trace, answer, told)
-                    if display == answer:
+                    if display == answer and kind == "completed":
                         display = await self.show_screen(turn, answer)
-                    else:
-                        await self.show_screen(turn, answer)
                     if said:
                         await self.publish(
                             turn, "reply", text=for_display(display), final=False
