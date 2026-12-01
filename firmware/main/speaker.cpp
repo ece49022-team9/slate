@@ -265,10 +265,7 @@ bool speaker_stop() {
   return true;
 }
 void speaker_test() {
-  const int frequency = 440;
-  const int duration_ms = 500;
-
-  const int samples = SPEAKER_RATE * duration_ms / 1000;
+  const int samples = SPEAKER_RATE * SPEAKER_TEST_MS / 1000;
 
   int16_t buffer[256];
 
@@ -278,7 +275,7 @@ void speaker_test() {
     for (int j = 0; j < count; j++) {
       float t = (float)(i + j) / SPEAKER_RATE;
       int16_t sample =
-          (int16_t)(sin(2.0 * PI * frequency * t) * 2000);
+          (int16_t)(sin(2.0 * PI * SPEAKER_TEST_HZ * t) * SPEAKER_TEST_AMPLITUDE);
 
       buffer[j * 2] = sample;
       buffer[j * 2 + 1] = sample;
