@@ -125,7 +125,7 @@ class StartsTask(FakeAgent):
 
 @contextmanager
 def cloud(agent, heard=None, said=None):
-    async def transcribe(audio, *, timings, pauses=False):
+    async def transcribe(audio, *, timings, pauses=False, flush_seconds=None):
         pcm = b"".join([chunk async for chunk in audio])
         if heard is not None:
             heard.append(pcm)
@@ -1093,8 +1093,8 @@ class TurnTakingTests(unittest.IsolatedAsyncioTestCase):
     async def run_turn(self, session, script, said="Twelve."):
         requested = []
 
-        async def transcribe(audio, *, timings, pauses=False):
-            requested.append(pauses)
+        async def transcribe(audio, *, timings, pauses=False, flush_seconds=None):
+            requested.append((pauses, flush_seconds))
             for item in script:
                 if callable(item):
                     await item()
@@ -1108,7 +1108,7 @@ class TurnTakingTests(unittest.IsolatedAsyncioTestCase):
         session.respond = AsyncMock(side_effect=respond)
         with patch("slate.voice.session.transcribe_stream", transcribe):
             await session.transcribe(session.turn)
-        self.assertEqual(requested, [True])
+        self.assertEqual(requested, [(True, 0.25)])
 
     async def test_endpoint_hints_follow_the_pause_head_and_change_only_on_changes(
         self,
@@ -1123,10 +1123,12 @@ class TurnTakingTests(unittest.IsolatedAsyncioTestCase):
                 pause(13, 0.2),
                 " is seven plus",
                 pause(14, 0.8),
+                pause(15, 0.8),
                 " five?",
-                pause(15, 0.9),
-                pause(16, 0.05),
-                pause(17, 0.9),
+                pause(16, 0.9),
+                pause(17, 0.05),
+                pause(18, 0.9),
+                pause(19, 0.9),
             ],
         )
         hints = [e for e in self.events(session) if e["type"] == "endpoint"]
@@ -1148,16 +1150,18 @@ class TurnTakingTests(unittest.IsolatedAsyncioTestCase):
             [
                 " Turn the lights off.",
                 pause(12, 0.9),
+                pause(13, 0.9),
                 lambda: session.end_turn("t1"),
-                pause(13, 0.0),
+                pause(14, 0.0),
                 " And",
-                pause(14, 0.9),
+                pause(15, 0.9),
             ],
         )
         hints = [e["state"] for e in self.events(session) if e["type"] == "endpoint"]
-        self.assertEqual(hints, ["done"])
-        self.assertIn("endpoint_done", turn.timing.marks)
-        self.assertNotIn("endpoint_pending", turn.timing.marks)
+        self.assertEqual(hints, ["pending", "done"])
+        self.assertLess(
+            turn.timing.marks["endpoint_pending"], turn.timing.marks["endpoint_done"]
+        )
 
     async def test_without_pause_heads_the_frames_are_exactly_as_before(self):
         session = self.session()

@@ -126,9 +126,9 @@ OPEN_ENDS = (",", ";", ":", "-", "...", "…")
 @dataclass(frozen=True)
 class EndpointSettings:
     head: int = 2
-    done_at: float = 0.6
+    done_at: float = 0.5
     resume_below: float = 0.3
-    done_steps: int = 1
+    done_steps: int = 2
     warmup_steps: int = 12
 
 

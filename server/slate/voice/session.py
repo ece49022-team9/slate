@@ -53,6 +53,7 @@ HANGUP_SECONDS = 5
 KEPT_REPORTS = 50
 DEVICE_FRAME_LIMIT = 8000
 KEEPALIVE_SECONDS = 30
+STT_FLUSH_SECONDS = 0.25
 TURN_ID = re.compile(r"[0-9A-Za-z-]{1,64}")
 ORIGINS = ("wake", "button", "follow_up")
 DELIVERY_ID = re.compile(r"[0-9A-Za-z-]{1,80}")
@@ -727,7 +728,12 @@ class VoiceSession:
             turn.timing.mark("stt_requested")
             async with asyncio.timeout(180):
                 async with aclosing(
-                    transcribe_stream(turn.chunks(), timings=stt_timing, pauses=True)
+                    transcribe_stream(
+                        turn.chunks(),
+                        timings=stt_timing,
+                        pauses=True,
+                        flush_seconds=STT_FLUSH_SECONDS,
+                    )
                 ) as stream:
                     async for piece in stream:
                         if isinstance(piece, Pause):

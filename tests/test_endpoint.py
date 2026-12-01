@@ -72,8 +72,16 @@ class TranscriptTests(unittest.TestCase):
 
 
 class EndpointTests(unittest.TestCase):
+    def test_the_defaults_are_the_measured_operating_point(self):
+        self.assertEqual(
+            EndpointSettings(),
+            EndpointSettings(
+                head=2, done_at=0.5, resume_below=0.3, done_steps=2, warmup_steps=12
+            ),
+        )
+
     def test_hints_follow_words_and_the_pause_head_and_change_only_on_changes(self):
-        endpoint = Endpoint()
+        endpoint = Endpoint(EndpointSettings(done_at=0.6, done_steps=1))
         steps = [
             ("pause", pause(5, 0.99), None),
             ("text", " Set", None),
@@ -100,10 +108,12 @@ class EndpointTests(unittest.TestCase):
         endpoint = Endpoint()
         self.assertIsNone(endpoint.heard(" What is seven plus five?"))
         self.assertIsNone(endpoint.paused(pause(3, 0.9)))
-        self.assertEqual(endpoint.paused(pause(12, 0.9)), "done")
+        self.assertIsNone(endpoint.paused(pause(11, 0.9)))
+        self.assertEqual(endpoint.paused(pause(12, 0.9)), "pending")
+        self.assertEqual(endpoint.paused(pause(13, 0.9)), "done")
 
     def test_done_can_need_several_steps_in_a_row(self):
-        endpoint = Endpoint(EndpointSettings(done_steps=3))
+        endpoint = Endpoint(EndpointSettings(done_at=0.6, done_steps=3))
         endpoint.heard(" Turn the lights off.")
         self.assertEqual(endpoint.paused(pause(12, 0.7)), "pending")
         self.assertIsNone(endpoint.paused(pause(13, 0.7)))
