@@ -112,6 +112,7 @@ test('a dropped connection retries with a growing, capped wait and emits reconne
   }
   assert.deepEqual(waits, [1000, 2000, 4000, 8000, 16000, 30000, 30000, 30000])
   w.current().onopen()
+  send(w.current(), { type: 'ping' })
   assert.deepEqual(seen, ['reconnect'])
   w.current().onclose()
   const [timer] = w.timers.values()
@@ -119,6 +120,21 @@ test('a dropped connection retries with a growing, capped wait and emits reconne
   w.advance(timer.ms)
   w.current().onopen()
   assert.deepEqual(seen, ['reconnect', 'reconnect'])
+})
+
+test('a server that accepts and closes before saying anything still backs off', () => {
+  const w = world({ seed: 1 })
+  const stream = new EventStream(w.environment)
+  stream.subscribe(() => {})
+  const waits = []
+  for (let attempt = 0; attempt < 6; attempt++) {
+    w.current().onopen()
+    w.current().onclose()
+    const [timer] = [...w.timers.values()].filter(item => item.ms !== SILENT_MS)
+    waits.push(timer.ms)
+    w.advance(timer.ms)
+  }
+  assert.deepEqual(waits, [1000, 2000, 4000, 8000, 16000, 30000])
 })
 
 test('a stream that goes silent for a minute is replaced', () => {
