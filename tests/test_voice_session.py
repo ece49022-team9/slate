@@ -9,6 +9,8 @@ from unittest.mock import AsyncMock, Mock, patch
 import httpx
 import numpy as np
 from fastapi.testclient import TestClient
+from hypothesis import given, settings
+from hypothesis import strategies as st
 from opuslib_next import APPLICATION_VOIP, Encoder
 from pydantic import ValidationError
 from slate.agent.guard import review
@@ -17,7 +19,15 @@ from slate.device import DeviceRejected, OrbRequest
 from slate.screen.cards import verdict
 from slate.tasks.service import Delivery
 from slate.voice.audio import MAX_AUDIO_SECONDS, SAMPLE_BYTES, SAMPLE_RATE
-from slate.voice.session import Hello, VoiceSession, VoiceSessions
+from slate.voice.session import (
+    READ_TOOLS,
+    TOOL_LABELS,
+    Hello,
+    VoiceSession,
+    VoiceSessions,
+    reads_only,
+    tool_fields,
+)
 from slate.voice.turn import Turn
 from starlette.websockets import WebSocketDisconnect
 
@@ -1198,6 +1208,114 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("I sent it to Sam.", " ".join(spoken))
         self.assertIn("I couldn't confirm that worked", " ".join(spoken))
         self.assertEqual(kind, "unsuccessful")
+
+
+def screen_label(label: object) -> bool:
+    return (
+        isinstance(label, str)
+        and 0 < len(label) <= 32
+        and all(32 <= ord(ch) <= 126 for ch in label)
+    )
+
+
+TOOL_NAMES = st.one_of(
+    st.sampled_from(
+        [
+            *READ_TOOLS,
+            *(prefix for prefix, _ in TOOL_LABELS),
+            "browser_click",
+            "browser_type",
+            "browser_press",
+            "browser_vault_list",
+            "browser_wait",
+            "mcp__slate_device__start_background_task",
+            "mcp__slate_device__schedule_task",
+            "mcp__slate_device__get_weather",
+            "mcp_slate_device_run_python",
+            "terminal",
+            "write_file",
+            "send_message",
+            "tool",
+        ]
+    ),
+    st.text(max_size=80),
+)
+
+
+class ToolLabelTests(unittest.IsolatedAsyncioTestCase):
+    @settings(max_examples=500, deadline=None)
+    @given(tool=TOOL_NAMES, prefix=st.sampled_from(["", "mcp__slate_device__", "x."]))
+    def test_every_tool_frame_label_fits_the_thinking_line(self, tool, prefix):
+        self.assertTrue(screen_label(tool_fields(prefix + tool)["label"]))
+
+    def test_every_listed_label_fits_the_thinking_line(self):
+        for _, label in TOOL_LABELS:
+            self.assertTrue(screen_label(label), label)
+
+    def test_browser_tools_say_what_they_do_on_the_page(self):
+        self.assertEqual(
+            [
+                tool_fields(tool)["label"]
+                for tool in (
+                    "browser_navigate",
+                    "browser_snapshot",
+                    "browser_click",
+                    "browser_type",
+                    "browser_vault_list",
+                    "browser_wait",
+                    "browser_something_new",
+                )
+            ],
+            [
+                "Opening a webpage",
+                "Reading the page",
+                "Clicking on the page",
+                "Typing on the page",
+                "Checking saved logins",
+                "Waiting for the page",
+                "Browsing a webpage",
+            ],
+        )
+        self.assertEqual(
+            tool_fields("mcp__slate_device__start_background_task"),
+            {"label": "Starting it in the background"},
+        )
+        self.assertEqual(tool_fields("unknown_tool"), {"label": "Working on it"})
+
+    def test_waiting_on_a_page_is_a_read_like_the_guard_says(self):
+        self.assertTrue(reads_only("browser_wait"))
+        self.assertIsNone(review("browser_wait", {}, lambda _: ("", "")))
+
+    async def test_a_browser_turn_sends_labelled_tool_frames(self):
+        session = VoiceStreamingTests.session(self)
+
+        async def generate(message, progress, *, device_context, place=None):
+            await progress({"type": "tool.started", "tool": "browser_navigate"})
+            await progress(
+                {"type": "tool.completed", "tool": "browser_navigate", "preview": "ok"}
+            )
+            await progress({"type": "tool.started", "tool": "browser_wait"})
+            await progress({"type": "reply.delta", "delta": "It says hello."})
+            return "It says hello."
+
+        async def speak(text, *, timings):
+            yield b"\x01\x00"
+
+        session.agent.run = generate
+        with patch("slate.voice.session.speak_stream", speak):
+            await session.respond(session.turn, "request", [])
+        frames = [
+            event
+            for event in VoiceStreamingTests.events(self, session)
+            if event["type"] == "tool"
+        ]
+        self.assertEqual(
+            [(frame["tool"], frame["label"]) for frame in frames],
+            [
+                ("browser_navigate", "Opening a webpage"),
+                ("browser_wait", "Waiting for the page"),
+            ],
+        )
 
 
 if __name__ == "__main__":

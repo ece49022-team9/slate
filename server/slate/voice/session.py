@@ -77,6 +77,7 @@ READ_TOOLS = (
     "browser_console",
     "browser_scroll",
     "browser_back",
+    "browser_wait",
     "vision_analyze",
     "session_search",
     "skills_list",
@@ -94,20 +95,44 @@ READ_TOOLS = (
 TOOL_LABELS = (
     ("get_weather", "Checking the forecast"),
     ("web_search", "Searching the web"),
-    ("web_extract", "Reading a page"),
-    ("browser_", "Looking at a page"),
+    ("web_extract", "Reading a webpage"),
+    ("browser_navigate", "Opening a webpage"),
+    ("browser_back", "Going back a page"),
+    ("browser_snapshot", "Reading the page"),
+    ("browser_vision", "Looking at the page"),
+    ("browser_get_images", "Looking at the page"),
+    ("browser_click", "Clicking on the page"),
+    ("browser_type", "Typing on the page"),
+    ("browser_press", "Pressing a key on the page"),
+    ("browser_scroll", "Scrolling the page"),
+    ("browser_wait", "Waiting for the page"),
+    ("browser_vault", "Checking saved logins"),
+    ("browser_", "Browsing a webpage"),
     ("vision_analyze", "Looking at the picture"),
     ("session_search", "Checking past chats"),
     ("memory", "Using my memory"),
     ("run_python", "Working it out"),
     ("execute_code", "Working it out"),
+    ("execute_device_code", "Updating the screen"),
+    ("device_get_status", "Checking the device"),
+    ("device_", "Updating the screen"),
     ("terminal", "Running a command"),
+    ("process", "Running a command"),
     ("start_background_task", "Starting it in the background"),
     ("schedule_task", "Scheduling it"),
     ("report_outcome", "Checking it worked"),
+    ("set_home_location", "Saving your home"),
     ("send_message", "Getting a message ready"),
     ("skill_view", "Reading my notes"),
+    ("skills_list", "Reading my notes"),
+    ("read_file", "Reading a file"),
+    ("search_files", "Searching files"),
+    ("write_file", "Writing a file"),
+    ("patch", "Editing a file"),
+    ("todo", "Planning the steps"),
+    ("clarify", "Asking you a question"),
 )
+WORKING_LABEL = "Working on it"
 PROFILE = os.getenv("SLATE_PROFILE") == "1"
 
 
@@ -148,7 +173,7 @@ def tool_fields(tool: str) -> dict:
     for prefix, label in TOOL_LABELS:
         if name.startswith(prefix) or name.endswith(prefix):
             return {"label": label}
-    return {}
+    return {"label": WORKING_LABEL}
 
 
 def pieces(text: str) -> list[str]:
