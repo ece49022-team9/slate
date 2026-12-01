@@ -1,0 +1,1 @@
+slate.ble.check: advertising, ATT security, wrong passkey, Secure Connections, 40 back-to-back reply bursts, 36 commands in one write (34 busy), a stalled radio with 15 queued scans, provisioning, notifications, cloud hello; HCI=0406,041d,0c01,0c03,0c31,0c33,0c35,0c63,1001,1002,1003,1009,2001,2002,2003,2006,2008,2009,200a,2016,2018,201a,2022
