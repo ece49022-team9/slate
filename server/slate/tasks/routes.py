@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from slate.access.devices import DeviceError
 from slate.access.routes import save_home
 from slate.home import QUERY_LIMIT, PlaceError
 from slate.tasks.ledger import LedgerError, MootError
@@ -165,14 +166,32 @@ async def set_home(
     body: HomeRequest, request: Request, service: Service, token: Scoped
 ) -> dict:
     try:
-        entry = service.require_turn(token)
+        entry = service.require_home_turn(token)
     except LedgerError as error:
         raise HTTPException(409, str(error)) from error
     try:
         place = await request.app.state.places.best(body.place)
     except PlaceError as error:
         raise HTTPException(error.status, str(error)) from error
-    await save_home(request.app.state, entry.device_id, place)
+    if service.scope(token) is not entry:
+        logger.warning(
+            "slate.tasks: turn %s ended while %s was looked up; home not changed",
+            entry.turn_id,
+            place.label,
+        )
+        raise HTTPException(
+            409, "This turn ended before the place was found, so nothing was saved"
+        )
+    try:
+        await save_home(request.app.state, entry.device_id, place)
+    except DeviceError as error:
+        logger.warning(
+            "slate.tasks: turn %s could not move Slate %s: %s",
+            entry.turn_id,
+            entry.device_id,
+            error,
+        )
+        raise HTTPException(error.status, str(error)) from error
     entry.place = place
     logger.info(
         "slate.tasks: turn %s moved its Slate to %s", entry.turn_id, place.label

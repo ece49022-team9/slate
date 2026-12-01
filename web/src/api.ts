@@ -128,7 +128,7 @@ export async function interpret<T>(method: string, path: string, response: Respo
   throw new ApiError(response.status, typeof detail === 'string' ? detail : response.statusText)
 }
 
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response
   try {
     response = await fetch(`/api${path}`, {
@@ -188,15 +188,5 @@ export const api = {
   turn: (id: string) => call<Turn>('GET', `/devices/${id}/turn`),
   eduroam: (realm: string) => call<Eduroam>('GET', `/wifi/eduroam?realm=${encodeURIComponent(realm)}`),
   institutions: (search: string) => call<{ institutions: Institution[] }>('GET', `/wifi/eduroam?search=${encodeURIComponent(search)}`),
-  places: (query: string) => call<{ places: Place[] }>('GET', `/places?q=${encodeURIComponent(query)}`),
-  placeNear: (latitude: number, longitude: number) =>
-    call<Place>('GET', `/places/near?latitude=${latitude.toFixed(4)}&longitude=${longitude.toFixed(4)}`),
-  setHome: (id: string, place: Place) => call<Device>('PUT', `/devices/${id}/home`, {
-    city: place.city,
-    region: place.region,
-    country: place.country,
-    latitude: place.latitude,
-    longitude: place.longitude,
-  }),
   institution: (id: string) => call<Eduroam>('GET', `/wifi/eduroam?institution=${encodeURIComponent(id)}`),
 }

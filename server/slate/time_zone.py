@@ -32,7 +32,19 @@ def posix_rule(zone: str) -> str | None:
 
 
 def default_zone() -> str:
-    return os.getenv("SLATE_TIME_ZONE", DEFAULT_ZONE)
+    configured = os.getenv("SLATE_TIME_ZONE", "").strip()
+    if not configured:
+        return DEFAULT_ZONE
+    try:
+        zoneinfo.ZoneInfo(configured)
+    except (zoneinfo.ZoneInfoNotFoundError, ValueError):
+        logger.error(
+            "slate.time_zone: SLATE_TIME_ZONE %r is not a time zone; using %s",
+            configured,
+            DEFAULT_ZONE,
+        )
+        return DEFAULT_ZONE
+    return configured
 
 
 def device_time_zone(home_zone: str | None = None) -> str | None:

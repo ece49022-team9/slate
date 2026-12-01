@@ -192,6 +192,30 @@ class LinkScreenTests(unittest.TestCase):
         self.assertTrue(seen)
         np.testing.assert_array_equal(seen[-1], second)
 
+    @settings(max_examples=400)
+    @given(images(), st.integers(1, 10_000), images(), st.lists(st.integers(0)))
+    def test_the_last_frame_after_a_cut_one_is_shown_without_waiting_for_more(
+        self, first, cut, second, cuts
+    ):
+        message = encode(first, frame=1)
+        truncated = message[: max(HEADER.size, len(message) - cut)]
+        assume(len(truncated) < len(message))
+        stream = truncated + encode(second, frame=2)
+        assume(not stream.startswith(message))
+        link, seen = feed(stream, cuts)
+        self.assertTrue(seen)
+        np.testing.assert_array_equal(seen[-1], second)
+
+    def test_a_cut_header_whose_claimed_end_is_a_whole_frame_ending_in_0x01(self):
+        tail = encode(np.full((3, 4), 945, np.uint16), frame=3)
+        self.assertEqual(tail[-1], 0x01)
+        claims_more = encode(np.full((2, 7), 0x0841, np.uint16), frame=4, form=RAW)
+        cut = claims_more[: len(claims_more) - len(tail)]
+        result = scan(cut + tail)
+        self.assertEqual((result.kind, result.size), ("bad", len(cut)))
+        self.assertEqual(scan((cut + tail)[result.size :]).kind, "frame")
+        self.assertEqual(scan(cut + tail[:-1]).kind, "more")
+
     def test_a_stray_0x01_inside_text_is_dropped_and_the_line_survives(self):
         link, seen = feed(b"slate.x: a\x01b\r\nslate.y: c\r\n", [3, 9])
         self.assertEqual(link.lines, ["slate.x: ab", "slate.y: c"])
