@@ -497,7 +497,7 @@ class ProtocolDevice:
 
     async def play_out(self, heard: Heard) -> None:
         await asyncio.sleep(1.0)
-        if self.socket is None:
+        if self.socket is None or self.link_lost() is not None:
             return
         await self.socket.send(
             json.dumps({"type": "played", "delivery_id": heard.delivery_id})
