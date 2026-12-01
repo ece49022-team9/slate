@@ -10,6 +10,7 @@ import httpx
 from hypothesis import given, settings
 from hypothesis import strategies as st
 from pydantic import ValidationError
+from slate import cloud
 from slate.access.devices import DeviceError, Devices
 from slate.access.routes import save_home
 from slate.agent.agent import Agent
@@ -1134,6 +1135,81 @@ class SaveHomeTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(saved["online"])
         self.assertEqual(self.frames(gone), [])
         self.assertEqual(await self.devices.home(self.desk), CHICAGO)
+
+
+class MakeHomeTests(unittest.TestCase):
+    def homes(self, client) -> dict:
+        return {
+            entry["id"]: (entry["home"] or {}).get("city")
+            for entry in client.get("/api/devices").json()
+        }
+
+    def test_make_home_sets_only_the_operator_slate_unless_told_otherwise(self):
+        with (
+            patch.dict("os.environ", {"SLATE_OWNER_KEY": "operator-key"}),
+            service() as client,
+        ):
+            client.app.state.places = FakePlaces()
+            signed_in(client)
+            _, desk = link(client)
+            _, kitchen = link(client)
+            cloud.sign_in(client, "operator-key")
+            (line,) = cloud.move_home(client, "West Lafayette", None)
+            self.assertIn("operator Slate lives in West Lafayette", line)
+            self.assertEqual(set(self.homes(client).values()), {None})
+            self.assertEqual(
+                client.get("/api/bench/home").json()["home"]["city"], "West Lafayette"
+            )
+            (line,) = cloud.move_home(client, "West Lafayette", desk["id"])
+            self.assertIn(desk["id"], line)
+            self.assertEqual(self.homes(client)[desk["id"]], "West Lafayette")
+            self.assertIsNone(self.homes(client)[kitchen["id"]])
+            self.assertEqual(len(cloud.move_home(client, "West Lafayette", "all")), 2)
+            self.assertEqual(set(self.homes(client).values()), {"West Lafayette"})
+            with self.assertRaises(RuntimeError):
+                cloud.move_home(client, "West Lafayette", "nobody")
+            with self.assertRaises(RuntimeError):
+                cloud.move_home(client, "Nowhere", None)
+
+    def test_make_home_signs_out_its_owner_session_even_when_it_fails(self):
+        with (
+            patch.dict("os.environ", {"SLATE_OWNER_KEY": "operator-key"}),
+            service() as client,
+        ):
+            client.app.state.places = FakePlaces()
+            cloud.sign_in(client, "operator-key")
+            self.assertTrue(client.get("/api/bootstrap").json()["signed_in"])
+            with (
+                patch.object(cloud, "owner_client", return_value=client),
+                patch.object(client, "close") as closed,
+                self.assertRaises(RuntimeError),
+            ):
+                cloud.set_home("Nowhere", None)
+            closed.assert_called_once()
+            self.assertFalse(client.get("/api/bootstrap").json()["signed_in"])
+
+    def test_a_failed_sign_in_closes_the_client(self):
+        made: list = []
+
+        class Refusing(httpx.Client):
+            def __init__(self, **options):
+                super().__init__(
+                    transport=httpx.MockTransport(lambda request: httpx.Response(401)),
+                    **options,
+                )
+                made.append(self)
+
+        with (
+            patch.object(
+                cloud,
+                "local_settings",
+                return_value={"url": "http://x", "owner_key": "k"},
+            ),
+            patch.object(cloud.httpx, "Client", Refusing),
+            self.assertRaises(httpx.HTTPStatusError),
+        ):
+            cloud.owner_client()
+        self.assertTrue(made[0].is_closed)
 
 
 if __name__ == "__main__":
