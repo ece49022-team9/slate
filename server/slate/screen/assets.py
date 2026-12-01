@@ -632,6 +632,7 @@ def render_header() -> str:
     lines.append(f"constexpr uint8_t TFT_WEATHER_KINDS = {len(WEATHER)};")
     lines.append(f"constexpr uint8_t TFT_WEATHER_CUT_ROLE = {WEATHER_ROLES['cut']};")
     lines.append(f"constexpr uint8_t TFT_MATERIAL_COUNT = {len(MATERIAL)};")
+    lines.append(f"extern const char* const TFT_MATERIAL_NAMES[{len(MATERIAL)}];")
     for size in MATERIAL_SIZES:
         lines.append(
             f"extern const TftIcon* const TFT_MATERIAL_{size}[{len(MATERIAL)}];"
@@ -785,6 +786,10 @@ def render_source() -> str:
         lines.append(
             f"const TftIcon* const TFT_WEATHER_{size}[{len(WEATHER)}] = {{{items}}};"
         )
+    names = ", ".join(f'"{name}"' for name in MATERIAL)
+    lines.append(
+        f"const char* const TFT_MATERIAL_NAMES[{len(MATERIAL)}] = {{{names}}};"
+    )
     for size in MATERIAL_SIZES:
         items = ", ".join(f"&TFT_ICON_MI_{name.upper()}_{size}" for name in MATERIAL)
         lines.append(
