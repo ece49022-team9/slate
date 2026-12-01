@@ -2,6 +2,7 @@ import asyncio
 import gc
 import json
 import os
+import threading
 import time
 import unittest
 from unittest.mock import patch
@@ -133,6 +134,44 @@ class EventSocketTests(unittest.TestCase):
                         received.append(receive(events))
                 self.assertEqual(received[-1], {"type": "signed_out"})
                 self.assertTrue(all(item == {"type": "ping"} for item in received[:-1]))
+            self.assertEqual(closed.exception.code, 4401)
+            settle(lambda: subscribers(client) == 0)
+
+    def test_a_busy_stream_still_closes_soon_after_the_owner_signs_out(self):
+        with service() as client, patch.object(routes, "EVENT_PING_SECONDS", 0.2):
+            signed_in(client)
+            stop = threading.Event()
+
+            def chatter() -> None:
+                while not stop.is_set():
+                    client.portal.call(
+                        client.app.state.events.publish, {"type": "devices"}
+                    )
+                    time.sleep(0.02)
+
+            talker = threading.Thread(target=chatter)
+            try:
+                with client.websocket_connect(
+                    "/api/events", headers=owner(client)
+                ) as events:
+                    talker.start()
+                    self.assertEqual(receive(events), {"type": "devices"})
+                    signed_out_at = time.monotonic()
+                    self.assertEqual(
+                        client.delete("/api/owner/session").status_code, 204
+                    )
+                    received = []
+                    with self.assertRaises(WebSocketDisconnect) as closed:
+                        while len(received) < 500:
+                            received.append(receive(events))
+                    waited = time.monotonic() - signed_out_at
+            finally:
+                stop.set()
+                if talker.is_alive():
+                    talker.join()
+            self.assertEqual(received[-1], {"type": "signed_out"})
+            self.assertGreater(len(received), 3)
+            self.assertLess(waited, 1.5)
             self.assertEqual(closed.exception.code, 4401)
             settle(lambda: subscribers(client) == 0)
 
