@@ -1,0 +1,498 @@
+{
+  "timestamp": 1796161194.0837388,
+  "modal_dict_restart": {
+    "dict_name": "slate-usim-faults-restart-be810690",
+    "before_crash_states": {
+      "ok_unspoken": "finished",
+      "fail_unspoken": "failed",
+      "non_ro": "running",
+      "ro": "running"
+    },
+    "counts_before_crash": {
+      "ok_unspoken": 1,
+      "fail_unspoken": 1,
+      "non_ro": 1,
+      "ro": 1
+    },
+    "after_restart_states": {
+      "ok_unspoken": "finished",
+      "fail_unspoken": "failed",
+      "non_ro": "interrupted",
+      "ro": "finished"
+    },
+    "counts_after_restart": {
+      "ok_unspoken": 1,
+      "fail_unspoken": 1,
+      "non_ro": 1,
+      "ro": 2
+    },
+    "conn1_unacked_deliveries": [
+      {
+        "delivery_id": "dt1c2ca136663d7dfaeb5fa75ad0a1e0d2-1",
+        "task_id": "t1c2ca136663d7dfaeb5fa75ad0a1e0d2",
+        "kind": "completed",
+        "replay": false,
+        "text": "Background task done: Finished offline task. Finished while offline."
+      },
+      {
+        "delivery_id": "dt478d901b1b8e31cc73386cf7ef72786d-1",
+        "task_id": "t478d901b1b8e31cc73386cf7ef72786d",
+        "kind": "unsuccessful",
+        "replay": false,
+        "text": "Background task failed: Failed offline task. The agent stopped with an error. Simulated upstream failure."
+      },
+      {
+        "delivery_id": "dt6a0b0db84ad65a992da56162c2189d43-1",
+        "task_id": "t6a0b0db84ad65a992da56162c2189d43",
+        "kind": "completed",
+        "replay": false,
+        "text": "Background task done: Read-only task mid-flight. Read-only lookup completed cleanly after restart."
+      },
+      {
+        "delivery_id": "dt78ef4d565d576aaee9a7a2fd52d5783c-1",
+        "task_id": "t78ef4d565d576aaee9a7a2fd52d5783c",
+        "kind": "interrupted",
+        "replay": false,
+        "text": "Background task interrupted: Action task mid-flight. The server restarted before it finished, and Slate does not repeat actions on its own."
+      }
+    ],
+    "conn2_acked_replays": [
+      {
+        "delivery_id": "dt1c2ca136663d7dfaeb5fa75ad0a1e0d2-2",
+        "task_id": "t1c2ca136663d7dfaeb5fa75ad0a1e0d2",
+        "kind": "completed",
+        "replay": true,
+        "text": "Background task done: Finished offline task. Finished while offline."
+      },
+      {
+        "delivery_id": "dt478d901b1b8e31cc73386cf7ef72786d-2",
+        "task_id": "t478d901b1b8e31cc73386cf7ef72786d",
+        "kind": "unsuccessful",
+        "replay": true,
+        "text": "Background task failed: Failed offline task. The agent stopped with an error. Simulated upstream failure."
+      },
+      {
+        "delivery_id": "dt6a0b0db84ad65a992da56162c2189d43-2",
+        "task_id": "t6a0b0db84ad65a992da56162c2189d43",
+        "kind": "completed",
+        "replay": true,
+        "text": "Background task done: Read-only task mid-flight. Read-only lookup completed cleanly after restart."
+      },
+      {
+        "delivery_id": "dt78ef4d565d576aaee9a7a2fd52d5783c-2",
+        "task_id": "t78ef4d565d576aaee9a7a2fd52d5783c",
+        "kind": "interrupted",
+        "replay": true,
+        "text": "Background task interrupted: Action task mid-flight. The server restarted before it finished, and Slate does not repeat actions on its own."
+      }
+    ],
+    "conn3_after_played": [],
+    "dict_cleaned_up": true
+  },
+  "idle_approval_moot": {
+    "events": [
+      {
+        "type": "glance",
+        "tz": "EST5EDT,M3.2.0,M11.1.0",
+        "ttl_s": 60
+      },
+      {
+        "type": "reply",
+        "turn_id": "fc4f916659cb41098d35b96de4ad67c6",
+        "text": "That answer came too late: Run a terminal command: echo slate fault test no longer applies, so nothing was",
+        "final": false,
+        "delivery_id": "mf1c2eaabf4844e02aa4c37796649f708",
+        "announcement": true
+      },
+      {
+        "type": "cancelled",
+        "turn_id": "fc4f916659cb41098d35b96de4ad67c6"
+      },
+      {
+        "type": "turn",
+        "turn_id": "moot-1a7b6efb"
+      },
+      {
+        "type": "transcript",
+        "turn_id": "moot-1a7b6efb",
+        "text": "R",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "moot-1a7b6efb",
+        "text": "Run, e",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "moot-1a7b6efb",
+        "text": "Run, echo, slate,",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "moot-1a7b6efb",
+        "text": "Run, echo, slate, fault,",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "moot-1a7b6efb",
+        "text": "Run, echo, slate, fault, test in the",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "moot-1a7b6efb",
+        "text": "Run, echo, slate, fault, test in the terminal.",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "moot-1a7b6efb",
+        "text": "Run, echo, slate, fault, test in the terminal.",
+        "final": true
+      },
+      {
+        "type": "approval",
+        "turn_id": "moot-1a7b6efb",
+        "run_id": "run_9ac3aeeeca9748e288bc8025d44ff448",
+        "request_id": "3e77ef7a69bb45e791f942f9a1b7a4f3",
+        "command": "Run a terminal command: echo slate fault test"
+      },
+      {
+        "type": "reply",
+        "turn_id": "moot-1a7b6efb",
+        "text": "Slate needs your OK: Run a terminal command: echo slate fault test. Press approve on Slate to allow it, or decline",
+        "final": false
+      },
+      {
+        "type": "approval_cleared",
+        "request_id": "3e77ef7a69bb45e791f942f9a1b7a4f3"
+      },
+      {
+        "type": "cancelled",
+        "turn_id": "moot-1a7b6efb"
+      }
+    ],
+    "moot_announcement": [
+      {
+        "type": "approval_moot",
+        "request_id": "3e77ef7a69bb45e791f942f9a1b7a4f3",
+        "message": "That approval no longer applies: the task or turn it belonged to had already ended"
+      },
+      {
+        "type": "reply",
+        "turn_id": "7cca530d58c64beb803d5782c24c74fc",
+        "text": "That answer came too late: Run a terminal command: echo slate fault test no longer applies, so nothing was",
+        "final": false,
+        "delivery_id": "m6068041c55ab4121b8a7a0f37919a3b5",
+        "announcement": true
+      },
+      {
+        "type": "reply",
+        "turn_id": "7cca530d58c64beb803d5782c24c74fc",
+        "text": "That answer came too late: Run a terminal command: echo slate fault test no longer applies, so nothing was done.",
+        "final": true,
+        "delivery_id": "m6068041c55ab4121b8a7a0f37919a3b5",
+        "announcement": true
+      }
+    ],
+    "moot_audio_bytes": 265920,
+    "approval": {
+      "type": "approval",
+      "turn_id": "moot-1a7b6efb",
+      "run_id": "run_9ac3aeeeca9748e288bc8025d44ff448",
+      "request_id": "3e77ef7a69bb45e791f942f9a1b7a4f3",
+      "command": "Run a terminal command: echo slate fault test"
+    }
+  },
+  "live_redeploy_replay": {
+    "submit_events": [
+      {
+        "type": "glance",
+        "tz": "EST5EDT,M3.2.0,M11.1.0",
+        "ttl_s": 60
+      },
+      {
+        "type": "turn",
+        "turn_id": "bg-c42434a6"
+      },
+      {
+        "type": "transcript",
+        "turn_id": "bg-c42434a6",
+        "text": "start",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "bg-c42434a6",
+        "text": "start a",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "bg-c42434a6",
+        "text": "start a background",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "bg-c42434a6",
+        "text": "start a background task",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "bg-c42434a6",
+        "text": "start a background task to",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "bg-c42434a6",
+        "text": "start a background task to sum",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "bg-c42434a6",
+        "text": "start a background task to summar",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "bg-c42434a6",
+        "text": "start a background task to summarize the",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "bg-c42434a6",
+        "text": "start a background task to summarize the his",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "bg-c42434a6",
+        "text": "start a background task to summarize the history",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "bg-c42434a6",
+        "text": "start a background task to summarize the history of",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "bg-c42434a6",
+        "text": "start a background task to summarize the history of Pu",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "bg-c42434a6",
+        "text": "start a background task to summarize the history of Purd",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "bg-c42434a6",
+        "text": "start a background task to summarize the history of Purdue",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "bg-c42434a6",
+        "text": "start a background task to summarize the history of Purdue Unive",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "bg-c42434a6",
+        "text": "start a background task to summarize the history of Purdue University",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "bg-c42434a6",
+        "text": "start a background task to summarize the history of Purdue University in",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "bg-c42434a6",
+        "text": "start a background task to summarize the history of Purdue University in two",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "bg-c42434a6",
+        "text": "start a background task to summarize the history of Purdue University in two sent",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "bg-c42434a6",
+        "text": "start a background task to summarize the history of Purdue University in two sentences.",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "bg-c42434a6",
+        "text": "start a background task to summarize the history of Purdue University in two sentences.",
+        "final": true
+      },
+      {
+        "type": "tool",
+        "turn_id": "bg-c42434a6",
+        "tool": "mcp__slate_device__start_background_task"
+      },
+      {
+        "type": "reply",
+        "turn_id": "bg-c42434a6",
+        "text": "Started in the background: Purdue University history. I'll tell you when it's",
+        "final": false
+      },
+      {
+        "type": "outcome",
+        "turn_id": "bg-c42434a6",
+        "kind": "completed"
+      },
+      {
+        "type": "reply",
+        "turn_id": "bg-c42434a6",
+        "text": "Started in the background: Purdue University history. I'll tell you when it's done. OK.",
+        "final": true
+      }
+    ],
+    "reconnect1_events": [
+      {
+        "type": "glance",
+        "tz": "EST5EDT,M3.2.0,M11.1.0",
+        "ttl_s": 60
+      },
+      {
+        "type": "reply",
+        "turn_id": "cb224b9daf7345b09170db4cab711006",
+        "text": "Background task done: Purdue University history. Purdue University was founded in Indiana in 1869 as a land-grant institution, named for benefactor John Purdue, and opened classes in 1874 with six instructors and 39 students. It developed into a major research university through expanding agriculture and engineering programs, establishing its Graduate School in 1929 and Purdue Research Foundation in 1930, and experiencing rapid growth under President Frederick Hovde from 1946 to",
+        "final": false,
+        "delivery_id": "dt656e3410dbfc4663baeb3bbbfc287a92-1",
+        "announcement": true
+      },
+      {
+        "type": "outcome",
+        "turn_id": "cb224b9daf7345b09170db4cab711006",
+        "kind": "completed",
+        "delivery_id": "dt656e3410dbfc4663baeb3bbbfc287a92-1",
+        "announcement": true
+      },
+      {
+        "type": "reply",
+        "turn_id": "cb224b9daf7345b09170db4cab711006",
+        "text": "Background task done: Purdue University history. Purdue University was founded in Indiana in 1869 as a land-grant institution, named for benefactor John Purdue, and opened classes in 1874 with six instructors and 39 students. It developed into a major research university through expanding agriculture and engineering programs, establishing its Graduate School in 1929 and Purdue Research Foundation in 1930, and experiencing rapid growth under President Frederick Hovde from 1946 to 1971.",
+        "final": true,
+        "delivery_id": "dt656e3410dbfc4663baeb3bbbfc287a92-1",
+        "announcement": true
+      }
+    ],
+    "reconnect2_events": [
+      {
+        "type": "glance",
+        "tz": "EST5EDT,M3.2.0,M11.1.0",
+        "ttl_s": 60
+      },
+      {
+        "type": "reply",
+        "turn_id": "c111e2e46c19443bbee36f2b125ce8a6",
+        "text": "Background task done: Purdue University history. Purdue University was founded in Indiana in 1869 as a land-grant institution, named for benefactor John Purdue, and opened classes in 1874 with six instructors and 39 students. It developed into a major research university through expanding agriculture and engineering programs, establishing its Graduate School in 1929 and Purdue Research Foundation in 1930, and experiencing rapid growth under President Frederick Hovde from 1946 to",
+        "final": false,
+        "delivery_id": "dt656e3410dbfc4663baeb3bbbfc287a92-2",
+        "replay": true,
+        "announcement": true
+      },
+      {
+        "type": "outcome",
+        "turn_id": "c111e2e46c19443bbee36f2b125ce8a6",
+        "kind": "completed",
+        "delivery_id": "dt656e3410dbfc4663baeb3bbbfc287a92-2",
+        "replay": true,
+        "announcement": true
+      },
+      {
+        "type": "reply",
+        "turn_id": "c111e2e46c19443bbee36f2b125ce8a6",
+        "text": "Background task done: Purdue University history. Purdue University was founded in Indiana in 1869 as a land-grant institution, named for benefactor John Purdue, and opened classes in 1874 with six instructors and 39 students. It developed into a major research university through expanding agriculture and engineering programs, establishing its Graduate School in 1929 and Purdue Research Foundation in 1930, and experiencing rapid growth under President Frederick Hovde from 1946 to 1971.",
+        "final": true,
+        "delivery_id": "dt656e3410dbfc4663baeb3bbbfc287a92-2",
+        "replay": true,
+        "announcement": true
+      }
+    ],
+    "reconnect1_audio": 1244160,
+    "tasks_before_redeploy": [
+      {
+        "id": "t656e3410dbfc4663baeb3bbbfc287a92",
+        "kind": "background",
+        "title": "Purdue University history",
+        "request": "Research the history of Purdue University using reliable sources, preferably Purdue University's official history pages, and produce a concise summary in exactly two sentences. Cover its founding and development into a major research university. Verify historical facts. Plain text suitable for reading aloud.",
+        "read_only": true,
+        "state": "finished",
+        "created_at": 1796161249.5939517,
+        "updated_at": 1796161284.2088935,
+        "claim": "4583c3ed5cb84c488e59df02a78e1413",
+        "boot": "ec9d59cc8bc7466db3c9391510be895b",
+        "turn_id": "bg-c42434a6",
+        "job_id": null,
+        "due_at": null,
+        "attempts": 1,
+        "interruptions": 0,
+        "run_id": "run_9788f43069c549de86ddc37eccfcbf2b",
+        "outcome": {
+          "kind": "finished",
+          "summary": "Purdue University was founded in Indiana in 1869 as a land-grant institution, named for benefactor John Purdue, and opened classes in 1874 with six instructors and 39 students. It developed into a major research university through expanding agriculture and engineering programs, establishing its Graduate School in 1929 and Purdue Research Foundation in 1930, and experiencing rapid growth under President Frederick Hovde from 1946 to 1971.",
+          "reason": null,
+          "evidence": null
+        },
+        "delivery_id": "dt656e3410dbfc4663baeb3bbbfc287a92",
+        "delivery_attempts": 0,
+        "unconfirmed": 0,
+        "spoken_at": null,
+        "given_up_at": null,
+        "history": [
+          {
+            "at": 1796161249.5939517,
+            "event": "accepted",
+            "detail": "Purdue University history"
+          },
+          {
+            "at": 1796161250.0440857,
+            "event": "running",
+            "detail": "attempt 1"
+          },
+          {
+            "at": 1796161253.7140615,
+            "event": "run",
+            "detail": "run_9788f43069c549de86ddc37eccfcbf2b"
+          },
+          {
+            "at": 1796161284.2088935,
+            "event": "finished",
+            "detail": ""
+          }
+        ]
+      }
+    ],
+    "redeploy_rc": 0,
+    "redeploy_s": 7.93,
+    "reconnect3_after_played": [
+      {
+        "type": "glance",
+        "tz": "EST5EDT,M3.2.0,M11.1.0",
+        "ttl_s": 60
+      }
+    ]
+  }
+}

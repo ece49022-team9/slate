@@ -1,0 +1,785 @@
+{
+  "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run",
+  "timestamp": 1796160215.654112,
+  "plrr13": {
+    "missing_token": {
+      "label": "missing_token",
+      "handshake_accepted": false,
+      "http_status": 500
+    },
+    "forged_token": {
+      "label": "forged_token",
+      "handshake_accepted": false,
+      "http_status": 500
+    },
+    "revoked_token": {
+      "label": "revoked_token",
+      "handshake_accepted": true,
+      "close_code": 1000,
+      "close_reason": "",
+      "frames": [
+        "{\"type\": \"revoked\"}"
+      ]
+    },
+    "bad_first_frame": {
+      "label": "bad_first_frame",
+      "handshake_accepted": true,
+      "close_code": 1000,
+      "close_reason": "",
+      "frames": []
+    },
+    "browser_deflate_compression_bug": {
+      "label": "browser_deflate_compression_bug",
+      "handshake_accepted": true,
+      "timed_out_open": true,
+      "frames": [
+        "{\"type\": \"glance\", \"tz\": \"EST5EDT,M3.2.0,M11.1.0\", \"ttl_s\": 60}"
+      ]
+    },
+    "http_checks": {
+      "devices_no_auth": {
+        "status": 401,
+        "body": "{\"detail\":\"Open your Slate setup link to sign in\"}"
+      },
+      "reports_no_auth": {
+        "status": 401,
+        "body": "{\"detail\":\"Send the device token as a bearer token\"}"
+      },
+      "reports_forged": {
+        "status": 401,
+        "body": "{\"detail\":\"Send the device token as a bearer token\"}"
+      },
+      "reports_revoked": {
+        "status": 401,
+        "body": "{\"detail\":\"Send the device token as a bearer token\"}"
+      },
+      "approvals_no_auth": {
+        "status": 401,
+        "body": "{\"detail\":\"Send the device token as a bearer token\"}"
+      },
+      "tasks_forged": {
+        "status": 401,
+        "body": "{\"detail\":\"Send the device token as a bearer token\"}"
+      }
+    }
+  },
+  "two_slates_f22e3d1": {
+    "dev_a": "79113c2bc629d5cc",
+    "dev_b": "4bc584eb5ab774c2",
+    "online_after_a": {
+      "79113c2bc629d5cc": true,
+      "4bc584eb5ab774c2": false
+    },
+    "a_frames": [
+      "{\"type\": \"glance\", \"tz\": \"EST5EDT,M3.2.0,M11.1.0\", \"ttl_s\": 60}"
+    ],
+    "a_after_b_connected": {
+      "code": 1000,
+      "reason": ""
+    },
+    "online_after_b": {
+      "79113c2bc629d5cc": false,
+      "4bc584eb5ab774c2": true
+    }
+  },
+  "slow_tool_and_silence": {
+    "idle_keepalives_in_12s": [
+      {
+        "t": 0.2,
+        "frame": {
+          "type": "glance",
+          "tz": "EST5EDT,M3.2.0,M11.1.0",
+          "ttl_s": 60
+        }
+      }
+    ],
+    "turn_events": [
+      {
+        "dt": 0.0,
+        "frame": {
+          "type": "turn",
+          "turn_id": "slow-402e748d"
+        }
+      },
+      {
+        "dt": 0.0,
+        "frame": {
+          "type": "transcript",
+          "turn_id": "slow-402e748d",
+          "text": "Check",
+          "final": false
+        }
+      },
+      {
+        "dt": 0.0,
+        "frame": {
+          "type": "transcript",
+          "turn_id": "slow-402e748d",
+          "text": "Check the",
+          "final": false
+        }
+      },
+      {
+        "dt": 0.0,
+        "frame": {
+          "type": "transcript",
+          "turn_id": "slow-402e748d",
+          "text": "Check the c",
+          "final": false
+        }
+      },
+      {
+        "dt": 0.0,
+        "frame": {
+          "type": "transcript",
+          "turn_id": "slow-402e748d",
+          "text": "Check the current",
+          "final": false
+        }
+      },
+      {
+        "dt": 0.0,
+        "frame": {
+          "type": "transcript",
+          "turn_id": "slow-402e748d",
+          "text": "Check the current we",
+          "final": false
+        }
+      },
+      {
+        "dt": 0.0,
+        "frame": {
+          "type": "transcript",
+          "turn_id": "slow-402e748d",
+          "text": "Check the current weather",
+          "final": false
+        }
+      },
+      {
+        "dt": 0.0,
+        "frame": {
+          "type": "transcript",
+          "turn_id": "slow-402e748d",
+          "text": "Check the current weather in",
+          "final": false
+        }
+      },
+      {
+        "dt": 0.0,
+        "frame": {
+          "type": "transcript",
+          "turn_id": "slow-402e748d",
+          "text": "Check the current weather in West",
+          "final": false
+        }
+      },
+      {
+        "dt": 0.0,
+        "frame": {
+          "type": "transcript",
+          "turn_id": "slow-402e748d",
+          "text": "Check the current weather in West La",
+          "final": false
+        }
+      },
+      {
+        "dt": 0.0,
+        "frame": {
+          "type": "transcript",
+          "turn_id": "slow-402e748d",
+          "text": "Check the current weather in West Lafa",
+          "final": false
+        }
+      },
+      {
+        "dt": 0.0,
+        "frame": {
+          "type": "transcript",
+          "turn_id": "slow-402e748d",
+          "text": "Check the current weather in West Lafay",
+          "final": false
+        }
+      },
+      {
+        "dt": 0.0,
+        "frame": {
+          "type": "transcript",
+          "turn_id": "slow-402e748d",
+          "text": "Check the current weather in West Lafayette",
+          "final": false
+        }
+      },
+      {
+        "dt": 0.0,
+        "frame": {
+          "type": "transcript",
+          "turn_id": "slow-402e748d",
+          "text": "Check the current weather in West Lafayette,",
+          "final": false
+        }
+      },
+      {
+        "dt": 0.0,
+        "frame": {
+          "type": "transcript",
+          "turn_id": "slow-402e748d",
+          "text": "Check the current weather in West Lafayette, India",
+          "final": false
+        }
+      },
+      {
+        "dt": 0.0,
+        "frame": {
+          "type": "transcript",
+          "turn_id": "slow-402e748d",
+          "text": "Check the current weather in West Lafayette, Indiana",
+          "final": false
+        }
+      },
+      {
+        "dt": 0.0,
+        "frame": {
+          "type": "transcript",
+          "turn_id": "slow-402e748d",
+          "text": "Check the current weather in West Lafayette, Indiana,",
+          "final": false
+        }
+      },
+      {
+        "dt": 0.0,
+        "frame": {
+          "type": "transcript",
+          "turn_id": "slow-402e748d",
+          "text": "Check the current weather in West Lafayette, Indiana, and",
+          "final": false
+        }
+      },
+      {
+        "dt": 0.0,
+        "frame": {
+          "type": "transcript",
+          "turn_id": "slow-402e748d",
+          "text": "Check the current weather in West Lafayette, Indiana, and tell",
+          "final": false
+        }
+      },
+      {
+        "dt": 0.0,
+        "frame": {
+          "type": "transcript",
+          "turn_id": "slow-402e748d",
+          "text": "Check the current weather in West Lafayette, Indiana, and tell me",
+          "final": false
+        }
+      },
+      {
+        "dt": 0.09,
+        "frame": {
+          "type": "transcript",
+          "turn_id": "slow-402e748d",
+          "text": "Check the current weather in West Lafayette, Indiana, and tell me the",
+          "final": false
+        }
+      },
+      {
+        "dt": 0.22,
+        "frame": {
+          "type": "transcript",
+          "turn_id": "slow-402e748d",
+          "text": "Check the current weather in West Lafayette, Indiana, and tell me the tempe",
+          "final": false
+        }
+      },
+      {
+        "dt": 0.41,
+        "frame": {
+          "type": "transcript",
+          "turn_id": "slow-402e748d",
+          "text": "Check the current weather in West Lafayette, Indiana, and tell me the temperature",
+          "final": false
+        }
+      },
+      {
+        "dt": 0.55,
+        "frame": {
+          "type": "transcript",
+          "turn_id": "slow-402e748d",
+          "text": "Check the current weather in West Lafayette, Indiana, and tell me the temperature and",
+          "final": false
+        }
+      },
+      {
+        "dt": 0.71,
+        "frame": {
+          "type": "transcript",
+          "turn_id": "slow-402e748d",
+          "text": "Check the current weather in West Lafayette, Indiana, and tell me the temperature and wind",
+          "final": false
+        }
+      },
+      {
+        "dt": 0.71,
+        "frame": {
+          "type": "transcript",
+          "turn_id": "slow-402e748d",
+          "text": "Check the current weather in West Lafayette, Indiana, and tell me the temperature and wind speed",
+          "final": false
+        }
+      },
+      {
+        "dt": 0.88,
+        "frame": {
+          "type": "transcript",
+          "turn_id": "slow-402e748d",
+          "text": "Check the current weather in West Lafayette, Indiana, and tell me the temperature and wind speed.",
+          "final": false
+        }
+      },
+      {
+        "dt": 1.09,
+        "frame": {
+          "type": "transcript",
+          "turn_id": "slow-402e748d",
+          "text": "Check the current weather in West Lafayette, Indiana, and tell me the temperature and wind speed.",
+          "final": true
+        }
+      },
+      {
+        "dt": 17.5,
+        "frame": {
+          "type": "reply",
+          "turn_id": "slow-402e748d",
+          "text": "West Lafayette is currently 48 degrees Fahrenheit and sunny. The latest wind report I found is from 1:10 p.m., showing south-southeast winds at 5 to 10 miles per hour.",
+          "final": false
+        }
+      },
+      {
+        "dt": 26.23,
+        "frame": {
+          "type": "keepalive",
+          "turn_id": "slow-402e748d"
+        }
+      },
+      {
+        "dt": 29.19,
+        "frame": {
+          "type": "outcome",
+          "turn_id": "slow-402e748d",
+          "kind": "completed"
+        }
+      },
+      {
+        "dt": 29.35,
+        "frame": {
+          "type": "reply",
+          "turn_id": "slow-402e748d",
+          "text": "West Lafayette is currently 48 degrees Fahrenheit and sunny. The latest wind report I found is from 1:10 p.m., showing south-southeast winds at 5 to 10 miles per hour.",
+          "final": true
+        }
+      }
+    ],
+    "audio_bytes": 357440,
+    "first_audio_after_end_s": 18.02,
+    "total_s": 33.45
+  },
+  "approvals": {
+    "events": [
+      {
+        "type": "glance",
+        "tz": "EST5EDT,M3.2.0,M11.1.0",
+        "ttl_s": 60
+      },
+      {
+        "type": "turn",
+        "turn_id": "appr-f1b68e46"
+      },
+      {
+        "type": "transcript",
+        "turn_id": "appr-f1b68e46",
+        "text": "R",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "appr-f1b68e46",
+        "text": "Run,",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "appr-f1b68e46",
+        "text": "Run,",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "appr-f1b68e46",
+        "text": "Run, e",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "appr-f1b68e46",
+        "text": "Run, echo",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "appr-f1b68e46",
+        "text": "Run, echo,",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "appr-f1b68e46",
+        "text": "Run, echo,",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "appr-f1b68e46",
+        "text": "Run, echo, s",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "appr-f1b68e46",
+        "text": "Run, echo, slate",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "appr-f1b68e46",
+        "text": "Run, echo, slate,",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "appr-f1b68e46",
+        "text": "Run, echo, slate,",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "appr-f1b68e46",
+        "text": "Run, echo, slate, fault",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "appr-f1b68e46",
+        "text": "Run, echo, slate, fault,",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "appr-f1b68e46",
+        "text": "Run, echo, slate, fault, test",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "appr-f1b68e46",
+        "text": "Run, echo, slate, fault, test in",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "appr-f1b68e46",
+        "text": "Run, echo, slate, fault, test in the",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "appr-f1b68e46",
+        "text": "Run, echo, slate, fault, test in the",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "appr-f1b68e46",
+        "text": "Run, echo, slate, fault, test in the termin",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "appr-f1b68e46",
+        "text": "Run, echo, slate, fault, test in the terminal",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "appr-f1b68e46",
+        "text": "Run, echo, slate, fault, test in the terminal.",
+        "final": false
+      },
+      {
+        "type": "transcript",
+        "turn_id": "appr-f1b68e46",
+        "text": "Run, echo, slate, fault, test in the terminal.",
+        "final": true
+      },
+      {
+        "type": "approval",
+        "turn_id": "appr-f1b68e46",
+        "run_id": "run_b3f51cc522fb4ff5b06de8a7069e5e00",
+        "request_id": "2ed20ab63420480ba220fbe0fe902463",
+        "command": "Run a terminal command: echo slate fault test"
+      },
+      {
+        "type": "reply",
+        "turn_id": "appr-f1b68e46",
+        "text": "Slate needs your OK: Run a terminal command: echo slate fault test. Press approve on Slate to allow it, or decline",
+        "final": false
+      },
+      {
+        "type": "approval_moot",
+        "request_id": "2ed20ab63420480ba220fbe0fe902463",
+        "message": "That approval no longer applies: no such approval request for this run"
+      },
+      {
+        "type": "error",
+        "turn_id": "appr-f1b68e46",
+        "message": "Choose once or deny for this exact approval request"
+      }
+    ],
+    "checks": {
+      "http_wrong_run_id": {
+        "status": 409,
+        "body": "{\"detail\":{\"moot\":true,\"state\":\"unknown\",\"message\":\"That approval no longer applies: no such approval request for this run\"}}"
+      },
+      "http_wrong_request_id": {
+        "status": 409,
+        "body": "{\"detail\":{\"moot\":true,\"state\":\"unknown\",\"message\":\"That approval no longer applies: nothing was waiting for it\"}}"
+      },
+      "http_broad_always": {
+        "status": 422,
+        "body": "{\"detail\":[{\"type\":\"literal_error\",\"loc\":[\"body\",\"choice\"],\"msg\":\"Input should be 'once' or 'deny'\",\"input\":\"always\",\"ctx\":{\"expected\":\"'once' or 'deny'\"}}]}"
+      },
+      "http_broad_session": {
+        "status": 422,
+        "body": "{\"detail\":[{\"type\":\"literal_error\",\"loc\":[\"body\",\"choice\"],\"msg\":\"Input should be 'once' or 'deny'\",\"input\":\"session\",\"ctx\":{\"expected\":\"'once' or 'deny'\"}}]}"
+      },
+      "ws_rejections": [
+        {
+          "type": "approval_moot",
+          "request_id": "2ed20ab63420480ba220fbe0fe902463",
+          "message": "That approval no longer applies: no such approval request for this run"
+        },
+        {
+          "type": "error",
+          "turn_id": "appr-f1b68e46",
+          "message": "Choose once or deny for this exact approval request"
+        }
+      ],
+      "spoken_yes_turn": [
+        {
+          "type": "approval_cleared",
+          "request_id": "2ed20ab63420480ba220fbe0fe902463"
+        },
+        {
+          "type": "cancelled",
+          "turn_id": "appr-f1b68e46"
+        }
+      ],
+      "late_after_supersede": {
+        "events": [
+          {
+            "type": "turn",
+            "turn_id": "yes-22dd7d88"
+          },
+          {
+            "type": "transcript",
+            "turn_id": "yes-22dd7d88",
+            "text": "Yes",
+            "final": false
+          },
+          {
+            "type": "transcript",
+            "turn_id": "yes-22dd7d88",
+            "text": "Yes,",
+            "final": false
+          },
+          {
+            "type": "transcript",
+            "turn_id": "yes-22dd7d88",
+            "text": "Yes, go",
+            "final": false
+          },
+          {
+            "type": "transcript",
+            "turn_id": "yes-22dd7d88",
+            "text": "Yes, go ahead",
+            "final": false
+          },
+          {
+            "type": "transcript",
+            "turn_id": "yes-22dd7d88",
+            "text": "Yes, go ahead and",
+            "final": false
+          },
+          {
+            "type": "transcript",
+            "turn_id": "yes-22dd7d88",
+            "text": "Yes, go ahead and appro",
+            "final": false
+          },
+          {
+            "type": "transcript",
+            "turn_id": "yes-22dd7d88",
+            "text": "Yes, go ahead and approve",
+            "final": false
+          },
+          {
+            "type": "transcript",
+            "turn_id": "yes-22dd7d88",
+            "text": "Yes, go ahead and approve that",
+            "final": false
+          },
+          {
+            "type": "transcript",
+            "turn_id": "yes-22dd7d88",
+            "text": "Yes, go ahead and approve that.",
+            "final": false
+          },
+          {
+            "type": "transcript",
+            "turn_id": "yes-22dd7d88",
+            "text": "Yes, go ahead and approve that.",
+            "final": true
+          },
+          {
+            "type": "approval_moot",
+            "request_id": "2ed20ab63420480ba220fbe0fe902463",
+            "message": "That approval no longer applies: the task or turn it belonged to had already ended"
+          },
+          {
+            "type": "approval",
+            "turn_id": "yes-22dd7d88",
+            "run_id": "run_4927b9feeaaf409b8294c6c4738fa504",
+            "request_id": "19dca70c9d7441dfa0735986adc9ab02",
+            "command": "Run a terminal command: echo slate fault test"
+          },
+          {
+            "type": "reply",
+            "turn_id": "yes-22dd7d88",
+            "text": "Slate needs your OK: Run a terminal command: echo slate fault test. Press approve on Slate to allow it, or decline",
+            "final": false
+          }
+        ],
+        "audio_bytes": 334704
+      },
+      "http_late_moot": {
+        "status": 409,
+        "body": "{\"detail\":{\"moot\":true,\"state\":\"cancelled\",\"message\":\"That approval no longer applies: the task or turn it belonged to had already ended\"}}"
+      }
+    },
+    "approval_received": {
+      "type": "approval",
+      "turn_id": "appr-f1b68e46",
+      "run_id": "run_b3f51cc522fb4ff5b06de8a7069e5e00",
+      "request_id": "2ed20ab63420480ba220fbe0fe902463",
+      "command": "Run a terminal command: echo slate fault test"
+    },
+    "tasks_snapshot": {
+      "boot": "ec9d59cc8bc7466db3c9391510be895b",
+      "tasks": [],
+      "jobs": [],
+      "approvals": [
+        {
+          "request_id": "19dca70c9d7441dfa0735986adc9ab02",
+          "run_id": "run_4927b9feeaaf409b8294c6c4738fa504",
+          "command": "Run a terminal command: echo slate fault test",
+          "created_at": 1796160303.5852811,
+          "expires_at": null,
+          "state": "pending",
+          "task_id": null,
+          "turn_id": "yes-22dd7d88",
+          "decided_at": null,
+          "decided_by": null,
+          "boot": "ec9d59cc8bc7466db3c9391510be895b"
+        },
+        {
+          "request_id": "2ed20ab63420480ba220fbe0fe902463",
+          "run_id": "run_b3f51cc522fb4ff5b06de8a7069e5e00",
+          "command": "Run a terminal command: echo slate fault test",
+          "created_at": 1796160290.3637235,
+          "expires_at": null,
+          "state": "cancelled",
+          "task_id": null,
+          "turn_id": "appr-f1b68e46",
+          "decided_at": 1796160294.8856692,
+          "decided_by": "turn ended",
+          "boot": "ec9d59cc8bc7466db3c9391510be895b"
+        }
+      ],
+      "moot": [
+        {
+          "id": "mdcc76cc246c244e7a4af5fb074976ec7",
+          "request_id": "2ed20ab63420480ba220fbe0fe902463",
+          "run_id": "wrong-run-id",
+          "choice": "once",
+          "by": "console",
+          "at": 1796160291.4243479,
+          "state": "unknown",
+          "why": "no such approval request for this run",
+          "command": "Run a terminal command: echo slate fault test",
+          "task_id": null,
+          "turn_id": "appr-f1b68e46"
+        },
+        {
+          "id": "m6e0b3e9f21b74fddb60abb8e4f8c4c30",
+          "request_id": "wrong-req-id",
+          "run_id": "run_b3f51cc522fb4ff5b06de8a7069e5e00",
+          "choice": "once",
+          "by": "console",
+          "at": 1796160292.3862853,
+          "state": "unknown",
+          "why": "nothing was waiting for it",
+          "command": "",
+          "task_id": null,
+          "turn_id": null
+        },
+        {
+          "id": "m4d90f78e47af4926b119eb8ec961649e",
+          "request_id": "2ed20ab63420480ba220fbe0fe902463",
+          "run_id": "wrong-run",
+          "choice": "once",
+          "by": "device",
+          "at": 1796160294.1688128,
+          "state": "unknown",
+          "why": "no such approval request for this run",
+          "command": "Run a terminal command: echo slate fault test",
+          "task_id": null,
+          "turn_id": "appr-f1b68e46"
+        },
+        {
+          "id": "m2f71381a481d42468948473df339e203",
+          "request_id": "2ed20ab63420480ba220fbe0fe902463",
+          "run_id": "run_b3f51cc522fb4ff5b06de8a7069e5e00",
+          "choice": "once",
+          "by": "device",
+          "at": 1796160297.374653,
+          "state": "cancelled",
+          "why": "the task or turn it belonged to had already ended",
+          "command": "Run a terminal command: echo slate fault test",
+          "task_id": null,
+          "turn_id": "appr-f1b68e46"
+        },
+        {
+          "id": "mf1c2eaabf4844e02aa4c37796649f708",
+          "request_id": "2ed20ab63420480ba220fbe0fe902463",
+          "run_id": "run_b3f51cc522fb4ff5b06de8a7069e5e00",
+          "choice": "once",
+          "by": "console",
+          "at": 1796160322.7534196,
+          "state": "cancelled",
+          "why": "the task or turn it belonged to had already ended",
+          "command": "Run a terminal command: echo slate fault test",
+          "task_id": null,
+          "turn_id": "appr-f1b68e46"
+        }
+      ]
+    }
+  }
+}

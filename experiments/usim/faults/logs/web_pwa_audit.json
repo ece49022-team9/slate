@@ -1,0 +1,1770 @@
+{
+  "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run",
+  "checks": {
+    "desktop_signed_out": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/",
+      "title": "Slate",
+      "innerWidth": 1280,
+      "innerHeight": 800,
+      "scrollWidth": 1280,
+      "overflowX": false,
+      "textSnippet": "SLATE\n\nSIGNED OUT\n\nOpen your setup link\n\nYour Slate service gives you a link that signs this browser in. Open it here once and you stay signed in.\n\nOr paste your setup link\nSign in",
+      "headings": [
+        "Open your setup link"
+      ],
+      "alerts": [],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Sign in",
+          "disabled": true,
+          "href": ""
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_desktop_signed_out.png"
+    },
+    "phone_signed_out": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/",
+      "title": "Slate",
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "scrollWidth": 390,
+      "overflowX": false,
+      "textSnippet": "SLATE\n\nSIGNED OUT\n\nOpen your setup link\n\nYour Slate service gives you a link that signs this browser in. Open it here once and you stay signed in.\n\nOr paste your setup link\nSign in",
+      "headings": [
+        "Open your setup link"
+      ],
+      "alerts": [],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Sign in",
+          "disabled": true,
+          "href": ""
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_phone_signed_out.png"
+    },
+    "desktop_invalid_invite": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/#/",
+      "title": "Slate",
+      "innerWidth": 1280,
+      "innerHeight": 800,
+      "scrollWidth": 1280,
+      "overflowX": false,
+      "textSnippet": "SLATE\n\nSIGNED OUT\n\nOpen your setup link\n\nYour Slate service gives you a link that signs this browser in. Open it here once and you stay signed in.\n\nOr paste your setup link\nSign in\n\nThat setup link didn\u2019t work: That setup link is not valid",
+      "headings": [
+        "Open your setup link"
+      ],
+      "alerts": [
+        "That setup link didn\u2019t work: That setup link is not valid"
+      ],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Sign in",
+          "disabled": true,
+          "href": ""
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_desktop_invalid_invite.png"
+    },
+    "desktop_signed_in_empty": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/#/",
+      "title": "Slate",
+      "innerWidth": 1280,
+      "innerHeight": 800,
+      "scrollWidth": 1280,
+      "overflowX": false,
+      "textSnippet": "SLATE\n\nNEW SLATE\n\nSet up your Slate\n\nTurn Slate on and keep it nearby. It takes about two minutes.\n\nSet up a Slate",
+      "headings": [
+        "Set up your Slate"
+      ],
+      "alerts": [],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Set up a Slate",
+          "disabled": false,
+          "href": ""
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_desktop_signed_in_empty.png"
+    },
+    "phone_signed_in_empty": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/#/",
+      "title": "Slate",
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "scrollWidth": 390,
+      "overflowX": false,
+      "textSnippet": "SLATE\n\nNEW SLATE\n\nSet up your Slate\n\nTurn Slate on and keep it nearby. It takes about two minutes.\n\nSet up a Slate",
+      "headings": [
+        "Set up your Slate"
+      ],
+      "alerts": [],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Set up a Slate",
+          "disabled": false,
+          "href": ""
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_phone_signed_in_empty.png"
+    },
+    "desktop_home_with_devices": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/#/",
+      "title": "Slate",
+      "innerWidth": 1280,
+      "innerHeight": 800,
+      "scrollWidth": 1280,
+      "overflowX": false,
+      "textSnippet": "SLATE\n\n2 SLATES 1 ONLINE\n\nYour Slates\nDesk Slate\nOnline\nKitchen Slate\nNot online yet\nSet up another Slate",
+      "headings": [
+        "Your Slates"
+      ],
+      "alerts": [],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "A",
+          "text": "Desk SlateOnline",
+          "disabled": false,
+          "href": "#/device/520fdb35c35a8ee5"
+        },
+        {
+          "tag": "A",
+          "text": "Kitchen SlateNot online yet",
+          "disabled": false,
+          "href": "#/device/a5ca6a58ff151056"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Set up another Slate",
+          "disabled": false,
+          "href": ""
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_desktop_home_with_devices.png"
+    },
+    "desktop_setup": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/#/setup",
+      "title": "Set up Slate",
+      "innerWidth": 1280,
+      "innerHeight": 800,
+      "scrollWidth": 1280,
+      "overflowX": false,
+      "textSnippet": "SLATE\nYOUR SLATES\n\nSTEP 1 OF 5 CONNECT\n\nConnect to your Slate\n\nTurn Slate on and keep it close. Its screen shows its name and setup code.\n\nPair Bluetooth\nUse a USB cable\nSet up over Slate Wi-Fi\n\nTry it with a demo Slate",
+      "headings": [
+        "Connect to your Slate"
+      ],
+      "alerts": [],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "A",
+          "text": "Your Slates",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Pair Bluetooth",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Use a USB cable",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Set up over Slate Wi-Fi",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Try it with a demo Slate",
+          "disabled": false,
+          "href": ""
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_desktop_setup.png"
+    },
+    "desktop_device_page": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/#/device/520fdb35c35a8ee5",
+      "title": "Desk Slate",
+      "innerWidth": 1280,
+      "innerHeight": 800,
+      "scrollWidth": 1280,
+      "overflowX": false,
+      "textSnippet": "SLATE\nYOUR SLATES\n\nONLINE\n\nDesk Slate\nSet where Slate lives\nFor weather and time\nChange or add Wi-Fi\nUp to four networks\nRename\nRemove from your account",
+      "headings": [
+        "Desk Slate"
+      ],
+      "alerts": [],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "A",
+          "text": "Your Slates",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Set where Slate livesFor weather and time",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Change or add Wi-FiUp to four networks",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Rename",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Remove from your account",
+          "disabled": false,
+          "href": ""
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_desktop_device_page.png"
+    },
+    "desktop_device_wifi": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/#/device/520fdb35c35a8ee5/wifi",
+      "title": "Change Wi-Fi",
+      "innerWidth": 1280,
+      "innerHeight": 800,
+      "scrollWidth": 1280,
+      "overflowX": false,
+      "textSnippet": "SLATE\nYOUR SLATES\n\nSTEP 1 OF 4 CONNECT\n\nChange Desk Slate\u2019s Wi-Fi\n\nSlate restarts into setup and shows its setup code.\n\nOpen setup on Slate\nPair Bluetooth\nUse a USB cable\nSet up over Slate Wi-Fi",
+      "headings": [
+        "Change Desk Slate\u2019s Wi-Fi"
+      ],
+      "alerts": [],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "A",
+          "text": "Your Slates",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Open setup on Slate",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Pair Bluetooth",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Use a USB cable",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Set up over Slate Wi-Fi",
+          "disabled": false,
+          "href": ""
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_desktop_device_wifi.png"
+    },
+    "desktop_device_nonexistent": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/#/device/nonexistent",
+      "title": "Slate",
+      "innerWidth": 1280,
+      "innerHeight": 800,
+      "scrollWidth": 1280,
+      "overflowX": false,
+      "textSnippet": "SLATE\nYOUR SLATES\nThis Slate isn\u2019t on your account\n\nNo such Slate",
+      "headings": [
+        "This Slate isn\u2019t on your account"
+      ],
+      "alerts": [
+        "No such Slate"
+      ],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "A",
+          "text": "Your Slates",
+          "disabled": false,
+          "href": "#/"
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_desktop_device_nonexistent.png"
+    },
+    "desktop_dev_hub": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/#/dev",
+      "title": "Slate Dev",
+      "innerWidth": 1280,
+      "innerHeight": 800,
+      "scrollWidth": 1280,
+      "overflowX": false,
+      "textSnippet": "SLATE / DEV\nTOOLS\nBENCH\nAPP\n\nDEVELOPER TOOLS\n\nDeveloper tools\n\nDirect browser tools for hardware bring-up, live TFT mirroring, and graded verification. Kept out of the first-time setup flow.\n\nJudge bench\nWEB SERIAL \u00b7 240X320 TFT",
+      "headings": [
+        "Developer tools"
+      ],
+      "alerts": [],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate / Dev",
+          "disabled": false,
+          "href": "#/dev"
+        },
+        {
+          "tag": "A",
+          "text": "Tools",
+          "disabled": false,
+          "href": "#/dev"
+        },
+        {
+          "tag": "A",
+          "text": "Bench",
+          "disabled": false,
+          "href": "#/dev/bench"
+        },
+        {
+          "tag": "A",
+          "text": "App",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "A",
+          "text": "Judge benchWeb Serial \u00b7 240x320 TFT",
+          "disabled": false,
+          "href": "#/dev/bench"
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_desktop_dev_hub.png"
+    },
+    "desktop_dev_bench": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/#/dev/bench",
+      "title": "Slate Dev",
+      "innerWidth": 1280,
+      "innerHeight": 800,
+      "scrollWidth": 1280,
+      "overflowX": false,
+      "textSnippet": "SLATE / DEV\nTOOLS\nBENCH\nAPP\n\nJUDGE BENCH \u00b7 DISCONNECTED\n\nJudge bench\n\nLive 240x320 portrait TFT mirror, serial log, and one-button graded checks directly over Chrome Web Serial.\n\nConnect USB board\nAll serial ports\nConnect simulator bridge\nBridge & cloud settings\nLIVE 240X320 TFT\nWAITING\nConnect board to mirror 240x320 portrait TFT\nSize\n-\nFormat\n-\nTrip\n-\nErrors\n0\nRefresh (v)\nPause\nSave PNG\nBars (b)\nFlip (u)\nClear (z)\nBOARD STATE\nPROBE\nState\nidle\nNetwork\nunknown\nCloud\nunknown\nOutcome\nnone\nDisplay FPS\n-\nMic RMS\n0 \u00b7 0 pkt\nListen (1)\nMute (2)\nIdle (0)\nTone (t)\nGraded checks\nInclude speaker tone (t) in PCB check\n0 / 6 PASSED\nVoice turn (weather on screen)\nREQ 1.2\nRun\n\nOpens the mic, runs a weather voice turn, verifies completed outcome and a real pixel update on the 240x320 screen.\n\nWi-Fi cut mid-answer\nREQ 2.3\nRun\n\nCuts Wi-Fi mid-turn via !net scan (auto-rejoins), proves screen latches interr",
+      "headings": [
+        "Judge bench",
+        "Graded checks"
+      ],
+      "alerts": [],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate / Dev",
+          "disabled": false,
+          "href": "#/dev"
+        },
+        {
+          "tag": "A",
+          "text": "Tools",
+          "disabled": false,
+          "href": "#/dev"
+        },
+        {
+          "tag": "A",
+          "text": "Bench",
+          "disabled": false,
+          "href": "#/dev/bench"
+        },
+        {
+          "tag": "A",
+          "text": "App",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Connect USB board",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "All serial ports",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Connect simulator bridge",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Bridge & cloud settings",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Refresh (v)",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Pause",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Save PNG",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Bars (b)",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Flip (u)",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Clear (z)",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Probe",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Listen (1)",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Mute (2)",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Idle (0)",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Tone (t)",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Run",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Run",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Run",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Run",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Run",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Run",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Copy",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Clear",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "all",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "state",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "cloud",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "screen",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "mic",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "pcb",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "error",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Send",
+          "disabled": true,
+          "href": ""
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_desktop_dev_bench.png"
+    },
+    "phone_home_with_devices": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/#/",
+      "title": "Slate",
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "scrollWidth": 390,
+      "overflowX": false,
+      "textSnippet": "SLATE\n\n2 SLATES 1 ONLINE\n\nYour Slates\nDesk Slate\nOnline\nKitchen Slate\nNot online yet\nSet up another Slate",
+      "headings": [
+        "Your Slates"
+      ],
+      "alerts": [],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "A",
+          "text": "Desk SlateOnline",
+          "disabled": false,
+          "href": "#/device/520fdb35c35a8ee5"
+        },
+        {
+          "tag": "A",
+          "text": "Kitchen SlateNot online yet",
+          "disabled": false,
+          "href": "#/device/a5ca6a58ff151056"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Set up another Slate",
+          "disabled": false,
+          "href": ""
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_phone_home_with_devices.png"
+    },
+    "phone_setup": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/#/setup",
+      "title": "Set up Slate",
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "scrollWidth": 390,
+      "overflowX": false,
+      "textSnippet": "SLATE\nYOUR SLATES\n\nSTEP 1 OF 5 CONNECT\n\nConnect to your Slate\n\nTurn Slate on and keep it close. Its screen shows its name and setup code.\n\nPair Bluetooth\nUse a USB cable\nSet up over Slate Wi-Fi\n\nTry it with a demo Slate",
+      "headings": [
+        "Connect to your Slate"
+      ],
+      "alerts": [],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "A",
+          "text": "Your Slates",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Pair Bluetooth",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Use a USB cable",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Set up over Slate Wi-Fi",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Try it with a demo Slate",
+          "disabled": false,
+          "href": ""
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_phone_setup.png"
+    },
+    "phone_device_page": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/#/device/520fdb35c35a8ee5",
+      "title": "Desk Slate",
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "scrollWidth": 390,
+      "overflowX": false,
+      "textSnippet": "SLATE\nYOUR SLATES\n\nONLINE\n\nDesk Slate\nSet where Slate lives\nFor weather and time\nChange or add Wi-Fi\nUp to four networks\nRename\nRemove from your account",
+      "headings": [
+        "Desk Slate"
+      ],
+      "alerts": [],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "A",
+          "text": "Your Slates",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Set where Slate livesFor weather and time",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Change or add Wi-FiUp to four networks",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Rename",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Remove from your account",
+          "disabled": false,
+          "href": ""
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_phone_device_page.png"
+    },
+    "phone_device_wifi": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/#/device/520fdb35c35a8ee5/wifi",
+      "title": "Change Wi-Fi",
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "scrollWidth": 390,
+      "overflowX": false,
+      "textSnippet": "SLATE\nYOUR SLATES\n\nSTEP 1 OF 4 CONNECT\n\nChange Desk Slate\u2019s Wi-Fi\n\nSlate restarts into setup and shows its setup code.\n\nOpen setup on Slate\nPair Bluetooth\nUse a USB cable\nSet up over Slate Wi-Fi",
+      "headings": [
+        "Change Desk Slate\u2019s Wi-Fi"
+      ],
+      "alerts": [],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "A",
+          "text": "Your Slates",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Open setup on Slate",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Pair Bluetooth",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Use a USB cable",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Set up over Slate Wi-Fi",
+          "disabled": false,
+          "href": ""
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_phone_device_wifi.png"
+    },
+    "phone_device_nonexistent": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/#/device/nonexistent",
+      "title": "Slate",
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "scrollWidth": 390,
+      "overflowX": false,
+      "textSnippet": "SLATE\nYOUR SLATES\nThis Slate isn\u2019t on your account\n\nNo such Slate",
+      "headings": [
+        "This Slate isn\u2019t on your account"
+      ],
+      "alerts": [
+        "No such Slate"
+      ],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "A",
+          "text": "Your Slates",
+          "disabled": false,
+          "href": "#/"
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_phone_device_nonexistent.png"
+    },
+    "phone_dev_hub": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/#/dev",
+      "title": "Slate Dev",
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "scrollWidth": 390,
+      "overflowX": false,
+      "textSnippet": "SLATE / DEV\nTOOLS\nBENCH\nAPP\n\nDEVELOPER TOOLS\n\nDeveloper tools\n\nDirect browser tools for hardware bring-up, live TFT mirroring, and graded verification. Kept out of the first-time setup flow.\n\nJudge bench\nWEB SERIAL \u00b7 240X320 TFT",
+      "headings": [
+        "Developer tools"
+      ],
+      "alerts": [],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate / Dev",
+          "disabled": false,
+          "href": "#/dev"
+        },
+        {
+          "tag": "A",
+          "text": "Tools",
+          "disabled": false,
+          "href": "#/dev"
+        },
+        {
+          "tag": "A",
+          "text": "Bench",
+          "disabled": false,
+          "href": "#/dev/bench"
+        },
+        {
+          "tag": "A",
+          "text": "App",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "A",
+          "text": "Judge benchWeb Serial \u00b7 240x320 TFT",
+          "disabled": false,
+          "href": "#/dev/bench"
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_phone_dev_hub.png"
+    },
+    "phone_dev_bench": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/#/dev/bench",
+      "title": "Slate Dev",
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "scrollWidth": 390,
+      "overflowX": false,
+      "textSnippet": "SLATE / DEV\nTOOLS\nBENCH\nAPP\n\nJUDGE BENCH \u00b7 DISCONNECTED\n\nJudge bench\n\nLive 240x320 portrait TFT mirror, serial log, and one-button graded checks directly over Chrome Web Serial.\n\nConnect USB board\nAll serial ports\nConnect simulator bridge\nBridge & cloud settings\nLIVE 240X320 TFT\nWAITING\nConnect board to mirror 240x320 portrait TFT\nSize\n-\nFormat\n-\nTrip\n-\nErrors\n0\nRefresh (v)\nPause\nSave PNG\nBars (b)\nFlip (u)\nClear (z)\nBOARD STATE\nPROBE\nState\nidle\nNetwork\nunknown\nCloud\nunknown\nOutcome\nnone\nDisplay FPS\n-\nMic RMS\n0 \u00b7 0 pkt\nListen (1)\nMute (2)\nIdle (0)\nTone (t)\nGraded checks\nInclude speaker tone (t) in PCB check\n0 / 6 PASSED\nVoice turn (weather on screen)\nREQ 1.2\nRun\n\nOpens the mic, runs a weather voice turn, verifies completed outcome and a real pixel update on the 240x320 screen.\n\nWi-Fi cut mid-answer\nREQ 2.3\nRun\n\nCuts Wi-Fi mid-turn via !net scan (auto-rejoins), proves screen latches interr",
+      "headings": [
+        "Judge bench",
+        "Graded checks"
+      ],
+      "alerts": [],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate / Dev",
+          "disabled": false,
+          "href": "#/dev"
+        },
+        {
+          "tag": "A",
+          "text": "Tools",
+          "disabled": false,
+          "href": "#/dev"
+        },
+        {
+          "tag": "A",
+          "text": "Bench",
+          "disabled": false,
+          "href": "#/dev/bench"
+        },
+        {
+          "tag": "A",
+          "text": "App",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Connect USB board",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "All serial ports",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Connect simulator bridge",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Bridge & cloud settings",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Refresh (v)",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Pause",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Save PNG",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Bars (b)",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Flip (u)",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Clear (z)",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Probe",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Listen (1)",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Mute (2)",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Idle (0)",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Tone (t)",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Run",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Run",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Run",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Run",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Run",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Run",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Copy",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Clear",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "all",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "state",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "cloud",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "screen",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "mic",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "pcb",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "error",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Send",
+          "disabled": true,
+          "href": ""
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_phone_dev_bench.png"
+    },
+    "phone_offline_home_before_reload": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/#/",
+      "title": "Slate",
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "scrollWidth": 390,
+      "overflowX": false,
+      "textSnippet": "SLATE\nOFFLINE\n\nNo internet connection. Showing your Slates as last seen. Live status and changes return once you reconnect.\n\nRetry\n\n2 SLATES AS LAST SEEN\n\nYour Slates\nDesk Slate\nStatus unknown\nKitchen Slate\nStatus unknown\nSet up another Slate",
+      "headings": [
+        "Your Slates"
+      ],
+      "alerts": [
+        "OfflineNo internet connection. Showing your Slates as last seen. Live status and changes return once you reconnect.Retry"
+      ],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Retry",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "A",
+          "text": "Desk SlateStatus unknown",
+          "disabled": false,
+          "href": "#/device/520fdb35c35a8ee5"
+        },
+        {
+          "tag": "A",
+          "text": "Kitchen SlateStatus unknown",
+          "disabled": false,
+          "href": "#/device/a5ca6a58ff151056"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Set up another Slate",
+          "disabled": true,
+          "href": ""
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_phone_offline_home_before_reload.png"
+    },
+    "phone_offline_home_after_reload": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/#/",
+      "title": "Slate",
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "scrollWidth": 390,
+      "overflowX": false,
+      "textSnippet": "SLATE\nOFFLINE\n\nNo internet connection. Showing your Slates as last seen. Live status and changes return once you reconnect.\n\nRetry\n\n2 SLATES AS LAST SEEN\n\nYour Slates\nDesk Slate\nStatus unknown\nKitchen Slate\nStatus unknown\nSet up another Slate",
+      "headings": [
+        "Your Slates"
+      ],
+      "alerts": [
+        "OfflineNo internet connection. Showing your Slates as last seen. Live status and changes return once you reconnect.Retry"
+      ],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Retry",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "A",
+          "text": "Desk SlateStatus unknown",
+          "disabled": false,
+          "href": "#/device/520fdb35c35a8ee5"
+        },
+        {
+          "tag": "A",
+          "text": "Kitchen SlateStatus unknown",
+          "disabled": false,
+          "href": "#/device/a5ca6a58ff151056"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Set up another Slate",
+          "disabled": true,
+          "href": ""
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_phone_offline_home_after_reload.png"
+    },
+    "phone_offline_device_page": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/#/device/520fdb35c35a8ee5",
+      "title": "Desk Slate",
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "scrollWidth": 390,
+      "overflowX": false,
+      "textSnippet": "SLATE\nYOUR SLATES\nOFFLINE\n\nNo internet connection. Showing Desk Slate as last seen. You can still change its Wi-Fi over Bluetooth or USB.\n\nRetry\n\nSTATUS UNKNOWN\n\nDesk Slate\nSet where Slate lives\nNeeds internet\nChange or add Wi-Fi\nUp to four networks\nRename\nNeeds a connection\nRemove from your account\nNeeds a connection",
+      "headings": [
+        "Desk Slate"
+      ],
+      "alerts": [
+        "OfflineNo internet connection. Showing Desk Slate as last seen. You can still change its Wi-Fi over Bluetooth or USB.Retry"
+      ],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "A",
+          "text": "Your Slates",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Retry",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Set where Slate livesNeeds internet",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Change or add Wi-FiUp to four networks",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "RenameNeeds a connection",
+          "disabled": true,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Remove from your accountNeeds a connection",
+          "disabled": true,
+          "href": ""
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_phone_offline_device_page.png"
+    },
+    "phone_reconnected_device_page": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/#/device/520fdb35c35a8ee5",
+      "title": "Desk Slate",
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "scrollWidth": 390,
+      "overflowX": false,
+      "textSnippet": "SLATE\nYOUR SLATES\n\nONLINE\n\nDesk Slate\nSet where Slate lives\nFor weather and time\nChange or add Wi-Fi\nUp to four networks\nRename\nRemove from your account",
+      "headings": [
+        "Desk Slate"
+      ],
+      "alerts": [],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "A",
+          "text": "Your Slates",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Set where Slate livesFor weather and time",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Change or add Wi-FiUp to four networks",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Rename",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Remove from your account",
+          "disabled": false,
+          "href": ""
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_phone_reconnected_device_page.png"
+    },
+    "desktop_api_unreachable": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/#/",
+      "title": "Slate",
+      "innerWidth": 1280,
+      "innerHeight": 800,
+      "scrollWidth": 1280,
+      "overflowX": false,
+      "textSnippet": "SLATE\nRECONNECTING\n\nCan\u2019t reach your Slate service right now. Trying again on its own. Showing your Slates as last seen. Live status and changes return once you reconnect.\n\nRetry\n\n2 SLATES AS LAST SEEN\n\nYour Slates\nDesk Slate\nStatus unknown\nKitchen Slate\nStatus unknown\nSet up another Slate",
+      "headings": [
+        "Your Slates"
+      ],
+      "alerts": [
+        "ReconnectingCan\u2019t reach your Slate service right now. Trying again on its own. Showing your Slates as last seen. Live status and changes return once you reconnect.Retry"
+      ],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Retry",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "A",
+          "text": "Desk SlateStatus unknown",
+          "disabled": false,
+          "href": "#/device/520fdb35c35a8ee5"
+        },
+        {
+          "tag": "A",
+          "text": "Kitchen SlateStatus unknown",
+          "disabled": false,
+          "href": "#/device/a5ca6a58ff151056"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Set up another Slate",
+          "disabled": true,
+          "href": ""
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_desktop_api_unreachable.png"
+    },
+    "desktop_api_recovered": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/#/",
+      "title": "Slate",
+      "innerWidth": 1280,
+      "innerHeight": 800,
+      "scrollWidth": 1280,
+      "overflowX": false,
+      "textSnippet": "SLATE\n\n2 SLATES 1 ONLINE\n\nYour Slates\nDesk Slate\nOnline\nKitchen Slate\nNot online yet\nSet up another Slate",
+      "headings": [
+        "Your Slates"
+      ],
+      "alerts": [],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "A",
+          "text": "Desk SlateOnline",
+          "disabled": false,
+          "href": "#/device/520fdb35c35a8ee5"
+        },
+        {
+          "tag": "A",
+          "text": "Kitchen SlateNot online yet",
+          "disabled": false,
+          "href": "#/device/a5ca6a58ff151056"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Set up another Slate",
+          "disabled": false,
+          "href": ""
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_desktop_api_recovered.png"
+    },
+    "desktop_device_http_500": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/#/device/server500test",
+      "title": "Slate",
+      "innerWidth": 1280,
+      "innerHeight": 800,
+      "scrollWidth": 1280,
+      "overflowX": false,
+      "textSnippet": "SLATE\nYOUR SLATES\nThis Slate isn\u2019t on your account\n\nInternal Server Error",
+      "headings": [
+        "This Slate isn\u2019t on your account"
+      ],
+      "alerts": [
+        "Internal Server Error"
+      ],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "A",
+          "text": "Your Slates",
+          "disabled": false,
+          "href": "#/"
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_desktop_device_http_500.png"
+    },
+    "desktop_slow3g_loading": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/#/",
+      "title": "Slate",
+      "innerWidth": 1280,
+      "innerHeight": 800,
+      "scrollWidth": 1280,
+      "overflowX": false,
+      "textSnippet": "SLATE\n\n2 SLATES 1 ONLINE\n\nYour Slates\nDesk Slate\nOnline\nKitchen Slate\nNot online yet\nSet up another Slate",
+      "headings": [
+        "Your Slates"
+      ],
+      "alerts": [],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "A",
+          "text": "Desk SlateOnline",
+          "disabled": false,
+          "href": "#/device/520fdb35c35a8ee5"
+        },
+        {
+          "tag": "A",
+          "text": "Kitchen SlateNot online yet",
+          "disabled": false,
+          "href": "#/device/a5ca6a58ff151056"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Set up another Slate",
+          "disabled": false,
+          "href": ""
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_desktop_slow3g_loading.png"
+    },
+    "desktop_slow3g_loaded": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/#/",
+      "title": "Slate",
+      "innerWidth": 1280,
+      "innerHeight": 800,
+      "scrollWidth": 1280,
+      "overflowX": false,
+      "textSnippet": "SLATE\n\n2 SLATES 1 ONLINE\n\nYour Slates\nDesk Slate\nOnline\nKitchen Slate\nNot online yet\nSet up another Slate",
+      "headings": [
+        "Your Slates"
+      ],
+      "alerts": [],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "A",
+          "text": "Desk SlateOnline",
+          "disabled": false,
+          "href": "#/device/520fdb35c35a8ee5"
+        },
+        {
+          "tag": "A",
+          "text": "Kitchen SlateNot online yet",
+          "disabled": false,
+          "href": "#/device/a5ca6a58ff151056"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Set up another Slate",
+          "disabled": false,
+          "href": ""
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_desktop_slow3g_loaded.png"
+    },
+    "desktop_slow3g_elapsed_s": 3.27,
+    "events_before_ws_drop": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/#/device/520fdb35c35a8ee5",
+      "title": "Desk Slate",
+      "innerWidth": 1280,
+      "innerHeight": 800,
+      "scrollWidth": 1280,
+      "overflowX": false,
+      "textSnippet": "SLATE\nYOUR SLATES\n\nONLINE\n\nDesk Slate\nSet where Slate lives\nFor weather and time\nChange or add Wi-Fi\nUp to four networks\nRename\nRemove from your account",
+      "headings": [
+        "Desk Slate"
+      ],
+      "alerts": [],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "A",
+          "text": "Your Slates",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Set where Slate livesFor weather and time",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Change or add Wi-FiUp to four networks",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Rename",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Remove from your account",
+          "disabled": false,
+          "href": ""
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_events_before_ws_drop.png"
+    },
+    "events_after_device_offline": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/#/device/520fdb35c35a8ee5",
+      "title": "Desk Slate",
+      "innerWidth": 1280,
+      "innerHeight": 800,
+      "scrollWidth": 1280,
+      "overflowX": false,
+      "textSnippet": "SLATE\nYOUR SLATES\n\nOFFLINE, SEEN 1 MIN AGO\n\nDesk Slate\nSet where Slate lives\nFor weather and time\nChange or add Wi-Fi\nUp to four networks\nRename\nRemove from your account",
+      "headings": [
+        "Desk Slate"
+      ],
+      "alerts": [],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "A",
+          "text": "Your Slates",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Set where Slate livesFor weather and time",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Change or add Wi-FiUp to four networks",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Rename",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Remove from your account",
+          "disabled": false,
+          "href": ""
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_events_after_device_offline.png"
+    },
+    "events_after_device_reconnected": {
+      "url": "https://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/#/device/520fdb35c35a8ee5",
+      "title": "Desk Slate",
+      "innerWidth": 1280,
+      "innerHeight": 800,
+      "scrollWidth": 1280,
+      "overflowX": false,
+      "textSnippet": "SLATE\nYOUR SLATES\n\nONLINE\n\nDesk Slate\nSet where Slate lives\nFor weather and time\nChange or add Wi-Fi\nUp to four networks\nRename\nRemove from your account",
+      "headings": [
+        "Desk Slate"
+      ],
+      "alerts": [],
+      "buttons": [
+        {
+          "tag": "A",
+          "text": "Slate",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "A",
+          "text": "Your Slates",
+          "disabled": false,
+          "href": "#/"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Set where Slate livesFor weather and time",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Change or add Wi-FiUp to four networks",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Rename",
+          "disabled": false,
+          "href": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Remove from your account",
+          "disabled": false,
+          "href": ""
+        }
+      ],
+      "capturedErrors": [],
+      "capturedRejections": [],
+      "screenshot": "experiments/usim/faults/screenshots/web_events_after_device_reconnected.png"
+    }
+  }
+}

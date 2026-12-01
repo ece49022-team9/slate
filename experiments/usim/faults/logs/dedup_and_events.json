@@ -1,0 +1,74 @@
+{
+  "timestamp": 1796162114.537429,
+  "s2_delivery_dedup_fixed": {
+    "played1": {
+      "type": "played",
+      "delivery_id": "dup-test-1"
+    },
+    "first_audible_samples": 7920,
+    "played2": {
+      "type": "played",
+      "delivery_id": "dup-test-1"
+    },
+    "duplicate_audible_samples": 0,
+    "dedup_lines": [
+      "slate.reply: First delivery test.",
+      "slate.display.detail: First delivery test.",
+      "slate.delivery: played dup-test-1",
+      "slate.delivery: dup-test-1 already played; not playing it again",
+      "slate.delivery: played dup-test-1",
+      "slate.reply: Duplicate delivery test."
+    ],
+    "pass": true
+  },
+  "s8_events_ws_drop_reconnect": {
+    "ws_log": [
+      {
+        "event": "created",
+        "url": "wss://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/api/events",
+        "t": 1796162133233
+      },
+      {
+        "event": "created",
+        "url": "wss://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/api/events",
+        "t": 1796162133434
+      },
+      {
+        "event": "close",
+        "code": 1006,
+        "t": 1796162133434
+      },
+      {
+        "event": "created",
+        "url": "wss://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/api/events",
+        "t": 1796162133867
+      },
+      {
+        "event": "close",
+        "code": 1006,
+        "t": 1796162133868
+      },
+      {
+        "event": "open",
+        "t": 1796162134322
+      },
+      {
+        "event": "close",
+        "code": 1000,
+        "t": 1796162135473
+      },
+      {
+        "event": "created",
+        "url": "wss://sudarshan-1--slate-usim-faults-slate-serve.us-east.modal.run/api/events",
+        "t": 1796162137206
+      },
+      {
+        "event": "open",
+        "t": 1796162137640
+      }
+    ],
+    "open_count": 2,
+    "close_count": 3,
+    "auto_reconnected": true
+  }
+}

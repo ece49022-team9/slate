@@ -1,0 +1,502 @@
+{
+  "timestamp": 1796162009.221865,
+  "part1_faults_security": {
+    "hello": {
+      "type": "hello",
+      "mcu": "esp32-wroom-32",
+      "rate": 16000,
+      "speaker_rate": 16000,
+      "speaker_buffer_ms": 256
+    },
+    "shot_idle_online": "experiments/usim/faults/screenshots/tft_s1_idle_online.png",
+    "shot_s1_idle_offline": "experiments/usim/faults/screenshots/tft_s1_idle_offline.png",
+    "shot_s1_idle_reconnected": "experiments/usim/faults/screenshots/tft_s1_idle_reconnected.png",
+    "s1_idle_offline_clear_pass": true,
+    "shot_s1_mid_listen_interrupted": "experiments/usim/faults/screenshots/tft_s1_mid_listen_interrupted.png",
+    "s1_mid_listen_lines": [
+      "slate.outcome: interrupted 66e87cf9575b7c5d cloud link lost",
+      "slate.cloud: disconnected  close 1011",
+      "slate.state: 0"
+    ],
+    "shot_s1_mid_speak_interrupted": "experiments/usim/faults/screenshots/tft_s1_mid_speak_interrupted.png",
+    "shot_s1_late_outcome_ignored": "experiments/usim/faults/screenshots/tft_s1_late_outcome_ignored.png",
+    "s1_late_outcome_lines": [
+      "slate.outcome: ignored completed for interrupted turn f6e65f2aec762649"
+    ],
+    "s1_late_outcome_ignored": true,
+    "s2_delivery_dedup": {
+      "played1": {
+        "type": "played",
+        "delivery_id": "dup-test-1"
+      },
+      "first_audible_samples": 0,
+      "played2": {
+        "type": "played",
+        "delivery_id": "dup-test-1"
+      },
+      "duplicate_audible_samples": 0,
+      "dedup_pass": false
+    },
+    "shot_s4_barge_in_stopped": "experiments/usim/faults/screenshots/tft_s4_barge_in_stopped.png",
+    "s4_barge_in_speaking": {
+      "cancel_frame": {
+        "type": "cancel",
+        "turn_id": "e08c4b860dbd227e"
+      },
+      "pass": true
+    },
+    "shot_s4_announcement_barge_in": "experiments/usim/faults/screenshots/tft_s4_announcement_barge_in.png",
+    "s4_barge_in_announcement": {
+      "barge_frames": [
+        {
+          "type": "start",
+          "turn_id": "d47b7b735c56f0ee"
+        }
+      ],
+      "got_played_for_aborted": false,
+      "replayed_ack": {
+        "type": "played",
+        "delivery_id": "ann-barge-2"
+      },
+      "pass": true
+    },
+    "shot_s7_muted": "experiments/usim/faults/screenshots/tft_s7_muted.png",
+    "shot_s7_live_call_muted": "experiments/usim/faults/screenshots/tft_s7_live_call_muted.png",
+    "s7_plrr14_fuzz": {
+      "total": 20,
+      "passed": 20,
+      "cases": [
+        {
+          "label": "idle_set_orb",
+          "op": "set_orb",
+          "args": {
+            "color": "#0000ff",
+            "radius": 20
+          },
+          "expected_ok": false,
+          "expected_code": "turn_expired",
+          "receipt": {
+            "type": "receipt",
+            "request_id": "c51bcc64a9403063b0712c274b7c902a",
+            "ok": false,
+            "error": {
+              "code": "turn_expired"
+            }
+          },
+          "pass": true
+        },
+        {
+          "label": "unsupported_reset_orb",
+          "op": "reset_orb",
+          "args": {},
+          "expected_ok": false,
+          "expected_code": "unsupported",
+          "receipt": {
+            "type": "receipt",
+            "request_id": "16d72b581e092af3e122bcb32b182c82",
+            "ok": false,
+            "error": {
+              "code": "unsupported"
+            }
+          },
+          "pass": true
+        },
+        {
+          "label": "bad_color_name",
+          "op": "set_orb",
+          "args": {
+            "color": "red",
+            "radius": 20
+          },
+          "expected_ok": false,
+          "expected_code": "invalid_params",
+          "receipt": {
+            "type": "receipt",
+            "request_id": "e576a6b4210bdff1bd558759bc1361ab",
+            "ok": false,
+            "error": {
+              "code": "invalid_params"
+            }
+          },
+          "pass": true
+        },
+        {
+          "label": "bad_color_short",
+          "op": "set_orb",
+          "args": {
+            "color": "#12345",
+            "radius": 20
+          },
+          "expected_ok": false,
+          "expected_code": "invalid_params",
+          "receipt": {
+            "type": "receipt",
+            "request_id": "648365bac8d6442fba7c9e718ad32d27",
+            "ok": false,
+            "error": {
+              "code": "invalid_params"
+            }
+          },
+          "pass": true
+        },
+        {
+          "label": "bad_color_hex",
+          "op": "set_orb",
+          "args": {
+            "color": "#GGGGGG",
+            "radius": 20
+          },
+          "expected_ok": false,
+          "expected_code": "invalid_params",
+          "receipt": {
+            "type": "receipt",
+            "request_id": "c3aa6a92e5753f7c6d6ea9a8827c1685",
+            "ok": false,
+            "error": {
+              "code": "invalid_params"
+            }
+          },
+          "pass": true
+        },
+        {
+          "label": "bad_color_no_hash",
+          "op": "set_orb",
+          "args": {
+            "color": "00ff00",
+            "radius": 20
+          },
+          "expected_ok": false,
+          "expected_code": "invalid_params",
+          "receipt": {
+            "type": "receipt",
+            "request_id": "f6422c91b69d62830d7bf74c29d901a0",
+            "ok": false,
+            "error": {
+              "code": "invalid_params"
+            }
+          },
+          "pass": true
+        },
+        {
+          "label": "radius_too_small_9",
+          "op": "set_orb",
+          "args": {
+            "color": "#00ff00",
+            "radius": 9
+          },
+          "expected_ok": false,
+          "expected_code": "invalid_params",
+          "receipt": {
+            "type": "receipt",
+            "request_id": "7eca454cad16f0356c8996d0c6df2a5a",
+            "ok": false,
+            "error": {
+              "code": "invalid_params"
+            }
+          },
+          "pass": true
+        },
+        {
+          "label": "radius_too_big_46",
+          "op": "set_orb",
+          "args": {
+            "color": "#00ff00",
+            "radius": 46
+          },
+          "expected_ok": false,
+          "expected_code": "invalid_params",
+          "receipt": {
+            "type": "receipt",
+            "request_id": "65f063fbe47bbcdd1790b4379c855b75",
+            "ok": false,
+            "error": {
+              "code": "invalid_params"
+            }
+          },
+          "pass": true
+        },
+        {
+          "label": "radius_negative",
+          "op": "set_orb",
+          "args": {
+            "color": "#00ff00",
+            "radius": -5
+          },
+          "expected_ok": false,
+          "expected_code": "invalid_params",
+          "receipt": {
+            "type": "receipt",
+            "request_id": "6f9beb213e806454e4be86111b35bf80",
+            "ok": false,
+            "error": {
+              "code": "invalid_params"
+            }
+          },
+          "pass": true
+        },
+        {
+          "label": "radius_null",
+          "op": "set_orb",
+          "args": {
+            "color": "#00ff00",
+            "radius": null
+          },
+          "expected_ok": false,
+          "expected_code": "invalid_params",
+          "receipt": {
+            "type": "receipt",
+            "request_id": "76997705840478ffc5befb2014be1719",
+            "ok": false,
+            "error": {
+              "code": "invalid_params"
+            }
+          },
+          "pass": true
+        },
+        {
+          "label": "radius_string",
+          "op": "set_orb",
+          "args": {
+            "color": "#00ff00",
+            "radius": "20"
+          },
+          "expected_ok": false,
+          "expected_code": "invalid_params",
+          "receipt": {
+            "type": "receipt",
+            "request_id": "351924a54d357fa179524eb1399ebdec",
+            "ok": false,
+            "error": {
+              "code": "invalid_params"
+            }
+          },
+          "pass": true
+        },
+        {
+          "label": "text_too_long_65",
+          "op": "show_text",
+          "args": {
+            "text": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+          },
+          "expected_ok": false,
+          "expected_code": "invalid_params",
+          "receipt": {
+            "type": "receipt",
+            "request_id": "ba79db4a69ccdab430c52e03854b2020",
+            "ok": false,
+            "error": {
+              "code": "invalid_params"
+            }
+          },
+          "pass": true
+        },
+        {
+          "label": "text_non_ascii",
+          "op": "show_text",
+          "args": {
+            "text": "caf\u00e9"
+          },
+          "expected_ok": false,
+          "expected_code": "invalid_params",
+          "receipt": {
+            "type": "receipt",
+            "request_id": "c2f34b43b7d58784075f7d5e15ed1ce3",
+            "ok": false,
+            "error": {
+              "code": "invalid_params"
+            }
+          },
+          "pass": true
+        },
+        {
+          "label": "text_control_newline",
+          "op": "show_text",
+          "args": {
+            "text": "line1\nline2"
+          },
+          "expected_ok": false,
+          "expected_code": "invalid_params",
+          "receipt": {
+            "type": "receipt",
+            "request_id": "748ea6c0f73590972934372027441017",
+            "ok": false,
+            "error": {
+              "code": "invalid_params"
+            }
+          },
+          "pass": true
+        },
+        {
+          "label": "get_status_with_args",
+          "op": "get_status",
+          "args": {
+            "verbose": true
+          },
+          "expected_ok": false,
+          "expected_code": "invalid_params",
+          "receipt": {
+            "type": "receipt",
+            "request_id": "132820c2a199c53bef62f09186bd1e94",
+            "ok": false,
+            "error": {
+              "code": "invalid_params"
+            }
+          },
+          "pass": true
+        },
+        {
+          "label": "wrong_turn_id",
+          "op": "show_text",
+          "args": {
+            "text": "hello"
+          },
+          "expected_ok": false,
+          "expected_code": "turn_expired",
+          "receipt": {
+            "type": "receipt",
+            "request_id": "ae438b0d55bf7bae75cb178237deea16",
+            "ok": false,
+            "error": {
+              "code": "turn_expired"
+            }
+          },
+          "pass": true
+        },
+        {
+          "label": "valid_set_orb",
+          "op": "set_orb",
+          "args": {
+            "color": "#22aa44",
+            "radius": 24
+          },
+          "expected_ok": true,
+          "expected_code": null,
+          "receipt": {
+            "type": "receipt",
+            "request_id": "89396c6819972e53c2514d69574144ff",
+            "ok": true,
+            "operation": "set_orb",
+            "revision": 63,
+            "state": 1,
+            "color": "#22aa44",
+            "radius": 24,
+            "text": "",
+            "custom": true
+          },
+          "pass": true
+        },
+        {
+          "label": "valid_show_text",
+          "op": "show_text",
+          "args": {
+            "text": "Boundary test OK"
+          },
+          "expected_ok": true,
+          "expected_code": null,
+          "receipt": {
+            "type": "receipt",
+            "request_id": "ad7b554e1e40ca390de4ac81870b7400",
+            "ok": true,
+            "operation": "show_text",
+            "revision": 64,
+            "state": 1,
+            "color": "#22aa44",
+            "radius": 24,
+            "text": "Boundary test OK",
+            "custom": true
+          },
+          "pass": true
+        },
+        {
+          "label": "valid_get_status",
+          "op": "get_status",
+          "args": {},
+          "expected_ok": true,
+          "expected_code": null,
+          "receipt": {
+            "type": "receipt",
+            "request_id": "271fa2a711a9446864f112fa32cbfa92",
+            "ok": true,
+            "operation": "get_status",
+            "revision": 64,
+            "state": 1,
+            "color": "#22aa44",
+            "radius": 24,
+            "text": "Boundary test OK",
+            "custom": true
+          },
+          "pass": true
+        },
+        {
+          "label": "cmd_during_live_call",
+          "op": "set_orb",
+          "args": {
+            "color": "#ff0000",
+            "radius": 20
+          },
+          "expected_ok": false,
+          "expected_code": "turn_expired",
+          "receipt": {
+            "type": "receipt",
+            "request_id": "4309ef41f6cf96871766ccf7283e823d",
+            "ok": false,
+            "error": {
+              "code": "turn_expired"
+            }
+          },
+          "pass": true
+        }
+      ]
+    },
+    "s7_s2_mic_privacy": {
+      "idle_binary_frames": 0,
+      "muted_with_remote_probes_binary_frames": 0,
+      "muted_remote_responses": [
+        {
+          "type": "receipt",
+          "request_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "ok": false,
+          "error": {
+            "code": "turn_expired"
+          }
+        }
+      ],
+      "live_call_unmuted_binary_frames": 21,
+      "live_call_muted_binary_frames": 0,
+      "pass": true
+    }
+  },
+  "part2_reboot_and_live_recovery": {
+    "s6_aborted_turn_id": "8fd0c2b943598c1e",
+    "shot_s6_before_hard_reboot": "experiments/usim/faults/screenshots/tft_s6_before_hard_reboot.png",
+    "s6_reboot_hello": {
+      "type": "hello",
+      "mcu": "esp32-wroom-32",
+      "rate": 16000,
+      "speaker_rate": 16000,
+      "speaker_buffer_ms": 256
+    },
+    "shot_s6_after_reboot_idle": "experiments/usim/faults/screenshots/tft_s6_after_reboot_idle.png",
+    "shot_s6_reboot_announcement": "experiments/usim/faults/screenshots/tft_s6_reboot_announcement.png",
+    "s6_reboot_mid_task": {
+      "aborted_claimed_done": false,
+      "played_receipt": {
+        "type": "played",
+        "delivery_id": "dreboot-1"
+      },
+      "pass": true
+    },
+    "shot_s1_recovery_completed": "experiments/usim/faults/screenshots/tft_s1_recovery_completed.png",
+    "s1_live_recovery_turn": {
+      "turn_id": "d88bbee4b4f8a428",
+      "reply": "Seven plus five is twelve.",
+      "outcome": {
+        "type": "outcome",
+        "turn_id": "d88bbee4b4f8a428",
+        "kind": "completed"
+      },
+      "pcm_down_bytes": 56000,
+      "pass": true
+    }
+  }
+}

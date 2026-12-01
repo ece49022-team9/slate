@@ -1,0 +1,2036 @@
+INFO slate.relay: slate.relay: replaced Modal 1.5.5 websocket relay so close codes, reasons and every frame reach the client
+.INFO slate.relay: slate.relay: replaced Modal 1.5.5 websocket relay so close codes, reasons and every frame reach the client
+.INFO slate.relay: slate.relay: replaced Modal 1.5.5 websocket relay so close codes, reasons and every frame reach the client
+.INFO slate.relay: slate.relay: replaced Modal 1.5.5 websocket relay so close codes, reasons and every frame reach the client
+.ERROR slate.relay: slate.relay: Modal 1.5.5 has no websocket relay of the expected shape; close codes will not reach device sockets
+.ERROR slate.relay: slate.relay: Modal 1.5.5 has no websocket relay of the expected shape; close codes will not reach device sockets
+.INFO slate.relay: slate.relay: replaced Modal 1.5.5 websocket relay so close codes, reasons and every frame reach the client
+..INFO slate.relay: slate.relay: replaced Modal 1.5.5 websocket relay so close codes, reasons and every frame reach the client
+WARNING slate.relay: slate.relay: the service refused the upgrade for /refuse with HTTP 403
+.INFO slate.relay: slate.relay: replaced Modal 1.5.5 websocket relay so close codes, reasons and every frame reach the client
+..WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot b1158036641e4644917d134115f77953
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.devices: slate.devices: owner invite created
+INFO slate.devices: slate.devices: owner signed in with a setup link
+INFO httpx2: HTTP Request: POST https://slate.test/api/owner/session "HTTP/1.1 204 No Content"
+INFO slate.devices: slate.devices: Slate-A42F linked as a79758a0ae565ac2
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices "HTTP/1.1 200 OK"
+INFO slate.devices: slate.devices: Slate-A42F linked as 2cf390874ed12f36
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices "HTTP/1.1 200 OK"
+INFO httpx2: HTTP Request: GET https://slate.test/api/tasks "HTTP/1.1 200 OK"
+INFO slate.voice.api: Device 34e7faca9a9e49bbb07495fbc5e63696 connected at 16000 Hz with pcm audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO httpx2: HTTP Request: GET https://slate.test/api/tasks "HTTP/1.1 403 Forbidden"
+INFO httpx2: HTTP Request: GET https://slate.test/api/tasks "HTTP/1.1 200 OK"
+INFO httpx2: HTTP Request: GET https://slate.test/api/tasks "HTTP/1.1 200 OK"
+INFO httpx2: HTTP Request: POST https://slate.test/api/approvals/nothing "HTTP/1.1 403 Forbidden"
+INFO slate.voice.session: Device 34e7faca9a9e49bbb07495fbc5e63696 disconnected
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot fddd67ab20a34c379082c46b25b26785
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.devices: slate.devices: owner invite created
+INFO slate.devices: slate.devices: owner signed in with a setup link
+INFO httpx2: HTTP Request: POST https://slate.test/api/owner/session "HTTP/1.1 204 No Content"
+INFO slate.devices: slate.devices: Slate-A42F linked as 7a5465e6993a76df
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices "HTTP/1.1 200 OK"
+INFO slate.devices: slate.devices: 7a5465e6993a76df revoked
+INFO httpx2: HTTP Request: DELETE https://slate.test/api/devices/7a5465e6993a76df "HTTP/1.1 204 No Content"
+WARNING slate.voice.api: Told a removed device to forget its token
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot af280fbb8b084f89b2a04c51c0eb92b4
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.devices: slate.devices: owner invite created
+INFO slate.devices: slate.devices: owner signed in with a setup link
+INFO httpx2: HTTP Request: POST https://slate.test/api/owner/session "HTTP/1.1 204 No Content"
+INFO slate.devices: slate.devices: Slate-A42F linked as 42cb2649986bfd70
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices "HTTP/1.1 200 OK"
+INFO slate.voice.api: Device a924ac5317af4b1c97c2c024a67a941e connected at 16000 Hz with pcm audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO httpx2: HTTP Request: GET https://slate.test/api/devices/42cb2649986bfd70 "HTTP/1.1 200 OK"
+INFO httpx2: HTTP Request: GET https://slate.test/api/devices "HTTP/1.1 200 OK"
+INFO slate.voice.session: Device a924ac5317af4b1c97c2c024a67a941e disconnected
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot a96257934e5f40cdaabc772e039c8faa
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.devices: slate.devices: owner invite created
+INFO slate.devices: slate.devices: owner signed in with a setup link
+INFO httpx2: HTTP Request: POST https://slate.test/api/owner/session "HTTP/1.1 204 No Content"
+INFO slate.devices: slate.devices: Slate-A42F linked as b1b7e067bb21e93b
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices "HTTP/1.1 200 OK"
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices/b1b7e067bb21e93b/setup "HTTP/1.1 409 Conflict"
+INFO slate.voice.api: Device eb5f9074f56744eca4c8755e9a99ebbb connected at 16000 Hz with pcm audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.access.api: slate.access: asked b1b7e067bb21e93b to open Bluetooth setup
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices/b1b7e067bb21e93b/setup "HTTP/1.1 202 Accepted"
+INFO slate.voice.session: Device eb5f9074f56744eca4c8755e9a99ebbb disconnected
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 9c70573ce82547b6bce0292dc37a4534
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.devices: slate.devices: owner invite created
+INFO slate.devices: slate.devices: owner signed in with a setup link
+INFO httpx2: HTTP Request: POST https://slate.test/api/owner/session "HTTP/1.1 204 No Content"
+INFO slate.devices: slate.devices: Slate-A42F linked as 7e6aa2fa2fab7095
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices "HTTP/1.1 200 OK"
+INFO httpx2: HTTP Request: GET https://slate.test/api/devices/7e6aa2fa2fab7095/turn "HTTP/1.1 200 OK"
+INFO slate.voice.api: Device 12e5ade76c1a4fcca01a8d633fcd6206 connected at 16000 Hz with pcm audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO httpx2: HTTP Request: GET https://slate.test/api/devices/7e6aa2fa2fab7095/turn "HTTP/1.1 200 OK"
+INFO httpx2: HTTP Request: GET https://slate.test/api/devices/7e6aa2fa2fab7095/turn "HTTP/1.1 200 OK"
+INFO slate.voice.session: Device 12e5ade76c1a4fcca01a8d633fcd6206 disconnected
+INFO httpx2: HTTP Request: GET https://slate.test/api/devices/7e6aa2fa2fab7095/turn "HTTP/1.1 200 OK"
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot e39f4e93c2834478b95a4d6d60ce60a9
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.devices: slate.devices: owner invite created
+INFO slate.devices: slate.devices: owner signed in with a setup link
+INFO httpx2: HTTP Request: POST https://slate.test/api/owner/session "HTTP/1.1 204 No Content"
+INFO slate.devices: slate.devices: Slate-A42F linked as 4b7e57c5d47f6d14
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices "HTTP/1.1 200 OK"
+INFO slate.voice.api: Device f3572bf404864a958b967d1962f81c97 connected at 16000 Hz with pcm audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.devices: slate.devices: 4b7e57c5d47f6d14 revoked
+INFO httpx2: HTTP Request: DELETE https://slate.test/api/devices/4b7e57c5d47f6d14 "HTTP/1.1 204 No Content"
+INFO slate.voice.session: Device f3572bf404864a958b967d1962f81c97 disconnected
+INFO httpx2: HTTP Request: GET https://slate.test/api/devices "HTTP/1.1 200 OK"
+WARNING slate.voice.api: Told a removed device to forget its token
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices "HTTP/1.1 409 Conflict"
+INFO slate.devices: slate.devices: Slate-A42F linked as 90311f2624c510fa
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices "HTTP/1.1 200 OK"
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 5569f0d8563547e09afd29bbbc09990f
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.devices: slate.devices: owner invite created
+INFO slate.devices: slate.devices: owner signed in with a setup link
+INFO httpx2: HTTP Request: POST https://slate.test/api/owner/session "HTTP/1.1 204 No Content"
+INFO slate.devices: slate.devices: Slate-A42F linked as 495e39e33e448012
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices "HTTP/1.1 200 OK"
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices "HTTP/1.1 409 Conflict"
+INFO slate.voice.api: Device 4af31e2c6a7c4c8a9c5def8965467767 connected at 16000 Hz with pcm audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.devices: slate.devices: 495e39e33e448012 linked again with a new token
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices "HTTP/1.1 200 OK"
+INFO slate.voice.session: Device 4af31e2c6a7c4c8a9c5def8965467767 disconnected
+WARNING slate.voice.api: Told a removed device to forget its token
+INFO slate.voice.api: Device c75304d14706420aa21e9f8a7fb52f46 connected at 16000 Hz with pcm audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.voice.session: Device c75304d14706420aa21e9f8a7fb52f46 disconnected
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot e5f6b4e2ec8b45b38b174dceb21be9c2
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.devices: slate.devices: owner invite created
+INFO slate.devices: slate.devices: owner signed in with a setup link
+INFO httpx2: HTTP Request: POST https://slate.test/api/owner/session "HTTP/1.1 204 No Content"
+INFO slate.devices: slate.devices: Slate-A42F linked as 6a62ca00e26d2d55
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices "HTTP/1.1 200 OK"
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices "HTTP/1.1 200 OK"
+INFO httpx2: HTTP Request: GET https://slate.test/api/devices "HTTP/1.1 200 OK"
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot fb9662d3489b4c7087ea077d959a07a6
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.devices: slate.devices: owner invite created
+INFO slate.devices: slate.devices: owner signed in with a setup link
+INFO httpx2: HTTP Request: POST https://slate.test/api/owner/session "HTTP/1.1 204 No Content"
+INFO slate.devices: slate.devices: Slate-A42F linked as ae2ded408fc1d733
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices "HTTP/1.1 200 OK"
+INFO httpx2: HTTP Request: PATCH https://slate.test/api/devices/ae2ded408fc1d733 "HTTP/1.1 200 OK"
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices "HTTP/1.1 400 Bad Request"
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices "HTTP/1.1 400 Bad Request"
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices "HTTP/1.1 400 Bad Request"
+INFO httpx2: HTTP Request: GET https://slate.test/api/devices/nothing "HTTP/1.1 404 Not Found"
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 270634fc32b941338a7fbe59a19443f5
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.devices: slate.devices: owner invite created
+INFO slate.devices: slate.devices: owner signed in with a setup link
+INFO httpx2: HTTP Request: POST https://slate.test/api/owner/session "HTTP/1.1 204 No Content"
+INFO slate.devices: slate.devices: Slate-A42F linked as 29049e4bb19fe2fa
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices "HTTP/1.1 200 OK"
+INFO slate.devices: slate.devices: 29049e4bb19fe2fa linked again with a new token
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices "HTTP/1.1 200 OK"
+INFO slate.voice.api: Device 2d63334598054d70908a7142dfc16d40 connected at 16000 Hz with pcm audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices "HTTP/1.1 200 OK"
+WARNING slate.voice.session: Approval rejected: 'request_id'
+INFO slate.voice.session: Device 2d63334598054d70908a7142dfc16d40 disconnected
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot e701c4629dee4d6dae7c922fc04c77fb
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO httpx2: HTTP Request: POST https://slate.test/api/owner/invites "HTTP/1.1 401 Unauthorized"
+INFO httpx2: HTTP Request: POST https://slate.test/api/owner/invites "HTTP/1.1 401 Unauthorized"
+INFO slate.devices: slate.devices: owner invite created
+INFO httpx2: HTTP Request: POST https://slate.test/api/owner/invites "HTTP/1.1 200 OK"
+INFO slate.devices: slate.devices: owner signed in with a setup link
+INFO httpx2: HTTP Request: POST https://slate.test/api/owner/session "HTTP/1.1 204 No Content"
+.INFO slate.devices: slate.devices: owner invite created
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot bd166c01fa054b418d63d7133e30cb7c
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO httpx2: HTTP Request: GET https://slate.test/api/devices "HTTP/1.1 401 Unauthorized"
+INFO slate.devices: slate.devices: owner invite created
+INFO slate.devices: slate.devices: owner signed in with a setup link
+INFO httpx2: HTTP Request: POST https://slate.test/api/owner/session "HTTP/1.1 204 No Content"
+INFO httpx2: HTTP Request: GET https://slate.test/api/devices "HTTP/1.1 200 OK"
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices "HTTP/1.1 403 Forbidden"
+INFO httpx2: HTTP Request: DELETE https://slate.test/api/owner/session "HTTP/1.1 204 No Content"
+INFO httpx2: HTTP Request: GET https://slate.test/api/devices "HTTP/1.1 401 Unauthorized"
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 73d1b530df2b47379f667f31ffead39d
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.devices: slate.devices: owner invite created
+INFO slate.devices: slate.devices: owner signed in with a setup link
+INFO httpx2: HTTP Request: POST https://slate.test/api/owner/session "HTTP/1.1 204 No Content"
+INFO httpx2: HTTP Request: GET https://slate.test/api/service "HTTP/1.1 200 OK"
+INFO httpx2: HTTP Request: GET https://slate.test/api/service "HTTP/1.1 200 OK"
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 09916cbff3244da7964330a00f7a80f7
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO httpx2: HTTP Request: GET https://slate.test/api/owner "HTTP/1.1 200 OK"
+INFO slate.devices: slate.devices: owner invite created
+INFO slate.devices: slate.devices: owner signed in with a setup link
+INFO httpx2: HTTP Request: POST https://slate.test/api/owner/session "HTTP/1.1 204 No Content"
+INFO httpx2: HTTP Request: GET https://slate.test/api/owner "HTTP/1.1 200 OK"
+INFO httpx2: HTTP Request: POST https://slate.test/api/owner/session "HTTP/1.1 410 Gone"
+.INFO slate.devices: slate.devices: S linked as 9eecbce5c90770fa
+INFO slate.devices: slate.devices: 9eecbce5c90770fa revoked
+.INFO slate.devices: slate.devices: owner invite created
+INFO slate.devices: slate.devices: owner signed in with a setup link
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 2da2d2fb09654afaa05efddeb577afd0
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.voice.api: Device 6c88590d1ac549fbb5c92a6012f55f7e connected at 16000 Hz with pcm audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.voice.session: Device 6c88590d1ac549fbb5c92a6012f55f7e disconnected
+INFO slate.devices: slate.devices: owner invite created
+INFO slate.devices: slate.devices: owner signed in with a setup link
+INFO httpx2: HTTP Request: POST https://slate.test/api/owner/session "HTTP/1.1 204 No Content"
+INFO slate.voice.api: Device 5639ce6f16d9413c89219935079bb4d5 connected at 16000 Hz with pcm audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.voice.session: Device 5639ce6f16d9413c89219935079bb4d5 disconnected
+WARNING slate.voice.api: Rejected device socket: missing device token
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 357eed16f13442c881044e077595b68e
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.devices: slate.devices: owner invite created
+INFO slate.devices: slate.devices: owner signed in with a setup link
+INFO httpx2: HTTP Request: POST https://slate.test/api/owner/session "HTTP/1.1 204 No Content"
+INFO slate.devices: slate.devices: Slate-A42F linked as a524d14bf220af82
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices "HTTP/1.1 200 OK"
+INFO httpx2: HTTP Request: GET https://slate.test/api/voice/engines "HTTP/1.1 200 OK"
+INFO httpx2: HTTP Request: GET https://slate.test/api/voice/engines "HTTP/1.1 401 Unauthorized"
+.INFO slate.devices: slate.devices: Slate linked as ce39d5cc83769c5b
+INFO slate.devices: slate.devices: ce39d5cc83769c5b revoked
+INFO slate.devices: slate.devices: Slate linked as 3ee90422627d264f
+INFO slate.devices: slate.devices: 3ee90422627d264f linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as 611cc0ff3139eab7
+INFO slate.devices: slate.devices: 3ee90422627d264f linked again with a new token
+INFO slate.devices: slate.devices: 611cc0ff3139eab7 revoked
+INFO slate.devices: slate.devices: 3ee90422627d264f linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as c2f0b92248b9754e
+INFO slate.devices: slate.devices: Slate linked as 8f44473c6fffc3a1
+INFO slate.devices: slate.devices: 8f44473c6fffc3a1 linked again with a new token
+INFO slate.devices: slate.devices: 8f44473c6fffc3a1 linked again with a new token
+INFO slate.devices: slate.devices: 8f44473c6fffc3a1 linked again with a new token
+INFO slate.devices: slate.devices: 8f44473c6fffc3a1 linked again with a new token
+INFO slate.devices: slate.devices: 8f44473c6fffc3a1 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as 8b84e45355e6e3c0
+INFO slate.devices: slate.devices: 8b84e45355e6e3c0 linked again with a new token
+INFO slate.devices: slate.devices: 8b84e45355e6e3c0 revoked
+INFO slate.devices: slate.devices: Slate linked as d418bf3b7bfa6eb2
+INFO slate.devices: slate.devices: Slate linked as 956068e68a04a26d
+INFO slate.devices: slate.devices: d418bf3b7bfa6eb2 linked again with a new token
+INFO slate.devices: slate.devices: 8f44473c6fffc3a1 revoked
+INFO slate.devices: slate.devices: d418bf3b7bfa6eb2 revoked
+INFO slate.devices: slate.devices: Slate linked as 9e6dfcb37c392b6d
+INFO slate.devices: slate.devices: Slate linked as eecaf9b11bb87eda
+INFO slate.devices: slate.devices: Slate linked as a24463f4c902428a
+INFO slate.devices: slate.devices: a24463f4c902428a revoked
+INFO slate.devices: slate.devices: eecaf9b11bb87eda revoked
+INFO slate.devices: slate.devices: Slate linked as 13558590db91d394
+INFO slate.devices: slate.devices: Slate linked as ccf6cff80638c54b
+INFO slate.devices: slate.devices: 13558590db91d394 revoked
+INFO slate.devices: slate.devices: Slate linked as 6b6fd1700b4758da
+INFO slate.devices: slate.devices: Slate linked as b8520719cdcb8a2f
+INFO slate.devices: slate.devices: b8520719cdcb8a2f linked again with a new token
+INFO slate.devices: slate.devices: b8520719cdcb8a2f revoked
+INFO slate.devices: slate.devices: 6b6fd1700b4758da linked again with a new token
+INFO slate.devices: slate.devices: 6b6fd1700b4758da revoked
+INFO slate.devices: slate.devices: Slate linked as bc72dc66ba2d38db
+INFO slate.devices: slate.devices: Slate linked as 7f0a88efdb4955dc
+INFO slate.devices: slate.devices: bc72dc66ba2d38db linked again with a new token
+INFO slate.devices: slate.devices: 7f0a88efdb4955dc revoked
+INFO slate.devices: slate.devices: bc72dc66ba2d38db linked again with a new token
+INFO slate.devices: slate.devices: ccf6cff80638c54b revoked
+INFO slate.devices: slate.devices: bc72dc66ba2d38db revoked
+INFO slate.devices: slate.devices: Slate linked as d4505368d68b0807
+INFO slate.devices: slate.devices: Slate linked as 9912bee519cf2535
+INFO slate.devices: slate.devices: 9912bee519cf2535 revoked
+INFO slate.devices: slate.devices: d4505368d68b0807 revoked
+INFO slate.devices: slate.devices: Slate linked as 4c6832690b85d77c
+INFO slate.devices: slate.devices: Slate linked as 7eabddb983a17bdf
+INFO slate.devices: slate.devices: 4c6832690b85d77c revoked
+INFO slate.devices: slate.devices: Slate linked as 4ffee3235e43d53b
+INFO slate.devices: slate.devices: Slate linked as 2a12742f267c322d
+INFO slate.devices: slate.devices: 2a12742f267c322d linked again with a new token
+INFO slate.devices: slate.devices: 2a12742f267c322d revoked
+INFO slate.devices: slate.devices: 4ffee3235e43d53b linked again with a new token
+INFO slate.devices: slate.devices: 4ffee3235e43d53b revoked
+INFO slate.devices: slate.devices: Slate linked as dcce89f3880059f5
+INFO slate.devices: slate.devices: Slate linked as 74cf1b77bbc08f76
+INFO slate.devices: slate.devices: dcce89f3880059f5 linked again with a new token
+INFO slate.devices: slate.devices: 74cf1b77bbc08f76 revoked
+INFO slate.devices: slate.devices: dcce89f3880059f5 linked again with a new token
+INFO slate.devices: slate.devices: dcce89f3880059f5 revoked
+INFO slate.devices: slate.devices: Slate linked as d2dd144f5cd49e55
+INFO slate.devices: slate.devices: Slate linked as 39bb82af86197006
+INFO slate.devices: slate.devices: 39bb82af86197006 revoked
+INFO slate.devices: slate.devices: d2dd144f5cd49e55 revoked
+INFO slate.devices: slate.devices: Slate linked as ec98bce96b6a237d
+INFO slate.devices: slate.devices: Slate linked as c253dfb12c9a5080
+INFO slate.devices: slate.devices: Slate linked as 74570af830aacccc
+INFO slate.devices: slate.devices: 74570af830aacccc linked again with a new token
+INFO slate.devices: slate.devices: 74570af830aacccc revoked
+INFO slate.devices: slate.devices: c253dfb12c9a5080 linked again with a new token
+INFO slate.devices: slate.devices: c253dfb12c9a5080 revoked
+INFO slate.devices: slate.devices: Slate linked as f2bca5aacf928027
+INFO slate.devices: slate.devices: Slate linked as 800f72a774654e94
+INFO slate.devices: slate.devices: f2bca5aacf928027 linked again with a new token
+INFO slate.devices: slate.devices: 800f72a774654e94 revoked
+INFO slate.devices: slate.devices: f2bca5aacf928027 linked again with a new token
+INFO slate.devices: slate.devices: f2bca5aacf928027 revoked
+INFO slate.devices: slate.devices: Slate linked as 08834fcbefbcec64
+INFO slate.devices: slate.devices: Slate linked as 1188fc9e068ea031
+INFO slate.devices: slate.devices: 1188fc9e068ea031 revoked
+INFO slate.devices: slate.devices: 08834fcbefbcec64 revoked
+INFO slate.devices: slate.devices: Slate linked as ae5bf64a2841bb65
+INFO slate.devices: slate.devices: Slate linked as b4c76ecd2abe141f
+INFO slate.devices: slate.devices: Slate linked as e1984615e72644c6
+INFO slate.devices: slate.devices: e1984615e72644c6 linked again with a new token
+INFO slate.devices: slate.devices: e1984615e72644c6 revoked
+INFO slate.devices: slate.devices: b4c76ecd2abe141f linked again with a new token
+INFO slate.devices: slate.devices: b4c76ecd2abe141f revoked
+INFO slate.devices: slate.devices: Slate linked as a9f5d9bc8ceff175
+INFO slate.devices: slate.devices: Slate linked as c005507a3f7a7683
+INFO slate.devices: slate.devices: a9f5d9bc8ceff175 linked again with a new token
+INFO slate.devices: slate.devices: c005507a3f7a7683 revoked
+INFO slate.devices: slate.devices: a9f5d9bc8ceff175 linked again with a new token
+INFO slate.devices: slate.devices: a9f5d9bc8ceff175 revoked
+INFO slate.devices: slate.devices: Slate linked as 26d5a95726e8b430
+INFO slate.devices: slate.devices: Slate linked as b72dea36bc4d81ef
+INFO slate.devices: slate.devices: b72dea36bc4d81ef revoked
+INFO slate.devices: slate.devices: 26d5a95726e8b430 revoked
+INFO slate.devices: slate.devices: Slate linked as 8272653c0c13d90c
+INFO slate.devices: slate.devices: Slate linked as 667eb8e4c676fd7f
+INFO slate.devices: slate.devices: Slate linked as ef75a6a6f0c16189
+INFO slate.devices: slate.devices: ef75a6a6f0c16189 linked again with a new token
+INFO slate.devices: slate.devices: ef75a6a6f0c16189 revoked
+INFO slate.devices: slate.devices: 667eb8e4c676fd7f linked again with a new token
+INFO slate.devices: slate.devices: 667eb8e4c676fd7f revoked
+INFO slate.devices: slate.devices: Slate linked as 45c4679263a53352
+INFO slate.devices: slate.devices: Slate linked as 28fcf7cf7c6bd235
+INFO slate.devices: slate.devices: 28fcf7cf7c6bd235 linked again with a new token
+INFO slate.devices: slate.devices: 45c4679263a53352 linked again with a new token
+INFO slate.devices: slate.devices: 28fcf7cf7c6bd235 revoked
+INFO slate.devices: slate.devices: 45c4679263a53352 linked again with a new token
+INFO slate.devices: slate.devices: 45c4679263a53352 revoked
+INFO slate.devices: slate.devices: Slate linked as b283e33786b80ae3
+INFO slate.devices: slate.devices: Slate linked as febc91fc249f9997
+INFO slate.devices: slate.devices: febc91fc249f9997 revoked
+INFO slate.devices: slate.devices: b283e33786b80ae3 revoked
+INFO slate.devices: slate.devices: Slate linked as 6b64d5e9c4656dfa
+INFO slate.devices: slate.devices: Slate linked as ff8e9185fc202449
+INFO slate.devices: slate.devices: Slate linked as 0de64a67365f2365
+INFO slate.devices: slate.devices: 0de64a67365f2365 linked again with a new token
+INFO slate.devices: slate.devices: 0de64a67365f2365 revoked
+INFO slate.devices: slate.devices: ff8e9185fc202449 revoked
+INFO slate.devices: slate.devices: Slate linked as 6d87efb1043e4a72
+INFO slate.devices: slate.devices: Slate linked as 87fe5a032fc51a8b
+INFO slate.devices: slate.devices: 87fe5a032fc51a8b linked again with a new token
+INFO slate.devices: slate.devices: 6d87efb1043e4a72 linked again with a new token
+INFO slate.devices: slate.devices: 87fe5a032fc51a8b revoked
+INFO slate.devices: slate.devices: 6d87efb1043e4a72 linked again with a new token
+INFO slate.devices: slate.devices: 6d87efb1043e4a72 revoked
+INFO slate.devices: slate.devices: Slate linked as 533e04d333f766fe
+INFO slate.devices: slate.devices: Slate linked as bf158ff8aa263788
+INFO slate.devices: slate.devices: bf158ff8aa263788 revoked
+INFO slate.devices: slate.devices: 533e04d333f766fe revoked
+INFO slate.devices: slate.devices: Slate linked as 6513835859626a75
+INFO slate.devices: slate.devices: Slate linked as 3b8714e84b86a276
+INFO slate.devices: slate.devices: Slate linked as 9b9832138b4b92ca
+INFO slate.devices: slate.devices: 9b9832138b4b92ca linked again with a new token
+INFO slate.devices: slate.devices: 9b9832138b4b92ca revoked
+INFO slate.devices: slate.devices: 3b8714e84b86a276 revoked
+INFO slate.devices: slate.devices: Slate linked as fe8d54277f17c9a8
+INFO slate.devices: slate.devices: Slate linked as cb5ba34c1d2a522b
+INFO slate.devices: slate.devices: cb5ba34c1d2a522b linked again with a new token
+INFO slate.devices: slate.devices: cb5ba34c1d2a522b linked again with a new token
+INFO slate.devices: slate.devices: cb5ba34c1d2a522b revoked
+INFO slate.devices: slate.devices: fe8d54277f17c9a8 linked again with a new token
+INFO slate.devices: slate.devices: fe8d54277f17c9a8 revoked
+INFO slate.devices: slate.devices: Slate linked as 49b1d82fdb0eb510
+INFO slate.devices: slate.devices: Slate linked as 17ba751e870bf6f7
+INFO slate.devices: slate.devices: 17ba751e870bf6f7 revoked
+INFO slate.devices: slate.devices: Slate linked as 125f9f92143da77c
+INFO slate.devices: slate.devices: 125f9f92143da77c revoked
+INFO slate.devices: slate.devices: Slate linked as 19e3468724795b28
+INFO slate.devices: slate.devices: Slate linked as 0ac300c0ff474f18
+INFO slate.devices: slate.devices: 19e3468724795b28 revoked
+INFO slate.devices: slate.devices: Slate linked as 1fc93cc3555e7820
+INFO slate.devices: slate.devices: 1fc93cc3555e7820 linked again with a new token
+INFO slate.devices: slate.devices: 1fc93cc3555e7820 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as 00c6d235a173e2fa
+INFO slate.devices: slate.devices: 0ac300c0ff474f18 revoked
+INFO slate.devices: slate.devices: 00c6d235a173e2fa linked again with a new token
+INFO slate.devices: slate.devices: 00c6d235a173e2fa linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as 314a831da2f112c1
+INFO slate.devices: slate.devices: 314a831da2f112c1 linked again with a new token
+INFO slate.devices: slate.devices: 314a831da2f112c1 revoked
+INFO slate.devices: slate.devices: 1fc93cc3555e7820 revoked
+INFO slate.devices: slate.devices: Slate linked as 62d43844b0166ac8
+INFO slate.devices: slate.devices: 00c6d235a173e2fa revoked
+INFO slate.devices: slate.devices: Slate linked as a19aff0da15121a1
+INFO slate.devices: slate.devices: Slate linked as 6e01b1faf6811fd4
+INFO slate.devices: slate.devices: 62d43844b0166ac8 linked again with a new token
+INFO slate.devices: slate.devices: 6e01b1faf6811fd4 revoked
+INFO slate.devices: slate.devices: 62d43844b0166ac8 revoked
+INFO slate.devices: slate.devices: Slate linked as 91a40afcfed30db8
+INFO slate.devices: slate.devices: Slate linked as 0134f8d469ccce86
+INFO slate.devices: slate.devices: 91a40afcfed30db8 revoked
+INFO slate.devices: slate.devices: Slate linked as 187c054be1dc1404
+INFO slate.devices: slate.devices: 187c054be1dc1404 linked again with a new token
+INFO slate.devices: slate.devices: 187c054be1dc1404 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as ad6e2f2cc314ac2c
+INFO slate.devices: slate.devices: 0134f8d469ccce86 revoked
+INFO slate.devices: slate.devices: ad6e2f2cc314ac2c linked again with a new token
+INFO slate.devices: slate.devices: ad6e2f2cc314ac2c linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as 624eedfb3df361d1
+INFO slate.devices: slate.devices: 624eedfb3df361d1 linked again with a new token
+INFO slate.devices: slate.devices: 624eedfb3df361d1 revoked
+INFO slate.devices: slate.devices: 187c054be1dc1404 revoked
+INFO slate.devices: slate.devices: Slate linked as 0a6d4f71515d9b20
+INFO slate.devices: slate.devices: ad6e2f2cc314ac2c revoked
+INFO slate.devices: slate.devices: 0a6d4f71515d9b20 revoked
+INFO slate.devices: slate.devices: Slate linked as 9cc3abc31bfce1fc
+INFO slate.devices: slate.devices: Slate linked as 23d54a6eb60b6661
+INFO slate.devices: slate.devices: 9cc3abc31bfce1fc revoked
+INFO slate.devices: slate.devices: Slate linked as 14ca1ca8d82bb12f
+INFO slate.devices: slate.devices: 14ca1ca8d82bb12f linked again with a new token
+INFO slate.devices: slate.devices: 14ca1ca8d82bb12f linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as 9afedfce3cdf883e
+INFO slate.devices: slate.devices: 23d54a6eb60b6661 revoked
+INFO slate.devices: slate.devices: 14ca1ca8d82bb12f linked again with a new token
+INFO slate.devices: slate.devices: 9afedfce3cdf883e linked again with a new token
+INFO slate.devices: slate.devices: 9afedfce3cdf883e linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as e98481a205923bc1
+INFO slate.devices: slate.devices: e98481a205923bc1 linked again with a new token
+INFO slate.devices: slate.devices: e98481a205923bc1 revoked
+INFO slate.devices: slate.devices: 14ca1ca8d82bb12f revoked
+INFO slate.devices: slate.devices: Slate linked as c2699bb1b5f30a3c
+INFO slate.devices: slate.devices: 9afedfce3cdf883e revoked
+INFO slate.devices: slate.devices: c2699bb1b5f30a3c revoked
+INFO slate.devices: slate.devices: Slate linked as 9c1e0de371d51e33
+INFO slate.devices: slate.devices: Slate linked as 2239b6406ef60a50
+INFO slate.devices: slate.devices: 9c1e0de371d51e33 revoked
+INFO slate.devices: slate.devices: Slate linked as ad7b6b49d65bf4fe
+INFO slate.devices: slate.devices: ad7b6b49d65bf4fe linked again with a new token
+INFO slate.devices: slate.devices: ad7b6b49d65bf4fe linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as 3b8d58792cd13fff
+INFO slate.devices: slate.devices: 2239b6406ef60a50 revoked
+INFO slate.devices: slate.devices: ad7b6b49d65bf4fe linked again with a new token
+INFO slate.devices: slate.devices: 3b8d58792cd13fff linked again with a new token
+INFO slate.devices: slate.devices: 3b8d58792cd13fff linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as e44abae5ef7599ce
+INFO slate.devices: slate.devices: e44abae5ef7599ce linked again with a new token
+INFO slate.devices: slate.devices: e44abae5ef7599ce revoked
+INFO slate.devices: slate.devices: ad7b6b49d65bf4fe revoked
+INFO slate.devices: slate.devices: Slate linked as bbceb7950a71fc26
+INFO slate.devices: slate.devices: 3b8d58792cd13fff revoked
+INFO slate.devices: slate.devices: bbceb7950a71fc26 revoked
+INFO slate.devices: slate.devices: Slate linked as 3a85105a31c17e8f
+INFO slate.devices: slate.devices: 3a85105a31c17e8f revoked
+INFO slate.devices: slate.devices: Slate linked as 4d1620d0ca95c0f0
+INFO slate.devices: slate.devices: Slate linked as fde6de240f0f9f13
+INFO slate.devices: slate.devices: 4d1620d0ca95c0f0 revoked
+INFO slate.devices: slate.devices: Slate linked as b359273ccd67241b
+INFO slate.devices: slate.devices: b359273ccd67241b linked again with a new token
+INFO slate.devices: slate.devices: b359273ccd67241b linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as 01088b62896cebe9
+INFO slate.devices: slate.devices: fde6de240f0f9f13 revoked
+INFO slate.devices: slate.devices: b359273ccd67241b linked again with a new token
+INFO slate.devices: slate.devices: 01088b62896cebe9 linked again with a new token
+INFO slate.devices: slate.devices: 01088b62896cebe9 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as 015b1251f8271197
+INFO slate.devices: slate.devices: 015b1251f8271197 linked again with a new token
+INFO slate.devices: slate.devices: 015b1251f8271197 revoked
+INFO slate.devices: slate.devices: b359273ccd67241b revoked
+INFO slate.devices: slate.devices: Slate linked as 2fe0fdbff2b1ca8b
+INFO slate.devices: slate.devices: 01088b62896cebe9 revoked
+INFO slate.devices: slate.devices: 2fe0fdbff2b1ca8b revoked
+INFO slate.devices: slate.devices: Slate linked as f0d6aefedcf4f40b
+INFO slate.devices: slate.devices: f0d6aefedcf4f40b revoked
+INFO slate.devices: slate.devices: Slate linked as 53464dd88f9294d8
+INFO slate.devices: slate.devices: Slate linked as 811178b8078f6a83
+INFO slate.devices: slate.devices: 53464dd88f9294d8 revoked
+INFO slate.devices: slate.devices: Slate linked as 1dd8746f885850f3
+INFO slate.devices: slate.devices: 811178b8078f6a83 linked again with a new token
+INFO slate.devices: slate.devices: 1dd8746f885850f3 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as 1f9343cf2b8c2a6f
+INFO slate.devices: slate.devices: 811178b8078f6a83 revoked
+INFO slate.devices: slate.devices: 1dd8746f885850f3 linked again with a new token
+INFO slate.devices: slate.devices: 1f9343cf2b8c2a6f linked again with a new token
+INFO slate.devices: slate.devices: 1f9343cf2b8c2a6f linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as b0e100d1a5703a8f
+INFO slate.devices: slate.devices: b0e100d1a5703a8f linked again with a new token
+INFO slate.devices: slate.devices: b0e100d1a5703a8f revoked
+INFO slate.devices: slate.devices: 1dd8746f885850f3 revoked
+INFO slate.devices: slate.devices: Slate linked as e15d5fa5bce80991
+INFO slate.devices: slate.devices: 1f9343cf2b8c2a6f revoked
+INFO slate.devices: slate.devices: e15d5fa5bce80991 revoked
+INFO slate.devices: slate.devices: Slate linked as 0f3e56ec1849ce67
+INFO slate.devices: slate.devices: 0f3e56ec1849ce67 revoked
+INFO slate.devices: slate.devices: Slate linked as d5f24b443fad5322
+INFO slate.devices: slate.devices: Slate linked as 13e4d4a55afba864
+INFO slate.devices: slate.devices: d5f24b443fad5322 revoked
+INFO slate.devices: slate.devices: Slate linked as b8ea4d9d9fc1b910
+INFO slate.devices: slate.devices: 13e4d4a55afba864 linked again with a new token
+INFO slate.devices: slate.devices: b8ea4d9d9fc1b910 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as 4ebd943e3a38f492
+INFO slate.devices: slate.devices: 13e4d4a55afba864 revoked
+INFO slate.devices: slate.devices: b8ea4d9d9fc1b910 linked again with a new token
+INFO slate.devices: slate.devices: 4ebd943e3a38f492 linked again with a new token
+INFO slate.devices: slate.devices: 4ebd943e3a38f492 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as 7c3f789cb9d9edfa
+INFO slate.devices: slate.devices: 7c3f789cb9d9edfa revoked
+INFO slate.devices: slate.devices: b8ea4d9d9fc1b910 revoked
+INFO slate.devices: slate.devices: Slate linked as e0e97b8039070184
+INFO slate.devices: slate.devices: 4ebd943e3a38f492 revoked
+INFO slate.devices: slate.devices: e0e97b8039070184 revoked
+INFO slate.devices: slate.devices: Slate linked as 6d423e0255027958
+INFO slate.devices: slate.devices: 6d423e0255027958 revoked
+INFO slate.devices: slate.devices: Slate linked as 5c1d1d994167c827
+INFO slate.devices: slate.devices: Slate linked as 08c2b603c0e81d10
+INFO slate.devices: slate.devices: 08c2b603c0e81d10 revoked
+INFO slate.devices: slate.devices: Slate linked as dee18f3df2e7e89a
+INFO slate.devices: slate.devices: dee18f3df2e7e89a revoked
+INFO slate.devices: slate.devices: Slate linked as b9f45bd10d8a44a1
+INFO slate.devices: slate.devices: 5c1d1d994167c827 linked again with a new token
+INFO slate.devices: slate.devices: b9f45bd10d8a44a1 linked again with a new token
+INFO slate.devices: slate.devices: b9f45bd10d8a44a1 linked again with a new token
+INFO slate.devices: slate.devices: b9f45bd10d8a44a1 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as dfd4d827ef693683
+INFO slate.devices: slate.devices: Slate linked as 4456b782477933f6
+INFO slate.devices: slate.devices: 4456b782477933f6 revoked
+INFO slate.devices: slate.devices: Slate linked as f3d2a2f73ef4af3b
+INFO slate.devices: slate.devices: f3d2a2f73ef4af3b revoked
+INFO slate.devices: slate.devices: Slate linked as e7ee2d4223e94917
+INFO slate.devices: slate.devices: dfd4d827ef693683 linked again with a new token
+INFO slate.devices: slate.devices: e7ee2d4223e94917 linked again with a new token
+INFO slate.devices: slate.devices: e7ee2d4223e94917 linked again with a new token
+INFO slate.devices: slate.devices: e7ee2d4223e94917 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as 04c02b9c9b137ced
+INFO slate.devices: slate.devices: Slate linked as 9fe05eb4f8975d91
+INFO slate.devices: slate.devices: 9fe05eb4f8975d91 revoked
+INFO slate.devices: slate.devices: Slate linked as cb5681a8c33da18d
+INFO slate.devices: slate.devices: cb5681a8c33da18d revoked
+INFO slate.devices: slate.devices: Slate linked as 4deb57588cf385a0
+INFO slate.devices: slate.devices: 04c02b9c9b137ced linked again with a new token
+INFO slate.devices: slate.devices: 4deb57588cf385a0 linked again with a new token
+INFO slate.devices: slate.devices: 4deb57588cf385a0 linked again with a new token
+INFO slate.devices: slate.devices: 4deb57588cf385a0 linked again with a new token
+INFO slate.devices: slate.devices: 4deb57588cf385a0 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as 81f069b6c7d7aea3
+INFO slate.devices: slate.devices: 81f069b6c7d7aea3 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as 17ede85b12505b7c
+INFO slate.devices: slate.devices: 17ede85b12505b7c linked again with a new token
+INFO slate.devices: slate.devices: 17ede85b12505b7c revoked
+INFO slate.devices: slate.devices: Slate linked as 9e24133b9185572b
+INFO slate.devices: slate.devices: Slate linked as dd8a32f17c711402
+INFO slate.devices: slate.devices: dd8a32f17c711402 revoked
+INFO slate.devices: slate.devices: 9e24133b9185572b linked again with a new token
+INFO slate.devices: slate.devices: 81f069b6c7d7aea3 linked again with a new token
+INFO slate.devices: slate.devices: 9e24133b9185572b revoked
+INFO slate.devices: slate.devices: Slate linked as ad911876dfb09b30
+INFO slate.devices: slate.devices: ad911876dfb09b30 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as 12bbc2f84b47e689
+INFO slate.devices: slate.devices: 12bbc2f84b47e689 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as a80f293f11016ea9
+INFO slate.devices: slate.devices: a80f293f11016ea9 linked again with a new token
+INFO slate.devices: slate.devices: a80f293f11016ea9 revoked
+INFO slate.devices: slate.devices: Slate linked as 317e220066854e73
+INFO slate.devices: slate.devices: Slate linked as 15edec1d3a976a3d
+INFO slate.devices: slate.devices: 15edec1d3a976a3d revoked
+INFO slate.devices: slate.devices: 317e220066854e73 linked again with a new token
+INFO slate.devices: slate.devices: 12bbc2f84b47e689 linked again with a new token
+INFO slate.devices: slate.devices: 317e220066854e73 revoked
+INFO slate.devices: slate.devices: Slate linked as f010618e04c1bd66
+INFO slate.devices: slate.devices: f010618e04c1bd66 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as bbc535aef185c301
+INFO slate.devices: slate.devices: bbc535aef185c301 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as a251765c574782a7
+INFO slate.devices: slate.devices: a251765c574782a7 linked again with a new token
+INFO slate.devices: slate.devices: bbc535aef185c301 revoked
+INFO slate.devices: slate.devices: Slate linked as f2850ea8f3731a93
+INFO slate.devices: slate.devices: f2850ea8f3731a93 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as 5ffa6ce5eaa05559
+INFO slate.devices: slate.devices: 5ffa6ce5eaa05559 linked again with a new token
+INFO slate.devices: slate.devices: f2850ea8f3731a93 linked again with a new token
+INFO slate.devices: slate.devices: 5ffa6ce5eaa05559 linked again with a new token
+INFO slate.devices: slate.devices: 5ffa6ce5eaa05559 linked again with a new token
+INFO slate.devices: slate.devices: 5ffa6ce5eaa05559 linked again with a new token
+INFO slate.devices: slate.devices: f2850ea8f3731a93 linked again with a new token
+INFO slate.devices: slate.devices: 5ffa6ce5eaa05559 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as 73707e30726b6cf1
+INFO slate.devices: slate.devices: 73707e30726b6cf1 linked again with a new token
+INFO slate.devices: slate.devices: 73707e30726b6cf1 linked again with a new token
+INFO slate.devices: slate.devices: 73707e30726b6cf1 linked again with a new token
+INFO slate.devices: slate.devices: f2850ea8f3731a93 linked again with a new token
+INFO slate.devices: slate.devices: 73707e30726b6cf1 linked again with a new token
+INFO slate.devices: slate.devices: 5ffa6ce5eaa05559 linked again with a new token
+INFO slate.devices: slate.devices: 5ffa6ce5eaa05559 linked again with a new token
+INFO slate.devices: slate.devices: f2850ea8f3731a93 linked again with a new token
+INFO slate.devices: slate.devices: 5ffa6ce5eaa05559 linked again with a new token
+INFO slate.devices: slate.devices: 5ffa6ce5eaa05559 linked again with a new token
+INFO slate.devices: slate.devices: f2850ea8f3731a93 linked again with a new token
+INFO slate.devices: slate.devices: 5ffa6ce5eaa05559 linked again with a new token
+INFO slate.devices: slate.devices: f2850ea8f3731a93 linked again with a new token
+INFO slate.devices: slate.devices: 5ffa6ce5eaa05559 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as d1d0a206c76c0d7f
+INFO slate.devices: slate.devices: d1d0a206c76c0d7f linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as ff598ee3f0373495
+INFO slate.devices: slate.devices: ff598ee3f0373495 linked again with a new token
+INFO slate.devices: slate.devices: d1d0a206c76c0d7f linked again with a new token
+INFO slate.devices: slate.devices: ff598ee3f0373495 linked again with a new token
+INFO slate.devices: slate.devices: ff598ee3f0373495 linked again with a new token
+INFO slate.devices: slate.devices: ff598ee3f0373495 linked again with a new token
+INFO slate.devices: slate.devices: d1d0a206c76c0d7f linked again with a new token
+INFO slate.devices: slate.devices: ff598ee3f0373495 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as 5fd9ee2f13cb952c
+INFO slate.devices: slate.devices: 5fd9ee2f13cb952c linked again with a new token
+INFO slate.devices: slate.devices: 5fd9ee2f13cb952c linked again with a new token
+INFO slate.devices: slate.devices: 5fd9ee2f13cb952c linked again with a new token
+INFO slate.devices: slate.devices: d1d0a206c76c0d7f linked again with a new token
+INFO slate.devices: slate.devices: 5fd9ee2f13cb952c linked again with a new token
+INFO slate.devices: slate.devices: ff598ee3f0373495 linked again with a new token
+INFO slate.devices: slate.devices: ff598ee3f0373495 linked again with a new token
+INFO slate.devices: slate.devices: d1d0a206c76c0d7f linked again with a new token
+INFO slate.devices: slate.devices: ff598ee3f0373495 linked again with a new token
+INFO slate.devices: slate.devices: ff598ee3f0373495 linked again with a new token
+INFO slate.devices: slate.devices: d1d0a206c76c0d7f linked again with a new token
+INFO slate.devices: slate.devices: ff598ee3f0373495 linked again with a new token
+INFO slate.devices: slate.devices: d1d0a206c76c0d7f linked again with a new token
+INFO slate.devices: slate.devices: ff598ee3f0373495 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as 0583e01814d21842
+INFO slate.devices: slate.devices: 0583e01814d21842 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as c1bf13e193b4b0ff
+INFO slate.devices: slate.devices: c1bf13e193b4b0ff linked again with a new token
+INFO slate.devices: slate.devices: 0583e01814d21842 linked again with a new token
+INFO slate.devices: slate.devices: c1bf13e193b4b0ff linked again with a new token
+INFO slate.devices: slate.devices: c1bf13e193b4b0ff linked again with a new token
+INFO slate.devices: slate.devices: c1bf13e193b4b0ff linked again with a new token
+INFO slate.devices: slate.devices: 0583e01814d21842 linked again with a new token
+INFO slate.devices: slate.devices: c1bf13e193b4b0ff linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as ba7279cbaf2ca7b7
+INFO slate.devices: slate.devices: ba7279cbaf2ca7b7 linked again with a new token
+INFO slate.devices: slate.devices: ba7279cbaf2ca7b7 linked again with a new token
+INFO slate.devices: slate.devices: ba7279cbaf2ca7b7 linked again with a new token
+INFO slate.devices: slate.devices: c1bf13e193b4b0ff linked again with a new token
+INFO slate.devices: slate.devices: ba7279cbaf2ca7b7 linked again with a new token
+INFO slate.devices: slate.devices: c1bf13e193b4b0ff linked again with a new token
+INFO slate.devices: slate.devices: c1bf13e193b4b0ff linked again with a new token
+INFO slate.devices: slate.devices: 0583e01814d21842 linked again with a new token
+INFO slate.devices: slate.devices: c1bf13e193b4b0ff linked again with a new token
+INFO slate.devices: slate.devices: c1bf13e193b4b0ff linked again with a new token
+INFO slate.devices: slate.devices: 0583e01814d21842 linked again with a new token
+INFO slate.devices: slate.devices: c1bf13e193b4b0ff linked again with a new token
+INFO slate.devices: slate.devices: 0583e01814d21842 linked again with a new token
+INFO slate.devices: slate.devices: c1bf13e193b4b0ff linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as c3d6e48711422631
+INFO slate.devices: slate.devices: c3d6e48711422631 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as 73904068f6638f59
+INFO slate.devices: slate.devices: 73904068f6638f59 linked again with a new token
+INFO slate.devices: slate.devices: c3d6e48711422631 linked again with a new token
+INFO slate.devices: slate.devices: 73904068f6638f59 linked again with a new token
+INFO slate.devices: slate.devices: 73904068f6638f59 linked again with a new token
+INFO slate.devices: slate.devices: 73904068f6638f59 linked again with a new token
+INFO slate.devices: slate.devices: c3d6e48711422631 linked again with a new token
+INFO slate.devices: slate.devices: 73904068f6638f59 linked again with a new token
+INFO slate.devices: slate.devices: c3d6e48711422631 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as dfa000217d99909a
+INFO slate.devices: slate.devices: dfa000217d99909a linked again with a new token
+INFO slate.devices: slate.devices: dfa000217d99909a linked again with a new token
+INFO slate.devices: slate.devices: 73904068f6638f59 linked again with a new token
+INFO slate.devices: slate.devices: dfa000217d99909a linked again with a new token
+INFO slate.devices: slate.devices: 73904068f6638f59 linked again with a new token
+INFO slate.devices: slate.devices: 73904068f6638f59 linked again with a new token
+INFO slate.devices: slate.devices: c3d6e48711422631 linked again with a new token
+INFO slate.devices: slate.devices: 73904068f6638f59 linked again with a new token
+INFO slate.devices: slate.devices: 73904068f6638f59 linked again with a new token
+INFO slate.devices: slate.devices: c3d6e48711422631 linked again with a new token
+INFO slate.devices: slate.devices: 73904068f6638f59 linked again with a new token
+INFO slate.devices: slate.devices: c3d6e48711422631 linked again with a new token
+INFO slate.devices: slate.devices: 73904068f6638f59 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as dcc60fbfbd47233c
+INFO slate.devices: slate.devices: dcc60fbfbd47233c linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as 1b9983da6dd15730
+INFO slate.devices: slate.devices: 1b9983da6dd15730 linked again with a new token
+INFO slate.devices: slate.devices: dcc60fbfbd47233c linked again with a new token
+INFO slate.devices: slate.devices: 1b9983da6dd15730 linked again with a new token
+INFO slate.devices: slate.devices: 1b9983da6dd15730 linked again with a new token
+INFO slate.devices: slate.devices: 1b9983da6dd15730 linked again with a new token
+INFO slate.devices: slate.devices: dcc60fbfbd47233c linked again with a new token
+INFO slate.devices: slate.devices: 1b9983da6dd15730 linked again with a new token
+INFO slate.devices: slate.devices: dcc60fbfbd47233c linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as 26867df615c4acc9
+INFO slate.devices: slate.devices: 26867df615c4acc9 linked again with a new token
+INFO slate.devices: slate.devices: 26867df615c4acc9 linked again with a new token
+INFO slate.devices: slate.devices: 1b9983da6dd15730 linked again with a new token
+INFO slate.devices: slate.devices: 26867df615c4acc9 linked again with a new token
+INFO slate.devices: slate.devices: 1b9983da6dd15730 linked again with a new token
+INFO slate.devices: slate.devices: 1b9983da6dd15730 linked again with a new token
+INFO slate.devices: slate.devices: dcc60fbfbd47233c linked again with a new token
+INFO slate.devices: slate.devices: 1b9983da6dd15730 linked again with a new token
+INFO slate.devices: slate.devices: 1b9983da6dd15730 linked again with a new token
+INFO slate.devices: slate.devices: dcc60fbfbd47233c linked again with a new token
+INFO slate.devices: slate.devices: 1b9983da6dd15730 linked again with a new token
+INFO slate.devices: slate.devices: dcc60fbfbd47233c linked again with a new token
+INFO slate.devices: slate.devices: 1b9983da6dd15730 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as 6657e57a78ee1df4
+INFO slate.devices: slate.devices: 6657e57a78ee1df4 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as d751b094bc04478d
+INFO slate.devices: slate.devices: d751b094bc04478d linked again with a new token
+INFO slate.devices: slate.devices: d751b094bc04478d linked again with a new token
+INFO slate.devices: slate.devices: d751b094bc04478d linked again with a new token
+INFO slate.devices: slate.devices: d751b094bc04478d linked again with a new token
+INFO slate.devices: slate.devices: d751b094bc04478d linked again with a new token
+INFO slate.devices: slate.devices: 6657e57a78ee1df4 linked again with a new token
+INFO slate.devices: slate.devices: d751b094bc04478d linked again with a new token
+INFO slate.devices: slate.devices: 6657e57a78ee1df4 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as b8bf8f1c1a19724d
+INFO slate.devices: slate.devices: b8bf8f1c1a19724d linked again with a new token
+INFO slate.devices: slate.devices: b8bf8f1c1a19724d linked again with a new token
+INFO slate.devices: slate.devices: d751b094bc04478d linked again with a new token
+INFO slate.devices: slate.devices: b8bf8f1c1a19724d linked again with a new token
+INFO slate.devices: slate.devices: d751b094bc04478d linked again with a new token
+INFO slate.devices: slate.devices: d751b094bc04478d linked again with a new token
+INFO slate.devices: slate.devices: 6657e57a78ee1df4 linked again with a new token
+INFO slate.devices: slate.devices: d751b094bc04478d linked again with a new token
+INFO slate.devices: slate.devices: d751b094bc04478d linked again with a new token
+INFO slate.devices: slate.devices: 6657e57a78ee1df4 linked again with a new token
+INFO slate.devices: slate.devices: d751b094bc04478d linked again with a new token
+INFO slate.devices: slate.devices: 6657e57a78ee1df4 linked again with a new token
+INFO slate.devices: slate.devices: d751b094bc04478d linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as d009cf071fc7e455
+INFO slate.devices: slate.devices: d009cf071fc7e455 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as af89d239f132fa4b
+INFO slate.devices: slate.devices: af89d239f132fa4b linked again with a new token
+INFO slate.devices: slate.devices: af89d239f132fa4b linked again with a new token
+INFO slate.devices: slate.devices: af89d239f132fa4b linked again with a new token
+INFO slate.devices: slate.devices: af89d239f132fa4b linked again with a new token
+INFO slate.devices: slate.devices: af89d239f132fa4b linked again with a new token
+INFO slate.devices: slate.devices: d009cf071fc7e455 linked again with a new token
+INFO slate.devices: slate.devices: af89d239f132fa4b linked again with a new token
+INFO slate.devices: slate.devices: d009cf071fc7e455 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as 876db2bcc622b60f
+INFO slate.devices: slate.devices: 876db2bcc622b60f linked again with a new token
+INFO slate.devices: slate.devices: 876db2bcc622b60f linked again with a new token
+INFO slate.devices: slate.devices: af89d239f132fa4b linked again with a new token
+INFO slate.devices: slate.devices: 876db2bcc622b60f linked again with a new token
+INFO slate.devices: slate.devices: af89d239f132fa4b linked again with a new token
+INFO slate.devices: slate.devices: af89d239f132fa4b linked again with a new token
+INFO slate.devices: slate.devices: d009cf071fc7e455 linked again with a new token
+INFO slate.devices: slate.devices: af89d239f132fa4b linked again with a new token
+INFO slate.devices: slate.devices: af89d239f132fa4b linked again with a new token
+INFO slate.devices: slate.devices: d009cf071fc7e455 linked again with a new token
+INFO slate.devices: slate.devices: af89d239f132fa4b linked again with a new token
+INFO slate.devices: slate.devices: d009cf071fc7e455 linked again with a new token
+INFO slate.devices: slate.devices: af89d239f132fa4b linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as 6ae05b73863114f0
+INFO slate.devices: slate.devices: Slate linked as a50f1f5b3ce61b38
+INFO slate.devices: slate.devices: Slate linked as 0683b2d74a27014f
+INFO slate.devices: slate.devices: 6ae05b73863114f0 linked again with a new token
+INFO slate.devices: slate.devices: 6ae05b73863114f0 linked again with a new token
+INFO slate.devices: slate.devices: 0683b2d74a27014f linked again with a new token
+INFO slate.devices: slate.devices: 6ae05b73863114f0 linked again with a new token
+INFO slate.devices: slate.devices: a50f1f5b3ce61b38 linked again with a new token
+INFO slate.devices: slate.devices: 6ae05b73863114f0 linked again with a new token
+INFO slate.devices: slate.devices: 6ae05b73863114f0 linked again with a new token
+INFO slate.devices: slate.devices: a50f1f5b3ce61b38 linked again with a new token
+INFO slate.devices: slate.devices: 6ae05b73863114f0 linked again with a new token
+INFO slate.devices: slate.devices: a50f1f5b3ce61b38 linked again with a new token
+INFO slate.devices: slate.devices: 6ae05b73863114f0 linked again with a new token
+INFO slate.devices: slate.devices: 6ae05b73863114f0 linked again with a new token
+INFO slate.devices: slate.devices: 0683b2d74a27014f linked again with a new token
+INFO slate.devices: slate.devices: 6ae05b73863114f0 linked again with a new token
+INFO slate.devices: slate.devices: 6ae05b73863114f0 linked again with a new token
+INFO slate.devices: slate.devices: a50f1f5b3ce61b38 linked again with a new token
+INFO slate.devices: slate.devices: 6ae05b73863114f0 linked again with a new token
+INFO slate.devices: slate.devices: 0683b2d74a27014f linked again with a new token
+INFO slate.devices: slate.devices: a50f1f5b3ce61b38 linked again with a new token
+INFO slate.devices: slate.devices: 6ae05b73863114f0 linked again with a new token
+INFO slate.devices: slate.devices: 6ae05b73863114f0 linked again with a new token
+INFO slate.devices: slate.devices: 0683b2d74a27014f linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as fa3a7a994ada5200
+INFO slate.devices: slate.devices: Slate linked as 998ae142a18eb49a
+INFO slate.devices: slate.devices: Slate linked as ca74770691724f26
+INFO slate.devices: slate.devices: fa3a7a994ada5200 linked again with a new token
+INFO slate.devices: slate.devices: fa3a7a994ada5200 linked again with a new token
+INFO slate.devices: slate.devices: ca74770691724f26 linked again with a new token
+INFO slate.devices: slate.devices: fa3a7a994ada5200 linked again with a new token
+INFO slate.devices: slate.devices: 998ae142a18eb49a linked again with a new token
+INFO slate.devices: slate.devices: fa3a7a994ada5200 linked again with a new token
+INFO slate.devices: slate.devices: fa3a7a994ada5200 linked again with a new token
+INFO slate.devices: slate.devices: 998ae142a18eb49a linked again with a new token
+INFO slate.devices: slate.devices: fa3a7a994ada5200 linked again with a new token
+INFO slate.devices: slate.devices: 998ae142a18eb49a linked again with a new token
+INFO slate.devices: slate.devices: fa3a7a994ada5200 linked again with a new token
+INFO slate.devices: slate.devices: fa3a7a994ada5200 linked again with a new token
+INFO slate.devices: slate.devices: ca74770691724f26 linked again with a new token
+INFO slate.devices: slate.devices: fa3a7a994ada5200 linked again with a new token
+INFO slate.devices: slate.devices: fa3a7a994ada5200 linked again with a new token
+INFO slate.devices: slate.devices: 998ae142a18eb49a linked again with a new token
+INFO slate.devices: slate.devices: fa3a7a994ada5200 linked again with a new token
+INFO slate.devices: slate.devices: ca74770691724f26 linked again with a new token
+INFO slate.devices: slate.devices: 998ae142a18eb49a linked again with a new token
+INFO slate.devices: slate.devices: fa3a7a994ada5200 linked again with a new token
+INFO slate.devices: slate.devices: fa3a7a994ada5200 linked again with a new token
+INFO slate.devices: slate.devices: ca74770691724f26 linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as cc9d379f3da14a3c
+INFO slate.devices: slate.devices: Slate linked as 504ed46507748929
+INFO slate.devices: slate.devices: Slate linked as 84ec8f9577fd89ba
+INFO slate.devices: slate.devices: cc9d379f3da14a3c linked again with a new token
+INFO slate.devices: slate.devices: cc9d379f3da14a3c linked again with a new token
+INFO slate.devices: slate.devices: 84ec8f9577fd89ba linked again with a new token
+INFO slate.devices: slate.devices: cc9d379f3da14a3c linked again with a new token
+INFO slate.devices: slate.devices: cc9d379f3da14a3c linked again with a new token
+INFO slate.devices: slate.devices: cc9d379f3da14a3c linked again with a new token
+INFO slate.devices: slate.devices: cc9d379f3da14a3c linked again with a new token
+INFO slate.devices: slate.devices: 504ed46507748929 linked again with a new token
+INFO slate.devices: slate.devices: cc9d379f3da14a3c linked again with a new token
+INFO slate.devices: slate.devices: 504ed46507748929 linked again with a new token
+INFO slate.devices: slate.devices: cc9d379f3da14a3c linked again with a new token
+INFO slate.devices: slate.devices: cc9d379f3da14a3c linked again with a new token
+INFO slate.devices: slate.devices: 84ec8f9577fd89ba linked again with a new token
+INFO slate.devices: slate.devices: cc9d379f3da14a3c linked again with a new token
+INFO slate.devices: slate.devices: cc9d379f3da14a3c linked again with a new token
+INFO slate.devices: slate.devices: 504ed46507748929 linked again with a new token
+INFO slate.devices: slate.devices: cc9d379f3da14a3c linked again with a new token
+INFO slate.devices: slate.devices: 84ec8f9577fd89ba linked again with a new token
+INFO slate.devices: slate.devices: 504ed46507748929 linked again with a new token
+INFO slate.devices: slate.devices: cc9d379f3da14a3c linked again with a new token
+INFO slate.devices: slate.devices: cc9d379f3da14a3c linked again with a new token
+INFO slate.devices: slate.devices: 84ec8f9577fd89ba linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as aca1e0956462a41a
+INFO slate.devices: slate.devices: Slate linked as 74e1f14c6efcc7b3
+INFO slate.devices: slate.devices: Slate linked as 199b83055dd827fe
+INFO slate.devices: slate.devices: aca1e0956462a41a linked again with a new token
+INFO slate.devices: slate.devices: aca1e0956462a41a linked again with a new token
+INFO slate.devices: slate.devices: 199b83055dd827fe linked again with a new token
+INFO slate.devices: slate.devices: aca1e0956462a41a linked again with a new token
+INFO slate.devices: slate.devices: aca1e0956462a41a linked again with a new token
+INFO slate.devices: slate.devices: aca1e0956462a41a linked again with a new token
+INFO slate.devices: slate.devices: aca1e0956462a41a linked again with a new token
+INFO slate.devices: slate.devices: 74e1f14c6efcc7b3 linked again with a new token
+INFO slate.devices: slate.devices: aca1e0956462a41a linked again with a new token
+INFO slate.devices: slate.devices: 74e1f14c6efcc7b3 linked again with a new token
+INFO slate.devices: slate.devices: aca1e0956462a41a linked again with a new token
+INFO slate.devices: slate.devices: 199b83055dd827fe linked again with a new token
+INFO slate.devices: slate.devices: 199b83055dd827fe linked again with a new token
+INFO slate.devices: slate.devices: aca1e0956462a41a linked again with a new token
+INFO slate.devices: slate.devices: aca1e0956462a41a linked again with a new token
+INFO slate.devices: slate.devices: 74e1f14c6efcc7b3 linked again with a new token
+INFO slate.devices: slate.devices: aca1e0956462a41a linked again with a new token
+INFO slate.devices: slate.devices: 199b83055dd827fe linked again with a new token
+INFO slate.devices: slate.devices: 74e1f14c6efcc7b3 linked again with a new token
+INFO slate.devices: slate.devices: aca1e0956462a41a linked again with a new token
+INFO slate.devices: slate.devices: aca1e0956462a41a linked again with a new token
+INFO slate.devices: slate.devices: 199b83055dd827fe linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as ed5a577db8af327d
+INFO slate.devices: slate.devices: Slate linked as 46be7aa43402fbc7
+INFO slate.devices: slate.devices: Slate linked as 39ee5d34c92b11f1
+INFO slate.devices: slate.devices: ed5a577db8af327d linked again with a new token
+INFO slate.devices: slate.devices: ed5a577db8af327d linked again with a new token
+INFO slate.devices: slate.devices: 39ee5d34c92b11f1 linked again with a new token
+INFO slate.devices: slate.devices: ed5a577db8af327d linked again with a new token
+INFO slate.devices: slate.devices: ed5a577db8af327d linked again with a new token
+INFO slate.devices: slate.devices: ed5a577db8af327d linked again with a new token
+INFO slate.devices: slate.devices: ed5a577db8af327d linked again with a new token
+INFO slate.devices: slate.devices: 46be7aa43402fbc7 linked again with a new token
+INFO slate.devices: slate.devices: ed5a577db8af327d linked again with a new token
+INFO slate.devices: slate.devices: 46be7aa43402fbc7 linked again with a new token
+INFO slate.devices: slate.devices: ed5a577db8af327d linked again with a new token
+INFO slate.devices: slate.devices: 39ee5d34c92b11f1 linked again with a new token
+INFO slate.devices: slate.devices: 39ee5d34c92b11f1 linked again with a new token
+INFO slate.devices: slate.devices: ed5a577db8af327d linked again with a new token
+INFO slate.devices: slate.devices: ed5a577db8af327d linked again with a new token
+INFO slate.devices: slate.devices: 46be7aa43402fbc7 linked again with a new token
+INFO slate.devices: slate.devices: ed5a577db8af327d linked again with a new token
+INFO slate.devices: slate.devices: 39ee5d34c92b11f1 linked again with a new token
+INFO slate.devices: slate.devices: 46be7aa43402fbc7 linked again with a new token
+INFO slate.devices: slate.devices: ed5a577db8af327d linked again with a new token
+INFO slate.devices: slate.devices: ed5a577db8af327d linked again with a new token
+INFO slate.devices: slate.devices: ed5a577db8af327d linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as bc45595137781d6f
+INFO slate.devices: slate.devices: Slate linked as 212ac07a0fc9c32c
+INFO slate.devices: slate.devices: Slate linked as 3ed8e00809024a14
+INFO slate.devices: slate.devices: bc45595137781d6f linked again with a new token
+INFO slate.devices: slate.devices: bc45595137781d6f linked again with a new token
+INFO slate.devices: slate.devices: 3ed8e00809024a14 linked again with a new token
+INFO slate.devices: slate.devices: bc45595137781d6f linked again with a new token
+INFO slate.devices: slate.devices: bc45595137781d6f linked again with a new token
+INFO slate.devices: slate.devices: bc45595137781d6f linked again with a new token
+INFO slate.devices: slate.devices: bc45595137781d6f linked again with a new token
+INFO slate.devices: slate.devices: 212ac07a0fc9c32c linked again with a new token
+INFO slate.devices: slate.devices: bc45595137781d6f linked again with a new token
+INFO slate.devices: slate.devices: 212ac07a0fc9c32c linked again with a new token
+INFO slate.devices: slate.devices: bc45595137781d6f linked again with a new token
+INFO slate.devices: slate.devices: 3ed8e00809024a14 linked again with a new token
+INFO slate.devices: slate.devices: 3ed8e00809024a14 linked again with a new token
+INFO slate.devices: slate.devices: bc45595137781d6f linked again with a new token
+INFO slate.devices: slate.devices: bc45595137781d6f linked again with a new token
+INFO slate.devices: slate.devices: 212ac07a0fc9c32c linked again with a new token
+INFO slate.devices: slate.devices: bc45595137781d6f linked again with a new token
+INFO slate.devices: slate.devices: 3ed8e00809024a14 linked again with a new token
+INFO slate.devices: slate.devices: 212ac07a0fc9c32c linked again with a new token
+INFO slate.devices: slate.devices: bc45595137781d6f linked again with a new token
+INFO slate.devices: slate.devices: bc45595137781d6f linked again with a new token
+INFO slate.devices: slate.devices: bc45595137781d6f linked again with a new token
+INFO slate.devices: slate.devices: Slate linked as efbf55cec95c9f2d
+INFO slate.devices: slate.devices: Slate linked as ff0b9a0273c3f8f4
+INFO slate.devices: slate.devices: Slate linked as 9eb127198e4dd8f7
+INFO slate.devices: slate.devices: efbf55cec95c9f2d linked again with a new token
+INFO slate.devices: slate.devices: efbf55cec95c9f2d linked again with a new token
+INFO slate.devices: slate.devices: 9eb127198e4dd8f7 linked again with a new token
+INFO slate.devices: slate.devices: efbf55cec95c9f2d linked again with a new token
+INFO slate.devices: slate.devices: efbf55cec95c9f2d linked again with a new token
+INFO slate.devices: slate.devices: efbf55cec95c9f2d linked again with a new token
+INFO slate.devices: slate.devices: efbf55cec95c9f2d linked again with a new token
+INFO slate.devices: slate.devices: ff0b9a0273c3f8f4 linked again with a new token
+INFO slate.devices: slate.devices: efbf55cec95c9f2d linked again with a new token
+INFO slate.devices: slate.devices: ff0b9a0273c3f8f4 linked again with a new token
+INFO slate.devices: slate.devices: efbf55cec95c9f2d linked again with a new token
+INFO slate.devices: slate.devices: 9eb127198e4dd8f7 linked again with a new token
+INFO slate.devices: slate.devices: 9eb127198e4dd8f7 linked again with a new token
+INFO slate.devices: slate.devices: efbf55cec95c9f2d linked again with a new token
+INFO slate.devices: slate.devices: efbf55cec95c9f2d linked again with a new token
+INFO slate.devices: slate.devices: ff0b9a0273c3f8f4 linked again with a new token
+INFO slate.devices: slate.devices: efbf55cec95c9f2d linked again with a new token
+INFO slate.devices: slate.devices: 9eb127198e4dd8f7 linked again with a new token
+INFO slate.devices: slate.devices: ff0b9a0273c3f8f4 linked again with a new token
+INFO slate.devices: slate.devices: efbf55cec95c9f2d linked again with a new token
+INFO slate.devices: slate.devices: efbf55cec95c9f2d linked again with a new token
+INFO slate.devices: slate.devices: efbf55cec95c9f2d linked again with a new token
+.INFO httpx2: HTTP Request: GET http://testserver/ "HTTP/1.1 200 OK"
+INFO httpx2: HTTP Request: GET http://testserver/assets/index-abc.js "HTTP/1.1 200 OK"
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 78602e711e704d98941c47525cc32f03
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+type
+  Field required [type=missing, input_value={}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+WARNING slate.voice.api: Rejected device socket: invalid hello: 2 validation errors for Hello
+type
+  Field required [type=missing, input_value={'rate': 0}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+rate
+  Input should be greater than or equal to 8000 [type=greater_than_equal, input_value=0, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/greater_than_equal
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: EOF while parsing a value at line 1 column 0 [type=json_invalid, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='\x07é𢖑Ý', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='ÈÛ', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='ô\x8b', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value=0, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 2 validation errors for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value='\n#\x95', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value=-2644, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 2 validation errors for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value='\n#\x95', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='\n#\x95', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value='\n#\x95', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: 2 validation errors for Hello
+type
+  Field required [type=missing, input_value={'rate': 'Úò\x8cÛc\U00048b51\U000d67adÞ¥Å'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='Úò\x8cÛc\U00048b51\U000d67adÞ¥Å', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='/ò', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='ék6àòvnÒ¹\U0006e69bVF', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.voice.api: Rejected device socket: invalid hello: 4 validation errors for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value=48000, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+rate
+  Input should be less than or equal to 48000 [type=less_than_equal, input_value=510509, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/less_than_equal
+speaker_rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value='\U0010d19aS ø', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 4 validation errors for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value=48000, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+rate
+  Input should be less than or equal to 48000 [type=less_than_equal, input_value=510509, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/less_than_equal
+speaker_rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value=48000, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 4 validation errors for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+rate
+  Input should be less than or equal to 48000 [type=less_than_equal, input_value=510509, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/less_than_equal
+speaker_rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value=48000, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 4 validation errors for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+rate
+  Input should be less than or equal to 48000 [type=less_than_equal, input_value=510509, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/less_than_equal
+speaker_rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value=48000, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 4 validation errors for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+rate
+  Input should be less than or equal to 48000 [type=less_than_equal, input_value=510509, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/less_than_equal
+speaker_rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 5 validation errors for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+rate
+  Input should be less than or equal to 48000 [type=less_than_equal, input_value=510509, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/less_than_equal
+speaker_rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+mcu
+  Input should be a valid string [type=string_type, input_value=0, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/string_type
+WARNING slate.voice.api: Rejected device socket: invalid hello: 5 validation errors for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+rate
+  Input should be less than or equal to 48000 [type=less_than_equal, input_value=510509, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/less_than_equal
+speaker_rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value=510509, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+mcu
+  Input should be a valid string [type=string_type, input_value=0, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/string_type
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: trailing characters at line 1 column 2 [type=json_invalid, input_value='9\x12\x88\\\U0009fc31°\x08æR', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value=5712, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 3 validation errors for Hello
+type
+  Field required [type=missing, input_value={'rate': '\U0003c09a\U000...k÷/', 'codec': 'e\x19'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='\U0003c09a\U00050a32k÷/', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value='e\x19', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 3 validation errors for Hello
+type
+  Field required [type=missing, input_value={'rate': 'e\x19', 'codec': 'e\x19'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='e\x19', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value='e\x19', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='a³£A\n', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.voice.api: Rejected device socket: invalid hello: 3 validation errors for Hello
+type
+  Field required [type=missing, input_value={'speaker_rate': '', 'rate': None}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+rate
+  Input should be a valid integer [type=int_type, input_value=None, input_type=NoneType]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_type
+speaker_rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+WARNING slate.voice.api: Rejected device socket: invalid hello: 2 validation errors for Hello
+type
+  Field required [type=missing, input_value={'speaker_rate': None}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+speaker_rate
+  Input should be a valid integer [type=int_type, input_value=None, input_type=NoneType]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_type
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='\U00065806\U000e9ef1`\x8c¹è{&', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: 4 validation errors for Hello
+type
+  Field required [type=missing, input_value={'speaker_rate': '=\U0001...1c78@Ô', 'codec': None}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='l\U0003f990\x0e\x82%\U0005d31c78@Ô', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+speaker_rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='=\U0001a5a9\x87\U000edb90', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value=None, input_type=NoneType]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 2 validation errors for Hello
+type
+  Field required [type=missing, input_value={'speaker_rate': '=\U0001a5a9\x87\U000edb90'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+speaker_rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='=\U0001a5a9\x87\U000edb90', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='\x9b', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.voice.api: Rejected device socket: invalid hello: 4 validation errors for Hello
+type
+  Field required [type=missing, input_value={'rate': 15358, 'codec': ... 'speaker_rate': -39624}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+speaker_rate
+  Input should be greater than or equal to 8000 [type=greater_than_equal, input_value=-39624, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/greater_than_equal
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value=26778, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+mcu
+  Input should be a valid string [type=string_type, input_value=-2499, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/string_type
+WARNING slate.voice.api: Rejected device socket: invalid hello: 3 validation errors for Hello
+type
+  Field required [type=missing, input_value={'rate': 15358, 'codec': ..., 'speaker_rate': 15358}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value=26778, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+mcu
+  Input should be a valid string [type=string_type, input_value=-2499, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/string_type
+WARNING slate.voice.api: Rejected device socket: invalid hello: 3 validation errors for Hello
+type
+  Field required [type=missing, input_value={'rate': 15358, 'codec': ..., 'speaker_rate': 15358}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value=26778, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+mcu
+  Input should be a valid string [type=string_type, input_value=26778, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/string_type
+WARNING slate.voice.api: Rejected device socket: invalid hello: 3 validation errors for Hello
+type
+  Field required [type=missing, input_value={'rate': 15358, 'codec': ..., 'speaker_rate': 15358}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value=15358, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+mcu
+  Input should be a valid string [type=string_type, input_value=26778, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/string_type
+WARNING slate.voice.api: Rejected device socket: invalid hello: 3 validation errors for Hello
+type
+  Field required [type=missing, input_value={'rate': 15358, 'speaker_...: 26778, 'codec': 15358}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value=15358, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+mcu
+  Input should be a valid string [type=string_type, input_value=26778, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/string_type
+WARNING slate.voice.api: Rejected device socket: invalid hello: 2 validation errors for Hello
+type
+  Field required [type=missing, input_value={'rate': 15358, 'speaker_...e': 26778, 'mcu': 26778}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+mcu
+  Input should be a valid string [type=string_type, input_value=26778, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/string_type
+WARNING slate.voice.api: Rejected device socket: invalid hello: 2 validation errors for Hello
+type
+  Field required [type=missing, input_value={'rate': 26778, 'speaker_...e': 26778, 'mcu': 26778}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+mcu
+  Input should be a valid string [type=string_type, input_value=26778, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/string_type
+WARNING slate.voice.api: Rejected device socket: invalid hello: 4 validation errors for Hello
+type
+  Field required [type=missing, input_value={'speaker_rate': None, 'r...89213184, 'codec': None}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+rate
+  Input should be greater than or equal to 8000 [type=greater_than_equal, input_value=-3267553109983426389213184, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/greater_than_equal
+speaker_rate
+  Input should be a valid integer [type=int_type, input_value=None, input_type=NoneType]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_type
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value=None, input_type=NoneType]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 4 validation errors for Hello
+type
+  Field required [type=missing, input_value={'speaker_rate': -3267553...89213184, 'codec': None}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+rate
+  Input should be greater than or equal to 8000 [type=greater_than_equal, input_value=-3267553109983426389213184, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/greater_than_equal
+speaker_rate
+  Input should be greater than or equal to 8000 [type=greater_than_equal, input_value=-3267553109983426389213184, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/greater_than_equal
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value=None, input_type=NoneType]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 4 validation errors for Hello
+type
+  Field required [type=missing, input_value={'speaker_rate': -3267553...67553109983426389213184}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+rate
+  Input should be greater than or equal to 8000 [type=greater_than_equal, input_value=-3267553109983426389213184, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/greater_than_equal
+speaker_rate
+  Input should be greater than or equal to 8000 [type=greater_than_equal, input_value=-3267553109983426389213184, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/greater_than_equal
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value=-3267553109983426389213184, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 4 validation errors for Hello
+type
+  Field required [type=missing, input_value={'rate': -326755310998342...67553109983426389213184}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+rate
+  Input should be greater than or equal to 8000 [type=greater_than_equal, input_value=-3267553109983426389213184, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/greater_than_equal
+speaker_rate
+  Input should be greater than or equal to 8000 [type=greater_than_equal, input_value=-3267553109983426389213184, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/greater_than_equal
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value=-3267553109983426389213184, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value=None, input_type=NoneType]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='Ü\U000b87c7±»Ñ\x90\U0003afe3', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.voice.api: Rejected device socket: invalid hello: 3 validation errors for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value=None, input_type=NoneType]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+rate
+  Input should be less than or equal to 48000 [type=less_than_equal, input_value=5506522858, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/less_than_equal
+speaker_rate
+  Input should be a valid integer [type=int_type, input_value=None, input_type=NoneType]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_type
+WARNING slate.voice.api: Rejected device socket: invalid hello: 3 validation errors for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value=None, input_type=NoneType]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+rate
+  Input should be a valid integer [type=int_type, input_value=None, input_type=NoneType]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_type
+speaker_rate
+  Input should be a valid integer [type=int_type, input_value=None, input_type=NoneType]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_type
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: 3 validation errors for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value=-2749, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value='\x9dÙ\U000385fe뮷8cÆ§;Ì', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+mcu
+  Input should be a valid string [type=string_type, input_value=102, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/string_type
+WARNING slate.voice.api: Rejected device socket: invalid hello: 3 validation errors for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value=-2749, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+rate
+  Input should be greater than or equal to 8000 [type=greater_than_equal, input_value=-2749, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/greater_than_equal
+mcu
+  Input should be a valid string [type=string_type, input_value=102, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/string_type
+WARNING slate.voice.api: Rejected device socket: invalid hello: 3 validation errors for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value=102, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+rate
+  Input should be greater than or equal to 8000 [type=greater_than_equal, input_value=-2749, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/greater_than_equal
+mcu
+  Input should be a valid string [type=string_type, input_value=102, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/string_type
+WARNING slate.voice.api: Rejected device socket: invalid hello: 3 validation errors for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value=-2749, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+rate
+  Input should be greater than or equal to 8000 [type=greater_than_equal, input_value=102, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/greater_than_equal
+mcu
+  Input should be a valid string [type=string_type, input_value=102, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/string_type
+WARNING slate.voice.api: Rejected device socket: invalid hello: 3 validation errors for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value=-2749, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+rate
+  Input should be greater than or equal to 8000 [type=greater_than_equal, input_value=-2749, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/greater_than_equal
+mcu
+  Input should be a valid string [type=string_type, input_value=-2749, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/string_type
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: 3 validation errors for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value=-1080136, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+rate
+  Input should be greater than or equal to 8000 [type=greater_than_equal, input_value=4, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/greater_than_equal
+mcu
+  Input should be a valid string [type=string_type, input_value=89807027, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/string_type
+WARNING slate.voice.api: Rejected device socket: invalid hello: 4 validation errors for Hello
+type
+  Field required [type=missing, input_value={'rate': 't!Ø©', 'mcu':...7775, 'codec': -1051932}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='t!Ø©', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value=-1051932, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+mcu
+  Input should be a valid string [type=string_type, input_value=-1099511627775, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/string_type
+WARNING slate.voice.api: Rejected device socket: invalid hello: 4 validation errors for Hello
+type
+  Field required [type=missing, input_value={'rate': 0, 'mcu': -10995...7775, 'codec': -1051932}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+rate
+  Input should be greater than or equal to 8000 [type=greater_than_equal, input_value=0, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/greater_than_equal
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value=-1051932, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+mcu
+  Input should be a valid string [type=string_type, input_value=-1099511627775, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/string_type
+WARNING slate.voice.api: Rejected device socket: invalid hello: 4 validation errors for Hello
+type
+  Field required [type=missing, input_value={'rate': 0, 'mcu': 0, 'codec': -1051932}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+rate
+  Input should be greater than or equal to 8000 [type=greater_than_equal, input_value=0, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/greater_than_equal
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value=-1051932, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+mcu
+  Input should be a valid string [type=string_type, input_value=0, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/string_type
+WARNING slate.voice.api: Rejected device socket: invalid hello: 4 validation errors for Hello
+type
+  Field required [type=missing, input_value={'rate': 0, 'mcu': 0, 'codec': 0}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+rate
+  Input should be greater than or equal to 8000 [type=greater_than_equal, input_value=0, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/greater_than_equal
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value=0, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+mcu
+  Input should be a valid string [type=string_type, input_value=0, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/string_type
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='\U000fdcc7z', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='p\U0010c8da\x9b\U0005b9ef\U00101099ô', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='/\U00088f70ìw+\x10\U000...x92ÛÐ\x89\U0003b13eÄ', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.voice.api: Rejected device socket: invalid hello: 2 validation errors for Hello
+type
+  Field required [type=missing, input_value={'codec': 'install'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value='install', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='\U00039444', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='\x93ÐlÙY', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='Ô\U000823d7Ý\x06\U0003a70d\x964', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: 4 validation errors for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value=2081475, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='\x8bT\t\x0b\U000ed4f1\U0003f024r𘦢L±', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+speaker_rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='§Ì\x9d\x18', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value=None, input_type=NoneType]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 3 validation errors for Hello
+type
+  Field required [type=missing, input_value={'speaker_rate': '§Ì\x9...\x17H\x10", 'codec': ''}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+speaker_rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='§Ì\x9d\x18', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 3 validation errors for Hello
+type
+  Field required [type=missing, input_value={'speaker_rate': '§Ì\x9...\x9d\x18', 'codec': ''}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+speaker_rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='§Ì\x9d\x18', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 3 validation errors for Hello
+type
+  Field required [type=missing, input_value={'speaker_rate': '§Ì\x9...'codec': '§Ì\x9d\x18'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+speaker_rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='§Ì\x9d\x18', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value='§Ì\x9d\x18', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 2 validation errors for Hello
+type
+  Field required [type=missing, input_value={'speaker_rate': '§Ì\x9..., 'mcu': '§Ì\x9d\x18'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+speaker_rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='§Ì\x9d\x18', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='\U000d9a2aû%þ\U00089f3c\rk', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: expected ident at line 1 column 2 [type=json_invalid, input_value='t\x98\x9dÎ³å\x98µ3\U...aae58\U00094dbd|ÖA\x15', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+type
+  Field required [type=missing, input_value={'mcu': '\x88'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='¼', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: 2 validation errors for Hello
+type
+  Field required [type=missing, input_value={'rate': 90844534435327721472}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+rate
+  Input should be less than or equal to 48000 [type=less_than_equal, input_value=90844534435327721472, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/less_than_equal
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+type
+  Field required [type=missing, input_value={'mcu': None}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='Ö', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='\x0bé\U0003afac¡', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='\x88Ô¬Ó¯£ü\U0010a2ba', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: trailing characters at line 1 column 3 [type=json_invalid, input_value='4 \U0004b578\x82', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value=-20267, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='}', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.voice.api: Rejected device socket: invalid hello: 4 validation errors for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value=None, input_type=NoneType]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+speaker_rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='ô¨¿2\x7f§Ô\U000856e2\U0003add8Î', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value=None, input_type=NoneType]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 4 validation errors for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value='ô¨¿2\x7f§Ô\U000856e2\U0003add8Î', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+speaker_rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='ô¨¿2\x7f§Ô\U000856e2\U0003add8Î', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value=None, input_type=NoneType]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 3 validation errors for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value='ô¨¿2\x7f§Ô\U000856e2\U0003add8Î', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value=None, input_type=NoneType]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 3 validation errors for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value='ô¨¿2\x7f§Ô\U000856e2\U0003add8Î', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value=None, input_type=NoneType]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 3 validation errors for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value='ô¨¿2\x7f§Ô\U000856e2\U0003add8Î', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 3 validation errors for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value='ô¨¿2\x7f§Ô\U000856e2\U0003add8Î', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='ô¨¿2\x7f§Ô\U000856e2\U0003add8Î', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 3 validation errors for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value='ô¨¿2\x7f§Ô\U000856e2\U0003add8Î', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+rate
+  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='ô¨¿2\x7f§Ô\U000856e2\U0003add8Î', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_parsing
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value='ô¨¿2\x7f§Ô\U000856e2\U0003add8Î', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='¦ü|ÅJ3ºÊå\x9a', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: 4 validation errors for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value='\x8dWe\x06Ýª𪷄\x92ÂÎ', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+rate
+  Input should be a valid integer [type=int_type, input_value=None, input_type=NoneType]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_type
+speaker_rate
+  Input should be greater than or equal to 8000 [type=greater_than_equal, input_value=245, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.13/v/greater_than_equal
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value=None, input_type=NoneType]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 3 validation errors for Hello
+type
+  Field required [type=missing, input_value={'codec': None, 'speaker_rate': None}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+speaker_rate
+  Input should be a valid integer [type=int_type, input_value=None, input_type=NoneType]
+    For further information visit https://errors.pydantic.dev/2.13/v/int_type
+codec
+  Input should be 'pcm' or 'opus' [type=literal_error, input_value=None, input_type=NoneType]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='Êp\U000cc236\x01õ#ñÐ', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='í\x80\U0001b449𤏥zÑ\...da挈,`·\x95Ö\x0f\x8b', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='Ê\U000363a3R\x8a', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='x\x85AÝÔ\U00109a65𬨏...5d56t\ue3a2O_F³¦óN¹', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+.WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.voice.api: Rejected device socket: unknown device token
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 3be0ca53604a47ef907fb90be4ed84eb
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.voice.api: Device d88c7ebc00524393b58f7ad0dffefd6d connected at 24000 Hz with pcm audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.voice.session: Transcription started for turn b51b1ec97af740ab958a06385dadda32
+INFO slate.voice.session: Transcription finished for turn b51b1ec97af740ab958a06385dadda32
+INFO slate.device: Acknowledged set_orb: turn=b51b1ec97af740ab958a06385dadda32 request=06c8c1d471f64c7f98ce8bf3d7c902cd revision=7
+INFO httpx: HTTP Request: POST http://slate/api/device/set_orb "HTTP/1.1 200 OK"
+INFO slate.voice.session: Speech played for turn b51b1ec97af740ab958a06385dadda32
+INFO slate.voice.session: Device d88c7ebc00524393b58f7ad0dffefd6d disconnected
+INFO httpx2: HTTP Request: GET http://testserver/api/device/status "HTTP/1.1 409 Conflict"
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 834f198f41ec4038ae7dbf9a287e7bf2
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.voice.api: Device e7e26f2d3dbd4b7ca21dd7bcca451b4a connected at 16000 Hz with pcm audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.voice.session: Transcription started for turn f4ad469a64264c7aafe059e4b58e02fe
+INFO slate.voice.session: Transcription finished for turn f4ad469a64264c7aafe059e4b58e02fe
+INFO slate.tasks.ledger: slate.tasks.ledger: accepted t0a8840d83c60b532c53bbb13a40ea598 'Fibonacci'
+INFO slate.tasks.ledger: slate.tasks.ledger: task t0a8840d83c60b532c53bbb13a40ea598 running attempt 1
+INFO slate.tasks: slate.tasks: running t0a8840d83c60b532c53bbb13a40ea598 attempt 1 read_only=True
+INFO httpx: HTTP Request: POST http://slate/api/tasks "HTTP/1.1 200 OK"
+INFO slate.voice.session: Speech played for turn f4ad469a64264c7aafe059e4b58e02fe
+INFO slate.tasks.ledger: slate.tasks.ledger: task t0a8840d83c60b532c53bbb13a40ea598 finished 
+INFO slate.tasks: slate.tasks: t0a8840d83c60b532c53bbb13a40ea598 ended finished (None)
+INFO slate.tasks: slate.tasks: delivering dt0a8840d83c60b532c53bbb13a40ea598-1
+INFO slate.voice.session: Device e7e26f2d3dbd4b7ca21dd7bcca451b4a disconnected
+INFO slate.tasks: slate.tasks: delivery dt0a8840d83c60b532c53bbb13a40ea598-1 ended cancelled
+INFO slate.tasks.ledger: slate.tasks.ledger: task t0a8840d83c60b532c53bbb13a40ea598 delivery 1 cancelled
+INFO httpx2: HTTP Request: GET http://testserver/api/tasks "HTTP/1.1 200 OK"
+INFO slate.voice.api: Device ae5a984de4c74b0796c9b29debcf86fb connected at 16000 Hz with pcm audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.tasks: slate.tasks: delivering dt0a8840d83c60b532c53bbb13a40ea598-2
+INFO slate.voice.session: Device ae5a984de4c74b0796c9b29debcf86fb played dt0a8840d83c60b532c53bbb13a40ea598-2
+INFO slate.tasks: slate.tasks: delivery dt0a8840d83c60b532c53bbb13a40ea598-2 ended played
+INFO slate.tasks.ledger: slate.tasks.ledger: task t0a8840d83c60b532c53bbb13a40ea598 delivery 2 played
+INFO slate.tasks.ledger: slate.tasks.ledger: task t0a8840d83c60b532c53bbb13a40ea598 spoken dt0a8840d83c60b532c53bbb13a40ea598-2
+INFO httpx2: HTTP Request: GET http://testserver/api/tasks "HTTP/1.1 200 OK"
+INFO slate.voice.session: Device ae5a984de4c74b0796c9b29debcf86fb disconnected
+INFO slate.voice.api: Device 507dfb20650d4613a0d2671cc1054db9 connected at 16000 Hz with pcm audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.voice.session: Transcription started for turn 7e3349975ccc4319aba5b2fd96bea214
+INFO slate.voice.session: Device 507dfb20650d4613a0d2671cc1054db9 disconnected
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot b1afc21294844a1783e153f2ab690efa
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.voice.api: Device socket closed before hello
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 0eac693278c8494c8e79f68ad62c4be6
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.voice.api: Device 0dbf240481de41a9bee4489cc68a2f04 connected at 16000 Hz with pcm audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+WARNING slate.voice.session: Device 0dbf240481de41a9bee4489cc68a2f04 replaced by a new connection
+INFO slate.voice.api: Device cdfe5fe4745a430cb3c823308daaf1c6 connected at 16000 Hz with pcm audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.voice.session: Transcription started for turn ee841e112c1c44dfa4347605cd78dcea
+INFO slate.voice.session: Device cdfe5fe4745a430cb3c823308daaf1c6 disconnected
+INFO slate.voice.session: Device 0dbf240481de41a9bee4489cc68a2f04 disconnected
+..WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot f328db8750f240deaca5007d06377241
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.voice.api: Device f9586b9d64c14247a0636084f648f5da connected at 16000 Hz with opus audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.voice.session: Transcription started for turn 400c2c4e24594f55b6dd5c21792cb0f1
+WARNING slate.voice.session: slate.voice.opus: dropped a 3-byte packet from device f9586b9d64c14247a0636084f648f5da: corrupted stream
+INFO slate.voice.session: Transcription finished for turn 400c2c4e24594f55b6dd5c21792cb0f1
+INFO slate.voice.session: Speech played for turn 400c2c4e24594f55b6dd5c21792cb0f1
+INFO slate.voice.session: Device f9586b9d64c14247a0636084f648f5da disconnected
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 0cfd6ae53b8d448385383633ece712da
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+WARNING slate.voice.api: Rejected device socket: missing device token
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot d598a336cc6a4dd1abe81b12a127986b
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+WARNING slate.voice.api: Rejected device socket: unknown device token
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 540a7fdb224e47b7825bad7a8040bd51
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+WARNING slate.voice.api: Rejected device socket: unknown device token
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 7908d1a35feb466d93daa3c7aba62ef7
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+WARNING slate.voice.api: Rejected device socket: unknown device token
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 68dd8796edd047ffad6c5f4bc67f12fe
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.voice.api: Device a81b7a3bc6964e6a9906f2f210d9dcf5 connected at 16000 Hz with pcm audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.voice.session: Transcription started for turn 3c3401d2475b47b7baca8d36bd605eed
+INFO slate.voice.session: Transcription finished for turn 3c3401d2475b47b7baca8d36bd605eed
+INFO slate.voice.session: Speech played for turn 3c3401d2475b47b7baca8d36bd605eed
+INFO slate.voice.session: Device a81b7a3bc6964e6a9906f2f210d9dcf5 disconnected
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 4f34ad66c4ee48ed9f51accf180d9c27
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value='start', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot dd1cabc1a92943a8a459004b567352d1
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='hello', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot fa7d86f284bb45e1be739734cc685479
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+  Value error, Opus audio must use one of (8000, 12000, 16000, 24000, 48000) Hz [type=value_error, input_value={'type': 'hello', 'codec': 'opus', 'rate': 11025}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/value_error
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 3af7b60565fd4b5c9405d01ec30ee802
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 6ce6c783958c4a3facda561d1fe97fc2
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.voice.api: Device 674d06e764d14be9a34933ba878193b9 connected at 16000 Hz with pcm audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.voice.session: Transcription started for turn 551cdae3291644938a0b75ea00bd1f44
+INFO slate.voice.session: Transcription finished for turn 551cdae3291644938a0b75ea00bd1f44
+INFO slate.voice.session: Speech played for turn 551cdae3291644938a0b75ea00bd1f44
+INFO slate.voice.session: Device 674d06e764d14be9a34933ba878193b9 disconnected
+...WARNING slate.voice.session: Device b9fd7f81e2434be68c356ed29ceacb6d replaced by a new connection
+INFO slate.voice.session: Device b9fd7f81e2434be68c356ed29ceacb6d socket was already gone
+..INFO slate.voice.session: Sent device bcb2d8a128924607bea2d02cbf6bf7a0 its time zone EST5EDT,M3.2.0,M11.1.0
+INFO slate.voice.session: Sent device bcb2d8a128924607bea2d02cbf6bf7a0 its time zone PST8PDT,M3.2.0,M11.1.0
+.WARNING slate.voice.session: Turn c40f456a4fa845159b4e3f3e6fe528cd final answer differs from its streamed text; speaking the final answer
+WARNING slate.voice.session: Turn 2d4286bd6efd4da98cf4c6b8af608953 final answer differs from its streamed text; speaking the final answer
+WARNING slate.voice.session: Turn 3fc110365cd647f19a305d38fbb8dbbf final answer differs from its streamed text; speaking the final answer
+.WARNING slate.tasks.ledger: slate.tasks.ledger: moot answer once to ask-gone by device: nothing was waiting for it
+WARNING slate.voice.session: Approval ask-gone was moot: That approval no longer applies: nothing was waiting for it
+.INFO slate.voice.session: Turn 4f016f336ddd4cf4a9e80eea38ed6f7e holds its speech: start_background_task may act
+.INFO slate.voice.session: Turn 87469d1e23144e25baf23da37a990ad4 holds its speech: write_file may act
+..INFO slate.voice.session: Turn 3cd3b9cc6c844058bdbba646dbb0ace2 holds its speech: browser_click may act
+INFO slate.tasks.ledger: slate.tasks.ledger: approval ask-1 opened for run run-1: Click Send on mail.example
+INFO slate.tasks.ledger: slate.tasks.ledger: approval ask-1 deciding by device
+INFO slate.tasks.ledger: slate.tasks.ledger: approval ask-1 approved by device
+....INFO slate.voice.session: Device f8a659c84027404496f7a2ca96292a93 played dt1
+...INFO slate.device: Acknowledged set_orb: turn=0a1d39c6a82a41818585bb0fcc171538 request=95411f95c6ec413599c6d2697cc2ca5a revision=3
+.WARNING slate.device: Device rejected get_status: turn=0551f0f84ad94a46bf99658f22a24b2c request=eff279d0113a49078a5b9084d2503f7a code=invalid_params
+..INFO slate.voice.session: Turn 29cdcf6600794b4ea620fdfc69601f62 streamed 27 characters before tool.started; they are not the answer
+INFO slate.voice.session: Turn a7210f6be54c465399af9e71efb9cc5f holds its speech: write_file may act
+INFO slate.voice.session: Turn a7210f6be54c465399af9e71efb9cc5f streamed 27 characters before tool.started; they are not the answer
+INFO slate.voice.session: Turn 4b25df624b014fed849d86694b7299ce holds its speech: write_file may act
+INFO slate.voice.session: Turn 532ce185a8b348bda0798108cb7df57f holds its speech: write_file may act
+.....
+----------------------------------------------------------------------
+Ran 70 tests in 18.356s
+
+OK

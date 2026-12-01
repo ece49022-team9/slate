@@ -1,0 +1,220 @@
+INFO asyncio: <Server sockets=(<asyncio.TransportSocket fd=6, family=2, type=1, proto=6, laddr=('127.0.0.1', 54053)>,)> is serving
+INFO websockets.server: server listening on 127.0.0.1:54053
+INFO websockets.server: connection open
+/Users/sudarshan/.blob/worktrees/slate-6e9070f8/.venv/lib/python3.12/site-packages/websockets/exceptions.py:137: DeprecationWarning: ConnectionClosed.code is deprecated; use Protocol.close_code or ConnectionClosed.rcvd.code
+  warnings.warn(  # deprecated in 13.1 - 2024-09-21
+INFO websockets.server: connection closed
+INFO websockets.server: server closing
+INFO websockets.server: server closed
+.INFO asyncio: <Server sockets=(<asyncio.TransportSocket fd=6, family=2, type=1, proto=6, laddr=('127.0.0.1', 54055)>,)> is serving
+INFO websockets.server: server listening on 127.0.0.1:54055
+INFO websockets.server: connection open
+INFO websockets.server: connection closed
+INFO websockets.server: server closing
+INFO websockets.server: server closed
+INFO asyncio: <Server sockets=(<asyncio.TransportSocket fd=6, family=2, type=1, proto=6, laddr=('127.0.0.1', 54059)>,)> is serving
+INFO websockets.server: server listening on 127.0.0.1:54059
+INFO websockets.server: connection open
+INFO websockets.server: connection closed
+INFO websockets.server: server closing
+INFO websockets.server: server closed
+.INFO asyncio: <Server sockets=(<asyncio.TransportSocket fd=6, family=2, type=1, proto=6, laddr=('127.0.0.1', 54068)>,)> is serving
+INFO websockets.server: server listening on 127.0.0.1:54068
+INFO websockets.server: connection open
+INFO websockets.server: connection closed
+INFO websockets.server: server closing
+INFO websockets.server: server closed
+.INFO asyncio: <Server sockets=(<asyncio.TransportSocket fd=6, family=2, type=1, proto=6, laddr=('127.0.0.1', 54077)>,)> is serving
+INFO websockets.server: server listening on 127.0.0.1:54077
+INFO websockets.server: connection open
+INFO websockets.server: connection closed
+INFO websockets.server: server closing
+INFO websockets.server: server closed
+.INFO asyncio: <Server sockets=(<asyncio.TransportSocket fd=6, family=2, type=1, proto=6, laddr=('127.0.0.1', 54079)>,)> is serving
+INFO websockets.server: server listening on 127.0.0.1:54079
+INFO websockets.server: connection open
+INFO websockets.server: connection closed
+INFO websockets.server: server closing
+INFO websockets.server: server closed
+.INFO asyncio: <Server sockets=(<asyncio.TransportSocket fd=6, family=2, type=1, proto=6, laddr=('127.0.0.1', 54090)>,)> is serving
+INFO websockets.server: server listening on 127.0.0.1:54090
+INFO websockets.server: connection open
+INFO websockets.server: connection closed
+INFO websockets.server: server closing
+INFO websockets.server: server closed
+.INFO asyncio: <Server sockets=(<asyncio.TransportSocket fd=6, family=2, type=1, proto=6, laddr=('127.0.0.1', 54092)>,)> is serving
+INFO websockets.server: server listening on 127.0.0.1:54092
+INFO websockets.server: connection open
+INFO websockets.server: connection closed
+INFO websockets.server: connection open
+INFO websockets.server: connection closed
+INFO websockets.server: server closing
+INFO websockets.server: server closed
+.INFO asyncio: <Server sockets=(<asyncio.TransportSocket fd=6, family=2, type=1, proto=6, laddr=('127.0.0.1', 54098)>,)> is serving
+INFO websockets.server: server listening on 127.0.0.1:54098
+INFO websockets.server: connection open
+INFO websockets.server: connection closed
+INFO websockets.server: server closing
+INFO websockets.server: server closed
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 0b6c0768af3b491bb416515243e00c1e
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.voice.api: Device b86b87394a254fa6a499d96107b18bac connected at 16000 Hz with pcm audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.voice.session: Transcription started for turn 25066b7a99ff46e3af2bee91ce016aaf
+INFO slate.voice.session: Device b86b87394a254fa6a499d96107b18bac disconnected
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 444ac11443504b02adae4665981759e2
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.voice.api: Device 8f4b5d7b57e348e5b0857fd1c9639539 connected at 24000 Hz with pcm audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.voice.session: Transcription started for turn 112e25b28dc04685af8a6716338439d7
+INFO slate.voice.session: Transcription finished for turn 112e25b28dc04685af8a6716338439d7
+INFO slate.device: Acknowledged set_orb: turn=112e25b28dc04685af8a6716338439d7 request=1ef231b185ec4e1aafd7a509d327b007 revision=7
+INFO httpx: HTTP Request: POST http://slate/api/device/set_orb "HTTP/1.1 200 OK"
+INFO slate.voice.session: Speech played for turn 112e25b28dc04685af8a6716338439d7
+INFO slate.voice.session: Device 8f4b5d7b57e348e5b0857fd1c9639539 disconnected
+INFO httpx2: HTTP Request: GET http://testserver/api/device/status "HTTP/1.1 409 Conflict"
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot cc952cdfeec9494e9d9c75df4117f929
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.voice.api: Device ed4b3877296243e9b189ab712c7b4711 connected at 16000 Hz with pcm audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.voice.session: Transcription started for turn 175ddc8aa1e940ba984b543a1e40822c
+INFO slate.voice.session: Transcription finished for turn 175ddc8aa1e940ba984b543a1e40822c
+INFO slate.tasks.ledger: slate.tasks.ledger: accepted t8e42f5a0681eb065578e98bcf3dfb717 'Fibonacci'
+INFO slate.tasks.ledger: slate.tasks.ledger: task t8e42f5a0681eb065578e98bcf3dfb717 running attempt 1
+INFO slate.tasks: slate.tasks: running t8e42f5a0681eb065578e98bcf3dfb717 attempt 1 read_only=True
+INFO httpx: HTTP Request: POST http://slate/api/tasks "HTTP/1.1 200 OK"
+INFO slate.voice.session: Speech played for turn 175ddc8aa1e940ba984b543a1e40822c
+INFO slate.tasks.ledger: slate.tasks.ledger: task t8e42f5a0681eb065578e98bcf3dfb717 finished 
+INFO slate.tasks: slate.tasks: t8e42f5a0681eb065578e98bcf3dfb717 ended finished (None)
+INFO slate.tasks: slate.tasks: delivering dt8e42f5a0681eb065578e98bcf3dfb717-1
+INFO slate.voice.session: Device ed4b3877296243e9b189ab712c7b4711 disconnected
+INFO slate.tasks: slate.tasks: delivery dt8e42f5a0681eb065578e98bcf3dfb717-1 ended cancelled
+INFO slate.tasks.ledger: slate.tasks.ledger: task t8e42f5a0681eb065578e98bcf3dfb717 delivery 1 cancelled
+INFO httpx2: HTTP Request: GET http://testserver/api/tasks "HTTP/1.1 200 OK"
+INFO slate.voice.api: Device a87b4c0fa6c34a53b005e321f11a4878 connected at 16000 Hz with pcm audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.tasks: slate.tasks: delivering dt8e42f5a0681eb065578e98bcf3dfb717-2
+INFO slate.voice.session: Device a87b4c0fa6c34a53b005e321f11a4878 played dt8e42f5a0681eb065578e98bcf3dfb717-2
+INFO slate.tasks: slate.tasks: delivery dt8e42f5a0681eb065578e98bcf3dfb717-2 ended played
+INFO slate.tasks.ledger: slate.tasks.ledger: task t8e42f5a0681eb065578e98bcf3dfb717 delivery 2 played
+INFO slate.tasks.ledger: slate.tasks.ledger: task t8e42f5a0681eb065578e98bcf3dfb717 spoken dt8e42f5a0681eb065578e98bcf3dfb717-2
+INFO httpx2: HTTP Request: GET http://testserver/api/tasks "HTTP/1.1 200 OK"
+INFO slate.voice.session: Device a87b4c0fa6c34a53b005e321f11a4878 disconnected
+INFO slate.voice.api: Device cc552fdafe4841d1a59e7bc00caa7cd4 connected at 16000 Hz with pcm audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.voice.session: Transcription started for turn 09270f8545e64045be4067926fcb0f5f
+INFO slate.voice.session: Device cc552fdafe4841d1a59e7bc00caa7cd4 disconnected
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot a02c60e6d80341188ffc9770d0f2ed1d
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.voice.api: Device socket closed before hello
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 2578a0b1fdf242da91ad4e15c51fbb54
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.voice.api: Device c117ff9f575e43a48ebf405380a53853 connected at 16000 Hz with pcm audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+WARNING slate.voice.session: Device c117ff9f575e43a48ebf405380a53853 replaced by a new connection
+INFO slate.voice.api: Device 01cc20db2a6243c0ba83f9382ebab816 connected at 16000 Hz with pcm audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.voice.session: Transcription started for turn 9dec92b33c5c4a3194c663b0e8a65225
+INFO slate.voice.session: Device 01cc20db2a6243c0ba83f9382ebab816 disconnected
+INFO slate.voice.session: Device c117ff9f575e43a48ebf405380a53853 disconnected
+..WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 322505d1780d48f5b0ef6fecb784dcc4
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.voice.api: Device 9002e11348574d8ea70beb38ca6d2f11 connected at 16000 Hz with opus audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.voice.session: Transcription started for turn 8100f284169847a19ae2d56816465b26
+WARNING slate.voice.session: slate.voice.opus: dropped a 3-byte packet from device 9002e11348574d8ea70beb38ca6d2f11: corrupted stream
+INFO slate.voice.session: Transcription finished for turn 8100f284169847a19ae2d56816465b26
+INFO slate.voice.session: Speech played for turn 8100f284169847a19ae2d56816465b26
+INFO slate.voice.session: Device 9002e11348574d8ea70beb38ca6d2f11 disconnected
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 99b2849a75ab4796a25c434b40bcb9f6
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+WARNING slate.voice.api: Rejected device socket: missing, wrong or removed device token
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 3a9be7fd270647a9887b98fbac66bc19
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+WARNING slate.voice.api: Rejected device socket: missing, wrong or removed device token
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 6ddaccc653a54a63bf5f9a7c384a4fe8
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.voice.api: Device 54038cec042d4b149eff37887822a93f connected at 16000 Hz with pcm audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.voice.session: Transcription started for turn df76a9fe3b5e4562b56e1f35b4c3fd9a
+INFO slate.voice.session: Transcription finished for turn df76a9fe3b5e4562b56e1f35b4c3fd9a
+INFO slate.voice.session: Speech played for turn df76a9fe3b5e4562b56e1f35b4c3fd9a
+INFO slate.voice.session: Device 54038cec042d4b149eff37887822a93f disconnected
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 5f8b8a0ee3494628a51b13d12565b241
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+type
+  Input should be 'hello' [type=literal_error, input_value='start', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+.WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 77bc1e66c19349f5aa2430eee9725d23
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.voice.api: Device 2d613e22de864f72be59c54a38dbf898 connected at 16000 Hz with pcm audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.voice.session: Transcription started for turn 19fece0146e442ff8015c6db6e496dc0
+INFO slate.voice.session: Transcription finished for turn 19fece0146e442ff8015c6db6e496dc0
+INFO slate.voice.session: Speech played for turn 19fece0146e442ff8015c6db6e496dc0
+INFO slate.voice.session: Device 2d613e22de864f72be59c54a38dbf898 disconnected
+...INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.voice.session: Device adde9f9565584e3c98167c628e5bf5e3 disconnected
+.INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.voice.session: Device ee1876a2e7934762b46d532a35e30875 disconnected
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.voice.session: Device 71dc6bc59caa4fefa10aaeb5bc4a227c disconnected
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.voice.session: Sent device 01968df34b614f519d4da6c9ca053cf4 its time zone EST5EDT,M3.2.0,M11.1.0
+INFO slate.voice.session: Device 01968df34b614f519d4da6c9ca053cf4 disconnected
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.voice.session: Sent device 2b3482e28cb543edb0b5a2381c73f865 its time zone EST5EDT,M3.2.0,M11.1.0
+INFO slate.voice.session: Device 2b3482e28cb543edb0b5a2381c73f865 disconnected
+.INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.voice.session: Device 28df8961672940b5b5c7b7324fdf5582 disconnected
+...WARNING slate.voice.session: Device e7f523ad1e884bd78fa18a713a7cc7d6 replaced by a new connection
+INFO slate.voice.session: Device e7f523ad1e884bd78fa18a713a7cc7d6 socket was already gone
+..INFO slate.voice.session: Sent device ffc28ed36c6c48c2a774f33fd62c87b8 its time zone EST5EDT,M3.2.0,M11.1.0
+INFO slate.voice.session: Sent device ffc28ed36c6c48c2a774f33fd62c87b8 its time zone PST8PDT,M3.2.0,M11.1.0
+.WARNING slate.voice.session: Turn b86906a4647d4993a2a7433bf88f45fd final answer differs from its streamed text; speaking the final answer
+WARNING slate.voice.session: Turn 2fee3ebb4e3047d2b1303e3d66d3b730 final answer differs from its streamed text; speaking the final answer
+WARNING slate.voice.session: Turn 3cf4dd892adc4262953ee588f7387995 final answer differs from its streamed text; speaking the final answer
+.WARNING slate.tasks.ledger: slate.tasks.ledger: moot answer once to ask-gone by device: nothing was waiting for it
+WARNING slate.voice.session: Approval ask-gone was moot: That approval no longer applies: nothing was waiting for it
+.INFO slate.voice.session: Turn 2225805c791a4aab8fc49736525a3bc5 holds its speech: start_background_task may act
+.INFO slate.voice.session: Turn 027c8c388b9e436c8b5985e04aaa72ab holds its speech: write_file may act
+..INFO slate.voice.session: Turn 864470f4f84c44309f252b2c8ba015b3 holds its speech: browser_click may act
+INFO slate.tasks.ledger: slate.tasks.ledger: approval ask-1 opened for run run-1: Click Send on mail.example
+INFO slate.tasks.ledger: slate.tasks.ledger: approval ask-1 deciding by device
+INFO slate.tasks.ledger: slate.tasks.ledger: approval ask-1 approved by device
+....INFO slate.voice.session: Device 7c50f7f32cb3412fbceacea84e422c0e played dt1
+...INFO slate.device: Acknowledged set_orb: turn=65038f9f6c97421caa26d578c9ca3a9a request=bc2aaa4ba4b344a6a8fb9b327039d03b revision=3
+.WARNING slate.device: Device rejected get_status: turn=60da1064ec1d4669864fd26fc8bcbcef request=3acdc3c64a704f7ab5f0ca46d2ffd80e code=invalid_params
+..INFO slate.voice.session: Turn db360358ec5a4d49a1ba43030ee53713 streamed 27 characters before tool.started; they are not the answer
+INFO slate.voice.session: Turn 672697daaba443e18eb29cea30e52c56 holds its speech: write_file may act
+INFO slate.voice.session: Turn 672697daaba443e18eb29cea30e52c56 streamed 27 characters before tool.started; they are not the answer
+INFO slate.voice.session: Turn a913609d816a4d1b9698089b91eaa7de holds its speech: write_file may act
+INFO slate.voice.session: Turn 810cac18fb7c42be90bb4805f13173a0 holds its speech: write_file may act
+.....
+----------------------------------------------------------------------
+Ran 49 tests in 9.053s
+
+OK
