@@ -1,0 +1,467 @@
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+from collections import deque
+from pathlib import Path
+
+from hypothesis import given, settings
+from hypothesis import strategies as st
+from slate.turns import RESTING, Action, Event, Machine, Origin, State
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEECH = -30.0
+ROOM = -70.0
+FRAME = 20
+QUIET_STATES = (*RESTING, State.LIVE)
+NEVER_ARMED = (State.LISTENING, State.SPEAKING, State.MUTED, State.LIVE)
+
+
+class Harness:
+    def __init__(self) -> None:
+        self.directory = tempfile.TemporaryDirectory(prefix="slate-turn-host-")
+        cxx = os.environ.get("CXX") or shutil.which("clang++") or shutil.which("g++")
+        if cxx is None:
+            raise RuntimeError("slate.test: no C++ compiler; install clang or gcc")
+        binary = Path(self.directory.name) / "turn"
+        subprocess.run(
+            [
+                cxx,
+                "-std=c++17",
+                "-O1",
+                "-Wall",
+                "-Wextra",
+                "-Werror",
+                "-ffp-contract=off",
+                f"-I{ROOT / 'firmware/main'}",
+                str(ROOT / "tests/firmware_host/turn_harness.cpp"),
+                str(ROOT / "firmware/main/turn_machine.cpp"),
+                "-o",
+                str(binary),
+            ],
+            check=True,
+        )
+        self.binary = binary
+
+    def run(self, steps: list[tuple]) -> list[str]:
+        lines = []
+        for step in steps:
+            kind = step[0]
+            if kind == "e":
+                lines.append(f"e {int(step[1])} {step[2]}")
+            elif kind == "a":
+                lines.append(f"a {step[1]!r} {step[2]}")
+            elif kind == "t":
+                lines.append(f"t {step[1]}")
+            else:
+                lines.append(f"f {int(step[1])} {step[2]}")
+        result = subprocess.run(
+            [str(self.binary)],
+            input="\n".join(lines) + "\nq\n",
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return result.stdout.splitlines()
+
+    def close(self) -> None:
+        self.directory.cleanup()
+
+
+harness: Harness | None = None
+
+
+def setUpModule() -> None:
+    global harness
+    harness = Harness()
+
+
+def tearDownModule() -> None:
+    if harness is not None:
+        harness.close()
+
+
+def python_run(steps: list[tuple]) -> list[str]:
+    machine = Machine()
+    lines = []
+    for step in steps:
+        kind = step[0]
+        if kind == "e":
+            out = machine.event(step[1], step[2])
+        elif kind == "a":
+            out = machine.audio(step[1], step[2])
+        elif kind == "t":
+            out = machine.tick(step[1])
+        else:
+            out = machine.force(step[1], step[2])
+        lines.append(
+            f"{int(out.before)} {int(out.after)} {int(out.actions)} {int(out.origin)} "
+            f"{int(machine.muted)} {int(machine.online)} {int(machine.approval)} "
+            f"{int(machine.heard)} {int(machine.wake_armed)} {int(machine.held)} "
+            f"{float(machine.floor):.9g}"
+        )
+    return lines
+
+
+def apply(machine: Machine, step: tuple):
+    kind = step[0]
+    if kind == "e":
+        return machine.event(step[1], step[2])
+    if kind == "a":
+        return machine.audio(step[1], step[2])
+    if kind == "t":
+        return machine.tick(step[1])
+    return machine.force(step[1], step[2])
+
+
+@st.composite
+def traces(draw, max_steps: int = 120):
+    now = draw(st.sampled_from([0, 1000, 0xFFFFFFFF - 20_000]))
+    steps = []
+    for _ in range(draw(st.integers(1, max_steps))):
+        step = draw(st.sampled_from([0, FRAME, FRAME, FRAME, 100, 300, 1000, 6000]))
+        now = (now + step) & 0xFFFFFFFF
+        choice = draw(st.integers(0, 9))
+        if choice < 4:
+            steps.append(("e", draw(st.sampled_from(list(Event))), now))
+        elif choice < 8:
+            level = draw(
+                st.one_of(
+                    st.sampled_from([SPEECH, ROOM, -50.0, -45.0, -120.0]),
+                    st.floats(-110, 0, allow_nan=False, width=32),
+                )
+            )
+            steps.append(("a", float(level), now))
+        elif choice < 9:
+            steps.append(("t", now))
+        else:
+            steps.append(("f", draw(st.sampled_from(list(State))), now))
+    return steps
+
+
+def settle(machine: Machine, now: int, limit_ms: int = 200_000) -> tuple[State, int]:
+    for _ in range(limit_ms // FRAME):
+        if machine.state in QUIET_STATES:
+            return machine.state, now
+        now = (now + FRAME) & 0xFFFFFFFF
+        machine.audio(ROOM, now)
+        machine.tick(now)
+    return machine.state, now
+
+
+class DeviceAgreesWithSpec(unittest.TestCase):
+    @settings(max_examples=300, deadline=None)
+    @given(traces())
+    def test_firmware_matches_python_twin(self, steps):
+        assert harness is not None
+        self.assertEqual(harness.run(steps), python_run(steps))
+
+
+class StateMachineProperties(unittest.TestCase):
+    @settings(max_examples=400, deadline=None)
+    @given(traces())
+    def test_never_stuck_without_input(self, steps):
+        machine = Machine()
+        now = 0
+        for step in steps:
+            apply(machine, step)
+            now = step[-1]
+        state, _ = settle(machine, now)
+        self.assertIn(state, QUIET_STATES)
+
+    @settings(max_examples=400, deadline=None)
+    @given(traces(), st.sampled_from([Event.PRESS, Event.HOLD, Event.DOUBLE]))
+    def test_button_always_does_something(self, steps, button):
+        machine = Machine()
+        for step in steps:
+            apply(machine, step)
+        if machine.held and button in (Event.PRESS, Event.HOLD):
+            button = Event.RELEASE
+        before = (machine.state, machine.muted, machine.approval, machine.held)
+        out = machine.event(button, (steps[-1][-1] + FRAME) & 0xFFFFFFFF)
+        after = (machine.state, machine.muted, machine.approval, machine.held)
+        self.assertTrue(out.changed or out.actions or before != after, before)
+
+    @settings(max_examples=400, deadline=None)
+    @given(traces())
+    def test_mic_opens_only_on_a_local_trigger(self, steps):
+        machine = Machine()
+        for step in steps:
+            was_uploading = machine.uploading
+            before = machine.state
+            muted = machine.muted
+            out = apply(machine, step)
+            if machine.uploading and not was_uploading:
+                trigger = step[0] == "e" and step[1] in (
+                    Event.WAKE,
+                    Event.HOLD,
+                    Event.LIVE_STARTED,
+                )
+                forced = step[0] == "f" and step[1] == State.LISTENING
+                onset = step[0] == "a" and before == State.FOLLOW_UP
+                self.assertTrue(trigger or forced or onset, (step, before))
+                if step[0] == "e" and step[1] == Event.WAKE:
+                    self.assertFalse(muted)
+                if onset:
+                    self.assertEqual(out.origin, Origin.FOLLOW_UP)
+                    self.assertIn(Action.SEND_PREROLL, out.actions)
+            if machine.state == State.FOLLOW_UP and before != State.FOLLOW_UP:
+                self.assertIn(before, (State.SPEAKING, State.THINKING))
+                self.assertFalse(machine.muted)
+
+    @settings(max_examples=400, deadline=None)
+    @given(traces())
+    def test_wake_word_never_armed_while_talking_or_muted(self, steps):
+        machine = Machine()
+        for step in steps:
+            apply(machine, step)
+            if machine.state in NEVER_ARMED or machine.muted:
+                self.assertFalse(machine.wake_armed)
+
+    def test_every_state_is_reachable(self):
+        inputs = [("e", event) for event in Event] + [
+            ("speech",),
+            ("room",),
+            ("t", 0),
+        ]
+        seen = {State.IDLE}
+        queue = deque([[]])
+        while queue and len(seen) < len(State):
+            path = queue.popleft()
+            if len(path) > 6:
+                continue
+            for item in inputs:
+                trace = path + [item]
+                machine = Machine()
+                now = 0
+                for step in trace:
+                    if step[0] == "speech":
+                        now = speak(machine, now, 600)
+                    elif step[0] == "room":
+                        now = speak(machine, now, 1000, ROOM)
+                    elif step[0] == "t":
+                        now += 10_000
+                        apply(machine, ("t", now))
+                    else:
+                        now += 400
+                        apply(machine, (step[0], step[1], now))
+                if machine.state not in seen:
+                    seen.add(machine.state)
+                    queue.append(trace)
+                elif len(trace) < 4:
+                    queue.append(trace)
+        self.assertEqual(seen, set(State))
+
+
+def speak(machine: Machine, now: int, ms: int, level: float = SPEECH) -> int:
+    for _ in range(ms // FRAME):
+        now += FRAME
+        machine.audio(level, now)
+        machine.tick(now)
+    return now
+
+
+def answered(origin_event: Event = Event.WAKE) -> tuple[Machine, int]:
+    machine = Machine()
+    machine.event(origin_event, 0)
+    now = speak(machine, 0, 1000)
+    now = speak(machine, now, 800, ROOM)
+    assert machine.state == State.THINKING, machine.state
+    machine.event(Event.REPLY_AUDIO, now + 800)
+    machine.event(Event.REPLY_DONE, now + 3000)
+    return machine, now + 3000
+
+
+class Scenarios(unittest.TestCase):
+    def test_second_hey_slate_right_after_an_answer_starts_a_turn(self):
+        machine, now = answered()
+        self.assertEqual(machine.state, State.FOLLOW_UP)
+        self.assertTrue(machine.wake_armed)
+        out = machine.event(Event.WAKE, now + 1)
+        self.assertEqual(out.after, State.LISTENING)
+        self.assertEqual(out.origin, Origin.WAKE)
+
+    def test_follow_up_speech_opens_a_turn_without_the_wake_word(self):
+        machine, now = answered()
+        now = speak(machine, now, 300, ROOM)
+        start = now
+        while machine.state == State.FOLLOW_UP:
+            now += FRAME
+            out = machine.audio(SPEECH, now)
+        self.assertEqual(machine.state, State.LISTENING)
+        self.assertEqual(out.origin, Origin.FOLLOW_UP)
+        self.assertIn(Action.SEND_PREROLL, out.actions)
+        self.assertEqual(now - start, 160)
+
+    def test_own_voice_tail_in_the_guard_does_not_open_a_turn(self):
+        machine, now = answered()
+        now = speak(machine, now, 300, SPEECH)
+        self.assertEqual(machine.state, State.FOLLOW_UP)
+
+    def test_follow_up_closes_after_the_window(self):
+        machine, now = answered()
+        end = speak(machine, now, 5280, ROOM)
+        self.assertEqual(machine.state, State.FOLLOW_UP)
+        speak(machine, end, 20, ROOM)
+        self.assertEqual(machine.state, State.IDLE)
+
+    def test_question_gets_a_longer_window(self):
+        machine = Machine()
+        machine.event(Event.WAKE, 0)
+        now = speak(machine, 0, 600)
+        now = speak(machine, now, 800, ROOM)
+        machine.event(Event.EXPECTS_REPLY, now)
+        machine.event(Event.REPLY_AUDIO, now)
+        machine.event(Event.REPLY_DONE, now + 2000)
+        self.assertEqual(machine.window_ends_ms(), now + 2000 + 300 + 8000)
+
+    def test_end_of_turn_waits_by_hint(self):
+        for hint, expected in (
+            (None, 800),
+            (Event.HINT_DONE, 300),
+            (Event.HINT_PENDING, 2000),
+        ):
+            machine = Machine()
+            machine.event(Event.WAKE, 0)
+            now = speak(machine, 0, 800)
+            if hint is not None:
+                machine.event(hint, now)
+            start = now
+            while machine.state == State.LISTENING:
+                now += FRAME
+                machine.audio(ROOM, now)
+            self.assertEqual((hint, now - start), (hint, expected))
+
+    def test_late_done_hint_ends_the_turn_at_once(self):
+        machine = Machine()
+        machine.event(Event.WAKE, 0)
+        now = speak(machine, 0, 800)
+        now = speak(machine, now, 400, ROOM)
+        self.assertEqual(machine.state, State.LISTENING)
+        out = machine.event(Event.HINT_DONE, now)
+        self.assertEqual(out.after, State.THINKING)
+        self.assertIn(Action.END_TURN, out.actions)
+
+    def test_no_speech_after_the_wake_word_returns_to_idle(self):
+        machine = Machine()
+        machine.event(Event.WAKE, 0)
+        speak(machine, 0, 4980, ROOM)
+        self.assertEqual(machine.state, State.LISTENING)
+        out = machine.tick(5000)
+        self.assertEqual(out.after, State.IDLE)
+        self.assertIn(Action.CANCEL_TURN, out.actions)
+
+    def test_quick_press_while_speaking_dismisses(self):
+        machine, now = answered()
+        machine.event(Event.WAKE, now)
+        now = speak(machine, now, 600)
+        now = speak(machine, now, 800, ROOM)
+        machine.event(Event.REPLY_AUDIO, now + 500)
+        out = machine.event(Event.PRESS, now + 900)
+        self.assertEqual(out.after, State.IDLE)
+        self.assertIn(Action.STOP_SPEECH, out.actions)
+
+    def test_hold_while_speaking_stops_and_talks_until_release(self):
+        machine, now = answered()
+        machine.event(Event.WAKE, now)
+        now = speak(machine, now, 600)
+        now = speak(machine, now, 800, ROOM)
+        machine.event(Event.REPLY_AUDIO, now + 500)
+        out = machine.event(Event.HOLD, now + 900)
+        self.assertEqual(out.after, State.LISTENING)
+        self.assertIn(Action.STOP_SPEECH, out.actions)
+        self.assertIn(Action.OPEN_TURN, out.actions)
+        now = speak(machine, now + 900, 1000)
+        now = speak(machine, now, 1500, ROOM)
+        self.assertEqual(machine.state, State.LISTENING)
+        out = machine.event(Event.RELEASE, now)
+        self.assertEqual(out.after, State.THINKING)
+        self.assertIn(Action.RELEASE_TAIL, out.actions)
+
+    def test_quick_press_in_idle_only_hints(self):
+        machine = Machine()
+        out = machine.event(Event.PRESS, 0)
+        self.assertEqual((out.before, out.after), (State.IDLE, State.IDLE))
+        self.assertEqual(out.actions, Action.HINT)
+
+    def test_double_press_mutes_and_unmutes(self):
+        machine = Machine()
+        out = machine.event(Event.DOUBLE, 0)
+        self.assertEqual(out.after, State.MUTED)
+        self.assertFalse(machine.wake_armed)
+        out = machine.event(Event.DOUBLE, 1000)
+        self.assertEqual(out.after, State.IDLE)
+        self.assertIn(Action.UNMUTE, out.actions)
+
+    def test_room_noise_spikes_do_not_hold_a_turn_open(self):
+        machine = Machine()
+        machine.event(Event.WAKE, 0)
+        now = speak(machine, 0, 800)
+        start = now
+        for index in range(200):
+            now += FRAME
+            machine.audio(-30.0 if index % 7 == 3 else ROOM, now)
+            if machine.state != State.LISTENING:
+                break
+        self.assertEqual(machine.state, State.THINKING)
+        self.assertLessEqual(now - start, 1000)
+
+    def test_approval_waits_for_the_button_and_speech_never_approves(self):
+        machine = Machine()
+        machine.event(Event.WAKE, 0)
+        now = speak(machine, 0, 600)
+        now = speak(machine, now, 800, ROOM)
+        machine.event(Event.APPROVAL_OPENED, now)
+        machine.event(Event.REPLY_AUDIO, now)
+        machine.event(Event.REPLY_DONE, now + 1000)
+        self.assertEqual(machine.state, State.APPROVAL)
+        now = speak(machine, now + 1000, 3000, SPEECH)
+        self.assertEqual(machine.state, State.APPROVAL)
+        machine.event(Event.HOLD, now)
+        self.assertEqual(machine.tick(now + 980).after, State.APPROVAL)
+        out = machine.tick(now + 1000)
+        self.assertIn(Action.APPROVE, out.actions)
+        self.assertEqual(out.after, State.IDLE)
+
+    def test_short_hold_on_an_approval_declines(self):
+        machine = Machine()
+        machine.event(Event.APPROVAL_OPENED, 0)
+        machine.event(Event.HOLD, 100)
+        out = machine.event(Event.RELEASE, 600)
+        self.assertIn(Action.DECLINE, out.actions)
+        self.assertEqual(out.after, State.IDLE)
+
+    def test_muted_hold_gives_one_turn_and_returns_to_muted(self):
+        machine = Machine()
+        machine.event(Event.DOUBLE, 0)
+        self.assertEqual(machine.state, State.MUTED)
+        self.assertFalse(machine.event(Event.WAKE, 10).changed)
+        machine.event(Event.HOLD, 20)
+        now = speak(machine, 20, 600)
+        out = machine.event(Event.RELEASE, now)
+        self.assertEqual(out.after, State.THINKING)
+        machine.event(Event.REPLY_AUDIO, now)
+        out = machine.event(Event.REPLY_DONE, now + 1000)
+        self.assertEqual(out.after, State.MUTED)
+
+    def test_announcement_gets_no_follow_up(self):
+        machine = Machine()
+        machine.event(Event.REPLY_AUDIO, 0)
+        self.assertEqual(machine.state, State.SPEAKING)
+        out = machine.event(Event.REPLY_DONE, 2000)
+        self.assertEqual(out.after, State.IDLE)
+
+    def test_offline_wake_shows_a_notice_and_opens_nothing(self):
+        machine = Machine()
+        machine.event(Event.LINK_DOWN, 0)
+        out = machine.event(Event.WAKE, 10)
+        self.assertEqual(out.after, State.ERROR)
+        self.assertIn(Action.OFFLINE, out.actions)
+        self.assertNotIn(Action.OPEN_TURN, out.actions)
+        machine.tick(1510)
+        self.assertEqual(machine.state, State.IDLE)
+
+
+if __name__ == "__main__":
+    unittest.main()
