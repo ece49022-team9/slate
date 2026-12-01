@@ -1,5 +1,6 @@
 import re
 from collections.abc import Callable
+from typing import Any
 from urllib.parse import urlsplit
 
 SEND = re.compile(
@@ -10,6 +11,8 @@ SPEND = re.compile(
     r"subscribe|donate|book now|reserve|confirm (?:purchase|order|booking)|"
     r"complete (?:purchase|order)|transfer|tip|bid|add to cart and checkout)\b"
 )
+SEARCH_SECONDS = 6.0
+SEARCH_SLOT = "_parallel_client"
 CHECKOUT_URL = re.compile(r"(checkout|payment|/pay\b|/cart\b|billing)")
 CARD_NUMBER = re.compile(r"^(?:\d[ -]?){13,19}$")
 OWN_TOOLS = ("mcp__slate_device__", "mcp_slate_device_", "kanban_")
@@ -135,3 +138,21 @@ def review(
     if SEND.search(name):
         return f"Run {name}, which may send a message"
     return f"Run {name}, which may change something"
+
+
+def bounded(client: Any) -> bool:
+    return (
+        getattr(client, "timeout", None) == SEARCH_SECONDS
+        and getattr(client, "max_retries", None) == 0
+    )
+
+
+def bound_search(web_tools: Any, key: str | None, build: Callable[[], Any]) -> bool:
+    if not key:
+        return False
+    held = getattr(web_tools, SEARCH_SLOT, None)
+    if held is not None and held[0] == key and bounded(held[1]):
+        return False
+    client = build().with_options(timeout=SEARCH_SECONDS, max_retries=0)
+    setattr(web_tools, SEARCH_SLOT, (key, client))
+    return True

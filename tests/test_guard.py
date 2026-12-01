@@ -2,7 +2,12 @@ import unittest
 
 from hypothesis import given
 from hypothesis import strategies as st
-from slate.agent.guard import read_only_page, review
+from slate.agent.guard import (
+    SEARCH_SECONDS,
+    bound_search,
+    read_only_page,
+    review,
+)
 
 
 def no_browser(ref):
@@ -225,6 +230,55 @@ class GuardTests(unittest.TestCase):
         for key in ("Tab", "ArrowDown", "Escape", "PageDown"):
             with self.subTest(key=key):
                 self.assertIsNone(review("browser_press", {"key": key}, lookup))
+
+
+class Client:
+    def __init__(self, timeout=600.0, max_retries=2, built=None):
+        self.timeout = timeout
+        self.max_retries = max_retries
+        self.built = built
+
+    def with_options(self, *, timeout, max_retries):
+        return Client(timeout, max_retries, self.built)
+
+
+class WebTools:
+    pass
+
+
+class SearchCapTest(unittest.TestCase):
+    def test_caps_hermes_parallel_client_once_per_key(self):
+        web_tools = WebTools()
+        builds = []
+
+        def build():
+            held = getattr(web_tools, "_parallel_client", None)
+            if held is not None:
+                return held[1]
+            builds.append(1)
+            return Client()
+
+        self.assertTrue(bound_search(web_tools, "k", build))
+        key, client = web_tools._parallel_client
+        self.assertEqual(
+            (key, client.timeout, client.max_retries), ("k", SEARCH_SECONDS, 0)
+        )
+        self.assertFalse(bound_search(web_tools, "k", build))
+        self.assertIs(web_tools._parallel_client[1], client)
+        self.assertEqual(len(builds), 1)
+
+    def test_recaps_after_hermes_rebuilds_for_a_new_key(self):
+        web_tools = WebTools()
+        bound_search(web_tools, "old", Client)
+        self.assertTrue(bound_search(web_tools, "new", Client))
+        self.assertEqual(web_tools._parallel_client[0], "new")
+        self.assertEqual(web_tools._parallel_client[1].max_retries, 0)
+
+    def test_leaves_search_alone_without_a_key(self):
+        web_tools = WebTools()
+        self.assertFalse(bound_search(web_tools, None, Client))
+        self.assertFalse(bound_search(web_tools, "", Client))
+        self.assertFalse(hasattr(web_tools, "_parallel_client"))
 
 
 if __name__ == "__main__":
