@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, type Device, type Turn } from '../api.ts'
 import { events } from '../events.ts'
+import { TurnCard } from '../ui/TurnCard.tsx'
 import type { VoiceConnection, VoiceState } from '../voice.ts'
 
 const loadVoice = () => import('../voice.ts')
@@ -77,7 +78,7 @@ export function FirstTurn({ device, onDone }: { device: Device; onDone: () => vo
     const unsubscribe = events.subscribe(event => {
       if (event.type === 'turn' && event.device_id === device.id) {
         setBaseline(current => current === undefined ? null : current)
-        setTurn({ online: true, turn_id: event.turn_id, transcript: event.transcript, reply: event.reply })
+        setTurn({ online: true, turn_id: event.turn_id, transcript: event.transcript, reply: event.reply, card: event.card })
       } else if (event.type === 'device' && event.device_id === device.id) {
         setTurn(current => current ? { ...current, online: event.online } : { online: event.online })
       } else if (event.type === 'reconnect') {
@@ -108,6 +109,7 @@ export function FirstTurn({ device, onDone }: { device: Device; onDone: () => vo
             <div><dt className="mono">Slate said</dt>
             <dd>{(heard.reply ?? '').length > 240 ? `${heard.reply!.slice(0, 240).trimEnd()}…` : heard.reply}</dd></div>
           </dl>
+          <TurnCard card={heard.card} />
           {!heard.transcript && <p className="quiet" style={{ marginTop: '1.5rem' }}>Slate heard nothing clear. Try again a little closer.</p>}
         </>
       )}
