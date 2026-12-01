@@ -68,7 +68,6 @@ export class EventStream {
     this.socket = socket
     socket.onopen = () => {
       if (socket !== this.socket) return
-      this.failures = 0
       this.watch()
       const wasConnected = this.connected
       this.connected = true
@@ -76,6 +75,7 @@ export class EventStream {
     }
     socket.onmessage = message => {
       if (socket !== this.socket) return
+      this.failures = 0
       this.watch()
       let event: { type?: unknown }
       try {
