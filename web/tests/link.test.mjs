@@ -41,7 +41,7 @@ test('the whole setup conversation with the demo Slate', { timeout: 60_000 }, as
   const steps = []
   const closed = new Promise(resolve => link.onClose(resolve))
   const joined = await link.join({ ssid: home, password: 'correct horse' }, step => steps.push(step))
-  assert.deepEqual(joined, { ok: true, ip: '192.168.1.42', portal: false })
+  assert.deepEqual(joined, { ok: true, ip: '192.168.1.42', portal: false, internet: true })
   assert.deepEqual(steps, ['joining', 'joined', 'online'])
   await closed
   assert.equal(link.closed, true)
@@ -58,7 +58,7 @@ test('the whole setup conversation with the demo Slate', { timeout: 60_000 }, as
 test('saved networks, a portal, forget and erase', { timeout: 60_000 }, async () => {
   const link = new SlateLink(new DemoTransport())
   const cafe = await link.join({ ssid: new TextEncoder().encode('Cafe Guest'), password: '' }, () => {})
-  assert.deepEqual(cafe, { ok: true, ip: '192.168.1.42', portal: true })
+  assert.deepEqual(cafe, { ok: true, ip: '192.168.1.42', portal: true, internet: true })
   const saved = await link.networks()
   assert.ok(saved.some(network => network.name === 'Cafe Guest' && !network.enterprise))
   await link.forget(new TextEncoder().encode('Cafe Guest'))

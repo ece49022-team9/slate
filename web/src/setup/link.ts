@@ -3,7 +3,7 @@ import type { Transport } from './transports.ts'
 
 export type JoinStep = 'joining' | 'joined' | 'online' | 'done'
 export type JoinResult =
-  | { ok: true; ip: string; portal: boolean }
+  | { ok: true; ip: string; portal: boolean; internet: boolean }
   | { ok: false; reason: JoinFailure | 'portal' | 'disconnected' | 'refused'; detail: string }
 
 type Waiter = {
@@ -122,6 +122,7 @@ export class SlateLink {
   async join(request: JoinRequest, onStep: (step: JoinStep, detail?: string) => void): Promise<JoinResult> {
     let ip = ''
     let portal = false
+    let internet = true
     let result: JoinResult | undefined
     const stop = this.subscribe(reply => {
       if (reply.kind === 'joining') onStep('joining')
@@ -132,24 +133,25 @@ export class SlateLink {
       if (reply.kind === 'online') onStep('online')
       if (reply.kind === 'done') onStep('done')
       if (reply.kind === 'error' && reply.code === 'portal') portal = true
+      if (reply.kind === 'error' && reply.code === 'internet') internet = false
       if (reply.kind === 'error' && reply.code === 'join') {
         const reason = failure(reply.detail)
         result = { ok: false, reason, detail: reply.detail.join(' ') }
       }
-      if (reply.kind === 'error' && ['wifi', 'command', 'length', 'busy', 'ca'].includes(reply.code)) {
+      if (reply.kind === 'error' && ['wifi', 'command', 'length', 'busy', 'ca', 'invalid'].includes(reply.code)) {
         result = { ok: false, reason: 'refused', detail: [reply.code, ...reply.detail].join(' ') }
       }
     })
     try {
       await this.exchange(
         command.join(request),
-        reply => (reply.kind === 'error' && ['join', 'wifi', 'command', 'length', 'busy', 'ca'].includes(reply.code))
-          || reply.kind === 'online' || (reply.kind === 'error' && reply.code === 'portal') || reply.kind === 'done',
+        reply => (reply.kind === 'error' && ['join', 'wifi', 'command', 'length', 'busy', 'ca', 'invalid', 'portal', 'internet'].includes(reply.code))
+          || reply.kind === 'online' || reply.kind === 'done',
         75_000,
         'the Wi-Fi join',
       )
     } catch (error) {
-      if (ip) return { ok: true, ip, portal }
+      if (ip) return { ok: true, ip, portal, internet }
       if (error instanceof SetupError && error.code === 'disconnected') {
         return { ok: false, reason: 'disconnected', detail: error.message }
       }
@@ -158,7 +160,7 @@ export class SlateLink {
       stop()
     }
     if (result) return result
-    return { ok: true, ip, portal }
+    return { ok: true, ip, portal, internet }
   }
 
   async networks(): Promise<SavedNetwork[]> {

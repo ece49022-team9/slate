@@ -16,7 +16,7 @@ type Phase =
   | { name: 'wifi'; failed?: Failure }
   | { name: 'joining'; network: string; step: JoinStep }
   | { name: 'reaching'; network: string; since: number }
-  | { name: 'unreached'; network: string }
+  | { name: 'unreached'; network: string; internet: boolean }
   | { name: 'portal'; network: string }
   | { name: 'hello' }
   | { name: 'finished' }
@@ -91,7 +91,7 @@ export function Setup({ deviceId }: { deviceId?: string }) {
       } catch (failure) {
         console.warn('slate.setup: device check failed', failure)
       }
-      if (Date.now() - phase.since > ONLINE_WAIT_MS) setPhase({ name: 'unreached', network: phase.network })
+      if (Date.now() - phase.since > ONLINE_WAIT_MS) setPhase({ name: 'unreached', network: phase.network, internet: true })
       else timer = setTimeout(check, 1500)
     }
     let timer = setTimeout(check, 800)
@@ -177,6 +177,10 @@ export function Setup({ deviceId }: { deviceId?: string }) {
         setPhase({ name: 'portal', network: choice.name })
         return
       }
+      if (!result.internet) {
+        setPhase({ name: 'unreached', network: choice.name, internet: false })
+        return
+      }
       setPhase({ name: 'reaching', network: choice.name, since: Date.now() })
     } catch (failure) {
       setPhase({ name: 'wifi', failed: { name: choice.name, reason: 'timeout', detail: (failure as Error).message } })
@@ -238,11 +242,11 @@ export function Setup({ deviceId }: { deviceId?: string }) {
       )}
       {phase.name === 'unreached' && (
         <>
-          <h1>Slate joined {phase.network} but can’t reach your Slate service</h1>
-          <p>Some networks block devices like Slate. Look at Slate’s screen for the reason. A phone hotspot usually works.</p>
+          <h1>{phase.internet ? `Slate joined ${phase.network} but can’t reach your Slate service` : `${phase.network} has no internet right now`}</h1>
+          <p>{phase.internet ? 'Some networks block devices like Slate. Look at Slate’s screen for the reason. A phone hotspot usually works.' : 'Slate joined it, but nothing gets through. Check that the router is online, or use a phone hotspot.'}</p>
           <div className="actions">
-            <button className="primary" onClick={() => setPhase({ name: 'reaching', network: phase.network, since: Date.now() })}>Check again</button>
-            <button className="quiet" onClick={() => setPhase({ name: 'connect' })}>Pick another network</button>
+            {phase.internet && <button className="primary" onClick={() => setPhase({ name: 'reaching', network: phase.network, since: Date.now() })}>Check again</button>}
+            <button className={phase.internet ? 'quiet' : 'primary'} onClick={() => setPhase(active && !active.closed ? { name: 'wifi' } : { name: 'connect' })}>Pick another network</button>
           </div>
         </>
       )}
