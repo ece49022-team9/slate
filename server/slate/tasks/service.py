@@ -476,7 +476,9 @@ class Tasks:
         return owner or self.asked.get(approval.request_id)
 
     def set_owner(self, key: str, device_id: str | None) -> None:
-        owner = slot_owner(device_id)
+        self.record_owner(key, slot_owner(device_id))
+
+    def record_owner(self, key: str, owner: str) -> None:
         self.owners[key] = owner
         write = asyncio.create_task(self.write_owner(key, owner))
         self.writes.add(write)
@@ -710,7 +712,7 @@ class Tasks:
         notice: Notice | None,
         task_id: str | None,
         turn_id: str | None = None,
-        device_id: str | None = None,
+        owner: str | None = None,
     ) -> None:
         session_id = getattr(agent, "session_id", None)
         if session_id:
@@ -729,9 +731,7 @@ class Tasks:
                 bool(event.get("error")),
             )
         elif kind == "approval.request":
-            await self.requested(
-                event, agent, trace, notice, task_id, turn_id, device_id
-            )
+            await self.requested(event, agent, trace, notice, task_id, turn_id, owner)
 
     async def guarded(self, decision: dict) -> dict:
         session_id = str(decision.get("session_id") or "")
@@ -759,15 +759,15 @@ class Tasks:
         notice: Notice | None,
         task_id: str | None,
         turn_id: str | None,
-        device_id: str | None = None,
+        owner: str | None = None,
     ) -> Approval | None:
         request_id = str(event.get("request_id") or "")
         run_id = str(event.get("run_id") or agent.run_id or "")
         if not request_id or not run_id:
             logger.warning("slate.tasks: approval request without ids: %s", event)
             return None
-        if task_id is None:
-            self.set_owner(f"approval/{request_id}", device_id)
+        if task_id is None and owner is not None:
+            self.record_owner(f"approval/{request_id}", owner)
         approval = await self.ledger.open_approval(
             request_id=request_id,
             run_id=run_id,

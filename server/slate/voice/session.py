@@ -780,7 +780,13 @@ class VoiceSession:
             if self.turn is not turn:
                 return
             await self.tasks.observe(
-                event, self.agent, trace, notice, None, turn.id, self.device_id
+                event,
+                self.agent,
+                trace,
+                notice,
+                None,
+                turn.id,
+                slot_owner(self.device_id),
             )
             kind = event["type"]
             if kind == "tool.started":
@@ -1174,7 +1180,13 @@ class VoiceSession:
         async def relay(event: dict) -> None:
             if self.turn is turn:
                 await self.tasks.observe(
-                    event, self.agent, trace, notice, None, turn.id, self.device_id
+                    event,
+                    self.agent,
+                    trace,
+                    notice,
+                    None,
+                    turn.id,
+                    slot_owner(self.device_id),
                 )
                 if event["type"] == "tool.started":
                     tool = str(event.get("tool") or "tool")
