@@ -77,6 +77,7 @@ READ_TOOLS = (
     "browser_console",
     "browser_scroll",
     "browser_back",
+    "browser_wait",
     "vision_analyze",
     "session_search",
     "skills_list",
