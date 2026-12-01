@@ -1,0 +1,74 @@
+2026-11-30 16:00:30-05:00 INFO:slate.stt:Loading kyutai/stt-1b-en_fr at 1c34c6b4f7e9299bb61985f145052ff131005dde
+2026-11-30 16:00:30-05:00 
+2026-11-30 16:00:30-05:00 [1A2026-11-30 16:00:30-05:00 Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]
+2026-11-30 16:00:30-05:00 [1A2026-11-30 16:00:30-05:00 Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2065.31it/s]
+2026-11-30 16:00:33-05:00 INFO:slate.stt:Model ready
+2026-11-30 16:00:35-05:00 INFO:slate.stt:Transcribed 3.72 seconds
+2026-11-30 16:01:48-05:00 INFO:slate.stt:Transcribed 3.80 seconds
+2026-11-30 16:06:24-05:00 INFO:slate.stt:Transcribed 4.00 seconds
+2026-11-30 17:46:24-05:00 INFO:slate.stt:Loading kyutai/stt-1b-en_fr at 1c34c6b4f7e9299bb61985f145052ff131005dde
+2026-11-30 17:46:24-05:00 
+2026-11-30 17:46:24-05:00 [1A2026-11-30 17:46:24-05:00 Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]
+2026-11-30 17:46:24-05:00 [1A2026-11-30 17:46:24-05:00 Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1963.78it/s]
+2026-11-30 17:46:27-05:00 INFO:slate.stt:Model ready
+2026-11-30 17:46:30-05:00 INFO:slate.stt:Transcribed 5.02 seconds
+2026-11-30 18:10:48-05:00 INFO:slate.stt:Loading kyutai/stt-1b-en_fr at 1c34c6b4f7e9299bb61985f145052ff131005dde
+2026-11-30 18:10:48-05:00 
+2026-11-30 18:10:48-05:00 [1A2026-11-30 18:10:48-05:00 Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]
+2026-11-30 18:10:48-05:00 [1A2026-11-30 18:10:48-05:00 Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1800.13it/s]
+2026-11-30 18:10:51-05:00 INFO:slate.stt:Model ready
+2026-11-30 18:10:53-05:00 INFO:slate.stt:Transcribed 3.72 seconds
+2026-11-30 19:11:36-05:00 INFO:slate.stt:Loading kyutai/stt-1b-en_fr at 1c34c6b4f7e9299bb61985f145052ff131005dde
+2026-11-30 19:11:37-05:00 
+2026-11-30 19:11:37-05:00 [1A2026-11-30 19:11:37-05:00 Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]
+2026-11-30 19:11:37-05:00 [1A2026-11-30 19:11:37-05:00 Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1356.14it/s]
+2026-11-30 19:11:41-05:00 INFO:slate.stt:Model ready
+2026-11-30 19:11:45-05:00 INFO:slate.stt:Transcribed 3.72 seconds
+2026-11-30 19:15:20-05:00 INFO:slate.stt:Transcribed 4.36 seconds
+2026-11-30 19:17:00-05:00 INFO:slate.stt:Transcribed 5.98 seconds
+2026-11-30 19:29:41-05:00 INFO:slate.stt:Transcribed 3.72 seconds
+2026-11-30 20:14:08-05:00 INFO:slate.stt:Loading kyutai/stt-1b-en_fr at 1c34c6b4f7e9299bb61985f145052ff131005dde
+2026-11-30 20:14:08-05:00 
+2026-11-30 20:14:08-05:00 [1A2026-11-30 20:14:08-05:00 Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]
+2026-11-30 20:14:08-05:00 [1A2026-11-30 20:14:08-05:00 Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1929.01it/s]
+2026-11-30 20:14:11-05:00 INFO:slate.stt:Model ready
+2026-11-30 20:14:13-05:00 INFO:slate.stt:Transcribed 3.72 seconds
+2026-11-30 20:20:12-05:00 INFO:slate.stt:Loading kyutai/stt-1b-en_fr at 1c34c6b4f7e9299bb61985f145052ff131005dde
+2026-11-30 20:20:12-05:00 
+2026-11-30 20:20:12-05:00 [1A2026-11-30 20:20:12-05:00 Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]
+2026-11-30 20:20:12-05:00 [1A2026-11-30 20:20:12-05:00 Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1740.98it/s]
+2026-11-30 20:20:14-05:00 INFO:slate.stt:Model ready
+2026-11-30 20:20:17-05:00 INFO:slate.stt:Transcribed 3.72 seconds
+2026-11-30 20:46:42-05:00 INFO:slate.stt:Loading kyutai/stt-1b-en_fr at 1c34c6b4f7e9299bb61985f145052ff131005dde
+2026-11-30 20:46:42-05:00 
+2026-11-30 20:46:42-05:00 [1A2026-11-30 20:46:42-05:00 Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]
+2026-11-30 20:46:42-05:00 [1A2026-11-30 20:46:42-05:00 Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 2025.58it/s]
+2026-11-30 20:46:45-05:00 INFO:slate.stt:Model ready
+2026-11-30 20:47:51-05:00 INFO:slate.stt:Transcribed 5.96 seconds
+2026-11-30 20:57:23-05:00 INFO:slate.stt:Transcribed 5.54 seconds
+2026-11-30 21:00:20-05:00 INFO:slate.stt:Transcribed 5.34 seconds
+2026-11-30 21:30:06-05:00 INFO:slate.stt:Loading kyutai/stt-1b-en_fr at 1c34c6b4f7e9299bb61985f145052ff131005dde
+2026-11-30 21:30:06-05:00 
+2026-11-30 21:30:06-05:00 [1A2026-11-30 21:30:06-05:00 Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]2026-11-30 21:30:06-05:00 Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1297.41it/s]
+2026-11-30 21:30:09-05:00 INFO:slate.stt:Model ready
+2026-11-30 23:04:14-05:00 INFO:slate.stt:Loading kyutai/stt-1b-en_fr at 1c34c6b4f7e9299bb61985f145052ff131005dde
+2026-11-30 23:04:14-05:00 
+2026-11-30 23:04:14-05:00 [1A2026-11-30 23:04:14-05:00 Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]
+2026-11-30 23:04:14-05:00 [1A2026-11-30 23:04:14-05:00 Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1194.33it/s]
+2026-11-30 23:04:17-05:00 INFO:slate.stt:Model ready
+2026-12-01 11:52:53-05:00 INFO:slate.stt:Loading kyutai/stt-1b-en_fr at 1c34c6b4f7e9299bb61985f145052ff131005dde
+2026-12-01 11:52:53-05:00 
+2026-12-01 11:52:53-05:00 [1A2026-12-01 11:52:53-05:00 Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]
+2026-12-01 11:52:53-05:00 [1A2026-12-01 11:52:53-05:00 Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1280.18it/s]
+2026-12-01 11:52:57-05:00 INFO:slate.stt:Model ready
+2026-12-01 11:59:12-05:00 [modal-client] 2026-12-01T16:59:12+0000 Received a cancellation signal while processing input ('in-01M8S8QBNE8DB0Y13CHJSMGTTN:1796144344775-0',)
+2026-12-01 11:59:12-05:00 WARNING:modal-client:Received a cancellation signal while processing input ('in-01M8S8QBNE8DB0Y13CHJSMGTTN:1796144344775-0',)
+2026-12-01 11:59:12-05:00 [modal-client] 2026-12-01T16:59:12+0000 Successfully canceled input ('in-01M8S8QBNE8DB0Y13CHJSMGTTN:1796144344775-0',)
+2026-12-01 11:59:12-05:00 WARNING:modal-client:Successfully canceled input ('in-01M8S8QBNE8DB0Y13CHJSMGTTN:1796144344775-0',)
+2026-12-01 12:04:35-05:00 INFO:slate.stt:Transcribed 20.00 seconds
+2026-12-01 12:52:57-05:00 INFO:slate.stt:Loading kyutai/stt-1b-en_fr at 1c34c6b4f7e9299bb61985f145052ff131005dde
+2026-12-01 12:52:57-05:00 
+2026-12-01 12:52:57-05:00 [1A2026-12-01 12:52:57-05:00 Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]
+2026-12-01 12:52:57-05:00 [1A2026-12-01 12:52:57-05:00 Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1935.09it/s]
+2026-12-01 12:53:00-05:00 INFO:slate.stt:Model ready
+2026-12-01 13:02:06-05:00 INFO:slate.stt:Transcribed 2.54 seconds

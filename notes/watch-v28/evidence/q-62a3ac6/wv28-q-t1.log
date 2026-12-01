@@ -1,0 +1,123 @@
+✔ mute-mic check passes when audio streams while listening and stops when muted (210.879334ms)
+✔ mute-mic check fails if audio leaks while muted (207.349375ms)
+✔ voice-weather check passes on completed turn with changed screen pixels (3.126291ms)
+✔ wifi-cut check passes when interrupted latches and never flips to completed (1503.990458ms)
+✔ wifi-cut check fails if a completed outcome leaks for the interrupted turn (1504.284042ms)
+✔ approval check passes when held, approved via y, and completed (41.404541ms)
+✔ background-replay check passes when task replays after reconnect with played receipt (0.550292ms)
+✔ pcb-bringup check validates status, 240x320 screen, mic, display and amp lines (41.560083ms)
+✔ pcb judges catch rail-to-rail noise, wrong mic slot, low fps, bad amp and bad MCU (0.170291ms)
+✔ boardState tracks serial lines, receipts and screen frames accurately (0.392917ms)
+✔ WebSerialTransport classifies busy port errors and survives unplug + replug (105.59325ms)
+✔ round-trips every random image across auto, raw and runs formats (20.348167ms)
+✔ any single flipped bit in a frame is rejected, skipped or held, never accepted wrong (12.559583ms)
+✔ interleaved lines, audio and screen frames survive arbitrary chunk boundaries (15.123625ms)
+✖ truncated frame resyncs cleanly to the next valid frame (45.745666ms)
+✔ long runs and literals split at MAX_RUN and rgb565ToRgba fills alpha 255 (6.641583ms)
+✔ header constants and rgb565 expansion match Python byte for byte (0.699667ms)
+✔ screen frame encoding agrees byte for byte with Python (0.46575ms)
+✔ screen frame scanner agrees with Python on valid, partial, bogus and damaged frames (0.332792ms)
+✔ serial link stream framing agrees with Python across interleaved chunked streams (0.482667ms)
+✔ the whole setup conversation with the demo Slate (12512.982833ms)
+✔ saved networks, a portal, forget and erase (2502.907959ms)
+✔ build perf budgets pass on built dist and portal firmware (1.537208ms)
+✔ lighthouse budget check passes fast reports and fails regressions (0.115792ms)
+✔ qemu step budget check catches slow onboarding regressions (0.083916ms)
+✔ base64url round trips any bytes and never emits padding or + / (7.806125ms)
+✔ join puts each field in one word, enterprise fields only when given (10.116208ms)
+✔ link takes only a bare origin (0.147625ms)
+✔ replies parse into typed events (0.446042ms)
+✔ any byte stream split anywhere yields the same lines (7.245208ms)
+✔ an overlong line is dropped whole and the next line still parses (0.108417ms)
+✔ outgoing lines split into MTU sized chunks that rebuild the line (1.053417ms)
+✔ signal bars and CA lines (0.14575ms)
+✔ extractInvite handles full URLs, query params, hash fragments, and raw codes (0.481417ms)
+✔ generated service worker purges stale caches, skips /api, serves shell cache-first, and precaches clean shell (9.370334ms)
+✔ built PWA artifacts include valid manifest, icons, viewport-fit, and precached assets (2.643167ms)
+slate.setup: Slate is busy, writing again 1
+slate.setup: Slate is busy, writing again 2
+slate.setup: Slate is busy, writing again 1
+slate.setup: Slate is busy, writing again 2
+slate.setup: Slate is busy, writing again 3
+slate.setup: Slate is busy, writing again 4
+✔ a write Slate refuses while busy is retried with a growing wait (0.985333ms)
+✔ a write still refused after five tries, or failing for another reason, is not retried further (0.353292ms)
+✔ the device and the web app agree on base64url (1.073375ms)
+✔ the web app writes join lines the device parses back to the same fields (0.20875ms)
+✔ every device reply parses as the device means it (0.4745ms)
+✔ scan lines from the device read back as the scanned networks (0.163542ms)
+✔ the web app frames the device stream into the same lines (1.364041ms)
+(node:64948) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ connect authenticates the device socket and sends the 24 kHz hello first (2.29175ms)
+✔ without a token the socket opens on the page origin and relies on the owner cookie (2.28825ms)
+✔ a non websocket address reports a clear error before microphone access (1.13275ms)
+✔ Talk waits for a turn, transmits only its microphone frames, then sends end (1.355084ms)
+✔ releasing Talk before acknowledgement finishes the admitted recording (0.729375ms)
+✔ cancel invalidates a pending start and its late acknowledgement cannot open the microphone (0.862167ms)
+✔ a new start ignores the acknowledgement and frames from a cancelled start (1.443375ms)
+✔ stale and missing turn IDs cannot change the transcript, reply, tool, or approval (10.967792ms)
+✔ final transcript enters responding and every terminal event ends the current turn (1.78825ms)
+✔ approvals are sent only once for the current turn and current request (0.717958ms)
+✔ tool progress and approval requests reach the existing agent callback (0.494125ms)
+✔ announcements reach replies and enable speech only while idle (0.53575ms)
+✔ reply PCM16LE is decoded and adjacent chunks are scheduled without gaps (0.443666ms)
+✔ cancel, server cancellation, error, and new Talk stop scheduled audio (1.393958ms)
+✔ enableAudio resumes the audio context and exposes autoplay failure (0.44275ms)
+✔ a pending autoplay resume does not block the socket connection (0.401125ms)
+✔ display commands receive an explicit unsupported receipt (0.343041ms)
+✔ unexpected socket closure and error fail the connection with the reconnect message (0.687333ms)
+✔ disconnect closes the socket, microphone, processor, sources, and audio context (0.346875ms)
+✔ disconnect while microphone permission is pending stops the eventual stream (0.320625ms)
+✔ the microphone worklet emits 480 sample PCM16LE frames and resets partial frames on a new turn (0.976625ms)
+ℹ tests 64
+ℹ suites 0
+ℹ pass 63
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15195.500709
+
+✖ failing tests:
+
+test at web/tests/bench_parser.test.mjs:158:1
+✖ truncated frame resyncs cleanly to the next valid frame (45.745666ms)
+  Error: Property failed after 28 tests
+  { seed: -534979104, path: "27:1:3:4:1:0:0:0:0:0:0:0:0:0:0:0:0:0:0:2:0:0:0:0:0:0:0:0:0:0:0:0:1:1:2:2:3:1:1:2:2:1:0:2:2:1:1:1:1:2:1:1:1:4:0:0:0:0:3:3:2:3:5:6:108:0:0:0:0:0:0:0:0", endOnFailure: true }
+  Counterexample: [{"width":3,"height":7,"pixels":Uint16Array.from([0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,1,0])},1,"",{"width":17,"height":2,"pixels":Uint16Array.from([10256,10256,33294,65525,33294,33294,41426,10256,10256,33294,33294,65525,10256,33294,10256,33294,41426,41426,10256,10256,10256,33294,65525,10256,33294,33294,33294,10256,65525,41426,65525,65525,33294,10256])},[]]
+  Shrunk 72 time(s)
+  
+  Hint: Enable verbose mode in order to have the list of all failing values encountered during the run
+      at buildError (file:///private/tmp/wv28-q/web/node_modules/fast-check/lib/fast-check.js:2497:16)
+      at throwIfFailed (file:///private/tmp/wv28-q/web/node_modules/fast-check/lib/fast-check.js:2504:8)
+      at reportRunDetails (file:///private/tmp/wv28-q/web/node_modules/fast-check/lib/fast-check.js:2520:14)
+      at Module.assert (file:///private/tmp/wv28-q/web/node_modules/fast-check/lib/fast-check.js:2711:53)
+      at TestContext.<anonymous> (file:///private/tmp/wv28-q/web/tests/bench_parser.test.mjs:159:6)
+      at Test.runInAsyncScope (node:async_hooks:213:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12) {
+    [cause]: AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+    
+      assert.ok(screens.length >= 1)
+    
+        at file:///private/tmp/wv28-q/web/tests/bench_parser.test.mjs:173:16
+        at Property.predicate (file:///private/tmp/wv28-q/web/node_modules/fast-check/lib/fast-check.js:1379:99)
+        at Property.run (file:///private/tmp/wv28-q/web/node_modules/fast-check/lib/fast-check.js:1348:24)
+        at propertyExecution (file:///private/tmp/wv28-q/web/node_modules/fast-check/lib/fast-check.js:2589:23)
+        at run (file:///private/tmp/wv28-q/web/node_modules/fast-check/lib/fast-check.js:2685:91)
+        at runIt (file:///private/tmp/wv28-q/web/node_modules/fast-check/lib/fast-check.js:2582:15)
+        at check (file:///private/tmp/wv28-q/web/node_modules/fast-check/lib/fast-check.js:2701:14)
+        at Module.assert (file:///private/tmp/wv28-q/web/node_modules/fast-check/lib/fast-check.js:2706:14)
+        at TestContext.<anonymous> (file:///private/tmp/wv28-q/web/tests/bench_parser.test.mjs:159:6)
+        at Test.runInAsyncScope (node:async_hooks:213:14) {
+      generatedMessage: true,
+      code: 'ERR_ASSERTION',
+      actual: false,
+      expected: true,
+      operator: '==',
+      diff: 'simple'
+    }
+  }

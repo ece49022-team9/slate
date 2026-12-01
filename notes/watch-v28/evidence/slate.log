@@ -1,0 +1,1479 @@
+INFO:slate.cloud:slate.cloud: saved Hermes state to the volume
+INFO:     172.20.2.128:27374 - "GET /api/health HTTP/1.1" 204 No Content
+    GET /api/health -> 204 No Content  (duration: 173.4 ms, execution: 81.5 ms)
+INFO:slate.cloud:slate.cloud: saved Hermes state to the volume
+INFO:slate.cloud:slate.cloud: saved Hermes state to the volume
+INFO:slate.cloud:slate.cloud: saved Hermes state to the volume
+INFO:     172.20.2.128:18253 - "GET /api/health HTTP/1.1" 204 No Content
+    GET /api/health -> 204 No Content  (duration: 157.1 ms, execution: 81.7 ms)
+INFO:slate.cloud:slate.cloud: saved Hermes state to the volume
+Building image im-m7RZGU2tZ5iUFrfZpZbHns
+
+=> Step 0: FROM base
+
+=> Step 1: ENV PYTHONPATH=/opt/slate/server
+
+=> Step 2: ENV SLATE_APP=slate
+
+=> Step 3: ENV SLATE_LEDGER=modal:slate-ledger
+
+=> Step 4: ENV SLATE_TIME_ZONE=America/Indiana/Indianapolis
+
+=> Step 5: ENV SLATE_DEVICES=file:/data/slate/devices.json
+
+=> Step 6: ENV SLATE_WEB=/opt/slate/web
+
+=> Step 7: ENV SLATE_HERMES_HOME=/root/hermes-home
+
+=> Step 8: ENV HERMES_ALLOW_ROOT_GATEWAY=1
+
+=> Step 9: ENV SLATE_DEVICE_URL=http://127.0.0.1:8000
+
+=> Step 10: ENV SLATE_DEVICE_MODE=monty
+
+=> Step 11: ENV SLATE_TTS=gemini
+
+=> Step 12: ENV HERMES_WEB_DIST=/opt/hermes-web
+Saving image...
+Image saved, took 2.18s
+
+Built image im-m7RZGU2tZ5iUFrfZpZbHns in 4.84s
+
+
+Function 'Slate.*' (fu-ynq6PXuBrtNVJZCgkRFda8) is waiting to be scheduled on a CPU worker. We are actively working on acquiring more capacity for your workload.
+INFO:slate.cloud:slate.cloud: saved Hermes state to the volume
+2026-12-01 17:52:01,298 WARNING gateway.run: Shutdown context: signal=SIGINT under_systemd=no parent_pid=2 parent_name=python loadavg_1m=0.00
+INFO slate.voice.session: Device 0d2eef9615124d969ee159813fcaba22 disconnected
+2026-12-01 17:52:01,344 WARNING gateway.run: Shutdown context: signal=SIGTERM under_systemd=no parent_pid=2 parent_name=python loadavg_1m=0.00
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [252]
+slate.browser: authenticated Modal Chromium ready (sb-dyrruC431uPWg2rCFfmK4S); run make browser-stop when done
+slate.browser: Modal Chromium stopped
+INFO:slate.cloud:slate.cloud: saved Hermes state to the volume
+CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 3106.2 s)
+/pkg/modal/client.py:278: UserWarning: The following credential settings are ignored inside containers: MODAL_TOKEN_ID, MODAL_TOKEN_SECRET
+  warnings.warn(
+INFO:slate.cloud:slate.cloud: restored Hermes state from the volume
+⚠ install out of sync (ffmpeg: not installed or outdated; node: not installed or outdated; npm: not installed or outdated; ripgrep: not installed or outdated) — this unknown-managed install must rebuild the artifact to fix
+/pkg/modal/client.py:278: UserWarning: The following credential settings are ignored inside containers: MODAL_TOKEN_ID, MODAL_TOKEN_SECRET
+  warnings.warn(
+┌─────────────────────────────────────────────────────────┐
+│           ☤ Hermes Gateway Starting...                 │
+├─────────────────────────────────────────────────────────┤
+│  Messaging platforms + cron scheduler                    │
+│  Press Ctrl+C to stop                                   │
+└─────────────────────────────────────────────────────────┘
+
+INFO:httpx:HTTP Request: GET https://a-ta-01m8sbrzp2xmnsrccr12zpcads-jjfyt-ti4dorv1dyifgpittpyklnihf.w.modal.host/json/version "HTTP/1.1 401 Unauthorized"
+INFO:httpx:HTTP Request: GET https://a-ta-01m8sbrzp2xmnsrccr12zpcads-jjfyt-ti4dorv1dyifgpittpyklnihf.w.modal.host/json/version "HTTP/1.1 200 OK"
+INFO:slate.cloud:slate.cloud: Hermes gateway ready
+INFO:httpx:HTTP Request: POST http://127.0.0.1:8642/api/sessions "HTTP/1.1 201 Created"
+INFO:httpx:HTTP Request: POST http://127.0.0.1:8642/v1/runs "HTTP/1.1 202 Accepted"
+INFO:slate.agent:Run run_60d52ed041404a2898ce1cd0c096d7a1 started: session=api_1796147551_1246ce48 provider=openai-codex model=gpt-6.1-sol
+⚠ install out of sync (ffmpeg: not installed or outdated; node: not installed or outdated; npm: not installed or outdated; ripgrep: not installed or outdated) — this unknown-managed install must rebuild the artifact to fix
+→ Using web dist from HERMES_WEB_DIST: /opt/hermes-web
+HERMES_DASHBOARD_READY port=9119
+  Hermes Web UI → http://0.0.0.0:9119
+INFO:httpx:HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_60d52ed041404a2898ce1cd0c096d7a1/events "HTTP/1.1 200 OK"
+INFO:slate.agent:Run run_60d52ed041404a2898ce1cd0c096d7a1: message.delta
+INFO:slate.agent:Run run_60d52ed041404a2898ce1cd0c096d7a1: reasoning.available
+INFO:slate.agent:Run run_60d52ed041404a2898ce1cd0c096d7a1: run.completed
+INFO:httpx:HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_60d52ed041404a2898ce1cd0c096d7a1 "HTTP/1.1 200 OK"
+INFO:slate.cloud:slate.cloud: Hermes warm-up took 13.8 s
+INFO:     Started server process [253]
+INFO:     Waiting for application startup.
+INFO slate.tasks.store: slate.tasks.store: ledger in Modal Dict slate-ledger
+/pkg/modal/client.py:278: UserWarning: The following credential settings are ignored inside containers: MODAL_TOKEN_ID, MODAL_TOKEN_SECRET
+  warnings.warn(
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 0dc64cde577b492087814f5825337ec8
+INFO slate.tasks.store: slate.tasks.store: ledger in file /data/slate/devices.json
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+INFO:slate.cloud:slate.cloud: exposing the Hermes API behind its key
+INFO:slate.cloud:slate.cloud: exposing the Hermes dashboard behind its login
+INFO:     172.20.37.62:43631 - "GET / HTTP/1.1" 200 OK
+INFO:     172.20.37.62:28504 - "GET / HTTP/1.1" 200 OK
+INFO:     172.20.37.62:20136 - "WebSocket /api/device/socket" [accepted]
+INFO:     connection open
+INFO slate.voice.api: Device socket closed before hello
+INFO:     172.20.37.62:63883 - "WebSocket /api/device/socket" [accepted]
+INFO:     connection open
+INFO:     172.20.37.62:28696 - "WebSocket /api/device/socket" [accepted]
+INFO:     connection open
+INFO slate.voice.api: Device socket closed before hello
+INFO slate.voice.api: Device socket closed before hello
+INFO:     172.20.37.62:52427 - "GET /api/warm HTTP/1.1" 401 Unauthorized
+    GET / -> 200 OK  (duration: 55.3 s, execution: 261.4 ms)
+    GET / -> 200 OK  (duration: 33.9 s, execution: 257.3 ms)
+    GET /api/warm -> 401 Unauthorized  (duration: 277.9 ms, execution: 178.0 ms)
+INFO:     172.20.37.62:26220 - "WebSocket /api/device/socket" [accepted]
+INFO:     connection open
+INFO slate.voice.api: Device e713e322a1d4469cad5e0da069a42e63 connected at 16000 Hz with opus audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO slate.voice.session: Sent device e713e322a1d4469cad5e0da069a42e63 its time zone EST5EDT,M3.2.0,M11.1.0
+INFO slate.voice.client: slate.voice.warm: slate-stt ready after 8.7 s
+INFO:     172.20.37.62:16590 - "GET / HTTP/1.1" 200 OK
+    GET / -> 200 OK  (duration: 281.6 ms, execution: 180.5 ms)
+INFO:     172.20.37.62:17852 - "GET /api/health HTTP/1.1" 204 No Content
+    GET /api/health -> 204 No Content  (duration: 197.9 ms, execution: 94.1 ms)
+INFO:     172.20.37.62:27144 - "GET /health HTTP/1.1" 404 Not Found
+INFO:     172.20.37.62:34540 - "GET /sw.js HTTP/1.1" 200 OK
+    GET /health -> 404 Not Found  (duration: 283.1 ms, execution: 180.3 ms)
+    GET /sw.js -> 200 OK  (duration: 284.6 ms, execution: 179.7 ms)
+2026-12-01 12:10:08-05:00 INFO:slate.cloud:slate.cloud: saved Hermes state to the volume
+2026-12-01 12:14:20-05:00 INFO slate.voice.client: slate.voice.warm: stopped keeping slate-stt warm after 600 s without a turn
+2026-12-01 12:15:11-05:00 INFO:slate.cloud:slate.cloud: saved Hermes state to the volume
+2026-12-01 12:15:17-05:00 INFO:     172.20.2.128:22104 - "GET /api/health HTTP/1.1" 204 No Content
+2026-12-01 12:15:17-05:00     GET /api/health -> 204 No Content  (duration: 167.2 ms, execution: 87.7 ms)
+2026-12-01 12:15:21-05:00 INFO:     172.20.2.128:31570 - "GET /api/health HTTP/1.1" 204 No Content
+2026-12-01 12:15:21-05:00     GET /api/health -> 204 No Content  (duration: 155.4 ms, execution: 77.4 ms)
+2026-12-01 12:20:18-05:00 INFO:slate.cloud:slate.cloud: saved Hermes state to the volume
+2026-12-01 12:25:21-05:00 INFO:slate.cloud:slate.cloud: saved Hermes state to the volume
+2026-12-01 12:30:11-05:00 INFO:     172.20.2.128:27374 - "GET /api/health HTTP/1.1" 204 No Content
+2026-12-01 12:30:11-05:00     GET /api/health -> 204 No Content  (duration: 173.4 ms, execution: 81.5 ms)
+2026-12-01 12:30:24-05:00 INFO:slate.cloud:slate.cloud: saved Hermes state to the volume
+2026-12-01 12:35:27-05:00 INFO:slate.cloud:slate.cloud: saved Hermes state to the volume
+2026-12-01 12:40:36-05:00 INFO:slate.cloud:slate.cloud: saved Hermes state to the volume
+2026-12-01 12:45:10-05:00 INFO:     172.20.2.128:18253 - "GET /api/health HTTP/1.1" 204 No Content
+2026-12-01 12:45:10-05:00     GET /api/health -> 204 No Content  (duration: 157.1 ms, execution: 81.7 ms)
+2026-12-01 12:45:42-05:00 INFO:slate.cloud:slate.cloud: saved Hermes state to the volume
+2026-12-01 12:50:50-05:00 INFO:slate.cloud:slate.cloud: saved Hermes state to the volume
+2026-12-01 12:52:01-05:00 2026-12-01 17:52:01,298 WARNING gateway.run: Shutdown context: signal=SIGINT under_systemd=no parent_pid=2 parent_name=python loadavg_1m=0.00
+2026-12-01 12:52:01-05:00 INFO slate.voice.session: Device 0d2eef9615124d969ee159813fcaba22 disconnected
+2026-12-01 12:52:01-05:00 2026-12-01 17:52:01,344 WARNING gateway.run: Shutdown context: signal=SIGTERM under_systemd=no parent_pid=2 parent_name=python loadavg_1m=0.00
+2026-12-01 12:52:01-05:00 INFO:     Shutting down
+2026-12-01 12:52:01-05:00 INFO:     Waiting for application shutdown.
+2026-12-01 12:52:01-05:00 INFO:     Application shutdown complete.
+2026-12-01 12:52:01-05:00 INFO:     Finished server process [252]
+2026-12-01 12:52:01-05:00 slate.browser: authenticated Modal Chromium ready (sb-dyrruC431uPWg2rCFfmK4S); run make browser-stop when done
+2026-12-01 12:52:01-05:00 slate.browser: Modal Chromium stopped
+2026-12-01 12:52:10-05:00 INFO:slate.cloud:slate.cloud: saved Hermes state to the volume
+2026-12-01 12:52:11-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 3106.2 s)
+2026-12-01 12:52:17-05:00 /pkg/modal/client.py:278: UserWarning: The following credential settings are ignored inside containers: MODAL_TOKEN_ID, MODAL_TOKEN_SECRET
+2026-12-01 12:52:17-05:00   warnings.warn(
+2026-12-01 12:52:20-05:00 INFO:slate.cloud:slate.cloud: restored Hermes state from the volume
+2026-12-01 12:52:22-05:00 ⚠ install out of sync (ffmpeg: not installed or outdated; node: not installed or outdated; npm: not installed or outdated; ripgrep: not installed or outdated) — this unknown-managed install must rebuild the artifact to fix
+2026-12-01 12:52:22-05:00 /pkg/modal/client.py:278: UserWarning: The following credential settings are ignored inside containers: MODAL_TOKEN_ID, MODAL_TOKEN_SECRET
+2026-12-01 12:52:22-05:00   warnings.warn(
+2026-12-01 12:52:25-05:00 ┌─────────────────────────────────────────────────────────┐
+2026-12-01 12:52:25-05:00 │           ☤ Hermes Gateway Starting...                 │
+2026-12-01 12:52:25-05:00 ├─────────────────────────────────────────────────────────┤
+2026-12-01 12:52:25-05:00 │  Messaging platforms + cron scheduler                    │
+2026-12-01 12:52:25-05:00 │  Press Ctrl+C to stop                                   │
+2026-12-01 12:52:25-05:00 └─────────────────────────────────────────────────────────┘
+2026-12-01 12:52:25-05:00 
+2026-12-01 12:52:27-05:00 INFO:httpx:HTTP Request: GET https://a-ta-01m8sbrzp2xmnsrccr12zpcads-jjfyt-ti4dorv1dyifgpittpyklnihf.w.modal.host/json/version "HTTP/1.1 401 Unauthorized"
+2026-12-01 12:52:28-05:00 INFO:httpx:HTTP Request: GET https://a-ta-01m8sbrzp2xmnsrccr12zpcads-jjfyt-ti4dorv1dyifgpittpyklnihf.w.modal.host/json/version "HTTP/1.1 200 OK"
+2026-12-01 12:52:31-05:00 INFO:slate.cloud:slate.cloud: Hermes gateway ready
+2026-12-01 12:52:31-05:00 INFO:httpx:HTTP Request: POST http://127.0.0.1:8642/api/sessions "HTTP/1.1 201 Created"
+2026-12-01 12:52:31-05:00 INFO:httpx:HTTP Request: POST http://127.0.0.1:8642/v1/runs "HTTP/1.1 202 Accepted"
+2026-12-01 12:52:31-05:00 INFO:slate.agent:Run run_60d52ed041404a2898ce1cd0c096d7a1 started: session=api_1796147551_1246ce48 provider=openai-codex model=gpt-6.1-sol
+2026-12-01 12:52:32-05:00 ⚠ install out of sync (ffmpeg: not installed or outdated; node: not installed or outdated; npm: not installed or outdated; ripgrep: not installed or outdated) — this unknown-managed install must rebuild the artifact to fix
+2026-12-01 12:52:33-05:00 → Using web dist from HERMES_WEB_DIST: /opt/hermes-web
+2026-12-01 12:52:35-05:00 HERMES_DASHBOARD_READY port=9119
+2026-12-01 12:52:35-05:00   Hermes Web UI → http://0.0.0.0:9119
+2026-12-01 12:52:37-05:00 INFO:httpx:HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_60d52ed041404a2898ce1cd0c096d7a1/events "HTTP/1.1 200 OK"
+2026-12-01 12:52:45-05:00 INFO:slate.agent:Run run_60d52ed041404a2898ce1cd0c096d7a1: message.delta
+2026-12-01 12:52:45-05:00 INFO:slate.agent:Run run_60d52ed041404a2898ce1cd0c096d7a1: reasoning.available
+2026-12-01 12:52:45-05:00 INFO:slate.agent:Run run_60d52ed041404a2898ce1cd0c096d7a1: run.completed
+2026-12-01 12:52:45-05:00 INFO:httpx:HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_60d52ed041404a2898ce1cd0c096d7a1 "HTTP/1.1 200 OK"
+2026-12-01 12:52:45-05:00 INFO:slate.cloud:slate.cloud: Hermes warm-up took 13.8 s
+2026-12-01 12:52:47-05:00 INFO:     Started server process [253]
+2026-12-01 12:52:47-05:00 INFO:     Waiting for application startup.
+2026-12-01 12:52:47-05:00 INFO slate.tasks.store: slate.tasks.store: ledger in Modal Dict slate-ledger
+2026-12-01 12:52:47-05:00 /pkg/modal/client.py:278: UserWarning: The following credential settings are ignored inside containers: MODAL_TOKEN_ID, MODAL_TOKEN_SECRET
+2026-12-01 12:52:47-05:00   warnings.warn(
+2026-12-01 12:52:48-05:00 INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+2026-12-01 12:52:48-05:00 INFO slate.tasks: slate.tasks: started on boot 0dc64cde577b492087814f5825337ec8
+2026-12-01 12:52:48-05:00 INFO slate.tasks.store: slate.tasks.store: ledger in file /data/slate/devices.json
+2026-12-01 12:52:49-05:00 INFO:     Application startup complete.
+2026-12-01 12:52:49-05:00 INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+2026-12-01 12:52:49-05:00 INFO:slate.cloud:slate.cloud: exposing the Hermes API behind its key
+2026-12-01 12:52:49-05:00 INFO:slate.cloud:slate.cloud: exposing the Hermes dashboard behind its login
+2026-12-01 12:52:49-05:00 INFO:     172.20.37.62:43631 - "GET / HTTP/1.1" 200 OK
+2026-12-01 12:52:49-05:00 INFO:     172.20.37.62:28504 - "GET / HTTP/1.1" 200 OK
+2026-12-01 12:52:49-05:00 INFO:     172.20.37.62:20136 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 12:52:49-05:00 INFO:     connection open
+2026-12-01 12:52:49-05:00 INFO slate.voice.api: Device socket closed before hello
+2026-12-01 12:52:49-05:00 INFO:     172.20.37.62:63883 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 12:52:49-05:00 INFO:     connection open
+2026-12-01 12:52:49-05:00 INFO:     172.20.37.62:28696 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 12:52:49-05:00 INFO:     connection open
+2026-12-01 12:52:49-05:00 INFO slate.voice.api: Device socket closed before hello
+2026-12-01 12:52:49-05:00 INFO slate.voice.api: Device socket closed before hello
+2026-12-01 12:52:49-05:00     GET / -> 200 OK  (duration: 55.3 s, execution: 261.4 ms)
+2026-12-01 12:52:49-05:00     GET / -> 200 OK  (duration: 33.9 s, execution: 257.3 ms)
+2026-12-01 12:52:49-05:00 INFO:     172.20.37.62:52427 - "GET /api/warm HTTP/1.1" 401 Unauthorized
+2026-12-01 12:52:49-05:00     GET /api/warm -> 401 Unauthorized  (duration: 277.9 ms, execution: 178.0 ms)
+2026-12-01 12:52:51-05:00 INFO:     172.20.37.62:26220 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 12:52:51-05:00 INFO:     connection open
+2026-12-01 12:52:51-05:00 INFO slate.voice.api: Device e713e322a1d4469cad5e0da069a42e63 connected at 16000 Hz with opus audio
+2026-12-01 12:52:51-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 12:52:51-05:00 INFO slate.voice.session: Sent device e713e322a1d4469cad5e0da069a42e63 its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 12:53:00-05:00 INFO slate.voice.client: slate.voice.warm: slate-stt ready after 8.7 s
+2026-12-01 12:53:38-05:00 INFO:     172.20.37.62:16590 - "GET / HTTP/1.1" 200 OK
+2026-12-01 12:53:39-05:00     GET / -> 200 OK  (duration: 281.6 ms, execution: 180.5 ms)
+2026-12-01 12:53:39-05:00 INFO:     172.20.37.62:17852 - "GET /api/health HTTP/1.1" 204 No Content
+2026-12-01 12:53:39-05:00     GET /api/health -> 204 No Content  (duration: 197.9 ms, execution: 94.1 ms)
+2026-12-01 12:53:39-05:00 INFO:     172.20.37.62:27144 - "GET /health HTTP/1.1" 404 Not Found
+2026-12-01 12:53:39-05:00     GET /health -> 404 Not Found  (duration: 283.1 ms, execution: 180.3 ms)
+2026-12-01 12:53:39-05:00 INFO:     172.20.37.62:34540 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 12:53:39-05:00     GET /sw.js -> 200 OK  (duration: 284.6 ms, execution: 179.7 ms)
+2026-12-01 12:53:59-05:00 INFO:     172.20.37.62:39715 - "GET /api/warm HTTP/1.1" 401 Unauthorized
+2026-12-01 12:53:59-05:00     GET /api/warm -> 401 Unauthorized  (duration: 278.5 ms, execution: 176.4 ms)
+2026-12-01 12:53:59-05:00 INFO:     172.20.37.62:35624 - "GET /api/warm HTTP/1.1" 200 OK
+2026-12-01 12:53:59-05:00     GET /api/warm -> 200 OK  (duration: 193.5 ms, execution: 90.6 ms)
+2026-12-01 12:53:59-05:00 INFO:     172.20.37.62:54075 - "POST /api/warm HTTP/1.1" 422 Unprocessable Entity
+2026-12-01 12:53:59-05:00    POST /api/warm -> 422 Unprocessable Entity  (duration: 274.1 ms, execution: 174.8 ms)
+2026-12-01 12:53:59-05:00 INFO:     172.20.37.62:56995 - "GET /api/voice/reports HTTP/1.1" 200 OK
+2026-12-01 12:53:59-05:00     GET /api/voice/reports -> 200 OK  (duration: 199.4 ms, execution: 96.5 ms)
+2026-12-01 12:54:05-05:00 INFO:     172.20.37.62:31782 - "POST /api/warm HTTP/1.1" 401 Unauthorized
+2026-12-01 12:54:05-05:00    POST /api/warm -> 401 Unauthorized  (duration: 366.6 ms, execution: 265.0 ms)
+2026-12-01 12:54:05-05:00 INFO:     172.20.37.62:64509 - "POST /api/warm HTTP/1.1" 401 Unauthorized
+2026-12-01 12:54:05-05:00    POST /api/warm -> 401 Unauthorized  (duration: 361.7 ms, execution: 259.6 ms)
+2026-12-01 12:54:56-05:00 INFO:     172.20.37.62:43845 - "GET /manifest.webmanifest HTTP/1.1" 200 OK
+2026-12-01 12:54:57-05:00     GET /manifest.webmanifest -> 200 OK  (duration: 285.6 ms, execution: 184.5 ms)
+2026-12-01 12:55:06-05:00 INFO:     172.20.37.62:46774 - "GET / HTTP/1.1" 200 OK
+2026-12-01 12:55:07-05:00     GET / -> 200 OK  (duration: 279.1 ms, execution: 178.7 ms)
+2026-12-01 12:55:07-05:00 INFO:     172.20.37.62:49423 - "GET /api/health HTTP/1.1" 204 No Content
+2026-12-01 12:55:07-05:00     GET /api/health -> 204 No Content  (duration: 194.9 ms, execution: 94.2 ms)
+2026-12-01 12:55:07-05:00 INFO:     172.20.37.62:29450 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 12:55:07-05:00     GET /sw.js -> 200 OK  (duration: 196.7 ms, execution: 95.8 ms)
+2026-12-01 12:55:07-05:00 INFO:     172.20.37.62:23638 - "GET /manifest.webmanifest HTTP/1.1" 200 OK
+2026-12-01 12:55:07-05:00     GET /manifest.webmanifest -> 200 OK  (duration: 280.1 ms, execution: 179.9 ms)
+2026-12-01 12:55:07-05:00 INFO:     172.20.37.62:33588 - "GET /api/warm HTTP/1.1" 401 Unauthorized
+2026-12-01 12:55:08-05:00     GET /api/warm -> 401 Unauthorized  (duration: 283.7 ms, execution: 179.2 ms)
+2026-12-01 12:55:07-05:00 INFO:     172.20.37.62:18107 - "GET /api/warm HTTP/1.1" 200 OK
+2026-12-01 12:55:08-05:00     GET /api/warm -> 200 OK  (duration: 279.8 ms, execution: 177.7 ms)
+2026-12-01 12:55:10-05:00 INFO:     172.20.37.62:50591 - "GET / HTTP/1.1" 200 OK
+2026-12-01 12:55:10-05:00 INFO:     172.20.37.62:44894 - "GET /assets/index-CaqKIznz.js HTTP/1.1" 200 OK
+2026-12-01 12:55:10-05:00     GET / -> 200 OK  (duration: 288.5 ms, execution: 182.6 ms)
+2026-12-01 12:55:10-05:00 INFO:     172.20.37.62:36043 - "GET /api/bootstrap HTTP/1.1" 200 OK
+2026-12-01 12:55:10-05:00 INFO:     172.20.37.62:45021 - "GET /fonts/FragmentMono-400.woff2 HTTP/1.1" 200 OK
+2026-12-01 12:55:10-05:00     GET /assets/index-CaqKIznz.js -> 200 OK  (duration: 282.5 ms, execution: 183.1 ms)
+2026-12-01 12:55:10-05:00     GET /api/bootstrap -> 200 OK  (duration: 367.9 ms, execution: 184.2 ms)
+2026-12-01 12:55:10-05:00     GET /fonts/FragmentMono-400.woff2 -> 200 OK  (duration: 361.9 ms, execution: 184.7 ms)
+2026-12-01 12:55:10-05:00 INFO:     172.20.37.62:23797 - "GET /fonts/InterTight-500.woff2 HTTP/1.1" 200 OK
+2026-12-01 12:55:10-05:00 INFO:     172.20.37.62:32525 - "GET /fonts/InterTight-400.woff2 HTTP/1.1" 200 OK
+2026-12-01 12:55:10-05:00     GET /fonts/InterTight-500.woff2 -> 200 OK  (duration: 281.9 ms, execution: 183.5 ms)
+2026-12-01 12:55:10-05:00     GET /fonts/InterTight-400.woff2 -> 200 OK  (duration: 371.6 ms, execution: 184.9 ms)
+2026-12-01 12:55:10-05:00 INFO:     172.20.37.62:20834 - "GET /icons/favicon.svg HTTP/1.1" 200 OK
+2026-12-01 12:55:11-05:00 INFO:     172.20.37.62:17206 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 12:55:11-05:00     GET /icons/favicon.svg -> 200 OK  (duration: 280.5 ms, execution: 180.1 ms)
+2026-12-01 12:55:11-05:00     GET /sw.js -> 200 OK  (duration: 335.6 ms, execution: 183.4 ms)
+2026-12-01 12:55:11-05:00 INFO:     172.20.37.62:21283 - "GET /index.html HTTP/1.1" 200 OK
+2026-12-01 12:55:11-05:00 INFO:     172.20.37.62:37008 - "GET /fonts/FragmentMono-400.woff2 HTTP/1.1" 304 Not Modified
+2026-12-01 12:55:11-05:00     GET /index.html -> 200 OK  (duration: 282.9 ms, execution: 181.9 ms)
+2026-12-01 12:55:11-05:00     GET /fonts/FragmentMono-400.woff2 -> 304 Not Modified  (duration: 199.6 ms, execution: 97.2 ms)
+2026-12-01 12:55:11-05:00 INFO:     172.20.37.62:19963 - "GET /fonts/InterTight-400.woff2 HTTP/1.1" 304 Not Modified
+2026-12-01 12:55:11-05:00 INFO:     172.20.37.62:61708 - "GET /fonts/InterTight-500.woff2 HTTP/1.1" 304 Not Modified
+2026-12-01 12:55:11-05:00     GET /fonts/InterTight-400.woff2 -> 304 Not Modified  (duration: 288.8 ms, execution: 99.5 ms)
+2026-12-01 12:55:11-05:00     GET /fonts/InterTight-500.woff2 -> 304 Not Modified  (duration: 290.8 ms, execution: 100.2 ms)
+2026-12-01 12:55:11-05:00 INFO:     172.20.37.62:63529 - "GET /icons/favicon.svg HTTP/1.1" 304 Not Modified
+2026-12-01 12:55:11-05:00     GET /icons/favicon.svg -> 304 Not Modified  (duration: 248.1 ms, execution: 92.3 ms)
+2026-12-01 12:55:11-05:00 INFO:     172.20.37.62:32001 - "GET /manifest.webmanifest HTTP/1.1" 200 OK
+2026-12-01 12:55:11-05:00     GET /manifest.webmanifest -> 200 OK  (duration: 313.2 ms, execution: 177.2 ms)
+2026-12-01 12:55:11-05:00 INFO:     172.20.37.62:36754 - "GET /assets/Bench-BNFIkKcS.js HTTP/1.1" 200 OK
+2026-12-01 12:55:11-05:00 INFO:     172.20.37.62:27283 - "GET /assets/DevHub-tmtW-0uv.js HTTP/1.1" 200 OK
+2026-12-01 12:55:11-05:00 INFO:     172.20.37.62:48076 - "GET /assets/FirstTurn-DUbsQQVr.js HTTP/1.1" 200 OK
+2026-12-01 12:55:11-05:00 INFO:     172.20.37.62:33593 - "GET /assets/voice-CvzNKAH5.js HTTP/1.1" 200 OK
+2026-12-01 12:55:11-05:00 INFO:     172.20.37.62:24445 - "GET /assets/protocol-Fy_SVQ7R.js HTTP/1.1" 200 OK
+2026-12-01 12:55:11-05:00 INFO:     172.20.37.62:37777 - "GET /assets/demo-3NzWc8iD.js HTTP/1.1" 200 OK
+2026-12-01 12:55:11-05:00 INFO:     172.20.37.62:33545 - "GET /assets/Setup-CJyNM4wY.js HTTP/1.1" 200 OK
+2026-12-01 12:55:11-05:00 INFO:     172.20.37.62:35170 - "GET /assets/DevicePage-47NQQhuA.js HTTP/1.1" 200 OK
+2026-12-01 12:55:11-05:00 INFO:     172.20.37.62:54230 - "GET /assets/WifiStep-D_PHCai8.js HTTP/1.1" 200 OK
+2026-12-01 12:55:12-05:00     GET /assets/Bench-BNFIkKcS.js -> 200 OK  (duration: 284.0 ms, execution: 178.5 ms)
+2026-12-01 12:55:12-05:00     GET /assets/FirstTurn-DUbsQQVr.js -> 200 OK  (duration: 397.6 ms, execution: 197.9 ms)
+2026-12-01 12:55:12-05:00     GET /assets/protocol-Fy_SVQ7R.js -> 200 OK  (duration: 412.0 ms, execution: 200.1 ms)
+2026-12-01 12:55:12-05:00     GET /assets/voice-CvzNKAH5.js -> 200 OK  (duration: 405.7 ms, execution: 203.6 ms)
+2026-12-01 12:55:12-05:00     GET /assets/Setup-CJyNM4wY.js -> 200 OK  (duration: 462.4 ms, execution: 240.7 ms)
+2026-12-01 12:55:12-05:00     GET /assets/WifiStep-D_PHCai8.js -> 200 OK  (duration: 461.1 ms, execution: 223.4 ms)
+2026-12-01 12:55:12-05:00     GET /assets/demo-3NzWc8iD.js -> 200 OK  (duration: 460.5 ms, execution: 242.4 ms)
+2026-12-01 12:55:12-05:00     GET /assets/DevicePage-47NQQhuA.js -> 200 OK  (duration: 460.7 ms, execution: 227.6 ms)
+2026-12-01 12:55:12-05:00     GET /assets/DevHub-tmtW-0uv.js -> 200 OK  (duration: 385.9 ms, execution: 190.6 ms)
+2026-12-01 12:55:18-05:00 INFO:     172.20.37.62:47288 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 12:55:19-05:00     GET /sw.js -> 200 OK  (duration: 284.2 ms, execution: 181.2 ms)
+2026-12-01 12:55:19-05:00 INFO:     172.20.37.62:48319 - "HEAD / HTTP/1.1" 200 OK
+2026-12-01 12:55:19-05:00    HEAD / -> 200 OK  (duration: 204.5 ms, execution: 95.6 ms)
+2026-12-01 12:55:19-05:00 INFO:     172.20.37.62:37305 - "HEAD /assets/index-CaqKIznz.js HTTP/1.1" 200 OK
+2026-12-01 12:55:19-05:00    HEAD /assets/index-CaqKIznz.js -> 200 OK  (duration: 197.2 ms, execution: 96.6 ms)
+2026-12-01 12:55:23-05:00 INFO:     172.20.37.62:32033 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 12:55:23-05:00     GET /sw.js -> 200 OK  (duration: 281.0 ms, execution: 181.1 ms)
+2026-12-01 12:55:23-05:00 INFO:     172.20.37.62:37239 - "GET /assets/Bench-BNFIkKcS.js HTTP/1.1" 200 OK
+2026-12-01 12:55:23-05:00     GET /assets/Bench-BNFIkKcS.js -> 200 OK  (duration: 279.1 ms, execution: 182.7 ms)
+2026-12-01 12:55:23-05:00 INFO:     172.20.37.62:25070 - "GET /assets/DevHub-tmtW-0uv.js HTTP/1.1" 200 OK
+2026-12-01 12:55:23-05:00     GET /assets/DevHub-tmtW-0uv.js -> 200 OK  (duration: 280.7 ms, execution: 179.4 ms)
+2026-12-01 12:55:23-05:00 INFO:     172.20.37.62:27738 - "GET /assets/DevicePage-47NQQhuA.js HTTP/1.1" 200 OK
+2026-12-01 12:55:24-05:00     GET /assets/DevicePage-47NQQhuA.js -> 200 OK  (duration: 282.3 ms, execution: 183.0 ms)
+2026-12-01 12:55:24-05:00 INFO:     172.20.37.62:16443 - "GET /assets/FirstTurn-DUbsQQVr.js HTTP/1.1" 200 OK
+2026-12-01 12:55:24-05:00     GET /assets/FirstTurn-DUbsQQVr.js -> 200 OK  (duration: 304.2 ms, execution: 181.6 ms)
+2026-12-01 12:55:24-05:00 INFO:     172.20.37.62:17085 - "GET /assets/Setup-CJyNM4wY.js HTTP/1.1" 200 OK
+2026-12-01 12:55:24-05:00     GET /assets/Setup-CJyNM4wY.js -> 200 OK  (duration: 283.9 ms, execution: 179.7 ms)
+2026-12-01 12:55:24-05:00 INFO:     172.20.37.62:39779 - "GET /assets/WifiStep-D_PHCai8.js HTTP/1.1" 200 OK
+2026-12-01 12:55:24-05:00     GET /assets/WifiStep-D_PHCai8.js -> 200 OK  (duration: 280.7 ms, execution: 179.6 ms)
+2026-12-01 12:55:24-05:00 INFO:     172.20.37.62:26166 - "GET /assets/demo-3NzWc8iD.js HTTP/1.1" 200 OK
+2026-12-01 12:55:24-05:00     GET /assets/demo-3NzWc8iD.js -> 200 OK  (duration: 281.9 ms, execution: 183.0 ms)
+2026-12-01 12:55:24-05:00 INFO:     172.20.37.62:47968 - "GET /assets/index-CaqKIznz.js HTTP/1.1" 200 OK
+2026-12-01 12:55:25-05:00     GET /assets/index-CaqKIznz.js -> 200 OK  (duration: 284.8 ms, execution: 182.1 ms)
+2026-12-01 12:55:25-05:00 INFO:     172.20.37.62:20719 - "GET /assets/protocol-Fy_SVQ7R.js HTTP/1.1" 200 OK
+2026-12-01 12:55:25-05:00     GET /assets/protocol-Fy_SVQ7R.js -> 200 OK  (duration: 191.7 ms, execution: 94.7 ms)
+2026-12-01 12:55:25-05:00 INFO:     172.20.37.62:59857 - "GET /assets/voice-CvzNKAH5.js HTTP/1.1" 200 OK
+2026-12-01 12:55:25-05:00     GET /assets/voice-CvzNKAH5.js -> 200 OK  (duration: 288.7 ms, execution: 181.5 ms)
+2026-12-01 12:55:25-05:00 INFO:     172.20.37.62:54679 - "GET /fonts/FragmentMono-400.woff2 HTTP/1.1" 200 OK
+2026-12-01 12:55:25-05:00     GET /fonts/FragmentMono-400.woff2 -> 200 OK  (duration: 279.6 ms, execution: 180.5 ms)
+2026-12-01 12:55:25-05:00 INFO:     172.20.37.62:50295 - "GET /fonts/InterTight-400.woff2 HTTP/1.1" 200 OK
+2026-12-01 12:55:26-05:00     GET /fonts/InterTight-400.woff2 -> 200 OK  (duration: 280.9 ms, execution: 181.9 ms)
+2026-12-01 12:55:26-05:00 INFO:     172.20.37.62:41593 - "GET /fonts/InterTight-500.woff2 HTTP/1.1" 200 OK
+2026-12-01 12:55:26-05:00     GET /fonts/InterTight-500.woff2 -> 200 OK  (duration: 281.8 ms, execution: 184.3 ms)
+2026-12-01 12:55:26-05:00 INFO:     172.20.37.62:21762 - "GET /icons/favicon.svg HTTP/1.1" 200 OK
+2026-12-01 12:55:26-05:00     GET /icons/favicon.svg -> 200 OK  (duration: 201.3 ms, execution: 97.6 ms)
+2026-12-01 12:55:26-05:00 INFO:     172.20.37.62:63284 - "GET /manifest.webmanifest HTTP/1.1" 200 OK
+2026-12-01 12:55:26-05:00     GET /manifest.webmanifest -> 200 OK  (duration: 283.5 ms, execution: 179.6 ms)
+2026-12-01 12:55:39-05:00 INFO:     172.20.37.62:19827 - "GET /api/owner HTTP/1.1" 200 OK
+2026-12-01 12:55:39-05:00     GET /api/owner -> 200 OK  (duration: 283.0 ms, execution: 178.5 ms)
+2026-12-01 12:55:39-05:00 INFO:     172.20.37.62:52022 - "GET /api/bootstrap HTTP/1.1" 200 OK
+2026-12-01 12:55:40-05:00     GET /api/bootstrap -> 200 OK  (duration: 322.9 ms, execution: 226.0 ms)
+2026-12-01 12:55:40-05:00 INFO:     172.20.37.62:45739 - "GET /api/devices HTTP/1.1" 401 Unauthorized
+2026-12-01 12:55:40-05:00     GET /api/devices -> 401 Unauthorized  (duration: 281.9 ms, execution: 181.5 ms)
+2026-12-01 12:55:40-05:00 INFO:     172.20.37.62:26984 - "GET /api/events HTTP/1.1" 401 Unauthorized
+2026-12-01 12:55:40-05:00     GET /api/events -> 401 Unauthorized  (duration: 277.5 ms, execution: 179.3 ms)
+2026-12-01 12:55:40-05:00 INFO:     172.20.37.62:16141 - "GET /api/tasks HTTP/1.1" 401 Unauthorized
+2026-12-01 12:55:40-05:00     GET /api/tasks -> 401 Unauthorized  (duration: 283.2 ms, execution: 181.9 ms)
+2026-12-01 12:55:40-05:00 INFO:     172.20.37.62:51690 - "GET /api/device/status HTTP/1.1" 401 Unauthorized
+2026-12-01 12:55:41-05:00     GET /api/device/status -> 401 Unauthorized  (duration: 281.9 ms, execution: 180.3 ms)
+2026-12-01 12:55:41-05:00 INFO:     172.20.37.62:19865 - "POST /api/device/reset_orb HTTP/1.1" 405 Method Not Allowed
+2026-12-01 12:55:41-05:00 INFO:     172.20.37.62:50637 - "GET /openapi.json HTTP/1.1" 404 Not Found
+2026-12-01 12:55:41-05:00    POST /api/device/reset_orb -> 405 Method Not Allowed  (duration: 359.7 ms, execution: 261.5 ms)
+2026-12-01 12:55:41-05:00     GET /openapi.json -> 404 Not Found  (duration: 284.4 ms, execution: 181.4 ms)
+2026-12-01 12:55:41-05:00 INFO:     172.20.37.62:47023 - "GET /api/docs HTTP/1.1" 200 OK
+2026-12-01 12:55:41-05:00     GET /api/docs -> 200 OK  (duration: 277.5 ms, execution: 179.1 ms)
+2026-12-01 12:55:44-05:00 INFO:     172.20.37.62:16793 - "GET /api/device/reset_orb HTTP/1.1" 404 Not Found
+2026-12-01 12:55:45-05:00     GET /api/device/reset_orb -> 404 Not Found  (duration: 192.9 ms, execution: 95.7 ms)
+2026-12-01 12:55:45-05:00 INFO:     172.20.37.62:33476 - "POST /api/device/nonsense HTTP/1.1" 405 Method Not Allowed
+2026-12-01 12:55:45-05:00    POST /api/device/nonsense -> 405 Method Not Allowed  (duration: 369.6 ms, execution: 262.3 ms)
+2026-12-01 12:55:45-05:00 INFO:     172.20.37.62:56933 - "GET /api/docs HTTP/1.1" 200 OK
+2026-12-01 12:55:45-05:00     GET /api/docs -> 200 OK  (duration: 277.0 ms, execution: 177.4 ms)
+2026-12-01 12:57:10-05:00 INFO:     172.20.37.62:44667 - "GET / HTTP/1.1" 200 OK
+2026-12-01 12:57:11-05:00     GET / -> 200 OK  (duration: 285.3 ms, execution: 183.1 ms)
+2026-12-01 12:57:11-05:00 INFO:     172.20.37.62:39827 - "GET /api/health HTTP/1.1" 204 No Content
+2026-12-01 12:57:11-05:00     GET /api/health -> 204 No Content  (duration: 194.6 ms, execution: 93.9 ms)
+2026-12-01 12:57:11-05:00 INFO:     172.20.37.62:49750 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 12:57:11-05:00     GET /sw.js -> 200 OK  (duration: 290.4 ms, execution: 184.7 ms)
+2026-12-01 12:57:11-05:00 INFO:     172.20.37.62:35125 - "GET /manifest.webmanifest HTTP/1.1" 200 OK
+2026-12-01 12:57:11-05:00     GET /manifest.webmanifest -> 200 OK  (duration: 279.9 ms, execution: 178.9 ms)
+2026-12-01 12:57:11-05:00 INFO:     172.20.37.62:37312 - "GET /api/warm HTTP/1.1" 401 Unauthorized
+2026-12-01 12:57:12-05:00     GET /api/warm -> 401 Unauthorized  (duration: 278.9 ms, execution: 179.0 ms)
+2026-12-01 12:57:12-05:00 INFO:     172.20.37.62:35005 - "GET /api/warm HTTP/1.1" 200 OK
+2026-12-01 12:57:12-05:00     GET /api/warm -> 200 OK  (duration: 288.7 ms, execution: 179.9 ms)
+2026-12-01 12:57:48-05:00 INFO:slate.cloud:slate.cloud: saved Hermes state to the volume
+2026-12-01 12:58:08-05:00 INFO:     172.20.37.62:30284 - "GET /api/warm HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:08-05:00     GET /api/warm -> 401 Unauthorized  (duration: 276.4 ms, execution: 177.8 ms)
+2026-12-01 12:58:08-05:00 INFO:     172.20.37.62:22469 - "POST /api/warm HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:09-05:00    POST /api/warm -> 401 Unauthorized  (duration: 283.4 ms, execution: 180.2 ms)
+2026-12-01 12:58:09-05:00 INFO:     172.20.37.62:22087 - "POST /api/warm HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:09-05:00    POST /api/warm -> 401 Unauthorized  (duration: 278.2 ms, execution: 176.6 ms)
+2026-12-01 12:58:09-05:00 INFO:     172.20.37.62:28296 - "GET /api/voice/engines HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:09-05:00 INFO:     172.20.37.62:37608 - "GET /api/voice/reports HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:09-05:00     GET /api/voice/engines -> 401 Unauthorized  (duration: 295.7 ms, execution: 182.0 ms)
+2026-12-01 12:58:09-05:00     GET /api/voice/reports -> 401 Unauthorized  (duration: 192.4 ms, execution: 94.8 ms)
+2026-12-01 12:58:09-05:00 INFO:     172.20.37.62:31412 - "GET /api/tasks HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:09-05:00     GET /api/tasks -> 401 Unauthorized  (duration: 279.1 ms, execution: 178.7 ms)
+2026-12-01 12:58:09-05:00 INFO:     172.20.37.62:44505 - "POST /api/approvals/abc HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:10-05:00    POST /api/approvals/abc -> 401 Unauthorized  (duration: 372.1 ms, execution: 265.3 ms)
+2026-12-01 12:58:10-05:00 INFO:     172.20.37.62:31198 - "POST /api/tasks HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:10-05:00    POST /api/tasks -> 401 Unauthorized  (duration: 365.6 ms, execution: 265.8 ms)
+2026-12-01 12:58:10-05:00 INFO:     172.20.37.62:52579 - "POST /api/schedules HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:10-05:00    POST /api/schedules -> 401 Unauthorized  (duration: 374.0 ms, execution: 266.7 ms)
+2026-12-01 12:58:10-05:00 INFO:     172.20.37.62:45516 - "POST /api/outcome HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:10-05:00    POST /api/outcome -> 401 Unauthorized  (duration: 369.3 ms, execution: 268.6 ms)
+2026-12-01 12:58:10-05:00 INFO:     172.20.37.62:40660 - "POST /api/set_orb HTTP/1.1" 405 Method Not Allowed
+2026-12-01 12:58:10-05:00    POST /api/set_orb -> 405 Method Not Allowed  (duration: 367.0 ms, execution: 265.6 ms)
+2026-12-01 12:58:10-05:00 INFO:     172.20.37.62:33401 - "POST /api/show_text HTTP/1.1" 405 Method Not Allowed
+2026-12-01 12:58:11-05:00 INFO:     172.20.37.62:50258 - "GET /api/status HTTP/1.1" 404 Not Found
+2026-12-01 12:58:11-05:00    POST /api/show_text -> 405 Method Not Allowed  (duration: 361.7 ms, execution: 261.5 ms)
+2026-12-01 12:58:11-05:00     GET /api/status -> 404 Not Found  (duration: 286.1 ms, execution: 180.8 ms)
+2026-12-01 12:58:11-05:00 INFO:     172.20.37.62:58258 - "POST /api/owner/invites HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:11-05:00 INFO:     172.20.37.62:43013 - "GET /api/warm HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:11-05:00    POST /api/owner/invites -> 401 Unauthorized  (duration: 363.1 ms, execution: 262.4 ms)
+2026-12-01 12:58:11-05:00     GET /api/warm -> 401 Unauthorized  (duration: 276.9 ms, execution: 175.5 ms)
+2026-12-01 12:58:11-05:00 INFO:     172.20.37.62:43654 - "POST /api/warm HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:11-05:00    POST /api/warm -> 401 Unauthorized  (duration: 365.5 ms, execution: 263.9 ms)
+2026-12-01 12:58:11-05:00 INFO:     172.20.37.62:39002 - "POST /api/warm HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:11-05:00 INFO:     172.20.37.62:18424 - "GET /api/voice/engines HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:12-05:00    POST /api/warm -> 401 Unauthorized  (duration: 366.7 ms, execution: 264.8 ms)
+2026-12-01 12:58:12-05:00     GET /api/voice/engines -> 401 Unauthorized  (duration: 280.9 ms, execution: 180.0 ms)
+2026-12-01 12:58:12-05:00 INFO:     172.20.37.62:51390 - "GET /api/voice/reports HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:12-05:00 INFO:     172.20.37.62:35115 - "GET /api/tasks HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:12-05:00     GET /api/voice/reports -> 401 Unauthorized  (duration: 279.2 ms, execution: 178.8 ms)
+2026-12-01 12:58:12-05:00     GET /api/tasks -> 401 Unauthorized  (duration: 277.9 ms, execution: 179.5 ms)
+2026-12-01 12:58:12-05:00 INFO:     172.20.37.62:37675 - "POST /api/approvals/abc HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:12-05:00    POST /api/approvals/abc -> 401 Unauthorized  (duration: 363.7 ms, execution: 262.1 ms)
+2026-12-01 12:58:12-05:00 INFO:     172.20.37.62:34178 - "POST /api/tasks HTTP/1.1" 422 Unprocessable Entity
+2026-12-01 12:58:12-05:00    POST /api/tasks -> 422 Unprocessable Entity  (duration: 362.8 ms, execution: 264.6 ms)
+2026-12-01 12:58:12-05:00 INFO:     172.20.37.62:18035 - "POST /api/schedules HTTP/1.1" 422 Unprocessable Entity
+2026-12-01 12:58:13-05:00    POST /api/schedules -> 422 Unprocessable Entity  (duration: 367.7 ms, execution: 264.9 ms)
+2026-12-01 12:58:13-05:00 INFO:     172.20.37.62:25722 - "POST /api/outcome HTTP/1.1" 422 Unprocessable Entity
+2026-12-01 12:58:13-05:00    POST /api/outcome -> 422 Unprocessable Entity  (duration: 362.3 ms, execution: 263.9 ms)
+2026-12-01 12:58:13-05:00 INFO:     172.20.37.62:40295 - "POST /api/set_orb HTTP/1.1" 405 Method Not Allowed
+2026-12-01 12:58:13-05:00    POST /api/set_orb -> 405 Method Not Allowed  (duration: 361.1 ms, execution: 263.0 ms)
+2026-12-01 12:58:13-05:00 INFO:     172.20.37.62:50114 - "POST /api/show_text HTTP/1.1" 405 Method Not Allowed
+2026-12-01 12:58:13-05:00 INFO:     172.20.37.62:16927 - "GET /api/status HTTP/1.1" 404 Not Found
+2026-12-01 12:58:13-05:00    POST /api/show_text -> 405 Method Not Allowed  (duration: 363.6 ms, execution: 262.4 ms)
+2026-12-01 12:58:14-05:00     GET /api/status -> 404 Not Found  (duration: 280.1 ms, execution: 179.6 ms)
+2026-12-01 12:58:14-05:00 INFO:     172.20.37.62:44141 - "POST /api/owner/invites HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:14-05:00    POST /api/owner/invites -> 401 Unauthorized  (duration: 362.6 ms, execution: 263.5 ms)
+2026-12-01 12:58:14-05:00 INFO:     172.20.37.62:54931 - "POST /api/set_orb HTTP/1.1" 405 Method Not Allowed
+2026-12-01 12:58:14-05:00    POST /api/set_orb -> 405 Method Not Allowed  (duration: 362.8 ms, execution: 261.6 ms)
+2026-12-01 12:58:14-05:00 INFO:     172.20.37.62:64143 - "POST /api/owner/invites HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:14-05:00 INFO:     172.20.37.62:29112 - "GET /api/devices HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:14-05:00    POST /api/owner/invites -> 401 Unauthorized  (duration: 364.6 ms, execution: 265.7 ms)
+2026-12-01 12:58:14-05:00 INFO:     172.20.37.62:34806 - "GET /api/devices HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:14-05:00     GET /api/devices -> 401 Unauthorized  (duration: 278.9 ms, execution: 178.7 ms)
+2026-12-01 12:58:14-05:00 INFO:     172.20.37.62:24126 - "GET /api/devices HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:15-05:00     GET /api/devices -> 401 Unauthorized  (duration: 279.8 ms, execution: 179.6 ms)
+2026-12-01 12:58:15-05:00 INFO:     172.20.37.62:47580 - "GET /api/devices/0123456789abcdef HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:15-05:00     GET /api/devices -> 401 Unauthorized  (duration: 283.0 ms, execution: 177.7 ms)
+2026-12-01 12:58:15-05:00 INFO:     172.20.37.62:16938 - "GET /api/devices/0123456789abcdef HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:15-05:00     GET /api/devices/0123456789abcdef -> 401 Unauthorized  (duration: 279.6 ms, execution: 179.8 ms)
+2026-12-01 12:58:15-05:00 INFO:     172.20.37.62:64355 - "GET /api/devices/0123456789abcdef HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:15-05:00     GET /api/devices/0123456789abcdef -> 401 Unauthorized  (duration: 278.8 ms, execution: 178.0 ms)
+2026-12-01 12:58:15-05:00     GET /api/devices/0123456789abcdef -> 401 Unauthorized  (duration: 278.3 ms, execution: 178.7 ms)
+2026-12-01 12:58:15-05:00 INFO:     172.20.37.62:50282 - "PATCH /api/devices/0123456789abcdef HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:15-05:00   PATCH /api/devices/0123456789abcdef -> 401 Unauthorized  (duration: 276.1 ms, execution: 178.3 ms)
+2026-12-01 12:58:15-05:00 INFO:     172.20.37.62:48771 - "PATCH /api/devices/0123456789abcdef HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:16-05:00   PATCH /api/devices/0123456789abcdef -> 401 Unauthorized  (duration: 364.1 ms, execution: 261.4 ms)
+2026-12-01 12:58:16-05:00 INFO:     172.20.37.62:60190 - "PATCH /api/devices/0123456789abcdef HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:16-05:00   PATCH /api/devices/0123456789abcdef -> 401 Unauthorized  (duration: 366.4 ms, execution: 265.4 ms)
+2026-12-01 12:58:16-05:00 INFO:     172.20.37.62:62762 - "PATCH /api/devices/0123456789abcdef HTTP/1.1" 403 Forbidden
+2026-12-01 12:58:16-05:00 INFO:     172.20.37.62:60010 - "DELETE /api/devices/0123456789abcdef HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:16-05:00   PATCH /api/devices/0123456789abcdef -> 403 Forbidden  (duration: 362.9 ms, execution: 264.2 ms)
+2026-12-01 12:58:16-05:00  DELETE /api/devices/0123456789abcdef -> 401 Unauthorized  (duration: 366.0 ms, execution: 263.6 ms)
+2026-12-01 12:58:16-05:00 INFO:     172.20.37.62:56700 - "DELETE /api/devices/0123456789abcdef HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:16-05:00  DELETE /api/devices/0123456789abcdef -> 401 Unauthorized  (duration: 362.8 ms, execution: 263.4 ms)
+2026-12-01 12:58:16-05:00 INFO:     172.20.37.62:23914 - "DELETE /api/devices/0123456789abcdef HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:17-05:00  DELETE /api/devices/0123456789abcdef -> 401 Unauthorized  (duration: 366.2 ms, execution: 264.2 ms)
+2026-12-01 12:58:17-05:00 INFO:     172.20.37.62:25753 - "DELETE /api/devices/0123456789abcdef HTTP/1.1" 403 Forbidden
+2026-12-01 12:58:17-05:00  DELETE /api/devices/0123456789abcdef -> 403 Forbidden  (duration: 368.5 ms, execution: 264.2 ms)
+2026-12-01 12:58:17-05:00 INFO:     172.20.37.62:62774 - "POST /api/devices/0123456789abcdef/setup HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:17-05:00    POST /api/devices/0123456789abcdef/setup -> 401 Unauthorized  (duration: 371.2 ms, execution: 268.7 ms)
+2026-12-01 12:58:17-05:00 INFO:     172.20.37.62:46638 - "POST /api/devices/0123456789abcdef/setup HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:17-05:00    POST /api/devices/0123456789abcdef/setup -> 401 Unauthorized  (duration: 363.2 ms, execution: 264.5 ms)
+2026-12-01 12:58:17-05:00 INFO:     172.20.37.62:42689 - "POST /api/devices/0123456789abcdef/setup HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:18-05:00    POST /api/devices/0123456789abcdef/setup -> 401 Unauthorized  (duration: 364.7 ms, execution: 265.6 ms)
+2026-12-01 12:58:17-05:00 INFO:     172.20.37.62:30221 - "POST /api/devices/0123456789abcdef/setup HTTP/1.1" 403 Forbidden
+2026-12-01 12:58:18-05:00 INFO:     172.20.37.62:62357 - "GET /api/devices/0123456789abcdef/turn HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:18-05:00    POST /api/devices/0123456789abcdef/setup -> 403 Forbidden  (duration: 363.9 ms, execution: 264.2 ms)
+2026-12-01 12:58:18-05:00     GET /api/devices/0123456789abcdef/turn -> 401 Unauthorized  (duration: 193.3 ms, execution: 93.8 ms)
+2026-12-01 12:58:18-05:00 INFO:     172.20.37.62:37186 - "GET /api/devices/0123456789abcdef/turn HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:18-05:00 INFO:     172.20.37.62:38323 - "GET /api/devices/0123456789abcdef/turn HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:18-05:00     GET /api/devices/0123456789abcdef/turn -> 401 Unauthorized  (duration: 277.7 ms, execution: 177.8 ms)
+2026-12-01 12:58:18-05:00     GET /api/devices/0123456789abcdef/turn -> 401 Unauthorized  (duration: 189.1 ms, execution: 91.8 ms)
+2026-12-01 12:58:18-05:00 INFO:     172.20.37.62:32110 - "POST /api/devices HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:18-05:00    POST /api/devices -> 401 Unauthorized  (duration: 367.2 ms, execution: 266.8 ms)
+2026-12-01 12:58:18-05:00 INFO:     172.20.37.62:54805 - "POST /api/devices HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:18-05:00    POST /api/devices -> 401 Unauthorized  (duration: 275.4 ms, execution: 178.8 ms)
+2026-12-01 12:58:19-05:00 INFO:     172.20.37.62:29619 - "POST /api/devices HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:19-05:00 INFO:     172.20.37.62:32700 - "POST /api/devices HTTP/1.1" 403 Forbidden
+2026-12-01 12:58:19-05:00    POST /api/devices -> 401 Unauthorized  (duration: 426.0 ms, execution: 263.7 ms)
+2026-12-01 12:58:19-05:00    POST /api/devices -> 403 Forbidden  (duration: 280.1 ms, execution: 176.6 ms)
+2026-12-01 12:58:19-05:00 INFO:     172.20.37.62:16457 - "POST /api/devices/claims HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:19-05:00    POST /api/devices/claims -> 401 Unauthorized  (duration: 367.2 ms, execution: 263.7 ms)
+2026-12-01 12:58:19-05:00 INFO:     172.20.37.62:24498 - "POST /api/devices/claims HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:19-05:00    POST /api/devices/claims -> 401 Unauthorized  (duration: 368.9 ms, execution: 268.6 ms)
+2026-12-01 12:58:19-05:00 INFO:     172.20.37.62:23727 - "POST /api/devices/claims HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:20-05:00    POST /api/devices/claims -> 401 Unauthorized  (duration: 279.3 ms, execution: 179.3 ms)
+2026-12-01 12:58:20-05:00 INFO:     172.20.37.62:56486 - "POST /api/devices/claims HTTP/1.1" 403 Forbidden
+2026-12-01 12:58:20-05:00 INFO:     172.20.37.62:22438 - "GET /api/devices/claims/fedcba9876543210 HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:20-05:00    POST /api/devices/claims -> 403 Forbidden  (duration: 363.2 ms, execution: 261.9 ms)
+2026-12-01 12:58:20-05:00 INFO:     172.20.37.62:52357 - "GET /api/devices/claims/fedcba9876543210 HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:20-05:00     GET /api/devices/claims/fedcba9876543210 -> 401 Unauthorized  (duration: 280.1 ms, execution: 179.5 ms)
+2026-12-01 12:58:20-05:00     GET /api/devices/claims/fedcba9876543210 -> 401 Unauthorized  (duration: 192.1 ms, execution: 91.4 ms)
+2026-12-01 12:58:20-05:00 INFO:     172.20.37.62:60594 - "GET /api/devices/claims/fedcba9876543210 HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:20-05:00     GET /api/devices/claims/fedcba9876543210 -> 401 Unauthorized  (duration: 280.2 ms, execution: 176.9 ms)
+2026-12-01 12:58:20-05:00 INFO:     172.20.37.62:40372 - "POST /api/devices/claims/fedcba9876543210/confirm HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:20-05:00    POST /api/devices/claims/fedcba9876543210/confirm -> 401 Unauthorized  (duration: 363.3 ms, execution: 261.3 ms)
+2026-12-01 12:58:20-05:00 INFO:     172.20.37.62:16308 - "POST /api/devices/claims/fedcba9876543210/confirm HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:21-05:00    POST /api/devices/claims/fedcba9876543210/confirm -> 401 Unauthorized  (duration: 359.9 ms, execution: 261.0 ms)
+2026-12-01 12:58:21-05:00 INFO:     172.20.37.62:27728 - "POST /api/devices/claims/fedcba9876543210/confirm HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:21-05:00 INFO:     172.20.37.62:22324 - "POST /api/devices/claims/fedcba9876543210/confirm HTTP/1.1" 403 Forbidden
+2026-12-01 12:58:21-05:00    POST /api/devices/claims/fedcba9876543210/confirm -> 401 Unauthorized  (duration: 366.4 ms, execution: 261.5 ms)
+2026-12-01 12:58:21-05:00    POST /api/devices/claims/fedcba9876543210/confirm -> 403 Forbidden  (duration: 361.6 ms, execution: 262.3 ms)
+2026-12-01 12:58:21-05:00 INFO:     172.20.37.62:26798 - "DELETE /api/devices/claims/fedcba9876543210 HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:21-05:00  DELETE /api/devices/claims/fedcba9876543210 -> 401 Unauthorized  (duration: 365.7 ms, execution: 260.7 ms)
+2026-12-01 12:58:21-05:00 INFO:     172.20.37.62:46366 - "DELETE /api/devices/claims/fedcba9876543210 HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:22-05:00  DELETE /api/devices/claims/fedcba9876543210 -> 401 Unauthorized  (duration: 273.4 ms, execution: 175.3 ms)
+2026-12-01 12:58:22-05:00 INFO:     172.20.37.62:19621 - "DELETE /api/devices/claims/fedcba9876543210 HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:22-05:00  DELETE /api/devices/claims/fedcba9876543210 -> 401 Unauthorized  (duration: 363.8 ms, execution: 260.1 ms)
+2026-12-01 12:58:22-05:00 INFO:     172.20.37.62:65311 - "DELETE /api/devices/claims/fedcba9876543210 HTTP/1.1" 403 Forbidden
+2026-12-01 12:58:22-05:00  DELETE /api/devices/claims/fedcba9876543210 -> 403 Forbidden  (duration: 274.1 ms, execution: 174.6 ms)
+2026-12-01 12:58:22-05:00 INFO:     172.20.37.62:41198 - "GET /api/service HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:22-05:00 INFO:     172.20.37.62:31814 - "GET /api/service HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:22-05:00     GET /api/service -> 401 Unauthorized  (duration: 279.7 ms, execution: 176.2 ms)
+2026-12-01 12:58:22-05:00 INFO:     172.20.37.62:54842 - "GET /api/service HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:22-05:00     GET /api/service -> 401 Unauthorized  (duration: 278.5 ms, execution: 179.3 ms)
+2026-12-01 12:58:22-05:00 INFO:     172.20.37.62:41785 - "GET /api/wifi/eduroam HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:22-05:00     GET /api/service -> 401 Unauthorized  (duration: 275.4 ms, execution: 176.9 ms)
+2026-12-01 12:58:22-05:00     GET /api/wifi/eduroam -> 401 Unauthorized  (duration: 193.5 ms, execution: 94.7 ms)
+2026-12-01 12:58:22-05:00 INFO:     172.20.37.62:27285 - "GET /api/wifi/eduroam HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:23-05:00     GET /api/wifi/eduroam -> 401 Unauthorized  (duration: 196.9 ms, execution: 95.4 ms)
+2026-12-01 12:58:23-05:00 INFO:     172.20.37.62:46739 - "GET /api/wifi/eduroam HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:23-05:00 INFO:     172.20.37.62:25694 - "GET /api/events HTTP/1.1" 401 Unauthorized
+2026-12-01 12:58:23-05:00     GET /api/wifi/eduroam -> 401 Unauthorized  (duration: 283.5 ms, execution: 179.8 ms)
+2026-12-01 12:58:23-05:00 INFO:     172.20.37.62:33248 - "GET /api/bootstrap HTTP/1.1" 200 OK
+2026-12-01 12:58:23-05:00     GET /api/events -> 401 Unauthorized  (duration: 280.2 ms, execution: 179.6 ms)
+2026-12-01 12:58:23-05:00     GET /api/bootstrap -> 200 OK  (duration: 283.5 ms, execution: 179.1 ms)
+2026-12-01 12:58:23-05:00 INFO:     172.20.37.62:23173 - "POST /api/devices/claim HTTP/1.1" 404 Not Found
+2026-12-01 12:58:23-05:00    POST /api/devices/claim -> 404 Not Found  (duration: 284.6 ms, execution: 180.9 ms)
+2026-12-01 12:58:23-05:00 INFO:     172.20.37.62:53424 - "POST /api/owner/session HTTP/1.1" 404 Not Found
+2026-12-01 12:58:24-05:00    POST /api/owner/session -> 404 Not Found  (duration: 363.6 ms, execution: 262.1 ms)
+2026-12-01 12:58:24-05:00 WARNING slate.voice.api: Rejected device socket: missing, wrong or removed device token
+2026-12-01 12:58:24-05:00 INFO:     172.20.37.62:45334 - "WebSocket /api/device/socket" 403
+2026-12-01 12:58:24-05:00 INFO:     connection rejected (403 Forbidden)
+2026-12-01 12:58:24-05:00 Traceback (most recent call last):
+2026-12-01 12:58:24-05:00   File "/pkg/modal/_runtime/container_io_manager.py", line 987, in handle_input_exception
+2026-12-01 12:58:24-05:00     yield
+2026-12-01 12:58:24-05:00   File "/pkg/modal/_container_entrypoint.py", line 143, in run_input_async
+2026-12-01 12:58:24-05:00     async for value in gen:
+2026-12-01 12:58:24-05:00   File "/pkg/modal/_runtime/container_io_manager.py", line 316, in call_generator_async
+2026-12-01 12:58:24-05:00     async for result in gen:
+2026-12-01 12:58:24-05:00   File "/pkg/modal/_runtime/asgi.py", line 227, in fn
+2026-12-01 12:58:24-05:00     app_task.result()  # consume/raise exceptions if there are any!
+2026-12-01 12:58:24-05:00     ^^^^^^^^^^^^^^^^^
+2026-12-01 12:58:24-05:00   File "/pkg/modal/_runtime/asgi.py", line 519, in web_server_proxy_app
+2026-12-01 12:58:24-05:00     await _proxy_websocket_request(scope["state"]["session"], scope, receive, send)
+2026-12-01 12:58:24-05:00   File "/pkg/modal/_runtime/asgi.py", line 414, in _proxy_websocket_request
+2026-12-01 12:58:24-05:00     async with session.ws_connect(
+2026-12-01 12:58:24-05:00                ^^^^^^^^^^^^^^^^^^^
+2026-12-01 12:58:24-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/client.py", line 1693, in __aenter__
+2026-12-01 12:58:24-05:00     self._resp: _RetType_co = await self._coro
+2026-12-01 12:58:24-05:00                               ^^^^^^^^^^^^^^^^
+2026-12-01 12:58:24-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/client.py", line 1266, in _ws_connect
+2026-12-01 12:58:24-05:00     raise WSServerHandshakeError(
+2026-12-01 12:58:24-05:00 aiohttp.client_exceptions.WSServerHandshakeError: 403, message='Invalid response status', url='http://172.20.37.62:8000/api/device/socket'
+2026-12-01 12:58:24-05:00 WARNING slate.voice.api: Rejected device socket: missing, wrong or removed device token
+2026-12-01 12:58:24-05:00 INFO:     172.20.37.62:42793 - "WebSocket /api/device/socket" 403
+2026-12-01 12:58:24-05:00 INFO:     connection rejected (403 Forbidden)
+2026-12-01 12:58:24-05:00 Traceback (most recent call last):
+2026-12-01 12:58:24-05:00   File "/pkg/modal/_runtime/container_io_manager.py", line 987, in handle_input_exception
+2026-12-01 12:58:24-05:00     yield
+2026-12-01 12:58:24-05:00   File "/pkg/modal/_container_entrypoint.py", line 143, in run_input_async
+2026-12-01 12:58:24-05:00     async for value in gen:
+2026-12-01 12:58:24-05:00   File "/pkg/modal/_runtime/container_io_manager.py", line 316, in call_generator_async
+2026-12-01 12:58:24-05:00     async for result in gen:
+2026-12-01 12:58:24-05:00   File "/pkg/modal/_runtime/asgi.py", line 227, in fn
+2026-12-01 12:58:24-05:00     app_task.result()  # consume/raise exceptions if there are any!
+2026-12-01 12:58:24-05:00     ^^^^^^^^^^^^^^^^^
+2026-12-01 12:58:24-05:00   File "/pkg/modal/_runtime/asgi.py", line 519, in web_server_proxy_app
+2026-12-01 12:58:24-05:00     await _proxy_websocket_request(scope["state"]["session"], scope, receive, send)
+2026-12-01 12:58:24-05:00   File "/pkg/modal/_runtime/asgi.py", line 414, in _proxy_websocket_request
+2026-12-01 12:58:24-05:00     async with session.ws_connect(
+2026-12-01 12:58:24-05:00                ^^^^^^^^^^^^^^^^^^^
+2026-12-01 12:58:24-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/client.py", line 1693, in __aenter__
+2026-12-01 12:58:24-05:00     self._resp: _RetType_co = await self._coro
+2026-12-01 12:58:24-05:00                               ^^^^^^^^^^^^^^^^
+2026-12-01 12:58:24-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/client.py", line 1266, in _ws_connect
+2026-12-01 12:58:24-05:00     raise WSServerHandshakeError(
+2026-12-01 12:58:24-05:00 aiohttp.client_exceptions.WSServerHandshakeError: 403, message='Invalid response status', url='http://172.20.37.62:8000/api/device/socket'
+2026-12-01 12:59:13-05:00 INFO:     172.20.37.62:23658 - "GET / HTTP/1.1" 200 OK
+2026-12-01 12:59:13-05:00     GET / -> 200 OK  (duration: 282.1 ms, execution: 182.1 ms)
+2026-12-01 12:59:13-05:00 INFO:     172.20.37.62:45830 - "GET /api/health HTTP/1.1" 204 No Content
+2026-12-01 12:59:13-05:00     GET /api/health -> 204 No Content  (duration: 198.8 ms, execution: 92.5 ms)
+2026-12-01 12:59:13-05:00 INFO:     172.20.37.62:48194 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 12:59:13-05:00     GET /sw.js -> 200 OK  (duration: 196.0 ms, execution: 94.4 ms)
+2026-12-01 12:59:13-05:00 INFO:     172.20.37.62:23778 - "GET /manifest.webmanifest HTTP/1.1" 200 OK
+2026-12-01 12:59:14-05:00     GET /manifest.webmanifest -> 200 OK  (duration: 193.8 ms, execution: 92.8 ms)
+2026-12-01 12:59:14-05:00 INFO:     172.20.37.62:29280 - "GET /api/warm HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:14-05:00     GET /api/warm -> 401 Unauthorized  (duration: 277.0 ms, execution: 175.4 ms)
+2026-12-01 12:59:14-05:00 INFO:     172.20.37.62:39559 - "GET /api/warm HTTP/1.1" 200 OK
+2026-12-01 12:59:14-05:00     GET /api/warm -> 200 OK  (duration: 278.5 ms, execution: 177.9 ms)
+2026-12-01 12:59:39-05:00 INFO:     172.20.37.62:37607 - "GET /api/warm HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:39-05:00     GET /api/warm -> 401 Unauthorized  (duration: 282.0 ms, execution: 180.3 ms)
+2026-12-01 12:59:39-05:00 INFO:     172.20.37.62:19375 - "POST /api/warm HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:39-05:00    POST /api/warm -> 401 Unauthorized  (duration: 365.5 ms, execution: 264.9 ms)
+2026-12-01 12:59:39-05:00 INFO:     172.20.37.62:18932 - "POST /api/warm HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:39-05:00    POST /api/warm -> 401 Unauthorized  (duration: 278.2 ms, execution: 178.0 ms)
+2026-12-01 12:59:39-05:00 INFO:     172.20.37.62:55309 - "GET /api/voice/engines HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:40-05:00     GET /api/voice/engines -> 401 Unauthorized  (duration: 277.9 ms, execution: 176.7 ms)
+2026-12-01 12:59:40-05:00 INFO:     172.20.37.62:53003 - "GET /api/voice/reports HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:40-05:00 INFO:     172.20.37.62:49805 - "GET /api/tasks HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:40-05:00     GET /api/voice/reports -> 401 Unauthorized  (duration: 281.3 ms, execution: 178.9 ms)
+2026-12-01 12:59:40-05:00     GET /api/tasks -> 401 Unauthorized  (duration: 279.9 ms, execution: 178.8 ms)
+2026-12-01 12:59:40-05:00 INFO:     172.20.37.62:28139 - "POST /api/approvals/abc HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:40-05:00    POST /api/approvals/abc -> 401 Unauthorized  (duration: 361.9 ms, execution: 264.1 ms)
+2026-12-01 12:59:40-05:00 INFO:     172.20.37.62:44911 - "POST /api/tasks HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:41-05:00    POST /api/tasks -> 401 Unauthorized  (duration: 365.3 ms, execution: 264.4 ms)
+2026-12-01 12:59:41-05:00 INFO:     172.20.37.62:47280 - "POST /api/schedules HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:41-05:00    POST /api/schedules -> 401 Unauthorized  (duration: 277.7 ms, execution: 179.0 ms)
+2026-12-01 12:59:41-05:00 INFO:     172.20.37.62:16398 - "POST /api/outcome HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:41-05:00    POST /api/outcome -> 401 Unauthorized  (duration: 365.6 ms, execution: 266.4 ms)
+2026-12-01 12:59:41-05:00 INFO:     172.20.37.62:19783 - "POST /api/device/set_orb HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:41-05:00    POST /api/device/set_orb -> 401 Unauthorized  (duration: 365.6 ms, execution: 266.2 ms)
+2026-12-01 12:59:41-05:00 INFO:     172.20.37.62:27687 - "POST /api/device/show_text HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:42-05:00 INFO:     172.20.37.62:44666 - "GET /api/device/status HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:42-05:00    POST /api/device/show_text -> 401 Unauthorized  (duration: 366.0 ms, execution: 267.3 ms)
+2026-12-01 12:59:42-05:00     GET /api/device/status -> 401 Unauthorized  (duration: 277.6 ms, execution: 176.3 ms)
+2026-12-01 12:59:42-05:00 INFO:     172.20.37.62:38461 - "POST /api/owner/invites HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:42-05:00    POST /api/owner/invites -> 401 Unauthorized  (duration: 273.0 ms, execution: 176.8 ms)
+2026-12-01 12:59:42-05:00 INFO:     172.20.37.62:60605 - "GET /api/warm HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:42-05:00     GET /api/warm -> 401 Unauthorized  (duration: 272.9 ms, execution: 175.2 ms)
+2026-12-01 12:59:42-05:00 INFO:     172.20.37.62:24337 - "POST /api/warm HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:42-05:00    POST /api/warm -> 401 Unauthorized  (duration: 361.1 ms, execution: 262.1 ms)
+2026-12-01 12:59:42-05:00 INFO:     172.20.37.62:41225 - "POST /api/warm HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:42-05:00 INFO:     172.20.37.62:47044 - "GET /api/voice/engines HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:43-05:00    POST /api/warm -> 401 Unauthorized  (duration: 360.9 ms, execution: 261.9 ms)
+2026-12-01 12:59:43-05:00 INFO:     172.20.37.62:43734 - "GET /api/voice/reports HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:43-05:00 INFO:     172.20.37.62:18498 - "GET /api/tasks HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:43-05:00     GET /api/voice/engines -> 401 Unauthorized  (duration: 382.7 ms, execution: 180.1 ms)
+2026-12-01 12:59:43-05:00     GET /api/voice/reports -> 401 Unauthorized  (duration: 295.4 ms, execution: 177.2 ms)
+2026-12-01 12:59:43-05:00     GET /api/tasks -> 401 Unauthorized  (duration: 279.4 ms, execution: 179.7 ms)
+2026-12-01 12:59:43-05:00 INFO:     172.20.37.62:33096 - "POST /api/approvals/abc HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:43-05:00    POST /api/approvals/abc -> 401 Unauthorized  (duration: 277.3 ms, execution: 176.0 ms)
+2026-12-01 12:59:43-05:00 INFO:     172.20.37.62:41219 - "POST /api/tasks HTTP/1.1" 409 Conflict
+2026-12-01 12:59:43-05:00    POST /api/tasks -> 409 Conflict  (duration: 275.8 ms, execution: 177.7 ms)
+2026-12-01 12:59:43-05:00 INFO:     172.20.37.62:40252 - "POST /api/schedules HTTP/1.1" 409 Conflict
+2026-12-01 12:59:44-05:00    POST /api/schedules -> 409 Conflict  (duration: 276.8 ms, execution: 177.3 ms)
+2026-12-01 12:59:44-05:00 INFO:     172.20.37.62:52553 - "POST /api/outcome HTTP/1.1" 409 Conflict
+2026-12-01 12:59:44-05:00    POST /api/outcome -> 409 Conflict  (duration: 362.6 ms, execution: 264.6 ms)
+2026-12-01 12:59:44-05:00 INFO:     172.20.37.62:37535 - "POST /api/device/set_orb HTTP/1.1" 409 Conflict
+2026-12-01 12:59:44-05:00    POST /api/device/set_orb -> 409 Conflict  (duration: 363.1 ms, execution: 264.9 ms)
+2026-12-01 12:59:44-05:00 INFO:     172.20.37.62:60738 - "POST /api/device/show_text HTTP/1.1" 409 Conflict
+2026-12-01 12:59:44-05:00 INFO:     172.20.37.62:45842 - "GET /api/device/status HTTP/1.1" 409 Conflict
+2026-12-01 12:59:44-05:00    POST /api/device/show_text -> 409 Conflict  (duration: 371.1 ms, execution: 270.3 ms)
+2026-12-01 12:59:45-05:00     GET /api/device/status -> 409 Conflict  (duration: 290.6 ms, execution: 179.8 ms)
+2026-12-01 12:59:45-05:00 INFO:     172.20.37.62:16941 - "POST /api/owner/invites HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:45-05:00    POST /api/owner/invites -> 401 Unauthorized  (duration: 274.9 ms, execution: 177.5 ms)
+2026-12-01 12:59:45-05:00 INFO:     172.20.37.62:27098 - "POST /api/device/set_orb HTTP/1.1" 409 Conflict
+2026-12-01 12:59:45-05:00    POST /api/device/set_orb -> 409 Conflict  (duration: 365.5 ms, execution: 265.9 ms)
+2026-12-01 12:59:45-05:00 INFO:     172.20.37.62:47205 - "POST /api/owner/invites HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:45-05:00 INFO:     172.20.37.62:45982 - "GET /api/devices HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:45-05:00    POST /api/owner/invites -> 401 Unauthorized  (duration: 363.4 ms, execution: 262.7 ms)
+2026-12-01 12:59:45-05:00     GET /api/devices -> 401 Unauthorized  (duration: 196.6 ms, execution: 94.6 ms)
+2026-12-01 12:59:45-05:00 INFO:     172.20.37.62:62625 - "GET /api/devices HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:45-05:00 INFO:     172.20.37.62:54544 - "GET /api/devices HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:45-05:00     GET /api/devices -> 401 Unauthorized  (duration: 285.0 ms, execution: 181.6 ms)
+2026-12-01 12:59:46-05:00 INFO:     172.20.37.62:31676 - "GET /api/devices/0123456789abcdef HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:46-05:00     GET /api/devices -> 401 Unauthorized  (duration: 281.4 ms, execution: 182.3 ms)
+2026-12-01 12:59:46-05:00 INFO:     172.20.37.62:45492 - "GET /api/devices/0123456789abcdef HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:46-05:00     GET /api/devices/0123456789abcdef -> 401 Unauthorized  (duration: 277.9 ms, execution: 179.0 ms)
+2026-12-01 12:59:46-05:00 INFO:     172.20.37.62:24037 - "GET /api/devices/0123456789abcdef HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:46-05:00     GET /api/devices/0123456789abcdef -> 401 Unauthorized  (duration: 276.7 ms, execution: 176.7 ms)
+2026-12-01 12:59:46-05:00     GET /api/devices/0123456789abcdef -> 401 Unauthorized  (duration: 279.6 ms, execution: 179.9 ms)
+2026-12-01 12:59:46-05:00 INFO:     172.20.37.62:41433 - "PATCH /api/devices/0123456789abcdef HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:46-05:00   PATCH /api/devices/0123456789abcdef -> 401 Unauthorized  (duration: 361.0 ms, execution: 262.5 ms)
+2026-12-01 12:59:46-05:00 INFO:     172.20.37.62:42962 - "PATCH /api/devices/0123456789abcdef HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:46-05:00   PATCH /api/devices/0123456789abcdef -> 401 Unauthorized  (duration: 364.8 ms, execution: 266.0 ms)
+2026-12-01 12:59:46-05:00 INFO:     172.20.37.62:30108 - "PATCH /api/devices/0123456789abcdef HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:47-05:00   PATCH /api/devices/0123456789abcdef -> 401 Unauthorized  (duration: 279.4 ms, execution: 178.2 ms)
+2026-12-01 12:59:47-05:00 INFO:     172.20.37.62:61635 - "PATCH /api/devices/0123456789abcdef HTTP/1.1" 403 Forbidden
+2026-12-01 12:59:47-05:00   PATCH /api/devices/0123456789abcdef -> 403 Forbidden  (duration: 362.6 ms, execution: 263.6 ms)
+2026-12-01 12:59:47-05:00 INFO:     172.20.37.62:50487 - "DELETE /api/devices/0123456789abcdef HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:47-05:00  DELETE /api/devices/0123456789abcdef -> 401 Unauthorized  (duration: 360.9 ms, execution: 262.5 ms)
+2026-12-01 12:59:47-05:00 INFO:     172.20.37.62:23477 - "DELETE /api/devices/0123456789abcdef HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:47-05:00  DELETE /api/devices/0123456789abcdef -> 401 Unauthorized  (duration: 364.7 ms, execution: 263.6 ms)
+2026-12-01 12:59:47-05:00 INFO:     172.20.37.62:51743 - "DELETE /api/devices/0123456789abcdef HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:48-05:00  DELETE /api/devices/0123456789abcdef -> 401 Unauthorized  (duration: 361.8 ms, execution: 263.4 ms)
+2026-12-01 12:59:48-05:00 INFO:     172.20.37.62:46158 - "DELETE /api/devices/0123456789abcdef HTTP/1.1" 403 Forbidden
+2026-12-01 12:59:48-05:00  DELETE /api/devices/0123456789abcdef -> 403 Forbidden  (duration: 360.8 ms, execution: 262.3 ms)
+2026-12-01 12:59:48-05:00 INFO:     172.20.37.62:54973 - "POST /api/devices/0123456789abcdef/setup HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:48-05:00    POST /api/devices/0123456789abcdef/setup -> 401 Unauthorized  (duration: 368.5 ms, execution: 265.6 ms)
+2026-12-01 12:59:48-05:00 INFO:     172.20.37.62:59197 - "POST /api/devices/0123456789abcdef/setup HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:48-05:00    POST /api/devices/0123456789abcdef/setup -> 401 Unauthorized  (duration: 361.7 ms, execution: 262.9 ms)
+2026-12-01 12:59:48-05:00 INFO:     172.20.37.62:33209 - "POST /api/devices/0123456789abcdef/setup HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:48-05:00    POST /api/devices/0123456789abcdef/setup -> 401 Unauthorized  (duration: 361.6 ms, execution: 264.2 ms)
+2026-12-01 12:59:48-05:00 INFO:     172.20.37.62:36939 - "POST /api/devices/0123456789abcdef/setup HTTP/1.1" 403 Forbidden
+2026-12-01 12:59:49-05:00    POST /api/devices/0123456789abcdef/setup -> 403 Forbidden  (duration: 279.6 ms, execution: 177.7 ms)
+2026-12-01 12:59:49-05:00 INFO:     172.20.37.62:33907 - "GET /api/devices/0123456789abcdef/turn HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:49-05:00 INFO:     172.20.37.62:58995 - "GET /api/devices/0123456789abcdef/turn HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:49-05:00     GET /api/devices/0123456789abcdef/turn -> 401 Unauthorized  (duration: 279.0 ms, execution: 179.5 ms)
+2026-12-01 12:59:49-05:00 INFO:     172.20.37.62:59646 - "GET /api/devices/0123456789abcdef/turn HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:49-05:00     GET /api/devices/0123456789abcdef/turn -> 401 Unauthorized  (duration: 278.0 ms, execution: 180.1 ms)
+2026-12-01 12:59:49-05:00     GET /api/devices/0123456789abcdef/turn -> 401 Unauthorized  (duration: 279.4 ms, execution: 178.6 ms)
+2026-12-01 12:59:49-05:00 INFO:     172.20.37.62:32013 - "POST /api/devices HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:49-05:00    POST /api/devices -> 401 Unauthorized  (duration: 365.9 ms, execution: 266.1 ms)
+2026-12-01 12:59:49-05:00 INFO:     172.20.37.62:54564 - "POST /api/devices HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:50-05:00    POST /api/devices -> 401 Unauthorized  (duration: 365.0 ms, execution: 266.1 ms)
+2026-12-01 12:59:50-05:00 INFO:     172.20.37.62:51137 - "POST /api/devices HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:50-05:00    POST /api/devices -> 401 Unauthorized  (duration: 365.8 ms, execution: 267.9 ms)
+2026-12-01 12:59:50-05:00 INFO:     172.20.37.62:19689 - "POST /api/devices HTTP/1.1" 403 Forbidden
+2026-12-01 12:59:50-05:00    POST /api/devices -> 403 Forbidden  (duration: 278.6 ms, execution: 177.2 ms)
+2026-12-01 12:59:50-05:00 INFO:     172.20.37.62:29758 - "POST /api/devices/claims HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:50-05:00    POST /api/devices/claims -> 401 Unauthorized  (duration: 276.3 ms, execution: 177.2 ms)
+2026-12-01 12:59:50-05:00 INFO:     172.20.37.62:53404 - "POST /api/devices/claims HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:50-05:00    POST /api/devices/claims -> 401 Unauthorized  (duration: 274.2 ms, execution: 178.7 ms)
+2026-12-01 12:59:50-05:00 INFO:     172.20.37.62:57273 - "POST /api/devices/claims HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:51-05:00    POST /api/devices/claims -> 401 Unauthorized  (duration: 363.9 ms, execution: 265.6 ms)
+2026-12-01 12:59:51-05:00 INFO:     172.20.37.62:55554 - "POST /api/devices/claims HTTP/1.1" 403 Forbidden
+2026-12-01 12:59:51-05:00 INFO:     172.20.37.62:64656 - "GET /api/devices/claims/fedcba9876543210 HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:51-05:00    POST /api/devices/claims -> 403 Forbidden  (duration: 362.6 ms, execution: 262.6 ms)
+2026-12-01 12:59:51-05:00 INFO:     172.20.37.62:17553 - "GET /api/devices/claims/fedcba9876543210 HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:51-05:00     GET /api/devices/claims/fedcba9876543210 -> 401 Unauthorized  (duration: 280.6 ms, execution: 182.6 ms)
+2026-12-01 12:59:51-05:00 INFO:     172.20.37.62:47631 - "GET /api/devices/claims/fedcba9876543210 HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:51-05:00     GET /api/devices/claims/fedcba9876543210 -> 401 Unauthorized  (duration: 274.8 ms, execution: 177.7 ms)
+2026-12-01 12:59:51-05:00     GET /api/devices/claims/fedcba9876543210 -> 401 Unauthorized  (duration: 279.6 ms, execution: 180.1 ms)
+2026-12-01 12:59:51-05:00 INFO:     172.20.37.62:34094 - "POST /api/devices/claims/fedcba9876543210/confirm HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:52-05:00    POST /api/devices/claims/fedcba9876543210/confirm -> 401 Unauthorized  (duration: 368.5 ms, execution: 264.7 ms)
+2026-12-01 12:59:52-05:00 INFO:     172.20.37.62:60853 - "POST /api/devices/claims/fedcba9876543210/confirm HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:52-05:00    POST /api/devices/claims/fedcba9876543210/confirm -> 401 Unauthorized  (duration: 368.5 ms, execution: 269.3 ms)
+2026-12-01 12:59:52-05:00 INFO:     172.20.37.62:23666 - "POST /api/devices/claims/fedcba9876543210/confirm HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:52-05:00    POST /api/devices/claims/fedcba9876543210/confirm -> 401 Unauthorized  (duration: 360.0 ms, execution: 262.8 ms)
+2026-12-01 12:59:52-05:00 INFO:     172.20.37.62:46064 - "POST /api/devices/claims/fedcba9876543210/confirm HTTP/1.1" 403 Forbidden
+2026-12-01 12:59:52-05:00    POST /api/devices/claims/fedcba9876543210/confirm -> 403 Forbidden  (duration: 363.4 ms, execution: 265.8 ms)
+2026-12-01 12:59:52-05:00 INFO:     172.20.37.62:61672 - "DELETE /api/devices/claims/fedcba9876543210 HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:52-05:00  DELETE /api/devices/claims/fedcba9876543210 -> 401 Unauthorized  (duration: 277.8 ms, execution: 175.9 ms)
+2026-12-01 12:59:52-05:00 INFO:     172.20.37.62:21711 - "DELETE /api/devices/claims/fedcba9876543210 HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:53-05:00  DELETE /api/devices/claims/fedcba9876543210 -> 401 Unauthorized  (duration: 363.0 ms, execution: 265.1 ms)
+2026-12-01 12:59:53-05:00 INFO:     172.20.37.62:62585 - "DELETE /api/devices/claims/fedcba9876543210 HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:53-05:00  DELETE /api/devices/claims/fedcba9876543210 -> 401 Unauthorized  (duration: 361.8 ms, execution: 262.6 ms)
+2026-12-01 12:59:53-05:00 INFO:     172.20.37.62:37898 - "DELETE /api/devices/claims/fedcba9876543210 HTTP/1.1" 403 Forbidden
+2026-12-01 12:59:53-05:00 INFO:     172.20.37.62:52978 - "GET /api/service HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:53-05:00  DELETE /api/devices/claims/fedcba9876543210 -> 403 Forbidden  (duration: 359.2 ms, execution: 262.7 ms)
+2026-12-01 12:59:53-05:00 INFO:     172.20.37.62:33753 - "GET /api/service HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:53-05:00     GET /api/service -> 401 Unauthorized  (duration: 197.2 ms, execution: 92.8 ms)
+2026-12-01 12:59:53-05:00 INFO:     172.20.37.62:39995 - "GET /api/service HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:53-05:00 INFO:     172.20.37.62:53696 - "GET /api/wifi/eduroam HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:53-05:00     GET /api/service -> 401 Unauthorized  (duration: 277.3 ms, execution: 176.8 ms)
+2026-12-01 12:59:54-05:00     GET /api/service -> 401 Unauthorized  (duration: 280.9 ms, execution: 180.3 ms)
+2026-12-01 12:59:54-05:00 INFO:     172.20.37.62:34978 - "GET /api/wifi/eduroam HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:54-05:00     GET /api/wifi/eduroam -> 401 Unauthorized  (duration: 277.9 ms, execution: 177.9 ms)
+2026-12-01 12:59:54-05:00 INFO:     172.20.37.62:33061 - "GET /api/wifi/eduroam HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:54-05:00     GET /api/wifi/eduroam -> 401 Unauthorized  (duration: 277.0 ms, execution: 178.9 ms)
+2026-12-01 12:59:54-05:00 INFO:     172.20.37.62:52908 - "GET /api/events HTTP/1.1" 401 Unauthorized
+2026-12-01 12:59:54-05:00     GET /api/wifi/eduroam -> 401 Unauthorized  (duration: 278.2 ms, execution: 180.0 ms)
+2026-12-01 12:59:54-05:00 INFO:     172.20.37.62:45618 - "GET /api/bootstrap HTTP/1.1" 200 OK
+2026-12-01 12:59:54-05:00     GET /api/events -> 401 Unauthorized  (duration: 277.1 ms, execution: 180.3 ms)
+2026-12-01 12:59:54-05:00     GET /api/bootstrap -> 200 OK  (duration: 280.5 ms, execution: 182.0 ms)
+2026-12-01 12:59:54-05:00 INFO:     172.20.37.62:18554 - "POST /api/devices/claim HTTP/1.1" 404 Not Found
+2026-12-01 12:59:54-05:00    POST /api/devices/claim -> 404 Not Found  (duration: 360.6 ms, execution: 264.0 ms)
+2026-12-01 12:59:54-05:00 INFO:     172.20.37.62:48591 - "POST /api/owner/session HTTP/1.1" 404 Not Found
+2026-12-01 12:59:55-05:00    POST /api/owner/session -> 404 Not Found  (duration: 367.0 ms, execution: 266.5 ms)
+2026-12-01 12:59:55-05:00 WARNING slate.voice.api: Rejected device socket: missing, wrong or removed device token
+2026-12-01 12:59:55-05:00 INFO:     172.20.37.62:24640 - "WebSocket /api/device/socket" 403
+2026-12-01 12:59:55-05:00 INFO:     connection rejected (403 Forbidden)
+2026-12-01 12:59:55-05:00 Traceback (most recent call last):
+2026-12-01 12:59:55-05:00   File "/pkg/modal/_runtime/container_io_manager.py", line 987, in handle_input_exception
+2026-12-01 12:59:55-05:00     yield
+2026-12-01 12:59:55-05:00   File "/pkg/modal/_container_entrypoint.py", line 143, in run_input_async
+2026-12-01 12:59:55-05:00     async for value in gen:
+2026-12-01 12:59:55-05:00   File "/pkg/modal/_runtime/container_io_manager.py", line 316, in call_generator_async
+2026-12-01 12:59:55-05:00     async for result in gen:
+2026-12-01 12:59:55-05:00   File "/pkg/modal/_runtime/asgi.py", line 227, in fn
+2026-12-01 12:59:55-05:00     app_task.result()  # consume/raise exceptions if there are any!
+2026-12-01 12:59:55-05:00     ^^^^^^^^^^^^^^^^^
+2026-12-01 12:59:55-05:00   File "/pkg/modal/_runtime/asgi.py", line 519, in web_server_proxy_app
+2026-12-01 12:59:55-05:00     await _proxy_websocket_request(scope["state"]["session"], scope, receive, send)
+2026-12-01 12:59:55-05:00   File "/pkg/modal/_runtime/asgi.py", line 414, in _proxy_websocket_request
+2026-12-01 12:59:55-05:00     async with session.ws_connect(
+2026-12-01 12:59:55-05:00                ^^^^^^^^^^^^^^^^^^^
+2026-12-01 12:59:55-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/client.py", line 1693, in __aenter__
+2026-12-01 12:59:55-05:00     self._resp: _RetType_co = await self._coro
+2026-12-01 12:59:55-05:00                               ^^^^^^^^^^^^^^^^
+2026-12-01 12:59:55-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/client.py", line 1266, in _ws_connect
+2026-12-01 12:59:55-05:00     raise WSServerHandshakeError(
+2026-12-01 12:59:55-05:00 aiohttp.client_exceptions.WSServerHandshakeError: 403, message='Invalid response status', url='http://172.20.37.62:8000/api/device/socket'
+2026-12-01 12:59:55-05:00 WARNING slate.voice.api: Rejected device socket: missing, wrong or removed device token
+2026-12-01 12:59:55-05:00 INFO:     172.20.37.62:48328 - "WebSocket /api/device/socket" 403
+2026-12-01 12:59:55-05:00 INFO:     connection rejected (403 Forbidden)
+2026-12-01 12:59:55-05:00 Traceback (most recent call last):
+2026-12-01 12:59:55-05:00   File "/pkg/modal/_runtime/container_io_manager.py", line 987, in handle_input_exception
+2026-12-01 12:59:55-05:00     yield
+2026-12-01 12:59:55-05:00   File "/pkg/modal/_container_entrypoint.py", line 143, in run_input_async
+2026-12-01 12:59:55-05:00     async for value in gen:
+2026-12-01 12:59:55-05:00   File "/pkg/modal/_runtime/container_io_manager.py", line 316, in call_generator_async
+2026-12-01 12:59:55-05:00     async for result in gen:
+2026-12-01 12:59:55-05:00   File "/pkg/modal/_runtime/asgi.py", line 227, in fn
+2026-12-01 12:59:55-05:00     app_task.result()  # consume/raise exceptions if there are any!
+2026-12-01 12:59:55-05:00     ^^^^^^^^^^^^^^^^^
+2026-12-01 12:59:55-05:00   File "/pkg/modal/_runtime/asgi.py", line 519, in web_server_proxy_app
+2026-12-01 12:59:55-05:00     await _proxy_websocket_request(scope["state"]["session"], scope, receive, send)
+2026-12-01 12:59:55-05:00   File "/pkg/modal/_runtime/asgi.py", line 414, in _proxy_websocket_request
+2026-12-01 12:59:55-05:00     async with session.ws_connect(
+2026-12-01 12:59:55-05:00                ^^^^^^^^^^^^^^^^^^^
+2026-12-01 12:59:55-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/client.py", line 1693, in __aenter__
+2026-12-01 12:59:55-05:00     self._resp: _RetType_co = await self._coro
+2026-12-01 12:59:55-05:00                               ^^^^^^^^^^^^^^^^
+2026-12-01 12:59:55-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/client.py", line 1266, in _ws_connect
+2026-12-01 12:59:55-05:00     raise WSServerHandshakeError(
+2026-12-01 12:59:55-05:00 aiohttp.client_exceptions.WSServerHandshakeError: 403, message='Invalid response status', url='http://172.20.37.62:8000/api/device/socket'
+2026-12-01 13:00:04-05:00 INFO:     172.20.37.62:53737 - "GET / HTTP/1.1" 200 OK
+2026-12-01 13:00:04-05:00     GET / -> 200 OK  (duration: 281.0 ms, execution: 180.3 ms)
+2026-12-01 13:00:04-05:00 INFO:     172.20.37.62:34810 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 13:00:04-05:00     GET /sw.js -> 200 OK  (duration: 283.5 ms, execution: 187.0 ms)
+2026-12-01 13:00:16-05:00 INFO:     172.20.37.62:34916 - "GET /api/bootstrap HTTP/1.1" 200 OK
+2026-12-01 13:00:16-05:00     GET /api/bootstrap -> 200 OK  (duration: 283.4 ms, execution: 182.5 ms)
+2026-12-01 13:00:22-05:00 INFO:     172.20.37.62:64103 - "GET /api/health HTTP/1.1" 204 No Content
+2026-12-01 13:00:22-05:00     GET /api/health -> 204 No Content  (duration: 201.3 ms, execution: 93.1 ms)
+2026-12-01 13:00:24-05:00 INFO slate.devices: slate.devices: owner invite created
+2026-12-01 13:00:24-05:00    POST /api/owner/invites -> 200 OK  (duration: 278.7 ms, execution: 178.8 ms)
+2026-12-01 13:00:24-05:00 INFO:     172.20.37.62:50841 - "POST /api/owner/invites HTTP/1.1" 200 OK
+2026-12-01 13:00:27-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:00:28-05:00 INFO slate.devices: slate.devices: owner invite created
+2026-12-01 13:00:28-05:00 INFO:     172.20.37.62:16563 - "POST /api/owner/invites HTTP/1.1" 200 OK
+2026-12-01 13:00:29-05:00    POST /api/owner/invites -> 200 OK  (duration: 367.0 ms, execution: 265.3 ms)
+2026-12-01 13:00:30-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:00:32-05:00 INFO slate.devices: slate.devices: owner invite created
+2026-12-01 13:00:32-05:00    POST /api/owner/invites -> 200 OK  (duration: 282.7 ms, execution: 180.0 ms)
+2026-12-01 13:00:32-05:00 INFO:     172.20.37.62:38941 - "POST /api/owner/invites HTTP/1.1" 200 OK
+2026-12-01 13:00:34-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:00:50-05:00 INFO slate.devices: slate.devices: owner signed in with a setup link
+2026-12-01 13:00:50-05:00    POST /api/owner/session -> 204 No Content  (duration: 290.8 ms, execution: 181.1 ms)
+2026-12-01 13:00:50-05:00 INFO:     172.20.37.62:45674 - "POST /api/owner/session HTTP/1.1" 204 No Content
+2026-12-01 13:00:51-05:00 INFO:     172.20.37.62:35144 - "GET /api/devices HTTP/1.1" 200 OK
+2026-12-01 13:00:52-05:00     GET /api/devices -> 200 OK  (duration: 287.2 ms, execution: 180.4 ms)
+2026-12-01 13:00:54-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:00:58-05:00 INFO:     172.20.37.62:49760 - "GET /api/bootstrap HTTP/1.1" 200 OK
+2026-12-01 13:00:58-05:00     GET /api/bootstrap -> 200 OK  (duration: 279.1 ms, execution: 180.3 ms)
+2026-12-01 13:01:15-05:00 INFO slate.devices: slate.devices: setup claim c47d2f4001379ab1 created
+2026-12-01 13:01:15-05:00 INFO:     172.20.37.62:21547 - "POST /api/devices/claims HTTP/1.1" 200 OK
+2026-12-01 13:01:15-05:00    POST /api/devices/claims -> 200 OK  (duration: 383.2 ms, execution: 273.5 ms)
+2026-12-01 13:01:15-05:00 INFO:     172.20.37.62:17234 - "GET / HTTP/1.1" 200 OK
+2026-12-01 13:01:16-05:00     GET / -> 200 OK  (duration: 281.3 ms, execution: 177.9 ms)
+2026-12-01 13:01:16-05:00 INFO:     172.20.37.62:56676 - "GET /api/health HTTP/1.1" 204 No Content
+2026-12-01 13:01:16-05:00     GET /api/health -> 204 No Content  (duration: 198.6 ms, execution: 93.0 ms)
+2026-12-01 13:01:16-05:00 INFO:     172.20.37.62:54473 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 13:01:16-05:00     GET /sw.js -> 200 OK  (duration: 289.1 ms, execution: 181.5 ms)
+2026-12-01 13:01:16-05:00 INFO:     172.20.37.62:31305 - "GET /manifest.webmanifest HTTP/1.1" 200 OK
+2026-12-01 13:01:16-05:00     GET /manifest.webmanifest -> 200 OK  (duration: 195.3 ms, execution: 95.8 ms)
+2026-12-01 13:01:16-05:00 INFO:     172.20.37.62:52076 - "GET /api/warm HTTP/1.1" 401 Unauthorized
+2026-12-01 13:01:17-05:00     GET /api/warm -> 401 Unauthorized  (duration: 195.2 ms, execution: 91.6 ms)
+2026-12-01 13:01:17-05:00 INFO:     172.20.37.62:27097 - "GET /api/warm HTTP/1.1" 200 OK
+2026-12-01 13:01:17-05:00     GET /api/warm -> 200 OK  (duration: 192.0 ms, execution: 91.3 ms)
+2026-12-01 13:01:18-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:01:20-05:00 INFO slate.devices: slate.devices: setup claim 875e7be9ce8e6ba2 created
+2026-12-01 13:01:21-05:00    POST /api/devices/claims -> 200 OK  (duration: 281.4 ms, execution: 181.9 ms)
+2026-12-01 13:01:20-05:00 INFO:     172.20.37.62:45766 - "POST /api/devices/claims HTTP/1.1" 200 OK
+2026-12-01 13:01:22-05:00 INFO slate.devices: slate.devices: setup claim 875e7be9ce8e6ba2 cancelled
+2026-12-01 13:01:22-05:00 INFO:     172.20.37.62:54812 - "DELETE /api/devices/claims/875e7be9ce8e6ba2 HTTP/1.1" 204 No Content
+2026-12-01 13:01:22-05:00  DELETE /api/devices/claims/875e7be9ce8e6ba2 -> 204 No Content  (duration: 278.0 ms, execution: 178.5 ms)
+2026-12-01 13:01:22-05:00 INFO:     172.20.37.62:38759 - "GET /api/devices/claims/875e7be9ce8e6ba2 HTTP/1.1" 200 OK
+2026-12-01 13:01:23-05:00     GET /api/devices/claims/875e7be9ce8e6ba2 -> 200 OK  (duration: 276.4 ms, execution: 178.7 ms)
+2026-12-01 13:01:23-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:01:23-05:00 INFO:     172.20.37.62:43617 - "POST /api/devices/claim HTTP/1.1" 410 Gone
+2026-12-01 13:01:23-05:00    POST /api/devices/claim -> 410 Gone  (duration: 364.1 ms, execution: 262.1 ms)
+2026-12-01 13:01:24-05:00 INFO:     172.20.37.62:18366 - "DELETE /api/devices/claims/875e7be9ce8e6ba2 HTTP/1.1" 204 No Content
+2026-12-01 13:01:24-05:00  DELETE /api/devices/claims/875e7be9ce8e6ba2 -> 204 No Content  (duration: 280.9 ms, execution: 177.4 ms)
+2026-12-01 13:01:27-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:01:30-05:00 INFO slate.devices: slate.devices: owner signed in with a setup link
+2026-12-01 13:01:30-05:00    POST /api/owner/session -> 204 No Content  (duration: 283.6 ms, execution: 184.0 ms)
+2026-12-01 13:01:30-05:00 INFO:     172.20.37.62:59221 - "POST /api/owner/session HTTP/1.1" 204 No Content
+2026-12-01 13:01:30-05:00 INFO:     172.20.37.62:60125 - "GET /api/bootstrap HTTP/1.1" 200 OK
+2026-12-01 13:01:30-05:00     GET /api/bootstrap -> 200 OK  (duration: 281.2 ms, execution: 178.4 ms)
+2026-12-01 13:01:30-05:00 INFO:     172.20.37.62:43519 - "GET /api/events HTTP/1.1" 200 OK
+2026-12-01 13:01:30-05:00 INFO:     172.20.37.62:40475 - "GET /api/devices HTTP/1.1" 200 OK
+2026-12-01 13:01:31-05:00     GET /api/devices -> 200 OK  (duration: 198.8 ms, execution: 91.8 ms)
+2026-12-01 13:01:32-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:01:38-05:00 INFO slate.devices: slate.devices: setup claim 927f5cc6192d896a created
+2026-12-01 13:01:38-05:00 INFO:     172.20.37.62:36209 - "POST /api/devices/claims HTTP/1.1" 200 OK
+2026-12-01 13:01:38-05:00 INFO:     172.20.37.62:42406 - "GET /api/events HTTP/1.1" 200 OK
+2026-12-01 13:01:39-05:00 INFO:     172.20.37.62:40938 - "GET /api/events HTTP/1.1" 200 OK
+2026-12-01 13:01:39-05:00    POST /api/devices/claims -> 200 OK  (duration: 367.7 ms, execution: 268.3 ms)
+2026-12-01 13:01:39-05:00 INFO:     172.20.37.62:58635 - "GET /api/devices/claims/927f5cc6192d896a HTTP/1.1" 200 OK
+2026-12-01 13:01:39-05:00     GET /api/devices/claims/927f5cc6192d896a -> 200 OK  (duration: 332.8 ms, execution: 231.3 ms)
+2026-12-01 13:01:42-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:01:44-05:00 INFO:     172.20.37.62:45419 - "GET /api/devices/claims/927f5cc6192d896a HTTP/1.1" 200 OK
+2026-12-01 13:01:44-05:00     GET /api/devices/claims/927f5cc6192d896a -> 200 OK  (duration: 281.7 ms, execution: 181.1 ms)
+2026-12-01 13:01:49-05:00 INFO:     172.20.37.62:30060 - "GET /api/devices/claims/927f5cc6192d896a HTTP/1.1" 200 OK
+2026-12-01 13:01:49-05:00     GET /api/devices/claims/927f5cc6192d896a -> 200 OK  (duration: 286.0 ms, execution: 179.4 ms)
+2026-12-01 13:01:54-05:00 INFO:     172.20.37.62:44265 - "GET /api/devices/claims/927f5cc6192d896a HTTP/1.1" 200 OK
+2026-12-01 13:01:55-05:00     GET /api/devices/claims/927f5cc6192d896a -> 200 OK  (duration: 283.9 ms, execution: 180.7 ms)
+2026-12-01 13:01:55-05:00 ERROR:asyncio:Task exception was never retrieved
+2026-12-01 13:01:55-05:00 future: <Task finished name='Task-13389' coro=<_proxy_http_request.<locals>.send_response() done, defined at /pkg/modal/_runtime/asgi.py:375> exception=ClientPayloadError("Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>")>
+2026-12-01 13:01:55-05:00 Traceback (most recent call last):
+2026-12-01 13:01:55-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/client_proto.py", line 143, in connection_lost
+2026-12-01 13:01:55-05:00     uncompleted = self._parser.feed_eof()
+2026-12-01 13:01:55-05:00                   ^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:01:55-05:00   File "aiohttp/_http_parser.pyx", line 590, in aiohttp._http_parser.HttpParser.feed_eof
+2026-12-01 13:01:55-05:00 aiohttp.http_exceptions.TransferEncodingError: 400, message:
+2026-12-01 13:01:55-05:00   Not enough data to satisfy transfer length header.
+2026-12-01 13:01:55-05:00 
+2026-12-01 13:01:55-05:00 The above exception was the direct cause of the following exception:
+2026-12-01 13:01:55-05:00 
+2026-12-01 13:01:55-05:00 Traceback (most recent call last):
+2026-12-01 13:01:55-05:00   File "/pkg/modal/_runtime/asgi.py", line 382, in send_response
+2026-12-01 13:01:55-05:00     async for data in proxy_response.content.iter_any():
+2026-12-01 13:01:55-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 46, in __anext__
+2026-12-01 13:01:55-05:00     rv = await self.read_func()
+2026-12-01 13:01:55-05:00          ^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:01:55-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 460, in readany
+2026-12-01 13:01:55-05:00     await self._wait("readany")
+2026-12-01 13:01:55-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 365, in _wait
+2026-12-01 13:01:55-05:00     await waiter
+2026-12-01 13:01:55-05:00 aiohttp.client_exceptions.ClientPayloadError: Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>
+2026-12-01 13:01:55-05:00     GET /api/events -> 200 OK  (duration: 25.2 s, execution: 25.1 s)
+2026-12-01 13:02:00-05:00 INFO:     172.20.37.62:21029 - "GET /api/devices/claims/927f5cc6192d896a HTTP/1.1" 200 OK
+2026-12-01 13:02:00-05:00     GET /api/devices/claims/927f5cc6192d896a -> 200 OK  (duration: 284.6 ms, execution: 179.4 ms)
+2026-12-01 13:02:02-05:00 INFO slate.devices: slate.devices: probe-claim-a linked as 60c780cbdd8bf63c
+2026-12-01 13:02:02-05:00 INFO slate.devices: slate.devices: setup claim 927f5cc6192d896a linked 60c780cbdd8bf63c
+2026-12-01 13:02:02-05:00 INFO:     172.20.37.62:58792 - "POST /api/devices/claim HTTP/1.1" 200 OK
+2026-12-01 13:02:02-05:00 ERROR:asyncio:Task exception was never retrieved
+2026-12-01 13:02:02-05:00 future: <Task finished name='Task-13514' coro=<_proxy_http_request.<locals>.send_response() done, defined at /pkg/modal/_runtime/asgi.py:375> exception=ClientPayloadError("Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>")>
+2026-12-01 13:02:02-05:00 Traceback (most recent call last):
+2026-12-01 13:02:02-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/client_proto.py", line 143, in connection_lost
+2026-12-01 13:02:02-05:00     uncompleted = self._parser.feed_eof()
+2026-12-01 13:02:02-05:00                   ^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:02:02-05:00   File "aiohttp/_http_parser.pyx", line 590, in aiohttp._http_parser.HttpParser.feed_eof
+2026-12-01 13:02:02-05:00 aiohttp.http_exceptions.TransferEncodingError: 400, message:
+2026-12-01 13:02:02-05:00   Not enough data to satisfy transfer length header.
+2026-12-01 13:02:02-05:00 
+2026-12-01 13:02:02-05:00 The above exception was the direct cause of the following exception:
+2026-12-01 13:02:02-05:00 
+2026-12-01 13:02:02-05:00 Traceback (most recent call last):
+2026-12-01 13:02:02-05:00   File "/pkg/modal/_runtime/asgi.py", line 382, in send_response
+2026-12-01 13:02:02-05:00     async for data in proxy_response.content.iter_any():
+2026-12-01 13:02:02-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 46, in __anext__
+2026-12-01 13:02:02-05:00     rv = await self.read_func()
+2026-12-01 13:02:02-05:00          ^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:02:02-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 460, in readany
+2026-12-01 13:02:02-05:00     await self._wait("readany")
+2026-12-01 13:02:02-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 365, in _wait
+2026-12-01 13:02:02-05:00     await waiter
+2026-12-01 13:02:02-05:00 aiohttp.client_exceptions.ClientPayloadError: Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>
+2026-12-01 13:02:02-05:00     GET /api/events -> 200 OK  (duration: 23.5 s, execution: 23.4 s)
+2026-12-01 13:02:02-05:00    POST /api/devices/claim -> 200 OK  (duration: 380.8 ms, execution: 277.3 ms)
+2026-12-01 13:02:02-05:00 INFO:     172.20.37.62:61591 - "GET /api/devices/claims/927f5cc6192d896a HTTP/1.1" 200 OK
+2026-12-01 13:02:02-05:00     GET /api/devices/claims/927f5cc6192d896a -> 200 OK  (duration: 288.2 ms, execution: 180.2 ms)
+2026-12-01 13:02:02-05:00 INFO:     172.20.37.62:37019 - "GET /api/devices/claims/927f5cc6192d896a HTTP/1.1" 200 OK
+2026-12-01 13:02:02-05:00 INFO:     172.20.37.62:46532 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:02:02-05:00 INFO:     172.20.37.62:19118 - "GET /api/events HTTP/1.1" 200 OK
+2026-12-01 13:02:02-05:00     GET /api/devices/claims/927f5cc6192d896a -> 200 OK  (duration: 284.2 ms, execution: 180.2 ms)
+2026-12-01 13:02:02-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 295.3 ms, execution: 182.8 ms)
+2026-12-01 13:02:02-05:00 INFO:     172.20.37.62:46274 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:02:02-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 198.1 ms, execution: 94.2 ms)
+2026-12-01 13:02:02-05:00 INFO:     172.20.37.62:40009 - "POST /api/devices/claim HTTP/1.1" 410 Gone
+2026-12-01 13:02:03-05:00    POST /api/devices/claim -> 410 Gone  (duration: 360.6 ms, execution: 261.3 ms)
+2026-12-01 13:02:03-05:00 INFO:     172.20.37.62:33124 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 13:02:03-05:00 INFO:     connection open
+2026-12-01 13:02:03-05:00 WARNING slate.voice.session: Device e713e322a1d4469cad5e0da069a42e63 replaced by a new connection
+2026-12-01 13:02:03-05:00 INFO slate.voice.api: Device aa5bd4eb80ce4129a52be0811de7f13c connected at 16000 Hz with pcm audio
+2026-12-01 13:02:03-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 13:02:03-05:00 INFO slate.voice.session: Device e713e322a1d4469cad5e0da069a42e63 disconnected
+2026-12-01 13:02:03-05:00 INFO slate.voice.session: Transcription started for turn 4ba2284e91f7474f
+2026-12-01 13:02:03-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 552.1 s, execution: 552.0 s)
+2026-12-01 13:02:03-05:00 INFO slate.voice.client: slate.voice.warm: slate-stt ready after 0.4 s
+2026-12-01 13:02:03-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:02:05-05:00 INFO:     172.20.37.62:37423 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:02:05-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 197.8 ms, execution: 94.5 ms)
+2026-12-01 13:02:06-05:00 INFO:     172.20.37.62:27732 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 13:02:06-05:00 INFO:     connection open
+2026-12-01 13:02:07-05:00 WARNING slate.voice.session: Device aa5bd4eb80ce4129a52be0811de7f13c replaced by a new connection
+2026-12-01 13:02:07-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 4.08 s, execution: 3.97 s)
+2026-12-01 13:02:07-05:00 INFO slate.voice.api: Device f9f9f05f241b46348c9e6a485f8587fb connected at 16000 Hz with opus audio
+2026-12-01 13:02:07-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 13:02:07-05:00 INFO slate.voice.session: Device aa5bd4eb80ce4129a52be0811de7f13c disconnected
+2026-12-01 13:02:07-05:00 INFO slate.voice.session: Sent device f9f9f05f241b46348c9e6a485f8587fb its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 13:02:07-05:00 INFO slate.voice.client: slate.voice.warm: slate-stt ready after 0.4 s
+2026-12-01 13:02:08-05:00 INFO:     172.20.37.62:44547 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:02:09-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 299.9 ms, execution: 180.5 ms)
+2026-12-01 13:02:12-05:00 INFO:     172.20.37.62:28965 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:02:12-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 201.1 ms, execution: 93.8 ms)
+2026-12-01 13:02:15-05:00 INFO:     172.20.37.62:17667 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:02:15-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 199.7 ms, execution: 94.9 ms)
+2026-12-01 13:02:18-05:00 INFO:     172.20.37.62:62023 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:02:18-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 286.4 ms, execution: 179.4 ms)
+2026-12-01 13:02:21-05:00 INFO:     172.20.37.62:55284 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:02:21-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 192.2 ms, execution: 93.2 ms)
+2026-12-01 13:02:24-05:00 INFO:     172.20.37.62:44370 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:02:24-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 280.2 ms, execution: 178.6 ms)
+2026-12-01 13:02:27-05:00 ERROR:asyncio:Task exception was never retrieved
+2026-12-01 13:02:27-05:00 future: <Task finished name='Task-13557' coro=<_proxy_http_request.<locals>.send_response() done, defined at /pkg/modal/_runtime/asgi.py:375> exception=ClientPayloadError("Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>")>
+2026-12-01 13:02:27-05:00 Traceback (most recent call last):
+2026-12-01 13:02:27-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/client_proto.py", line 143, in connection_lost
+2026-12-01 13:02:27-05:00     uncompleted = self._parser.feed_eof()
+2026-12-01 13:02:27-05:00                   ^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:02:27-05:00   File "aiohttp/_http_parser.pyx", line 590, in aiohttp._http_parser.HttpParser.feed_eof
+2026-12-01 13:02:27-05:00 aiohttp.http_exceptions.TransferEncodingError: 400, message:
+2026-12-01 13:02:27-05:00   Not enough data to satisfy transfer length header.
+2026-12-01 13:02:27-05:00 
+2026-12-01 13:02:27-05:00 The above exception was the direct cause of the following exception:
+2026-12-01 13:02:27-05:00 
+2026-12-01 13:02:27-05:00 Traceback (most recent call last):
+2026-12-01 13:02:27-05:00   File "/pkg/modal/_runtime/asgi.py", line 382, in send_response
+2026-12-01 13:02:27-05:00     async for data in proxy_response.content.iter_any():
+2026-12-01 13:02:27-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 46, in __anext__
+2026-12-01 13:02:27-05:00     rv = await self.read_func()
+2026-12-01 13:02:27-05:00          ^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:02:27-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 460, in readany
+2026-12-01 13:02:27-05:00     await self._wait("readany")
+2026-12-01 13:02:27-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 365, in _wait
+2026-12-01 13:02:27-05:00     await waiter
+2026-12-01 13:02:27-05:00 aiohttp.client_exceptions.ClientPayloadError: Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>
+2026-12-01 13:02:27-05:00     GET /api/events -> 200 OK  (duration: 48.2 s, execution: 48.1 s)
+2026-12-01 13:02:27-05:00 INFO:     172.20.37.62:56393 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:02:28-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 280.7 ms, execution: 182.0 ms)
+2026-12-01 13:02:30-05:00 INFO:     172.20.37.62:47160 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:02:31-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 279.2 ms, execution: 178.0 ms)
+2026-12-01 13:02:34-05:00 INFO:     172.20.37.62:25393 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:02:34-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 275.7 ms, execution: 177.1 ms)
+2026-12-01 13:02:37-05:00 INFO:     172.20.37.62:43809 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:02:37-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 278.9 ms, execution: 179.4 ms)
+2026-12-01 13:02:40-05:00 INFO:     172.20.37.62:22547 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:02:40-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 284.8 ms, execution: 179.6 ms)
+2026-12-01 13:02:43-05:00 INFO:     172.20.37.62:20006 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:02:43-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 278.2 ms, execution: 178.5 ms)
+2026-12-01 13:02:50-05:00 INFO:slate.cloud:slate.cloud: saved Hermes state to the volume
+2026-12-01 13:02:55-05:00 INFO:     172.20.37.62:16735 - "GET /api/devices HTTP/1.1" 200 OK
+2026-12-01 13:02:55-05:00     GET /api/devices -> 200 OK  (duration: 288.0 ms, execution: 181.4 ms)
+2026-12-01 13:03:19-05:00 INFO:     172.20.37.62:51716 - "GET / HTTP/1.1" 200 OK
+2026-12-01 13:03:20-05:00     GET / -> 200 OK  (duration: 280.5 ms, execution: 179.5 ms)
+2026-12-01 13:03:20-05:00 INFO:     172.20.37.62:61769 - "GET /api/health HTTP/1.1" 204 No Content
+2026-12-01 13:03:20-05:00     GET /api/health -> 204 No Content  (duration: 196.2 ms, execution: 93.5 ms)
+2026-12-01 13:03:20-05:00 INFO:     172.20.37.62:20507 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 13:03:20-05:00     GET /sw.js -> 200 OK  (duration: 276.5 ms, execution: 177.4 ms)
+2026-12-01 13:03:20-05:00 INFO:     172.20.37.62:34189 - "GET /manifest.webmanifest HTTP/1.1" 200 OK
+2026-12-01 13:03:20-05:00     GET /manifest.webmanifest -> 200 OK  (duration: 202.7 ms, execution: 90.7 ms)
+2026-12-01 13:03:20-05:00 INFO:     172.20.37.62:18467 - "GET /api/warm HTTP/1.1" 401 Unauthorized
+2026-12-01 13:03:20-05:00     GET /api/warm -> 401 Unauthorized  (duration: 190.2 ms, execution: 92.1 ms)
+2026-12-01 13:03:21-05:00 INFO:     172.20.37.62:32011 - "GET /api/warm HTTP/1.1" 200 OK
+2026-12-01 13:03:21-05:00     GET /api/warm -> 200 OK  (duration: 284.8 ms, execution: 180.7 ms)
+2026-12-01 13:03:40-05:00 INFO:     172.20.37.62:63927 - "GET /api/bootstrap HTTP/1.1" 200 OK
+2026-12-01 13:03:40-05:00 INFO:     172.20.37.62:29685 - "GET /api/events HTTP/1.1" 200 OK
+2026-12-01 13:03:41-05:00     GET /api/bootstrap -> 200 OK  (duration: 277.3 ms, execution: 179.8 ms)
+2026-12-01 13:03:41-05:00 INFO:     172.20.37.62:44264 - "GET /api/devices HTTP/1.1" 200 OK
+2026-12-01 13:03:41-05:00     GET /api/devices -> 200 OK  (duration: 281.4 ms, execution: 180.3 ms)
+2026-12-01 13:03:42-05:00 ERROR:asyncio:Task exception was never retrieved
+2026-12-01 13:03:42-05:00 future: <Task finished name='Task-14056' coro=<_proxy_http_request.<locals>.send_response() done, defined at /pkg/modal/_runtime/asgi.py:375> exception=ClientPayloadError("Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>")>
+2026-12-01 13:03:42-05:00 Traceback (most recent call last):
+2026-12-01 13:03:42-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/client_proto.py", line 143, in connection_lost
+2026-12-01 13:03:42-05:00     uncompleted = self._parser.feed_eof()
+2026-12-01 13:03:42-05:00                   ^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:03:42-05:00   File "aiohttp/_http_parser.pyx", line 590, in aiohttp._http_parser.HttpParser.feed_eof
+2026-12-01 13:03:42-05:00 aiohttp.http_exceptions.TransferEncodingError: 400, message:
+2026-12-01 13:03:42-05:00   Not enough data to satisfy transfer length header.
+2026-12-01 13:03:42-05:00 
+2026-12-01 13:03:42-05:00 The above exception was the direct cause of the following exception:
+2026-12-01 13:03:42-05:00 
+2026-12-01 13:03:42-05:00 Traceback (most recent call last):
+2026-12-01 13:03:42-05:00   File "/pkg/modal/_runtime/asgi.py", line 382, in send_response
+2026-12-01 13:03:42-05:00     async for data in proxy_response.content.iter_any():
+2026-12-01 13:03:42-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 46, in __anext__
+2026-12-01 13:03:42-05:00     rv = await self.read_func()
+2026-12-01 13:03:42-05:00          ^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:03:42-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 460, in readany
+2026-12-01 13:03:42-05:00     await self._wait("readany")
+2026-12-01 13:03:42-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 365, in _wait
+2026-12-01 13:03:42-05:00     await waiter
+2026-12-01 13:03:42-05:00 aiohttp.client_exceptions.ClientPayloadError: Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>
+2026-12-01 13:03:42-05:00     GET /api/events -> 200 OK  (duration: 100.2 s, execution: 100.1 s)
+2026-12-01 13:03:46-05:00 INFO slate.devices: slate.devices: setup claim 641e24e019ca57df created
+2026-12-01 13:03:46-05:00    POST /api/devices/claims -> 200 OK  (duration: 282.4 ms, execution: 183.1 ms)
+2026-12-01 13:03:46-05:00 INFO:     172.20.37.62:49366 - "POST /api/devices/claims HTTP/1.1" 200 OK
+2026-12-01 13:03:46-05:00 INFO:     172.20.37.62:24596 - "GET /api/events HTTP/1.1" 200 OK
+2026-12-01 13:03:46-05:00     GET /api/events -> 200 OK  (duration: 301.7 ms, execution: 189.0 ms)
+2026-12-01 13:03:46-05:00 INFO:     172.20.37.62:21135 - "GET /api/events HTTP/1.1" 200 OK
+2026-12-01 13:03:46-05:00 ERROR:asyncio:Task exception was never retrieved
+2026-12-01 13:03:46-05:00 future: <Task finished name='Task-15925' coro=<_proxy_http_request.<locals>.send_response() done, defined at /pkg/modal/_runtime/asgi.py:375> exception=ClientPayloadError("Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>")>
+2026-12-01 13:03:46-05:00 Traceback (most recent call last):
+2026-12-01 13:03:46-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/client_proto.py", line 143, in connection_lost
+2026-12-01 13:03:46-05:00     uncompleted = self._parser.feed_eof()
+2026-12-01 13:03:46-05:00                   ^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:03:46-05:00   File "aiohttp/_http_parser.pyx", line 590, in aiohttp._http_parser.HttpParser.feed_eof
+2026-12-01 13:03:46-05:00 aiohttp.http_exceptions.TransferEncodingError: 400, message:
+2026-12-01 13:03:46-05:00   Not enough data to satisfy transfer length header.
+2026-12-01 13:03:46-05:00 
+2026-12-01 13:03:46-05:00 The above exception was the direct cause of the following exception:
+2026-12-01 13:03:46-05:00 
+2026-12-01 13:03:46-05:00 Traceback (most recent call last):
+2026-12-01 13:03:46-05:00   File "/pkg/modal/_runtime/asgi.py", line 382, in send_response
+2026-12-01 13:03:46-05:00     async for data in proxy_response.content.iter_any():
+2026-12-01 13:03:46-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 46, in __anext__
+2026-12-01 13:03:46-05:00     rv = await self.read_func()
+2026-12-01 13:03:46-05:00          ^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:03:46-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 460, in readany
+2026-12-01 13:03:46-05:00     await self._wait("readany")
+2026-12-01 13:03:46-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 365, in _wait
+2026-12-01 13:03:46-05:00     await waiter
+2026-12-01 13:03:46-05:00 aiohttp.client_exceptions.ClientPayloadError: Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>
+2026-12-01 13:03:46-05:00 INFO:     172.20.37.62:50503 - "GET /api/devices/claims/641e24e019ca57df HTTP/1.1" 200 OK
+2026-12-01 13:03:46-05:00     GET /api/devices/claims/641e24e019ca57df -> 200 OK  (duration: 285.2 ms, execution: 180.3 ms)
+2026-12-01 13:03:50-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:03:51-05:00 INFO:     172.20.37.62:37766 - "GET /api/devices/claims/641e24e019ca57df HTTP/1.1" 200 OK
+2026-12-01 13:03:52-05:00     GET /api/devices/claims/641e24e019ca57df -> 200 OK  (duration: 284.4 ms, execution: 180.0 ms)
+2026-12-01 13:03:52-05:00 INFO slate.devices: slate.devices: setup claim 641e24e019ca57df waiting for relink confirmation
+2026-12-01 13:03:52-05:00 INFO:     172.20.37.62:49387 - "POST /api/devices/claim HTTP/1.1" 202 Accepted
+2026-12-01 13:03:52-05:00 ERROR:asyncio:Task exception was never retrieved
+2026-12-01 13:03:52-05:00 future: <Task finished name='Task-15782' coro=<_proxy_http_request.<locals>.send_response() done, defined at /pkg/modal/_runtime/asgi.py:375> exception=ClientPayloadError("Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>")>
+2026-12-01 13:03:52-05:00 Traceback (most recent call last):
+2026-12-01 13:03:52-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/client_proto.py", line 143, in connection_lost
+2026-12-01 13:03:52-05:00     uncompleted = self._parser.feed_eof()
+2026-12-01 13:03:52-05:00                   ^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:03:52-05:00   File "aiohttp/_http_parser.pyx", line 590, in aiohttp._http_parser.HttpParser.feed_eof
+2026-12-01 13:03:52-05:00 aiohttp.http_exceptions.TransferEncodingError: 400, message:
+2026-12-01 13:03:52-05:00   Not enough data to satisfy transfer length header.
+2026-12-01 13:03:52-05:00 
+2026-12-01 13:03:52-05:00 The above exception was the direct cause of the following exception:
+2026-12-01 13:03:52-05:00 
+2026-12-01 13:03:52-05:00 Traceback (most recent call last):
+2026-12-01 13:03:52-05:00   File "/pkg/modal/_runtime/asgi.py", line 382, in send_response
+2026-12-01 13:03:52-05:00     async for data in proxy_response.content.iter_any():
+2026-12-01 13:03:52-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 46, in __anext__
+2026-12-01 13:03:52-05:00     rv = await self.read_func()
+2026-12-01 13:03:52-05:00          ^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:03:52-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 460, in readany
+2026-12-01 13:03:52-05:00     await self._wait("readany")
+2026-12-01 13:03:52-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 365, in _wait
+2026-12-01 13:03:52-05:00     await waiter
+2026-12-01 13:03:52-05:00 aiohttp.client_exceptions.ClientPayloadError: Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>
+2026-12-01 13:03:52-05:00     GET /api/events -> 200 OK  (duration: 11.7 s, execution: 11.6 s)
+2026-12-01 13:03:52-05:00    POST /api/devices/claim -> 202 Accepted  (duration: 370.7 ms, execution: 270.0 ms)
+2026-12-01 13:03:52-05:00 INFO:     172.20.37.62:42025 - "GET /api/devices/claims/641e24e019ca57df HTTP/1.1" 200 OK
+2026-12-01 13:03:52-05:00     GET /api/devices/claims/641e24e019ca57df -> 200 OK  (duration: 282.1 ms, execution: 180.1 ms)
+2026-12-01 13:03:55-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:03:59-05:00 INFO slate.devices: slate.devices: 60c780cbdd8bf63c linked again with a new token
+2026-12-01 13:03:59-05:00 INFO slate.devices: slate.devices: setup claim 641e24e019ca57df confirmed relink 60c780cbdd8bf63c
+2026-12-01 13:03:59-05:00 INFO:     172.20.37.62:25074 - "POST /api/devices/claims/641e24e019ca57df/confirm HTTP/1.1" 200 OK
+2026-12-01 13:03:59-05:00 ERROR:asyncio:Task exception was never retrieved
+2026-12-01 13:03:59-05:00 future: <Task finished name='Task-15970' coro=<_proxy_http_request.<locals>.send_response() done, defined at /pkg/modal/_runtime/asgi.py:375> exception=ClientPayloadError("Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>")>
+2026-12-01 13:03:59-05:00 Traceback (most recent call last):
+2026-12-01 13:03:59-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/client_proto.py", line 143, in connection_lost
+2026-12-01 13:03:59-05:00     uncompleted = self._parser.feed_eof()
+2026-12-01 13:03:59-05:00                   ^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:03:59-05:00   File "aiohttp/_http_parser.pyx", line 590, in aiohttp._http_parser.HttpParser.feed_eof
+2026-12-01 13:03:59-05:00 aiohttp.http_exceptions.TransferEncodingError: 400, message:
+2026-12-01 13:03:59-05:00   Not enough data to satisfy transfer length header.
+2026-12-01 13:03:59-05:00 
+2026-12-01 13:03:59-05:00 The above exception was the direct cause of the following exception:
+2026-12-01 13:03:59-05:00 
+2026-12-01 13:03:59-05:00 Traceback (most recent call last):
+2026-12-01 13:03:59-05:00   File "/pkg/modal/_runtime/asgi.py", line 382, in send_response
+2026-12-01 13:03:59-05:00     async for data in proxy_response.content.iter_any():
+2026-12-01 13:03:59-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 46, in __anext__
+2026-12-01 13:03:59-05:00     rv = await self.read_func()
+2026-12-01 13:03:59-05:00          ^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:03:59-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 460, in readany
+2026-12-01 13:03:59-05:00     await self._wait("readany")
+2026-12-01 13:03:59-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 365, in _wait
+2026-12-01 13:03:59-05:00     await waiter
+2026-12-01 13:03:59-05:00 aiohttp.client_exceptions.ClientPayloadError: Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>
+2026-12-01 13:03:59-05:00     GET /api/events -> 200 OK  (duration: 13.3 s, execution: 13.2 s)
+2026-12-01 13:03:59-05:00    POST /api/devices/claims/641e24e019ca57df/confirm -> 200 OK  (duration: 498.0 ms, execution: 272.0 ms)
+2026-12-01 13:03:59-05:00 INFO:     172.20.37.62:23197 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:03:59-05:00 INFO:     172.20.37.62:52526 - "GET /api/events HTTP/1.1" 200 OK
+2026-12-01 13:03:59-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 284.4 ms, execution: 178.9 ms)
+2026-12-01 13:03:59-05:00 INFO:     172.20.37.62:51180 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:03:59-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 194.1 ms, execution: 94.8 ms)
+2026-12-01 13:04:00-05:00 INFO:     172.20.37.62:27941 - "POST /api/devices/claim HTTP/1.1" 410 Gone
+2026-12-01 13:04:00-05:00    POST /api/devices/claim -> 410 Gone  (duration: 368.1 ms, execution: 262.2 ms)
+2026-12-01 13:04:00-05:00 INFO:     172.20.37.62:41316 - "GET /api/devices HTTP/1.1" 200 OK
+2026-12-01 13:04:00-05:00     GET /api/devices -> 200 OK  (duration: 279.2 ms, execution: 178.3 ms)
+2026-12-01 13:04:01-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:04:02-05:00 INFO:     172.20.37.62:34439 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:03-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 279.8 ms, execution: 181.1 ms)
+2026-12-01 13:04:05-05:00 INFO:     172.20.37.62:60984 - "GET /api/devices/claims/641e24e019ca57df HTTP/1.1" 200 OK
+2026-12-01 13:04:05-05:00     GET /api/devices/claims/641e24e019ca57df -> 200 OK  (duration: 280.9 ms, execution: 182.2 ms)
+2026-12-01 13:04:05-05:00 INFO:     172.20.37.62:49291 - "POST /api/devices/claims/641e24e019ca57df/confirm HTTP/1.1" 200 OK
+2026-12-01 13:04:06-05:00    POST /api/devices/claims/641e24e019ca57df/confirm -> 200 OK  (duration: 363.7 ms, execution: 264.8 ms)
+2026-12-01 13:04:06-05:00 INFO:     172.20.37.62:23192 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:06-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 276.6 ms, execution: 178.3 ms)
+2026-12-01 13:04:06-05:00 INFO:     172.20.37.62:46379 - "GET /api/devices/claims/927f5cc6192d896a HTTP/1.1" 200 OK
+2026-12-01 13:04:06-05:00     GET /api/devices/claims/927f5cc6192d896a -> 200 OK  (duration: 278.1 ms, execution: 181.0 ms)
+2026-12-01 13:04:07-05:00 INFO:     172.20.37.62:52027 - "POST /api/devices/claim HTTP/1.1" 404 Not Found
+2026-12-01 13:04:07-05:00    POST /api/devices/claim -> 404 Not Found  (duration: 366.0 ms, execution: 264.5 ms)
+2026-12-01 13:04:09-05:00 INFO:     172.20.37.62:20984 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:09-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 279.2 ms, execution: 179.6 ms)
+2026-12-01 13:04:12-05:00 INFO:     172.20.37.62:51741 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:12-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 275.9 ms, execution: 178.1 ms)
+2026-12-01 13:04:13-05:00 INFO slate.devices: slate.devices: owner signed in with a setup link
+2026-12-01 13:04:14-05:00    POST /api/owner/session -> 204 No Content  (duration: 286.7 ms, execution: 181.1 ms)
+2026-12-01 13:04:13-05:00 INFO:     172.20.37.62:54925 - "POST /api/owner/session HTTP/1.1" 204 No Content
+2026-12-01 13:04:13-05:00 INFO:     172.20.37.62:42310 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 13:04:14-05:00     GET /sw.js -> 200 OK  (duration: 377.0 ms, execution: 184.7 ms)
+2026-12-01 13:04:14-05:00 INFO:     172.20.37.62:24109 - "GET /api/bootstrap HTTP/1.1" 200 OK
+2026-12-01 13:04:14-05:00     GET /api/bootstrap -> 200 OK  (duration: 198.3 ms, execution: 93.8 ms)
+2026-12-01 13:04:14-05:00 INFO:     172.20.37.62:43102 - "GET /api/events HTTP/1.1" 200 OK
+2026-12-01 13:04:14-05:00 ERROR:asyncio:Task exception was never retrieved
+2026-12-01 13:04:14-05:00 future: <Task finished name='Task-17062' coro=<_proxy_http_request.<locals>.send_response() done, defined at /pkg/modal/_runtime/asgi.py:375> exception=ClientPayloadError("Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>")>
+2026-12-01 13:04:14-05:00 Traceback (most recent call last):
+2026-12-01 13:04:14-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/client_proto.py", line 143, in connection_lost
+2026-12-01 13:04:14-05:00     uncompleted = self._parser.feed_eof()
+2026-12-01 13:04:14-05:00                   ^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:04:14-05:00   File "aiohttp/_http_parser.pyx", line 590, in aiohttp._http_parser.HttpParser.feed_eof
+2026-12-01 13:04:14-05:00 aiohttp.http_exceptions.TransferEncodingError: 400, message:
+2026-12-01 13:04:14-05:00   Not enough data to satisfy transfer length header.
+2026-12-01 13:04:14-05:00 
+2026-12-01 13:04:14-05:00 The above exception was the direct cause of the following exception:
+2026-12-01 13:04:14-05:00 
+2026-12-01 13:04:14-05:00 Traceback (most recent call last):
+2026-12-01 13:04:14-05:00   File "/pkg/modal/_runtime/asgi.py", line 382, in send_response
+2026-12-01 13:04:14-05:00     async for data in proxy_response.content.iter_any():
+2026-12-01 13:04:14-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 46, in __anext__
+2026-12-01 13:04:14-05:00     rv = await self.read_func()
+2026-12-01 13:04:14-05:00          ^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:04:14-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 460, in readany
+2026-12-01 13:04:14-05:00     await self._wait("readany")
+2026-12-01 13:04:14-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 365, in _wait
+2026-12-01 13:04:14-05:00     await waiter
+2026-12-01 13:04:14-05:00 aiohttp.client_exceptions.ClientPayloadError: Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>
+2026-12-01 13:04:14-05:00 INFO:     172.20.37.62:59036 - "GET /api/events HTTP/1.1" 200 OK
+2026-12-01 13:04:14-05:00 INFO:     172.20.37.62:42615 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:14-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 341.0 ms, execution: 186.2 ms)
+2026-12-01 13:04:14-05:00 INFO:     172.20.37.62:42148 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:14-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 288.5 ms, execution: 180.8 ms)
+2026-12-01 13:04:16-05:00 INFO:     172.20.37.62:43185 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 13:04:16-05:00     GET /sw.js -> 200 OK  (duration: 280.1 ms, execution: 179.2 ms)
+2026-12-01 13:04:17-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:04:22-05:00 INFO:     172.20.37.62:57474 - "PATCH /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:22-05:00     GET /api/events -> 200 OK  (duration: 22.7 s, execution: 22.5 s)
+2026-12-01 13:04:22-05:00 ERROR:asyncio:Task exception was never retrieved
+2026-12-01 13:04:22-05:00 future: <Task finished name='Task-16356' coro=<_proxy_http_request.<locals>.send_response() done, defined at /pkg/modal/_runtime/asgi.py:375> exception=ClientPayloadError("Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>")>
+2026-12-01 13:04:22-05:00 Traceback (most recent call last):
+2026-12-01 13:04:22-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/client_proto.py", line 143, in connection_lost
+2026-12-01 13:04:22-05:00     uncompleted = self._parser.feed_eof()
+2026-12-01 13:04:22-05:00                   ^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:04:22-05:00   File "aiohttp/_http_parser.pyx", line 590, in aiohttp._http_parser.HttpParser.feed_eof
+2026-12-01 13:04:22-05:00 aiohttp.http_exceptions.TransferEncodingError: 400, message:
+2026-12-01 13:04:22-05:00   Not enough data to satisfy transfer length header.
+2026-12-01 13:04:22-05:00 
+2026-12-01 13:04:22-05:00 The above exception was the direct cause of the following exception:
+2026-12-01 13:04:22-05:00 
+2026-12-01 13:04:22-05:00 Traceback (most recent call last):
+2026-12-01 13:04:22-05:00   File "/pkg/modal/_runtime/asgi.py", line 382, in send_response
+2026-12-01 13:04:22-05:00     async for data in proxy_response.content.iter_any():
+2026-12-01 13:04:22-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 46, in __anext__
+2026-12-01 13:04:22-05:00     rv = await self.read_func()
+2026-12-01 13:04:22-05:00          ^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:04:22-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 460, in readany
+2026-12-01 13:04:22-05:00     await self._wait("readany")
+2026-12-01 13:04:22-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 365, in _wait
+2026-12-01 13:04:22-05:00     await waiter
+2026-12-01 13:04:22-05:00 aiohttp.client_exceptions.ClientPayloadError: Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>
+2026-12-01 13:04:22-05:00   PATCH /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 372.6 ms, execution: 272.3 ms)
+2026-12-01 13:04:22-05:00 INFO:     172.20.37.62:36000 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:22-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 284.5 ms, execution: 179.6 ms)
+2026-12-01 13:04:23-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:04:33-05:00 INFO:     172.20.37.62:32996 - "PATCH /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:33-05:00 INFO:     172.20.37.62:28126 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:33-05:00   PATCH /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 370.6 ms, execution: 268.6 ms)
+2026-12-01 13:04:33-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 281.3 ms, execution: 180.4 ms)
+2026-12-01 13:04:34-05:00 INFO:     172.20.37.62:55883 - "PATCH /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:34-05:00 INFO:     172.20.37.62:31331 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:34-05:00   PATCH /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 370.7 ms, execution: 266.9 ms)
+2026-12-01 13:04:34-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 276.1 ms, execution: 179.6 ms)
+2026-12-01 13:04:35-05:00 INFO:     172.20.37.62:54704 - "PATCH /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:35-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:04:35-05:00   PATCH /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 366.1 ms, execution: 266.3 ms)
+2026-12-01 13:04:35-05:00 INFO:     172.20.37.62:35974 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:35-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 190.8 ms, execution: 91.6 ms)
+2026-12-01 13:04:39-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:04:41-05:00 INFO:     172.20.37.62:45256 - "PATCH /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:42-05:00 INFO:     172.20.37.62:52316 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:42-05:00   PATCH /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 366.6 ms, execution: 265.0 ms)
+2026-12-01 13:04:42-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 189.6 ms, execution: 93.3 ms)
+2026-12-01 13:04:45-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:04:55-05:00 INFO slate.devices: slate.devices: setup claim 855823258a9de2c4 created
+2026-12-01 13:04:55-05:00 INFO:     172.20.37.62:33684 - "POST /api/devices/claims HTTP/1.1" 200 OK
+2026-12-01 13:04:55-05:00    POST /api/devices/claims -> 200 OK  (duration: 379.0 ms, execution: 274.6 ms)
+2026-12-01 13:04:55-05:00 INFO slate.devices: slate.devices: probe-sse-new linked as d9a9e639dc32f991
+2026-12-01 13:04:55-05:00 INFO slate.devices: slate.devices: setup claim 855823258a9de2c4 linked d9a9e639dc32f991
+2026-12-01 13:04:55-05:00 INFO:     172.20.37.62:54328 - "POST /api/devices/claim HTTP/1.1" 200 OK
+2026-12-01 13:04:56-05:00    POST /api/devices/claim -> 200 OK  (duration: 373.5 ms, execution: 272.5 ms)
+2026-12-01 13:04:56-05:00 INFO:     172.20.37.62:62326 - "GET /api/devices HTTP/1.1" 200 OK
+2026-12-01 13:04:56-05:00     GET /api/devices -> 200 OK  (duration: 279.4 ms, execution: 177.3 ms)
+2026-12-01 13:04:56-05:00 INFO slate.devices: slate.devices: d9a9e639dc32f991 revoked
+2026-12-01 13:04:56-05:00 INFO:     172.20.37.62:32431 - "DELETE /api/devices/d9a9e639dc32f991 HTTP/1.1" 204 No Content
+2026-12-01 13:04:57-05:00  DELETE /api/devices/d9a9e639dc32f991 -> 204 No Content  (duration: 367.2 ms, execution: 266.8 ms)
+2026-12-01 13:04:57-05:00 INFO:     172.20.37.62:38575 - "GET /api/devices HTTP/1.1" 200 OK
+2026-12-01 13:04:57-05:00     GET /api/devices -> 200 OK  (duration: 276.9 ms, execution: 177.1 ms)
+2026-12-01 13:04:59-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:05:01-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:05:17-05:00 INFO slate.devices: slate.devices: owner invite created
+2026-12-01 13:05:17-05:00 INFO:     172.20.37.62:23359 - "POST /api/owner/invites HTTP/1.1" 200 OK
+2026-12-01 13:05:17-05:00    POST /api/owner/invites -> 200 OK  (duration: 370.9 ms, execution: 266.1 ms)
+2026-12-01 13:05:17-05:00 INFO slate.devices: slate.devices: owner signed in with a setup link
+2026-12-01 13:05:17-05:00 INFO:     172.20.37.62:41712 - "POST /api/owner/session HTTP/1.1" 204 No Content
+2026-12-01 13:05:17-05:00    POST /api/owner/session -> 204 No Content  (duration: 281.4 ms, execution: 181.2 ms)
+2026-12-01 13:05:17-05:00 INFO:     172.20.37.62:20988 - "GET /api/devices HTTP/1.1" 200 OK
+2026-12-01 13:05:18-05:00 INFO:     172.20.37.62:27456 - "GET /api/devices HTTP/1.1" 200 OK
+2026-12-01 13:05:18-05:00     GET /api/devices -> 200 OK  (duration: 279.5 ms, execution: 181.9 ms)
+2026-12-01 13:05:18-05:00     GET /api/devices -> 200 OK  (duration: 283.7 ms, execution: 180.3 ms)
+2026-12-01 13:05:18-05:00 INFO:     172.20.37.62:38461 - "DELETE /api/owner/session HTTP/1.1" 204 No Content
+2026-12-01 13:05:18-05:00  DELETE /api/owner/session -> 204 No Content  (duration: 280.2 ms, execution: 180.4 ms)
+2026-12-01 13:05:18-05:00 INFO:     172.20.37.62:62327 - "GET /api/owner HTTP/1.1" 200 OK
+2026-12-01 13:05:18-05:00     GET /api/owner -> 200 OK  (duration: 196.1 ms, execution: 92.6 ms)
+2026-12-01 13:05:21-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:05:22-05:00 INFO slate.devices: slate.devices: owner invite created
+2026-12-01 13:05:22-05:00 INFO:     172.20.37.62:18212 - "POST /api/owner/invites HTTP/1.1" 200 OK
+2026-12-01 13:05:22-05:00    POST /api/owner/invites -> 200 OK  (duration: 364.7 ms, execution: 263.3 ms)
+2026-12-01 13:05:22-05:00 INFO slate.devices: slate.devices: owner signed in with a setup link
+2026-12-01 13:05:22-05:00 INFO:     172.20.37.62:41916 - "POST /api/owner/session HTTP/1.1" 204 No Content
+2026-12-01 13:05:22-05:00    POST /api/owner/session -> 204 No Content  (duration: 280.6 ms, execution: 180.4 ms)
+2026-12-01 13:05:22-05:00 INFO:     172.20.37.62:59449 - "GET /api/devices HTTP/1.1" 200 OK
+2026-12-01 13:05:23-05:00     GET /api/devices -> 200 OK  (duration: 278.7 ms, execution: 178.4 ms)
+2026-12-01 13:05:23-05:00 INFO slate.devices: slate.devices: 60c780cbdd8bf63c revoked
+2026-12-01 13:05:23-05:00 INFO:     172.20.37.62:52999 - "DELETE /api/devices/60c780cbdd8bf63c HTTP/1.1" 204 No Content
+2026-12-01 13:05:23-05:00  DELETE /api/devices/60c780cbdd8bf63c -> 204 No Content  (duration: 366.7 ms, execution: 267.1 ms)
+2026-12-01 13:05:23-05:00 INFO:     172.20.37.62:47245 - "GET /api/devices HTTP/1.1" 200 OK
+2026-12-01 13:05:23-05:00 INFO:     172.20.37.62:40360 - "GET /api/devices HTTP/1.1" 200 OK
+2026-12-01 13:05:23-05:00     GET /api/devices -> 200 OK  (duration: 279.3 ms, execution: 181.4 ms)
+2026-12-01 13:05:23-05:00     GET /api/devices -> 200 OK  (duration: 366.1 ms, execution: 181.5 ms)
+2026-12-01 13:05:23-05:00 INFO:     172.20.37.62:38319 - "DELETE /api/owner/session HTTP/1.1" 204 No Content
+2026-12-01 13:05:23-05:00  DELETE /api/owner/session -> 204 No Content  (duration: 324.6 ms, execution: 183.1 ms)
+2026-12-01 13:05:23-05:00 INFO:     172.20.37.62:17785 - "GET /api/owner HTTP/1.1" 200 OK
+2026-12-01 13:05:23-05:00     GET /api/owner -> 200 OK  (duration: 277.5 ms, execution: 180.0 ms)
+2026-12-01 13:05:26-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:05:26-05:00 INFO:     172.20.37.62:32108 - "GET / HTTP/1.1" 200 OK
+2026-12-01 13:05:27-05:00     GET / -> 200 OK  (duration: 280.0 ms, execution: 180.7 ms)
+2026-12-01 13:05:27-05:00 INFO:     172.20.37.62:21098 - "GET /api/health HTTP/1.1" 204 No Content
+2026-12-01 13:05:27-05:00     GET /api/health -> 204 No Content  (duration: 195.0 ms, execution: 94.3 ms)
+2026-12-01 13:05:27-05:00 INFO:     172.20.37.62:35829 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 13:05:27-05:00     GET /sw.js -> 200 OK  (duration: 193.0 ms, execution: 93.5 ms)
+2026-12-01 13:05:27-05:00 INFO:     172.20.37.62:47501 - "GET /manifest.webmanifest HTTP/1.1" 200 OK
+2026-12-01 13:05:27-05:00     GET /manifest.webmanifest -> 200 OK  (duration: 287.0 ms, execution: 180.7 ms)
+2026-12-01 13:05:27-05:00 INFO:     172.20.37.62:32080 - "GET /api/warm HTTP/1.1" 401 Unauthorized
+2026-12-01 13:05:28-05:00     GET /api/warm -> 401 Unauthorized  (duration: 287.1 ms, execution: 179.9 ms)
+2026-12-01 13:05:28-05:00 INFO:     172.20.37.62:33345 - "GET /api/warm HTTP/1.1" 200 OK
+2026-12-01 13:05:28-05:00     GET /api/warm -> 200 OK  (duration: 194.5 ms, execution: 94.1 ms)
+2026-12-01 13:05:30-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:05:37-05:00 INFO:     172.20.37.62:36424 - "GET /api/owner HTTP/1.1" 200 OK
+2026-12-01 13:05:37-05:00     GET /api/owner -> 200 OK  (duration: 281.9 ms, execution: 180.1 ms)
+2026-12-01 13:05:37-05:00 INFO:     172.20.37.62:41614 - "DELETE /api/owner/session HTTP/1.1" 204 No Content
+2026-12-01 13:05:37-05:00  DELETE /api/owner/session -> 204 No Content  (duration: 282.3 ms, execution: 180.9 ms)
+2026-12-01 13:05:38-05:00 INFO:     172.20.37.62:56629 - "GET /api/owner HTTP/1.1" 200 OK
+2026-12-01 13:05:38-05:00     GET /api/owner -> 200 OK  (duration: 279.8 ms, execution: 180.8 ms)
+2026-12-01 13:05:39-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:05:41-05:00 INFO:     172.20.37.62:49154 - "GET /api/owner HTTP/1.1" 200 OK
+2026-12-01 13:05:42-05:00     GET /api/owner -> 200 OK  (duration: 197.0 ms, execution: 95.9 ms)
+2026-12-01 13:05:42-05:00 INFO:     172.20.37.62:50424 - "DELETE /api/owner/session HTTP/1.1" 204 No Content
+2026-12-01 13:05:42-05:00  DELETE /api/owner/session -> 204 No Content  (duration: 278.6 ms, execution: 178.2 ms)
+2026-12-01 13:05:42-05:00 INFO:     172.20.37.62:30753 - "GET /api/owner HTTP/1.1" 200 OK
+2026-12-01 13:05:42-05:00     GET /api/owner -> 200 OK  (duration: 282.0 ms, execution: 179.5 ms)
+2026-12-01 13:05:45-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:05:48-05:00 ERROR:asyncio:Task exception was never retrieved
+2026-12-01 13:05:48-05:00 future: <Task finished name='Task-17130' coro=<_proxy_http_request.<locals>.send_response() done, defined at /pkg/modal/_runtime/asgi.py:375> exception=ClientPayloadError("Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>")>
+2026-12-01 13:05:48-05:00 Traceback (most recent call last):
+2026-12-01 13:05:48-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/client_proto.py", line 143, in connection_lost
+2026-12-01 13:05:48-05:00     uncompleted = self._parser.feed_eof()
+2026-12-01 13:05:48-05:00                   ^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:05:48-05:00   File "aiohttp/_http_parser.pyx", line 590, in aiohttp._http_parser.HttpParser.feed_eof
+2026-12-01 13:05:48-05:00 aiohttp.http_exceptions.TransferEncodingError: 400, message:
+2026-12-01 13:05:48-05:00   Not enough data to satisfy transfer length header.
+2026-12-01 13:05:48-05:00 
+2026-12-01 13:05:48-05:00 The above exception was the direct cause of the following exception:
+2026-12-01 13:05:48-05:00 
+2026-12-01 13:05:48-05:00 Traceback (most recent call last):
+2026-12-01 13:05:48-05:00   File "/pkg/modal/_runtime/asgi.py", line 382, in send_response
+2026-12-01 13:05:48-05:00     async for data in proxy_response.content.iter_any():
+2026-12-01 13:05:48-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 46, in __anext__
+2026-12-01 13:05:48-05:00     rv = await self.read_func()
+2026-12-01 13:05:48-05:00          ^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:05:48-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 460, in readany
+2026-12-01 13:05:48-05:00     await self._wait("readany")
+2026-12-01 13:05:48-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 365, in _wait
+2026-12-01 13:05:48-05:00     await waiter
+2026-12-01 13:05:48-05:00 aiohttp.client_exceptions.ClientPayloadError: Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>
+2026-12-01 13:05:48-05:00     GET /api/events -> 200 OK  (duration: 94.0 s, execution: 93.9 s)
+2026-12-01 13:05:51-05:00 INFO:     172.20.37.62:34005 - "GET /api/bootstrap HTTP/1.1" 200 OK
+2026-12-01 13:05:51-05:00 INFO:     172.20.37.62:42541 - "GET /api/owner HTTP/1.1" 200 OK
+2026-12-01 13:05:51-05:00     GET /api/bootstrap -> 200 OK  (duration: 285.7 ms, execution: 180.8 ms)
+2026-12-01 13:05:52-05:00     GET /api/owner -> 200 OK  (duration: 282.8 ms, execution: 179.9 ms)
+2026-12-01 13:05:52-05:00 INFO:     172.20.37.62:50472 - "DELETE /api/owner/session HTTP/1.1" 204 No Content
+2026-12-01 13:05:52-05:00  DELETE /api/owner/session -> 204 No Content  (duration: 280.3 ms, execution: 179.6 ms)
+2026-12-01 13:05:52-05:00 INFO:     172.20.37.62:59164 - "GET /api/owner HTTP/1.1" 200 OK
+2026-12-01 13:05:52-05:00     GET /api/owner -> 200 OK  (duration: 196.1 ms, execution: 94.7 ms)
+2026-12-01 13:05:52-05:00 INFO:     172.20.37.62:26037 - "GET /api/bootstrap HTTP/1.1" 200 OK
+2026-12-01 13:05:52-05:00     GET /api/bootstrap -> 200 OK  (duration: 195.7 ms, execution: 92.7 ms)
+2026-12-01 13:05:53-05:00 INFO:     172.20.37.62:51536 - "DELETE /api/owner/session HTTP/1.1" 204 No Content
+2026-12-01 13:05:53-05:00  DELETE /api/owner/session -> 204 No Content  (duration: 278.5 ms, execution: 177.5 ms)
+2026-12-01 13:07:06-05:00 INFO:     172.20.37.62:44600 - "GET /api/bootstrap HTTP/1.1" 200 OK
+2026-12-01 13:07:06-05:00     GET /api/bootstrap -> 200 OK  (duration: 201.2 ms, execution: 94.0 ms)
+2026-12-01 13:07:06-05:00 INFO:     172.20.37.62:37216 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 13:07:06-05:00     GET /sw.js -> 200 OK  (duration: 356.6 ms, execution: 180.7 ms)
+2026-12-01 13:07:07-05:00 INFO:     172.20.37.62:26536 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 13:07:08-05:00     GET /sw.js -> 200 OK  (duration: 280.9 ms, execution: 180.9 ms)
+2026-12-01 13:07:18-05:00 INFO:     172.20.37.62:29003 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 13:07:18-05:00     GET /sw.js -> 200 OK  (duration: 282.9 ms, execution: 181.3 ms)
+2026-12-01 13:07:20-05:00 INFO:     172.20.37.62:27101 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 13:07:20-05:00     GET /sw.js -> 200 OK  (duration: 196.7 ms, execution: 95.5 ms)
+2026-12-01 13:07:25-05:00 INFO:     172.20.37.62:24246 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 13:07:25-05:00 INFO:     172.20.37.62:37586 - "GET /api/bootstrap HTTP/1.1" 200 OK
+2026-12-01 13:07:25-05:00 INFO:     172.20.37.62:55105 - "GET /api/bootstrap HTTP/1.1" 200 OK
+2026-12-01 13:07:25-05:00     GET /sw.js -> 200 OK  (duration: 289.0 ms, execution: 188.8 ms)
+2026-12-01 13:07:25-05:00     GET /api/bootstrap -> 200 OK  (duration: 337.5 ms, execution: 184.4 ms)
+2026-12-01 13:07:25-05:00 INFO:     172.20.37.62:22151 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 13:07:25-05:00 INFO:     172.20.37.62:27543 - "GET /api/bootstrap HTTP/1.1" 200 OK
+2026-12-01 13:07:25-05:00     GET /sw.js -> 200 OK  (duration: 285.4 ms, execution: 185.2 ms)
+2026-12-01 13:07:25-05:00 INFO:     172.20.37.62:19632 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 13:07:25-05:00     GET /api/bootstrap -> 200 OK  (duration: 316.0 ms, execution: 181.3 ms)
+2026-12-01 13:07:25-05:00     GET /sw.js -> 200 OK  (duration: 277.5 ms, execution: 181.1 ms)
+2026-12-01 13:07:26-05:00 INFO:     172.20.37.62:17592 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 13:07:27-05:00     GET /sw.js -> 200 OK  (duration: 279.7 ms, execution: 180.8 ms)
+2026-12-01 13:07:29-05:00 INFO:     172.20.37.62:20814 - "GET / HTTP/1.1" 200 OK
+2026-12-01 13:07:29-05:00     GET / -> 200 OK  (duration: 192.8 ms, execution: 93.7 ms)
+2026-12-01 13:07:29-05:00 INFO:     172.20.37.62:64794 - "GET /api/health HTTP/1.1" 204 No Content
+2026-12-01 13:07:29-05:00     GET /api/health -> 204 No Content  (duration: 265.2 ms, execution: 166.0 ms)
+2026-12-01 13:07:30-05:00 INFO:     172.20.37.62:17367 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 13:07:30-05:00     GET /sw.js -> 200 OK  (duration: 281.3 ms, execution: 182.8 ms)
+2026-12-01 13:07:30-05:00 INFO:     172.20.37.62:31883 - "GET /manifest.webmanifest HTTP/1.1" 200 OK
+2026-12-01 13:07:30-05:00     GET /manifest.webmanifest -> 200 OK  (duration: 289.3 ms, execution: 183.9 ms)
+2026-12-01 13:07:30-05:00 INFO:     172.20.37.62:63846 - "GET /api/warm HTTP/1.1" 401 Unauthorized
+2026-12-01 13:07:30-05:00     GET /api/warm -> 401 Unauthorized  (duration: 276.5 ms, execution: 177.5 ms)
+2026-12-01 13:07:30-05:00 INFO:     172.20.37.62:56404 - "GET /api/warm HTTP/1.1" 200 OK
+2026-12-01 13:07:30-05:00     GET /api/warm -> 200 OK  (duration: 276.1 ms, execution: 176.6 ms)
+2026-12-01 13:07:53-05:00 INFO:slate.cloud:slate.cloud: saved Hermes state to the volume
+2026-12-01 13:09:33-05:00 INFO:     172.20.37.62:59712 - "GET / HTTP/1.1" 200 OK
+2026-12-01 13:09:33-05:00     GET / -> 200 OK  (duration: 283.8 ms, execution: 183.2 ms)
+2026-12-01 13:09:33-05:00 INFO:     172.20.37.62:38920 - "GET /api/health HTTP/1.1" 204 No Content
+2026-12-01 13:09:33-05:00     GET /api/health -> 204 No Content  (duration: 199.9 ms, execution: 99.8 ms)
+2026-12-01 13:09:33-05:00 INFO:     172.20.37.62:37791 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 13:09:33-05:00     GET /sw.js -> 200 OK  (duration: 283.9 ms, execution: 181.1 ms)
+2026-12-01 13:09:33-05:00 INFO:     172.20.37.62:21715 - "GET /manifest.webmanifest HTTP/1.1" 200 OK
+2026-12-01 13:09:34-05:00 INFO:     172.20.37.62:49611 - "GET /api/warm HTTP/1.1" 401 Unauthorized
+2026-12-01 13:09:34-05:00     GET /manifest.webmanifest -> 200 OK  (duration: 284.8 ms, execution: 184.3 ms)
+2026-12-01 13:09:34-05:00     GET /api/warm -> 401 Unauthorized  (duration: 282.9 ms, execution: 180.7 ms)
+2026-12-01 13:09:34-05:00 INFO:     172.20.37.62:42885 - "GET /api/warm HTTP/1.1" 200 OK
+2026-12-01 13:09:34-05:00     GET /api/warm -> 200 OK  (duration: 297.5 ms, execution: 178.9 ms)
+2026-12-01 13:09:40-05:00 INFO:     172.20.37.62:23450 - "GET /api/bootstrap HTTP/1.1" 200 OK
+2026-12-01 13:09:40-05:00     GET /api/bootstrap -> 200 OK  (duration: 192.2 ms, execution: 93.5 ms)
+2026-12-01 13:09:40-05:00 INFO:     172.20.37.62:56999 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 13:09:41-05:00     GET /sw.js -> 200 OK  (duration: 324.8 ms, execution: 179.1 ms)
+2026-12-01 13:09:42-05:00 INFO:     172.20.37.62:43409 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 13:09:42-05:00     GET /sw.js -> 200 OK  (duration: 286.2 ms, execution: 182.9 ms)
+2026-12-01 13:10:48-05:00 INFO:     172.20.37.62:52485 - "GET /api/bootstrap HTTP/1.1" 200 OK
+2026-12-01 13:10:48-05:00 INFO:     172.20.37.62:23830 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 13:10:48-05:00     GET /api/bootstrap -> 200 OK  (duration: 281.8 ms, execution: 178.7 ms)
+2026-12-01 13:10:48-05:00     GET /sw.js -> 200 OK  (duration: 339.8 ms, execution: 182.9 ms)
+2026-12-01 13:10:50-05:00 INFO:     172.20.37.62:50644 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 13:10:50-05:00     GET /sw.js -> 200 OK  (duration: 277.7 ms, execution: 179.5 ms)
+2026-12-01 13:11:35-05:00 INFO:     172.20.37.62:32406 - "GET / HTTP/1.1" 200 OK
+2026-12-01 13:11:35-05:00     GET / -> 200 OK  (duration: 282.3 ms, execution: 182.5 ms)
+2026-12-01 13:11:35-05:00 INFO:     172.20.37.62:43285 - "GET /api/health HTTP/1.1" 204 No Content
+2026-12-01 13:11:36-05:00     GET /api/health -> 204 No Content  (duration: 195.8 ms, execution: 95.2 ms)
+2026-12-01 13:11:36-05:00 INFO:     172.20.37.62:33148 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 13:11:36-05:00     GET /sw.js -> 200 OK  (duration: 196.8 ms, execution: 95.2 ms)
+2026-12-01 13:11:36-05:00 INFO:     172.20.37.62:30852 - "GET /manifest.webmanifest HTTP/1.1" 200 OK
+2026-12-01 13:11:36-05:00     GET /manifest.webmanifest -> 200 OK  (duration: 279.0 ms, execution: 180.4 ms)
+2026-12-01 13:11:36-05:00 INFO:     172.20.37.62:65433 - "GET /api/warm HTTP/1.1" 401 Unauthorized
+2026-12-01 13:11:36-05:00 INFO:     172.20.37.62:34195 - "GET /api/warm HTTP/1.1" 200 OK
+2026-12-01 13:11:36-05:00     GET /api/warm -> 401 Unauthorized  (duration: 279.3 ms, execution: 180.7 ms)
+2026-12-01 13:11:37-05:00     GET /api/warm -> 200 OK  (duration: 277.0 ms, execution: 178.5 ms)
+2026-12-01 13:12:13-05:00 INFO slate.voice.client: slate.voice.warm: stopped keeping slate-stt warm after 600 s without a turn
+2026-12-01 13:12:56-05:00 INFO:slate.cloud:slate.cloud: saved Hermes state to the volume
+2026-12-01 13:13:39-05:00 INFO:     172.20.37.62:39012 - "GET / HTTP/1.1" 200 OK
+2026-12-01 13:13:39-05:00     GET / -> 200 OK  (duration: 285.0 ms, execution: 182.5 ms)
+2026-12-01 13:13:39-05:00 INFO:     172.20.37.62:48005 - "GET /api/health HTTP/1.1" 204 No Content
+2026-12-01 13:13:39-05:00     GET /api/health -> 204 No Content  (duration: 197.4 ms, execution: 94.7 ms)
+2026-12-01 13:13:39-05:00 INFO:     172.20.37.62:22284 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 13:13:39-05:00     GET /sw.js -> 200 OK  (duration: 285.5 ms, execution: 183.0 ms)
+2026-12-01 13:13:39-05:00 INFO:     172.20.37.62:65447 - "GET /manifest.webmanifest HTTP/1.1" 200 OK
+2026-12-01 13:13:40-05:00     GET /manifest.webmanifest -> 200 OK  (duration: 282.4 ms, execution: 182.5 ms)
+2026-12-01 13:13:40-05:00 INFO:     172.20.37.62:17152 - "GET /api/warm HTTP/1.1" 401 Unauthorized
+2026-12-01 13:13:40-05:00     GET /api/warm -> 401 Unauthorized  (duration: 191.7 ms, execution: 93.3 ms)
+2026-12-01 13:13:40-05:00 INFO:     172.20.37.62:25282 - "GET /api/warm HTTP/1.1" 200 OK
+2026-12-01 13:13:40-05:00     GET /api/warm -> 200 OK  (duration: 201.1 ms, execution: 92.8 ms)
+2026-12-01 13:14:51-05:00 INFO:     172.20.37.62:29861 - "GET / HTTP/1.1" 200 OK
+2026-12-01 13:14:51-05:00     GET / -> 200 OK  (duration: 285.9 ms, execution: 183.3 ms)
+2026-12-01 13:14:51-05:00 INFO:     172.20.37.62:35089 - "GET /api/health HTTP/1.1" 204 No Content
+2026-12-01 13:14:51-05:00     GET /api/health -> 204 No Content  (duration: 197.4 ms, execution: 94.4 ms)
+2026-12-01 13:14:52-05:00 INFO:     172.20.37.62:45344 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 13:14:52-05:00 INFO:     172.20.37.62:22344 - "GET /manifest.webmanifest HTTP/1.1" 200 OK
+2026-12-01 13:14:52-05:00     GET /sw.js -> 200 OK  (duration: 286.9 ms, execution: 180.8 ms)
+2026-12-01 13:14:52-05:00     GET /manifest.webmanifest -> 200 OK  (duration: 278.4 ms, execution: 180.6 ms)
+2026-12-01 13:14:52-05:00 INFO:     172.20.37.62:44314 - "GET /api/warm HTTP/1.1" 401 Unauthorized
+2026-12-01 13:14:52-05:00     GET /api/warm -> 401 Unauthorized  (duration: 205.8 ms, execution: 93.5 ms)
+2026-12-01 13:14:52-05:00 INFO:     172.20.37.62:56413 - "GET /api/warm HTTP/1.1" 200 OK
+2026-12-01 13:14:52-05:00     GET /api/warm -> 200 OK  (duration: 277.6 ms, execution: 176.9 ms)
+2026-12-01 13:15:17-05:00 INFO:     172.20.37.62:48569 - "GET /api/health HTTP/1.1" 204 No Content
+2026-12-01 13:15:18-05:00     GET /api/health -> 204 No Content  (duration: 199.6 ms, execution: 95.6 ms)
+2026-12-01 13:15:36-05:00 INFO:     172.20.37.62:30571 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 13:15:36-05:00     GET /sw.js -> 200 OK  (duration: 200.5 ms, execution: 98.2 ms)

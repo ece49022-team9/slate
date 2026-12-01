@@ -1,0 +1,99 @@
+doppler run --only-secrets OPENAI_API_KEY --only-secrets GEMINI_API_KEY -- env -u MODAL_TOKEN_ID -u MODAL_TOKEN_SECRET -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u http_proxy -u https_proxy -u all_proxy MODAL_PROFILE=sudarshan-1 SLATE_APP=slate-wd-lat-exp uv run python -m slate.cloud deploy
+npm warn Unknown user config "min-release-age". This will stop working in the next major version of npm.
+
+> @slate/web@0.0.0 build
+> tsc -b && vite build
+
+vite v8.3.0 building client environment for production...
+transforming...
+✓ 45 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/sw.js                           2.85 kB
+dist/index.html                     11.30 kB │ gzip:  3.39 kB
+dist/assets/DevHub-BZgKVd-p.js       0.66 kB │ gzip:  0.38 kB
+dist/assets/home-BR9eOgra.js         0.93 kB │ gzip:  0.52 kB
+dist/assets/FirstTurn-DTrGS7C9.js    3.25 kB │ gzip:  1.48 kB
+dist/assets/HomeStep-BLxbKsGT.js     3.26 kB │ gzip:  1.53 kB
+dist/assets/protocol-Fy_SVQ7R.js     3.99 kB │ gzip:  1.78 kB
+dist/assets/DevicePage-CrMtzUEX.js   4.25 kB │ gzip:  1.77 kB
+dist/assets/demo-3NzWc8iD.js         4.82 kB │ gzip:  1.96 kB
+dist/assets/voice-CvzNKAH5.js       10.63 kB │ gzip:  3.51 kB
+dist/assets/WifiStep-Cl6g01Xd.js    11.13 kB │ gzip:  3.79 kB
+dist/assets/Setup-CzGJ0kM8.js       27.29 kB │ gzip:  9.08 kB
+dist/assets/index-Wa_DXN1q.js       44.90 kB │ gzip: 16.55 kB
+dist/assets/Bench-BfWJyS57.js       65.97 kB │ gzip: 19.61 kB
+
+✓ built in 110ms
+Building image im-UFnrdXNVijLMtGqK0e5juo
+
+=> Step 0: FROM base
+
+=> Step 1: ENV PYTHONPATH=/opt/slate/server
+
+=> Step 2: ENV SLATE_APP=slate-wd-lat-exp
+
+=> Step 3: ENV SLATE_LEDGER=modal:slate-wd-lat-exp-ledger
+
+=> Step 4: ENV SLATE_TIME_ZONE=America/Indiana/Indianapolis
+
+=> Step 5: ENV SLATE_DEVICES=file:/data/slate/devices.json
+
+=> Step 6: ENV SLATE_WEB=/opt/slate/web
+
+=> Step 7: ENV SLATE_HERMES_HOME=/root/hermes-home
+
+=> Step 8: ENV HERMES_ALLOW_ROOT_GATEWAY=1
+
+=> Step 9: ENV SLATE_DEVICE_URL=http://127.0.0.1:8000
+
+=> Step 10: ENV SLATE_DEVICE_MODE=monty
+
+=> Step 11: ENV SLATE_TTS=gemini
+
+=> Step 12: ENV HERMES_WEB_DIST=/opt/hermes-web
+Saving image...
+Image saved, took 1.85s
+
+Built image im-UFnrdXNVijLMtGqK0e5juo in 2.60s
+
+
+✓ Created objects.
+├── 🔨 Created mount /private/tmp/wv28-lat/experiments/agent.toml
+├── 🔨 Created mount /private/tmp/wv28-lat/hermes
+├── 🔨 Created mount /private/tmp/wv28-lat/web/dist
+├── 🔨 Created mount /private/tmp/wv28-lat/server/slate
+├── 🔨 Created mount /private/tmp/wv28-lat/.local/hermes/hermes_cli/web_dist
+├── 🔨 Created mount /private/tmp/wv28-lat/.local/hermes-source.tar.gz
+├── 🔨 Created function Slate.*.
+├── 🔨 Created Web Function URL for Slate.agent => 
+│   https://sudarshan-1--slate-wd-lat-exp-slate-agent.us-east.modal.run
+├── 🔨 Created Web Function URL for Slate.dashboard => 
+│   https://sudarshan-1--slate-wd-lat-exp-slate-dashboard.us-east.modal.run
+└── 🔨 Created Web Function URL for Slate.serve => 
+    https://sudarshan-1--slate-wd-lat-exp-slate-serve.us-east.modal.run
+✓ App deployed in 5.256s! 🎉
+
+View Deployment: 
+https://modal.com/apps/sudarshan-1/main/deployed/slate-wd-lat-exp
+✓ Created objects.
+├── 🔨 Created mount /private/tmp/wv28-lat/experiments/agent.toml
+├── 🔨 Created mount /private/tmp/wv28-lat/hermes
+├── 🔨 Created mount /private/tmp/wv28-lat/web/dist
+├── 🔨 Created mount /private/tmp/wv28-lat/server/slate
+├── 🔨 Created mount /private/tmp/wv28-lat/.local/hermes/hermes_cli/web_dist
+├── 🔨 Created mount /private/tmp/wv28-lat/.local/hermes-source.tar.gz
+├── 🔨 Created function Slate.*.
+├── 🔨 Created Web Function URL for Slate.serve => 
+│   https://sudarshan-1--slate-wd-lat-exp-slate-serve.us-east.modal.run
+├── 🔨 Created Web Function URL for Slate.agent => 
+│   https://sudarshan-1--slate-wd-lat-exp-slate-agent.us-east.modal.run
+└── 🔨 Created Web Function URL for Slate.dashboard => 
+    https://sudarshan-1--slate-wd-lat-exp-slate-dashboard.us-east.modal.run
+✓ App deployed in 1.333s! 🎉
+
+View Deployment: 
+https://modal.com/apps/sudarshan-1/main/deployed/slate-wd-lat-exp
+slate.cloud: publishing the service URL to the container secret
+slate.cloud: secret slate-wd-lat-exp-cloud updated; Hermes login already in Modal
+slate.cloud: deployed at https://sudarshan-1--slate-wd-lat-exp-slate-serve.us-east.modal.run

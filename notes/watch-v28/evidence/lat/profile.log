@@ -1,0 +1,11 @@
+env -u MODAL_TOKEN_ID -u MODAL_TOKEN_SECRET -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u http_proxy -u https_proxy -u all_proxy MODAL_PROFILE=sudarshan-1 SLATE_APP=slate-wd-lat-exp PYTHONPATH=scripts uv run python -u -m scripts.profile_turns --kinds quick,store,device_action,lookup --runs 1 --output /Users/sudarshan/Code/slate/.local/sprint3/watch-v28/lat/turns.jsonl
+quick: transcript 1563 ms, first audio 4523 ms, '7 plus 5 is 12.'
+lookup: transcript 1356 ms, first audio 11910 ms, 'It’s sunny and 48 degrees Fahrenheit in West Lafayette right'
+store: transcript 1533 ms, first audio 4692 ms, 'Your bike lock code is saved.'
+device_action: transcript 1395 ms, first audio 6143 ms, 'The orb is blue.'
+| Turn type | Runs | Transcript s | Agent first words s | First audio s | Over 10 s | Correct |
+|---|---|---|---|---|---|---|
+| quick | 1 | 1.6 (1.6 to 1.6) | 3.7 (3.7 to 3.7) | 4.5 (4.5 to 4.5) | 0 | 1/1 |
+| lookup | 1 | 1.4 (1.4 to 1.4) | 11.2 (11.2 to 11.2) | 11.9 (11.9 to 11.9) | 1 | 1/1 |
+| store | 1 | 1.5 (1.5 to 1.5) | 4.2 (4.2 to 4.2) | 4.7 (4.7 to 4.7) | 0 | 1/1 |
+| device_action | 1 | 1.4 (1.4 to 1.4) | 5.6 (5.6 to 5.6) | 6.1 (6.1 to 6.1) | 0 | 1/1 |

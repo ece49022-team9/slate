@@ -1,0 +1,269 @@
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/root/slate/browser/chromium.py", line 199, in main
+    async with asyncio.TaskGroup() as tasks:
+               ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/asyncio/taskgroups.py", line 71, in __aexit__
+    return await self._aexit(et, exc)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/asyncio/taskgroups.py", line 153, in _aexit
+    raise propagate_cancellation_error
+  File "/usr/local/lib/python3.12/asyncio/taskgroups.py", line 124, in _aexit
+    await self._on_completed_fut
+asyncio.exceptions.CancelledError
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/root/slate/browser/chromium.py", line 231, in <module>
+    asyncio.run(main())
+  File "/usr/local/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/asyncio/runners.py", line 123, in run
+    raise KeyboardInterrupt()
+KeyboardInterrupt
+Runner stopped due to sandbox timeout.
+INFO:slate.browser.machine:slate.browser.machine: the display is up
+INFO:slate.browser.machine:slate.browser.machine: the window manager is up
+INFO:slate.browser.machine:slate.browser.machine: Chrome is up
+INFO:slate.browser.machine:slate.browser.machine: voxl is up
+INFO:slate.browser.machine:slate.browser.machine: ready
+INFO:slate.browser.watch:slate.browser.watch: guarding 1 pages
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/root/slate/browser/chromium.py", line 199, in main
+    async with asyncio.TaskGroup() as tasks:
+               ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/asyncio/taskgroups.py", line 71, in __aexit__
+    return await self._aexit(et, exc)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/asyncio/taskgroups.py", line 153, in _aexit
+    raise propagate_cancellation_error
+  File "/usr/local/lib/python3.12/asyncio/taskgroups.py", line 124, in _aexit
+    await self._on_completed_fut
+asyncio.exceptions.CancelledError
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/root/slate/browser/chromium.py", line 231, in <module>
+    asyncio.run(main())
+  File "/usr/local/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/asyncio/runners.py", line 123, in run
+    raise KeyboardInterrupt()
+KeyboardInterrupt
+Runner stopped due to sandbox timeout.
+INFO:slate.browser.machine:slate.browser.machine: the display is up
+INFO:slate.browser.machine:slate.browser.machine: the window manager is up
+INFO:slate.browser.machine:slate.browser.machine: Chrome is up
+INFO:slate.browser.machine:slate.browser.machine: voxl is up
+INFO:slate.browser.machine:slate.browser.machine: ready
+INFO:slate.browser.watch:slate.browser.watch: guarding 1 pages
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/root/slate/browser/chromium.py", line 199, in main
+    async with asyncio.TaskGroup() as tasks:
+               ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/asyncio/taskgroups.py", line 71, in __aexit__
+    return await self._aexit(et, exc)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/asyncio/taskgroups.py", line 153, in _aexit
+    raise propagate_cancellation_error
+  File "/usr/local/lib/python3.12/asyncio/taskgroups.py", line 124, in _aexit
+    await self._on_completed_fut
+asyncio.exceptions.CancelledError
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/root/slate/browser/chromium.py", line 231, in <module>
+    asyncio.run(main())
+  File "/usr/local/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/asyncio/runners.py", line 123, in run
+    raise KeyboardInterrupt()
+KeyboardInterrupt
+INFO:slate.browser.machine:slate.browser.machine: the display is up
+INFO:slate.browser.machine:slate.browser.machine: the window manager is up
+INFO:slate.browser.machine:slate.browser.machine: Chrome is up
+INFO:slate.browser.machine:slate.browser.machine: voxl is up
+INFO:slate.browser.machine:slate.browser.machine: ready
+INFO:slate.browser.watch:slate.browser.watch: guarding 1 pages
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/root/slate/browser/chromium.py", line 199, in main
+    async with asyncio.TaskGroup() as tasks:
+               ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/asyncio/taskgroups.py", line 71, in __aexit__
+    return await self._aexit(et, exc)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/asyncio/taskgroups.py", line 153, in _aexit
+    raise propagate_cancellation_error
+  File "/usr/local/lib/python3.12/asyncio/taskgroups.py", line 124, in _aexit
+    await self._on_completed_fut
+asyncio.exceptions.CancelledError
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/root/slate/browser/chromium.py", line 231, in <module>
+    asyncio.run(main())
+  File "/usr/local/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/asyncio/runners.py", line 123, in run
+    raise KeyboardInterrupt()
+KeyboardInterrupt
+Runner stopped due to sandbox timeout.
+INFO:slate.browser.machine:slate.browser.machine: the display is up
+INFO:slate.browser.machine:slate.browser.machine: the window manager is up
+INFO:slate.browser.machine:slate.browser.machine: Chrome is up
+INFO:slate.browser.machine:slate.browser.machine: voxl is up
+INFO:slate.browser.machine:slate.browser.machine: ready
+INFO:slate.browser.watch:slate.browser.watch: guarding 1 pages
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/root/slate/browser/chromium.py", line 199, in main
+    async with asyncio.TaskGroup() as tasks:
+               ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/asyncio/taskgroups.py", line 71, in __aexit__
+    return await self._aexit(et, exc)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/asyncio/taskgroups.py", line 153, in _aexit
+    raise propagate_cancellation_error
+  File "/usr/local/lib/python3.12/asyncio/taskgroups.py", line 124, in _aexit
+    await self._on_completed_fut
+asyncio.exceptions.CancelledError
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/root/slate/browser/chromium.py", line 231, in <module>
+    asyncio.run(main())
+  File "/usr/local/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/asyncio/runners.py", line 123, in run
+    raise KeyboardInterrupt()
+KeyboardInterrupt
+INFO:slate.browser.machine:slate.browser.machine: the display is up
+INFO:slate.browser.machine:slate.browser.machine: the window manager is up
+INFO:slate.browser.machine:slate.browser.machine: Chrome is up
+INFO:slate.browser.machine:slate.browser.machine: voxl is up
+INFO:slate.browser.machine:slate.browser.machine: ready
+INFO:slate.browser.watch:slate.browser.watch: guarding 1 pages
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/root/slate/browser/chromium.py", line 199, in main
+    async with asyncio.TaskGroup() as tasks:
+               ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/asyncio/taskgroups.py", line 71, in __aexit__
+    return await self._aexit(et, exc)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/asyncio/taskgroups.py", line 153, in _aexit
+    raise propagate_cancellation_error
+  File "/usr/local/lib/python3.12/asyncio/taskgroups.py", line 124, in _aexit
+    await self._on_completed_fut
+asyncio.exceptions.CancelledError
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/root/slate/browser/chromium.py", line 231, in <module>
+    asyncio.run(main())
+  File "/usr/local/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/asyncio/runners.py", line 123, in run
+    raise KeyboardInterrupt()
+KeyboardInterrupt
+INFO:slate.browser.machine:slate.browser.machine: the display is up
+INFO:slate.browser.machine:slate.browser.machine: the window manager is up
+INFO:slate.browser.machine:slate.browser.machine: Chrome is up
+INFO:slate.browser.machine:slate.browser.machine: voxl is up
+INFO:slate.browser.machine:slate.browser.machine: ready
+INFO:slate.browser.watch:slate.browser.watch: guarding 1 pages
+2026-12-01 12:52:01-05:00 Traceback (most recent call last):
+2026-12-01 12:52:01-05:00   File "/usr/local/lib/python3.12/asyncio/runners.py", line 118, in run
+2026-12-01 12:52:01-05:00     return self._loop.run_until_complete(task)
+2026-12-01 12:52:01-05:00            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 12:52:01-05:00   File "/usr/local/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+2026-12-01 12:52:01-05:00     return future.result()
+2026-12-01 12:52:01-05:00            ^^^^^^^^^^^^^^^
+2026-12-01 12:52:01-05:00   File "/root/slate/browser/chromium.py", line 199, in main
+2026-12-01 12:52:01-05:00     async with asyncio.TaskGroup() as tasks:
+2026-12-01 12:52:01-05:00                ^^^^^^^^^^^^^^^^^^^
+2026-12-01 12:52:01-05:00   File "/usr/local/lib/python3.12/asyncio/taskgroups.py", line 71, in __aexit__
+2026-12-01 12:52:01-05:00     return await self._aexit(et, exc)
+2026-12-01 12:52:01-05:00            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 12:52:01-05:00   File "/usr/local/lib/python3.12/asyncio/taskgroups.py", line 153, in _aexit
+2026-12-01 12:52:01-05:00     raise propagate_cancellation_error
+2026-12-01 12:52:01-05:00   File "/usr/local/lib/python3.12/asyncio/taskgroups.py", line 124, in _aexit
+2026-12-01 12:52:01-05:00     await self._on_completed_fut
+2026-12-01 12:52:01-05:00 asyncio.exceptions.CancelledError
+2026-12-01 12:52:01-05:00 
+2026-12-01 12:52:01-05:00 During handling of the above exception, another exception occurred:
+2026-12-01 12:52:01-05:00 
+2026-12-01 12:52:01-05:00 Traceback (most recent call last):
+2026-12-01 12:52:01-05:00   File "<frozen runpy>", line 198, in _run_module_as_main
+2026-12-01 12:52:01-05:00   File "<frozen runpy>", line 88, in _run_code
+2026-12-01 12:52:01-05:00   File "/root/slate/browser/chromium.py", line 231, in <module>
+2026-12-01 12:52:01-05:00     asyncio.run(main())
+2026-12-01 12:52:01-05:00   File "/usr/local/lib/python3.12/asyncio/runners.py", line 195, in run
+2026-12-01 12:52:01-05:00     return runner.run(main)
+2026-12-01 12:52:01-05:00            ^^^^^^^^^^^^^^^^
+2026-12-01 12:52:01-05:00   File "/usr/local/lib/python3.12/asyncio/runners.py", line 123, in run
+2026-12-01 12:52:01-05:00     raise KeyboardInterrupt()
+2026-12-01 12:52:01-05:00 KeyboardInterrupt
+2026-12-01 12:52:25-05:00 INFO:slate.browser.machine:slate.browser.machine: the display is up
+2026-12-01 12:52:25-05:00 INFO:slate.browser.machine:slate.browser.machine: the window manager is up
+2026-12-01 12:52:26-05:00 INFO:slate.browser.machine:slate.browser.machine: Chrome is up
+2026-12-01 12:52:26-05:00 INFO:slate.browser.machine:slate.browser.machine: voxl is up
+2026-12-01 12:52:26-05:00 INFO:slate.browser.machine:slate.browser.machine: ready
+2026-12-01 12:52:26-05:00 INFO:slate.browser.watch:slate.browser.watch: guarding 1 pages

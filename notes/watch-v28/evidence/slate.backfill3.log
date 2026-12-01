@@ -1,0 +1,245 @@
+2026-12-01 13:03:40-05:00 INFO:     172.20.37.62:63927 - "GET /api/bootstrap HTTP/1.1" 200 OK
+2026-12-01 13:03:40-05:00 INFO:     172.20.37.62:29685 - "GET /api/events HTTP/1.1" 200 OK
+2026-12-01 13:03:41-05:00     GET /api/bootstrap -> 200 OK  (duration: 277.3 ms, execution: 179.8 ms)
+2026-12-01 13:03:41-05:00 INFO:     172.20.37.62:44264 - "GET /api/devices HTTP/1.1" 200 OK
+2026-12-01 13:03:41-05:00     GET /api/devices -> 200 OK  (duration: 281.4 ms, execution: 180.3 ms)
+2026-12-01 13:03:42-05:00 ERROR:asyncio:Task exception was never retrieved
+2026-12-01 13:03:42-05:00 future: <Task finished name='Task-14056' coro=<_proxy_http_request.<locals>.send_response() done, defined at /pkg/modal/_runtime/asgi.py:375> exception=ClientPayloadError("Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>")>
+2026-12-01 13:03:42-05:00 Traceback (most recent call last):
+2026-12-01 13:03:42-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/client_proto.py", line 143, in connection_lost
+2026-12-01 13:03:42-05:00     uncompleted = self._parser.feed_eof()
+2026-12-01 13:03:42-05:00                   ^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:03:42-05:00   File "aiohttp/_http_parser.pyx", line 590, in aiohttp._http_parser.HttpParser.feed_eof
+2026-12-01 13:03:42-05:00 aiohttp.http_exceptions.TransferEncodingError: 400, message:
+2026-12-01 13:03:42-05:00   Not enough data to satisfy transfer length header.
+2026-12-01 13:03:42-05:00 
+2026-12-01 13:03:42-05:00 The above exception was the direct cause of the following exception:
+2026-12-01 13:03:42-05:00 
+2026-12-01 13:03:42-05:00 Traceback (most recent call last):
+2026-12-01 13:03:42-05:00   File "/pkg/modal/_runtime/asgi.py", line 382, in send_response
+2026-12-01 13:03:42-05:00     async for data in proxy_response.content.iter_any():
+2026-12-01 13:03:42-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 46, in __anext__
+2026-12-01 13:03:42-05:00     rv = await self.read_func()
+2026-12-01 13:03:42-05:00          ^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:03:42-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 460, in readany
+2026-12-01 13:03:42-05:00     await self._wait("readany")
+2026-12-01 13:03:42-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 365, in _wait
+2026-12-01 13:03:42-05:00     await waiter
+2026-12-01 13:03:42-05:00 aiohttp.client_exceptions.ClientPayloadError: Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>
+2026-12-01 13:03:42-05:00     GET /api/events -> 200 OK  (duration: 100.2 s, execution: 100.1 s)
+2026-12-01 13:03:46-05:00 INFO slate.devices: slate.devices: setup claim 641e24e019ca57df created
+2026-12-01 13:03:46-05:00 INFO:     172.20.37.62:49366 - "POST /api/devices/claims HTTP/1.1" 200 OK
+2026-12-01 13:03:46-05:00 INFO:     172.20.37.62:24596 - "GET /api/events HTTP/1.1" 200 OK
+2026-12-01 13:03:46-05:00    POST /api/devices/claims -> 200 OK  (duration: 282.4 ms, execution: 183.1 ms)
+2026-12-01 13:03:46-05:00 INFO:     172.20.37.62:21135 - "GET /api/events HTTP/1.1" 200 OK
+2026-12-01 13:03:46-05:00 ERROR:asyncio:Task exception was never retrieved
+2026-12-01 13:03:46-05:00 future: <Task finished name='Task-15925' coro=<_proxy_http_request.<locals>.send_response() done, defined at /pkg/modal/_runtime/asgi.py:375> exception=ClientPayloadError("Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>")>
+2026-12-01 13:03:46-05:00 Traceback (most recent call last):
+2026-12-01 13:03:46-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/client_proto.py", line 143, in connection_lost
+2026-12-01 13:03:46-05:00     uncompleted = self._parser.feed_eof()
+2026-12-01 13:03:46-05:00                   ^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:03:46-05:00   File "aiohttp/_http_parser.pyx", line 590, in aiohttp._http_parser.HttpParser.feed_eof
+2026-12-01 13:03:46-05:00 aiohttp.http_exceptions.TransferEncodingError: 400, message:
+2026-12-01 13:03:46-05:00   Not enough data to satisfy transfer length header.
+2026-12-01 13:03:46-05:00 
+2026-12-01 13:03:46-05:00 The above exception was the direct cause of the following exception:
+2026-12-01 13:03:46-05:00 
+2026-12-01 13:03:46-05:00 Traceback (most recent call last):
+2026-12-01 13:03:46-05:00   File "/pkg/modal/_runtime/asgi.py", line 382, in send_response
+2026-12-01 13:03:46-05:00     async for data in proxy_response.content.iter_any():
+2026-12-01 13:03:46-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 46, in __anext__
+2026-12-01 13:03:46-05:00     rv = await self.read_func()
+2026-12-01 13:03:46-05:00          ^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:03:46-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 460, in readany
+2026-12-01 13:03:46-05:00     await self._wait("readany")
+2026-12-01 13:03:46-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 365, in _wait
+2026-12-01 13:03:46-05:00     await waiter
+2026-12-01 13:03:46-05:00 aiohttp.client_exceptions.ClientPayloadError: Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>
+2026-12-01 13:03:46-05:00     GET /api/events -> 200 OK  (duration: 301.7 ms, execution: 189.0 ms)
+2026-12-01 13:03:46-05:00 INFO:     172.20.37.62:50503 - "GET /api/devices/claims/641e24e019ca57df HTTP/1.1" 200 OK
+2026-12-01 13:03:46-05:00     GET /api/devices/claims/641e24e019ca57df -> 200 OK  (duration: 285.2 ms, execution: 180.3 ms)
+2026-12-01 13:03:50-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:03:51-05:00 INFO:     172.20.37.62:37766 - "GET /api/devices/claims/641e24e019ca57df HTTP/1.1" 200 OK
+2026-12-01 13:03:52-05:00     GET /api/devices/claims/641e24e019ca57df -> 200 OK  (duration: 284.4 ms, execution: 180.0 ms)
+2026-12-01 13:03:52-05:00 INFO slate.devices: slate.devices: setup claim 641e24e019ca57df waiting for relink confirmation
+2026-12-01 13:03:52-05:00 INFO:     172.20.37.62:49387 - "POST /api/devices/claim HTTP/1.1" 202 Accepted
+2026-12-01 13:03:52-05:00 ERROR:asyncio:Task exception was never retrieved
+2026-12-01 13:03:52-05:00 future: <Task finished name='Task-15782' coro=<_proxy_http_request.<locals>.send_response() done, defined at /pkg/modal/_runtime/asgi.py:375> exception=ClientPayloadError("Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>")>
+2026-12-01 13:03:52-05:00 Traceback (most recent call last):
+2026-12-01 13:03:52-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/client_proto.py", line 143, in connection_lost
+2026-12-01 13:03:52-05:00     uncompleted = self._parser.feed_eof()
+2026-12-01 13:03:52-05:00                   ^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:03:52-05:00   File "aiohttp/_http_parser.pyx", line 590, in aiohttp._http_parser.HttpParser.feed_eof
+2026-12-01 13:03:52-05:00 aiohttp.http_exceptions.TransferEncodingError: 400, message:
+2026-12-01 13:03:52-05:00   Not enough data to satisfy transfer length header.
+2026-12-01 13:03:52-05:00 
+2026-12-01 13:03:52-05:00 The above exception was the direct cause of the following exception:
+2026-12-01 13:03:52-05:00 
+2026-12-01 13:03:52-05:00 Traceback (most recent call last):
+2026-12-01 13:03:52-05:00   File "/pkg/modal/_runtime/asgi.py", line 382, in send_response
+2026-12-01 13:03:52-05:00     async for data in proxy_response.content.iter_any():
+2026-12-01 13:03:52-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 46, in __anext__
+2026-12-01 13:03:52-05:00     rv = await self.read_func()
+2026-12-01 13:03:52-05:00          ^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:03:52-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 460, in readany
+2026-12-01 13:03:52-05:00     await self._wait("readany")
+2026-12-01 13:03:52-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 365, in _wait
+2026-12-01 13:03:52-05:00     await waiter
+2026-12-01 13:03:52-05:00 aiohttp.client_exceptions.ClientPayloadError: Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>
+2026-12-01 13:03:52-05:00 INFO:     172.20.37.62:42025 - "GET /api/devices/claims/641e24e019ca57df HTTP/1.1" 200 OK
+2026-12-01 13:03:52-05:00     GET /api/events -> 200 OK  (duration: 11.7 s, execution: 11.6 s)
+2026-12-01 13:03:52-05:00    POST /api/devices/claim -> 202 Accepted  (duration: 370.7 ms, execution: 270.0 ms)
+2026-12-01 13:03:52-05:00     GET /api/devices/claims/641e24e019ca57df -> 200 OK  (duration: 282.1 ms, execution: 180.1 ms)
+2026-12-01 13:03:55-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:03:59-05:00 INFO slate.devices: slate.devices: 60c780cbdd8bf63c linked again with a new token
+2026-12-01 13:03:59-05:00 INFO slate.devices: slate.devices: setup claim 641e24e019ca57df confirmed relink 60c780cbdd8bf63c
+2026-12-01 13:03:59-05:00 INFO:     172.20.37.62:25074 - "POST /api/devices/claims/641e24e019ca57df/confirm HTTP/1.1" 200 OK
+2026-12-01 13:03:59-05:00 ERROR:asyncio:Task exception was never retrieved
+2026-12-01 13:03:59-05:00 future: <Task finished name='Task-15970' coro=<_proxy_http_request.<locals>.send_response() done, defined at /pkg/modal/_runtime/asgi.py:375> exception=ClientPayloadError("Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>")>
+2026-12-01 13:03:59-05:00 Traceback (most recent call last):
+2026-12-01 13:03:59-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/client_proto.py", line 143, in connection_lost
+2026-12-01 13:03:59-05:00     uncompleted = self._parser.feed_eof()
+2026-12-01 13:03:59-05:00                   ^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:03:59-05:00   File "aiohttp/_http_parser.pyx", line 590, in aiohttp._http_parser.HttpParser.feed_eof
+2026-12-01 13:03:59-05:00 aiohttp.http_exceptions.TransferEncodingError: 400, message:
+2026-12-01 13:03:59-05:00   Not enough data to satisfy transfer length header.
+2026-12-01 13:03:59-05:00 
+2026-12-01 13:03:59-05:00 The above exception was the direct cause of the following exception:
+2026-12-01 13:03:59-05:00 
+2026-12-01 13:03:59-05:00 Traceback (most recent call last):
+2026-12-01 13:03:59-05:00   File "/pkg/modal/_runtime/asgi.py", line 382, in send_response
+2026-12-01 13:03:59-05:00     async for data in proxy_response.content.iter_any():
+2026-12-01 13:03:59-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 46, in __anext__
+2026-12-01 13:03:59-05:00     rv = await self.read_func()
+2026-12-01 13:03:59-05:00          ^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:03:59-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 460, in readany
+2026-12-01 13:03:59-05:00     await self._wait("readany")
+2026-12-01 13:03:59-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 365, in _wait
+2026-12-01 13:03:59-05:00     await waiter
+2026-12-01 13:03:59-05:00 aiohttp.client_exceptions.ClientPayloadError: Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>
+2026-12-01 13:03:59-05:00 INFO:     172.20.37.62:23197 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:03:59-05:00     GET /api/events -> 200 OK  (duration: 13.3 s, execution: 13.2 s)
+2026-12-01 13:03:59-05:00    POST /api/devices/claims/641e24e019ca57df/confirm -> 200 OK  (duration: 498.0 ms, execution: 272.0 ms)
+2026-12-01 13:03:59-05:00 INFO:     172.20.37.62:52526 - "GET /api/events HTTP/1.1" 200 OK
+2026-12-01 13:03:59-05:00 INFO:     172.20.37.62:51180 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:03:59-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 284.4 ms, execution: 178.9 ms)
+2026-12-01 13:03:59-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 194.1 ms, execution: 94.8 ms)
+2026-12-01 13:04:00-05:00 INFO:     172.20.37.62:27941 - "POST /api/devices/claim HTTP/1.1" 410 Gone
+2026-12-01 13:04:00-05:00    POST /api/devices/claim -> 410 Gone  (duration: 368.1 ms, execution: 262.2 ms)
+2026-12-01 13:04:00-05:00 INFO:     172.20.37.62:41316 - "GET /api/devices HTTP/1.1" 200 OK
+2026-12-01 13:04:00-05:00     GET /api/devices -> 200 OK  (duration: 279.2 ms, execution: 178.3 ms)
+2026-12-01 13:04:01-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:04:02-05:00 INFO:     172.20.37.62:34439 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:03-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 279.8 ms, execution: 181.1 ms)
+2026-12-01 13:04:05-05:00 INFO:     172.20.37.62:60984 - "GET /api/devices/claims/641e24e019ca57df HTTP/1.1" 200 OK
+2026-12-01 13:04:05-05:00     GET /api/devices/claims/641e24e019ca57df -> 200 OK  (duration: 280.9 ms, execution: 182.2 ms)
+2026-12-01 13:04:05-05:00 INFO:     172.20.37.62:49291 - "POST /api/devices/claims/641e24e019ca57df/confirm HTTP/1.1" 200 OK
+2026-12-01 13:04:06-05:00 INFO:     172.20.37.62:23192 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:06-05:00    POST /api/devices/claims/641e24e019ca57df/confirm -> 200 OK  (duration: 363.7 ms, execution: 264.8 ms)
+2026-12-01 13:04:06-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 276.6 ms, execution: 178.3 ms)
+2026-12-01 13:04:06-05:00 INFO:     172.20.37.62:46379 - "GET /api/devices/claims/927f5cc6192d896a HTTP/1.1" 200 OK
+2026-12-01 13:04:06-05:00     GET /api/devices/claims/927f5cc6192d896a -> 200 OK  (duration: 278.1 ms, execution: 181.0 ms)
+2026-12-01 13:04:07-05:00 INFO:     172.20.37.62:52027 - "POST /api/devices/claim HTTP/1.1" 404 Not Found
+2026-12-01 13:04:07-05:00    POST /api/devices/claim -> 404 Not Found  (duration: 366.0 ms, execution: 264.5 ms)
+2026-12-01 13:04:09-05:00 INFO:     172.20.37.62:20984 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:09-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 279.2 ms, execution: 179.6 ms)
+2026-12-01 13:04:12-05:00 INFO:     172.20.37.62:51741 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:12-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 275.9 ms, execution: 178.1 ms)
+2026-12-01 13:04:13-05:00 INFO slate.devices: slate.devices: owner signed in with a setup link
+2026-12-01 13:04:13-05:00 INFO:     172.20.37.62:54925 - "POST /api/owner/session HTTP/1.1" 204 No Content
+2026-12-01 13:04:13-05:00 INFO:     172.20.37.62:42310 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 13:04:14-05:00 INFO:     172.20.37.62:24109 - "GET /api/bootstrap HTTP/1.1" 200 OK
+2026-12-01 13:04:14-05:00    POST /api/owner/session -> 204 No Content  (duration: 286.7 ms, execution: 181.1 ms)
+2026-12-01 13:04:14-05:00     GET /sw.js -> 200 OK  (duration: 377.0 ms, execution: 184.7 ms)
+2026-12-01 13:04:14-05:00 INFO:     172.20.37.62:43102 - "GET /api/events HTTP/1.1" 200 OK
+2026-12-01 13:04:14-05:00     GET /api/bootstrap -> 200 OK  (duration: 198.3 ms, execution: 93.8 ms)
+2026-12-01 13:04:14-05:00 ERROR:asyncio:Task exception was never retrieved
+2026-12-01 13:04:14-05:00 future: <Task finished name='Task-17062' coro=<_proxy_http_request.<locals>.send_response() done, defined at /pkg/modal/_runtime/asgi.py:375> exception=ClientPayloadError("Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>")>
+2026-12-01 13:04:14-05:00 Traceback (most recent call last):
+2026-12-01 13:04:14-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/client_proto.py", line 143, in connection_lost
+2026-12-01 13:04:14-05:00     uncompleted = self._parser.feed_eof()
+2026-12-01 13:04:14-05:00                   ^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:04:14-05:00   File "aiohttp/_http_parser.pyx", line 590, in aiohttp._http_parser.HttpParser.feed_eof
+2026-12-01 13:04:14-05:00 aiohttp.http_exceptions.TransferEncodingError: 400, message:
+2026-12-01 13:04:14-05:00   Not enough data to satisfy transfer length header.
+2026-12-01 13:04:14-05:00 
+2026-12-01 13:04:14-05:00 The above exception was the direct cause of the following exception:
+2026-12-01 13:04:14-05:00 
+2026-12-01 13:04:14-05:00 Traceback (most recent call last):
+2026-12-01 13:04:14-05:00   File "/pkg/modal/_runtime/asgi.py", line 382, in send_response
+2026-12-01 13:04:14-05:00     async for data in proxy_response.content.iter_any():
+2026-12-01 13:04:14-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 46, in __anext__
+2026-12-01 13:04:14-05:00     rv = await self.read_func()
+2026-12-01 13:04:14-05:00          ^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:04:14-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 460, in readany
+2026-12-01 13:04:14-05:00     await self._wait("readany")
+2026-12-01 13:04:14-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 365, in _wait
+2026-12-01 13:04:14-05:00     await waiter
+2026-12-01 13:04:14-05:00 aiohttp.client_exceptions.ClientPayloadError: Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>
+2026-12-01 13:04:14-05:00 INFO:     172.20.37.62:59036 - "GET /api/events HTTP/1.1" 200 OK
+2026-12-01 13:04:14-05:00 INFO:     172.20.37.62:42615 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:14-05:00 INFO:     172.20.37.62:42148 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:14-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 341.0 ms, execution: 186.2 ms)
+2026-12-01 13:04:14-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 288.5 ms, execution: 180.8 ms)
+2026-12-01 13:04:16-05:00 INFO:     172.20.37.62:43185 - "GET /sw.js HTTP/1.1" 200 OK
+2026-12-01 13:04:16-05:00     GET /sw.js -> 200 OK  (duration: 280.1 ms, execution: 179.2 ms)
+2026-12-01 13:04:17-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:04:22-05:00 INFO:     172.20.37.62:57474 - "PATCH /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:22-05:00 ERROR:asyncio:Task exception was never retrieved
+2026-12-01 13:04:22-05:00 future: <Task finished name='Task-16356' coro=<_proxy_http_request.<locals>.send_response() done, defined at /pkg/modal/_runtime/asgi.py:375> exception=ClientPayloadError("Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>")>
+2026-12-01 13:04:22-05:00 Traceback (most recent call last):
+2026-12-01 13:04:22-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/client_proto.py", line 143, in connection_lost
+2026-12-01 13:04:22-05:00     uncompleted = self._parser.feed_eof()
+2026-12-01 13:04:22-05:00                   ^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:04:22-05:00   File "aiohttp/_http_parser.pyx", line 590, in aiohttp._http_parser.HttpParser.feed_eof
+2026-12-01 13:04:22-05:00 aiohttp.http_exceptions.TransferEncodingError: 400, message:
+2026-12-01 13:04:22-05:00   Not enough data to satisfy transfer length header.
+2026-12-01 13:04:22-05:00 
+2026-12-01 13:04:22-05:00 The above exception was the direct cause of the following exception:
+2026-12-01 13:04:22-05:00 
+2026-12-01 13:04:22-05:00 Traceback (most recent call last):
+2026-12-01 13:04:22-05:00   File "/pkg/modal/_runtime/asgi.py", line 382, in send_response
+2026-12-01 13:04:22-05:00     async for data in proxy_response.content.iter_any():
+2026-12-01 13:04:22-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 46, in __anext__
+2026-12-01 13:04:22-05:00     rv = await self.read_func()
+2026-12-01 13:04:22-05:00          ^^^^^^^^^^^^^^^^^^^^^^
+2026-12-01 13:04:22-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 460, in readany
+2026-12-01 13:04:22-05:00     await self._wait("readany")
+2026-12-01 13:04:22-05:00   File "/.uv/.venv/lib/python3.12/site-packages/aiohttp/streams.py", line 365, in _wait
+2026-12-01 13:04:22-05:00     await waiter
+2026-12-01 13:04:22-05:00 aiohttp.client_exceptions.ClientPayloadError: Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>
+2026-12-01 13:04:22-05:00 INFO:     172.20.37.62:36000 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:22-05:00     GET /api/events -> 200 OK  (duration: 22.7 s, execution: 22.5 s)
+2026-12-01 13:04:22-05:00   PATCH /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 372.6 ms, execution: 272.3 ms)
+2026-12-01 13:04:22-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 284.5 ms, execution: 179.6 ms)
+2026-12-01 13:04:23-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:04:33-05:00 INFO:     172.20.37.62:32996 - "PATCH /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:33-05:00 INFO:     172.20.37.62:28126 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:33-05:00   PATCH /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 370.6 ms, execution: 268.6 ms)
+2026-12-01 13:04:33-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 281.3 ms, execution: 180.4 ms)
+2026-12-01 13:04:34-05:00 INFO:     172.20.37.62:55883 - "PATCH /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:34-05:00 INFO:     172.20.37.62:31331 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:34-05:00   PATCH /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 370.7 ms, execution: 266.9 ms)
+2026-12-01 13:04:34-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 276.1 ms, execution: 179.6 ms)
+2026-12-01 13:04:35-05:00 INFO:     172.20.37.62:54704 - "PATCH /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:35-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:04:35-05:00 INFO:     172.20.37.62:35974 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:35-05:00   PATCH /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 366.1 ms, execution: 266.3 ms)
+2026-12-01 13:04:35-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 190.8 ms, execution: 91.6 ms)
+2026-12-01 13:04:39-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:04:41-05:00 INFO:     172.20.37.62:45256 - "PATCH /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:42-05:00 INFO:     172.20.37.62:52316 - "GET /api/devices/60c780cbdd8bf63c HTTP/1.1" 200 OK
+2026-12-01 13:04:42-05:00   PATCH /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 366.6 ms, execution: 265.0 ms)
+2026-12-01 13:04:42-05:00     GET /api/devices/60c780cbdd8bf63c -> 200 OK  (duration: 189.6 ms, execution: 93.3 ms)
+2026-12-01 13:04:45-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 13:04:55-05:00 INFO slate.devices: slate.devices: setup claim 855823258a9de2c4 created
+2026-12-01 13:04:55-05:00 INFO:     172.20.37.62:33684 - "POST /api/devices/claims HTTP/1.1" 200 OK
+2026-12-01 13:04:55-05:00    POST /api/devices/claims -> 200 OK  (duration: 379.0 ms, execution: 274.6 ms)
+2026-12-01 13:04:55-05:00 INFO slate.devices: slate.devices: probe-sse-new linked as d9a9e639dc32f991
+2026-12-01 13:04:55-05:00 INFO slate.devices: slate.devices: setup claim 855823258a9de2c4 linked d9a9e639dc32f991
+2026-12-01 13:04:55-05:00 INFO:     172.20.37.62:54328 - "POST /api/devices/claim HTTP/1.1" 200 OK
+2026-12-01 13:04:56-05:00 INFO:     172.20.37.62:62326 - "GET /api/devices HTTP/1.1" 200 OK
+2026-12-01 13:04:56-05:00    POST /api/devices/claim -> 200 OK  (duration: 373.5 ms, execution: 272.5 ms)
+2026-12-01 13:04:56-05:00     GET /api/devices -> 200 OK  (duration: 279.4 ms, execution: 177.3 ms)
+2026-12-01 13:04:56-05:00 INFO slate.devices: slate.devices: d9a9e639dc32f991 revoked
+2026-12-01 13:04:56-05:00 INFO:     172.20.37.62:32431 - "DELETE /api/devices/d9a9e639dc32f991 HTTP/1.1" 204 No Content
