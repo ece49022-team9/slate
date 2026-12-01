@@ -5,7 +5,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <new>
-#include "bitmap.h"
+#include "bitmap_slots.h"
 #include "display_tft.h"
 #include "tft_assets.h"
 #if __has_include("esp_timer.h")
