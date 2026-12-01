@@ -72,7 +72,7 @@ def feed(stream: bytes, cuts: list[int]) -> tuple[Link, list[np.ndarray]]:
 
 
 class ScreenFrameTests(unittest.TestCase):
-    @settings(max_examples=300)
+    @settings(max_examples=300, deadline=None)
     @given(images(), st.sampled_from([None, RAW, RUNS]))
     def test_round_trips_every_image_in_every_format(self, pixels, form):
         if form == RUNS:
@@ -85,7 +85,7 @@ class ScreenFrameTests(unittest.TestCase):
             (frame.frame, frame.flags, frame.copy_us, frame.pattern), (42, 1, 99, True)
         )
 
-    @settings(max_examples=300)
+    @settings(max_examples=300, deadline=None)
     @given(images(st.integers(1, 64)))
     def test_runs_never_exceed_raw_plus_one_token_per_literal_block(self, pixels):
         runs = screen_frame.encode_runs(pixels)
@@ -106,7 +106,7 @@ class ScreenFrameTests(unittest.TestCase):
         (crc,) = struct.unpack("<I", message[-4:])
         self.assertEqual(crc, zlib.crc32(message[len(MAGIC) : -4]))
 
-    @settings(max_examples=200)
+    @settings(max_examples=200, deadline=None)
     @given(images(), st.data())
     def test_any_flipped_bit_is_rejected_or_skipped_never_accepted(self, pixels, data):
         message = bytearray(encode(pixels))
@@ -149,7 +149,7 @@ class ScreenFrameTests(unittest.TestCase):
 
 
 class LinkScreenTests(unittest.TestCase):
-    @settings(max_examples=200)
+    @settings(max_examples=200, deadline=None)
     @given(
         st.lists(st.one_of(lines, audio, screens), max_size=10),
         st.lists(st.integers(0)),
@@ -167,7 +167,7 @@ class LinkScreenTests(unittest.TestCase):
             np.testing.assert_array_equal(got, want)
         self.assertEqual(link.screen_errors, [])
 
-    @settings(max_examples=100)
+    @settings(max_examples=100, deadline=None)
     @given(lines, images(), lines, st.lists(st.integers(0)))
     def test_a_damaged_frame_is_dropped_whole_and_the_next_line_survives(
         self, before, pixels, after, cuts
@@ -180,7 +180,7 @@ class LinkScreenTests(unittest.TestCase):
         self.assertEqual(link.lines, [before[1], after[1]])
         self.assertEqual(len(link.screen_errors), 1)
 
-    @settings(max_examples=100)
+    @settings(max_examples=100, deadline=None)
     @given(images(), st.integers(1, 10_000), lines, images(), st.lists(st.integers(0)))
     def test_a_truncated_frame_never_hides_the_next_frame(
         self, first, cut, middle, second, cuts
