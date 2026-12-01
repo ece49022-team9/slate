@@ -1,18 +1,35 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
+#include <mutex>
+#ifndef SLATE_TFT
 #include <glcdfont.c>
+#endif
 #include "freertos/FreeRTOS.h"
 #include "display.h"
+#include "display_card.h"
+#if __has_include("esp_timer.h")
+#include "esp_timer.h"
+#endif
 
 static std::atomic<SlateState> current_state{SLATE_ERROR};
 static std::atomic<unsigned> revision{0};
 static std::atomic<unsigned> audio_level{0};
+static std::atomic<unsigned> speaker_level{0};
+static std::atomic<uint32_t> device_status{0xff03};
+static std::atomic<int64_t> pinned_clock{-1};
+static std::atomic<int32_t> pairing_code{-1};
+static std::atomic<int64_t> pinned_ms{-1};
+static std::atomic<int> pinned_link{-1};
+static std::atomic<int64_t> pinned_device{-1};
 static portMUX_TYPE config_lock = portMUX_INITIALIZER_UNLOCKED;
 static constexpr DisplayConfig resting{false, 0xffffff, 27.0f, "", 0, LinkStatus::NO_WIFI,
-                                       TurnOutcome::NONE, false, false};
+                                       TurnOutcome::NONE, false, false, 0};
 static DisplayConfig config = resting;
+
+static void forget_turn();
 
 static void reset_turn_look() {
   config.custom = resting.custom;
@@ -37,7 +54,7 @@ void display_set_text(const char* text) {
   portENTER_CRITICAL(&config_lock);
   std::strncpy(config.text, text, sizeof(config.text) - 1);
   config.text[sizeof(config.text) - 1] = 0;
-  revision.fetch_add(1);
+  config.text_revision = revision.fetch_add(1) + 1;
   portEXIT_CRITICAL(&config_lock);
 }
 
@@ -52,8 +69,12 @@ void display_set_link(LinkStatus link) {
 
 void display_set_outcome(TurnOutcome outcome) {
   portENTER_CRITICAL(&config_lock);
-  config.outcome = outcome;
-  revision.fetch_add(1);
+  const bool keep = config.outcome == TurnOutcome::INTERRUPTED && outcome != TurnOutcome::NONE &&
+                    outcome != TurnOutcome::INTERRUPTED;
+  if (!keep) {
+    config.outcome = outcome;
+    revision.fetch_add(1);
+  }
   portEXIT_CRITICAL(&config_lock);
 }
 
@@ -80,6 +101,7 @@ void display_clear() {
   reset_turn_look();
   revision.fetch_add(1);
   portEXIT_CRITICAL(&config_lock);
+  forget_turn();
 }
 
 void display_snapshot(DisplayConfig& value) {
@@ -87,15 +109,21 @@ void display_snapshot(DisplayConfig& value) {
   value = config;
   value.revision = revision.load();
   portEXIT_CRITICAL(&config_lock);
+  int link = pinned_link.load();
+  if (link >= 0) value.link = LinkStatus(link);
 }
+
+void display_pin_link(int link) { pinned_link.store(link); }
 
 void display_set_state(SlateState state) {
   if (current_state.load() == state) return;
   audio_level.store(0);
+  speaker_level.store(0);
   if (state == SLATE_LISTEN) {
     portENTER_CRITICAL(&config_lock);
     reset_turn_look();
     portEXIT_CRITICAL(&config_lock);
+    forget_turn();
   }
   current_state.store(state);
   revision.fetch_add(1);
@@ -138,13 +166,219 @@ DisplayStatus display_status(SlateState state, const DisplayConfig& settings) {
 SlateState display_get_state() { return current_state.load(); }
 unsigned display_revision() { return revision.load(); }
 
-void display_submit_audio(float rms) {
+static void smooth(std::atomic<unsigned>& level, float rms) {
   unsigned target = rms > 60.0f ? std::min(1000u, unsigned((rms - 60.0f) * 5.0f)) : 0;
-  unsigned previous = audio_level.load();
-  audio_level.store(target > previous ? (3 * target + previous) / 4
-                                      : (target + 7 * previous) / 8);
+  unsigned previous = level.load();
+  level.store(target > previous ? (3 * target + previous) / 4 : (target + 7 * previous) / 8);
 }
 
+void display_submit_audio(float rms) { smooth(audio_level, rms); }
+void display_submit_speaker(float rms) { smooth(speaker_level, rms); }
+
+unsigned display_audio_level() {
+  SlateState state = current_state.load();
+  if (state == SLATE_LISTEN) return audio_level.load();
+  if (state == SLATE_RESPOND) return speaker_level.load();
+  return 0;
+}
+
+
+
+static uint32_t pack_device(DisplayDevice device) {
+  return uint32_t(uint8_t(device.wifi_bars)) | (uint32_t(uint8_t(device.battery_percent)) << 8) |
+         (uint32_t(device.charging) << 16);
+}
+
+void display_set_device(DisplayDevice device) { device_status.store(pack_device(device)); }
+
+void display_pin_device(bool pinned, DisplayDevice device) {
+  pinned_device.store(pinned ? int64_t(pack_device(device)) : -1);
+}
+
+DisplayDevice display_device() {
+  int64_t pinned = pinned_device.load();
+  uint32_t packed = pinned >= 0 ? uint32_t(pinned) : device_status.load();
+  return {int8_t(packed & 0xff), int8_t((packed >> 8) & 0xff), bool((packed >> 16) & 1)};
+}
+
+void display_set_pairing(int32_t passkey) {
+  pairing_code.store(passkey >= 0 && passkey < 1000000 ? passkey : -1);
+  revision.fetch_add(1);
+}
+
+int32_t display_pairing() { return pairing_code.load(); }
+
+static std::atomic<int> expression_override{-1};
+
+void display_set_expression(int index) {
+  expression_override.store(index);
+  revision.fetch_add(1);
+}
+
+int display_expression() { return expression_override.load(); }
+
+void display_pin_clock(int64_t epoch) { pinned_clock.store(epoch); }
+
+bool display_clock(time_t& now) {
+  int64_t pinned = pinned_clock.load();
+  if (pinned >= 0) {
+    now = time_t(pinned);
+    return true;
+  }
+  if (pinned < -1) return false;
+  now = time(nullptr);
+  return now > 1700000000;
+}
+
+namespace {
+struct Board {
+  std::mutex writer;
+  DisplayExtras master;
+  DisplayExtras slots[2];
+  std::atomic<unsigned> sequence[2];
+  std::atomic<unsigned> active;
+  std::atomic<unsigned> revision;
+};
+}
+
+static Board* board() {
+  static Board* shared = [] {
+    void* memory = std::calloc(1, sizeof(Board));
+    return new (memory) Board();
+  }();
+  return shared;
+}
+
+template <typename Change>
+static void publish(Change change) {
+  Board& b = *board();
+  std::lock_guard<std::mutex> hold(b.writer);
+  change(b.master);
+  unsigned slot = 1 - b.active.load(std::memory_order_relaxed);
+  b.sequence[slot].fetch_add(1, std::memory_order_acq_rel);
+  std::atomic_thread_fence(std::memory_order_release);
+  std::memcpy(&b.slots[slot], &b.master, sizeof(DisplayExtras));
+  std::atomic_thread_fence(std::memory_order_release);
+  b.sequence[slot].fetch_add(1, std::memory_order_release);
+  b.active.store(slot, std::memory_order_release);
+  b.revision.fetch_add(1, std::memory_order_release);
+  revision.fetch_add(1);
+}
+
+unsigned display_extras_revision() { return board()->revision.load(std::memory_order_acquire); }
+
+void display_extras(DisplayExtras& out, unsigned& seen) {
+  Board& b = *board();
+  for (;;) {
+    unsigned version = b.revision.load(std::memory_order_acquire);
+    unsigned slot = b.active.load(std::memory_order_acquire);
+    unsigned before = b.sequence[slot].load(std::memory_order_acquire);
+    if (before & 1) continue;
+    std::memcpy(&out, &b.slots[slot], sizeof(DisplayExtras));
+    std::atomic_thread_fence(std::memory_order_acquire);
+    if (b.sequence[slot].load(std::memory_order_relaxed) != before) continue;
+    seen = version;
+    return;
+  }
+}
+
+static void copy_text(char* target, size_t size, const char* text) {
+  std::strncpy(target, text, size - 1);
+  target[size - 1] = 0;
+}
+
+static void forget_turn() {
+#ifdef SLATE_TFT
+  publish([](DisplayExtras& e) {
+    e.live[0] = 0;
+    e.asked[0] = 0;
+    e.outcome = DisplayOutcomeText{};
+    if (!(e.card.kind == CardKind::TIMER && e.timer)) e.card.kind = CardKind::NONE;
+  });
+#endif
+}
+
+void display_set_live(const char* text) {
+  publish([&](DisplayExtras& e) { copy_text(e.live, sizeof(e.live), text); });
+}
+
+void display_set_asked(const char* text) {
+  publish([&](DisplayExtras& e) { copy_text(e.asked, sizeof(e.asked), text); });
+}
+
+void display_set_outcome_text(const DisplayOutcomeText& text) {
+  publish([&](DisplayExtras& e) { e.outcome = text; });
+}
+
+uint64_t display_ms() {
+  int64_t pinned = pinned_ms.load();
+  if (pinned >= 0) return uint64_t(pinned);
+#if __has_include("esp_timer.h")
+  return uint64_t(esp_timer_get_time() / 1000);
+#else
+  return 0;
+#endif
+}
+
+void display_pin_ms(int64_t ms) { pinned_ms.store(ms); }
+
+static bool all_done(const CardTask& task) {
+  for (unsigned i = 0; i < task.count; ++i) {
+    if (task.steps[i].state != StepState::DONE) return false;
+  }
+  return task.count > 0;
+}
+
+void display_set_card(const DisplayCard& card) {
+  const uint64_t now_ms = display_ms();
+  publish([&](DisplayExtras& e) {
+    if (card.kind == CardKind::TIMER) {
+      e.timer = true;
+      e.timer_card = card.timer;
+      e.timer_ms = now_ms;
+    }
+    if (card.kind == CardKind::TASK) {
+      e.tasks = all_done(card.task) ? 0 : std::max<uint8_t>(e.tasks, 1);
+      e.tasks_ms = now_ms;
+      e.tasks_ttl_s = card.ttl_s ? card.ttl_s : 600;
+    }
+    e.card = card;
+    e.card_ms = now_ms;
+    e.card_revision = revision.load() + 1;
+  });
+}
+
+void display_clear_card() {
+  publish([&](DisplayExtras& e) { e.card.kind = CardKind::NONE; });
+}
+
+void display_cancel_timer() {
+  publish([&](DisplayExtras& e) {
+    e.timer = false;
+    if (e.card.kind == CardKind::TIMER) e.card.kind = CardKind::NONE;
+  });
+}
+
+void display_set_tasks(uint8_t count) {
+  const uint64_t now_ms = display_ms();
+  publish([&](DisplayExtras& e) {
+    e.tasks = count;
+    e.tasks_ms = now_ms;
+    e.tasks_ttl_s = 600;
+  });
+}
+
+void display_set_glance(const DisplayGlance& glance, uint32_t ttl_s) {
+  const uint64_t now_ms = display_ms();
+  publish([&](DisplayExtras& e) {
+    e.glance = true;
+    e.glance_card = glance;
+    e.glance_ms = now_ms;
+    e.glance_ttl_s = ttl_s;
+  });
+}
+
+#ifndef SLATE_TFT
 namespace {
 struct Layout {
   unsigned center_x;
@@ -407,3 +641,4 @@ unsigned display_render(SlateState state, uint32_t frame, uint16_t* pixels, bool
   changed[0] = {0, 0, uint16_t(DISPLAY_WIDTH), uint16_t(DISPLAY_HEIGHT)};
   return 1;
 }
+#endif

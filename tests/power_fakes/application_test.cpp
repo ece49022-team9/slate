@@ -1,4 +1,6 @@
 #include <Arduino.h>
+#include <cstdarg>
+#include "console.h"
 #include <Wire.h>
 #include <cassert>
 #include "board.h"
@@ -12,6 +14,18 @@ std::array<int, 64> fake_levels;
 std::array<int, 64> fake_modes;
 std::vector<std::pair<int, int>> fake_writes;
 FakeSerial Serial;
+void console_write(const void* data, size_t size) {
+  Serial.write(static_cast<const uint8_t*>(data), size);
+}
+void console_printf(const char* format, ...) {
+  char text[512];
+  va_list args;
+  va_start(args, format);
+  std::vsnprintf(text, sizeof(text), format, args);
+  va_end(args);
+  Serial.output += text;
+}
+void console_line(const char* text) { Serial.output += std::string(text) + "\n"; }
 FakeWire Wire;
 void (*fake_pending_task)(void*) = nullptr;
 static bool capture_done = false;

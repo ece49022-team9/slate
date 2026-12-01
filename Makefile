@@ -1,4 +1,4 @@
-.PHONY: setup check web cloud-setup cloud-deploy cloud-logs voice-deploy voice-check dashboard demo browser-view agent-setup agent-login agent agent-check browser browser-stop board firmware flash monitor pcb-check provision pair bench sim-setup sim sim-check sim-tft-check sim-voice device-code-check profile eval
+.PHONY: setup check web cloud-setup cloud-deploy cloud-logs voice-deploy voice-check dashboard demo browser-view agent-setup agent-login agent agent-check browser browser-stop board firmware flash monitor pcb-check provision pair bench sim-setup sim sim-check sim-tft-check sim-voice screenshot device-code-check profile eval
 
 FIRMWARE_ENV ?= slate-s3-voice-test
 MODAL_PROFILE ?= sudarshan-1
@@ -16,6 +16,7 @@ PORT ?= $(or $(call ONLY,$(ESP32_PORTS)),$(call ONLY,$(CONSOLE_PORTS)))
 WRONG_CONSOLE = $(if $(NATIVE_CONSOLE),$(filter-out /dev/cu.usbmodem% /dev/ttyACM%,$(PORT)),$(filter /dev/cu.usbmodem% /dev/ttyACM%,$(PORT)))
 NEED_PORT = @test -n "$(PORT)" || (printf 'Expected one ESP32 serial port; found: %s. Pass PORT=<port>\n' "$(ESP32_PORTS)" >&2; exit 1)
 NEED_WIFI = @test -n "$(SSID)" || (printf 'Pass SSID=<wifi name> PASSWORD=<wifi password>\n' >&2; exit 1)
+ENTERPRISE_WIFI = $(if $(IDENTITY),--identity "$(IDENTITY)") $(if $(ANONYMOUS_IDENTITY),--anonymous-identity "$(ANONYMOUS_IDENTITY)") $(if $(CA_CERT),--ca-cert "$(CA_CERT)") $(if $(SERVER_DOMAIN),--server-domain "$(SERVER_DOMAIN)")
 PIO := uv tool run --from pioarduino==6.2.0 pio
 PIO_PYTHON := $(or $(PLATFORMIO_CORE_DIR),$(HOME)/.platformio)/penv/bin/python
 BUILD := firmware/.pio/build/$(FIRMWARE_ENV)
@@ -26,6 +27,7 @@ setup:
 	npm --prefix web ci
 
 check:
+	@if grep -rnE 'Serial[0-9]*\.(print|println|printf|write)\b|serializeJson\([^)]*\bSerial[0-9]*\)' firmware/main | grep -v '^firmware/main/console\.cpp:'; then printf 'Write serial output with console_write, console_printf or console_line from firmware/main/console.h, so each line and audio frame is one write\n' >&2; exit 1; fi
 	uv run python -m slate.board --check
 	uv run ruff check server scripts tests hermes
 	uv run ruff format --check server scripts tests hermes
@@ -106,11 +108,11 @@ pcb-check:
 provision:
 	$(NEED_PORT)
 	$(NEED_WIFI)
-	uv run python scripts/provision.py "$(PORT)" --ssid "$(SSID)" --password "$(PASSWORD)"
+	uv run python scripts/provision.py "$(PORT)" --ssid "$(SSID)" --password "$(PASSWORD)" $(ENTERPRISE_WIFI)
 
 pair:
 	$(NEED_WIFI)
-	uv run python scripts/ble_setup.py --ssid "$(SSID)" --password "$(PASSWORD)"
+	uv run python scripts/ble_setup.py --ssid "$(SSID)" --password "$(PASSWORD)" $(ENTERPRISE_WIFI)
 
 bench: flash
 ifeq ($(CALIBRATE),1)
@@ -131,6 +133,10 @@ sim-check:
 
 sim-tft-check:
 	uv run python scripts/check_tft.py $(ARGS)
+	uv run python scripts/check_screenshot.py
+
+screenshot:
+	uv run python scripts/screenshot.py $(if $(filter command line environment,$(origin PORT)),--port "$(PORT)") $(ARGS)
 
 sim-voice:
 	$(MODAL) uv run python -m slate.voice firmware "$(INPUT)"

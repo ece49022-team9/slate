@@ -3,6 +3,7 @@
 #include <atomic>
 #include <math.h>
 #include <string.h>
+#include "console.h"
 #include "board.h"
 #include "slate_state.h"
 #include "mic.h"
@@ -17,6 +18,13 @@
 #ifdef SLATE_WAKE
 #include "wake.h"
 #endif
+#ifdef SLATE_TFT
+#include <WiFi.h>
+#endif
+#ifdef SLATE_DISPLAY_FIXTURES
+#include <ArduinoJson.h>
+#include "display_fixture.h"
+#endif
 
 static std::atomic<bool> speaker_test_running{false};
 
@@ -30,7 +38,7 @@ static void finish_shutdown() {
     requested_at = millis();
   }
   if (uint32_t(millis() - requested_at) >= 3000) {
-    Serial.println("power: shutdown cleanup timed out; power retained");
+    console_line("power: shutdown cleanup timed out; power retained");
     finished = true;
     return;
   }
@@ -44,7 +52,7 @@ static void finish_shutdown() {
   mic_set_state(IDLE);
 #endif
   if (!speaker_stop()) {
-    Serial.println("power: speaker cleanup failed; power retained");
+    console_line("power: speaker cleanup failed; power retained");
     finished = true;
     return;
   }
@@ -57,7 +65,7 @@ void setup() {
   power_start();
   Serial.begin(921600);
   speaker_start();
-  Serial.println("slate.speaker: ready");
+  console_line("slate.speaker: ready");
   speaker_test();
 }
 
@@ -80,19 +88,22 @@ void setup() {
   Serial.setTxBufferSize(4096);
   Serial.setTxTimeoutMs(0);
 #endif
+#ifdef SLATE_DISPLAY_FIXTURES
+  Serial.setRxBufferSize(1024);
+#endif
   Serial.begin(921600);
 #ifdef SLATE_PCB
   pinMode(FUTURE_HAPTICS_EN, OUTPUT);
   digitalWrite(FUTURE_HAPTICS_EN, LOW);
   pinMode(LED_STATUS, OUTPUT);
-  Serial.printf("slate.boot: PCB image, status LED on GPIO%d blinks while the main loop runs; "
+  console_printf("slate.boot: PCB image, status LED on GPIO%d blinks while the main loop runs; "
                 "power latch %s, haptics off\n", LED_STATUS, POWER_ENABLED ? "on" : "off");
 #endif
   mic_start();
   slate_start();
   pdm_start();
   speaker_start();
-  Serial.printf("slate.boot: %s PDM mic on CLK=%d DATA=%d\n", BOARD_MCU, MIC_CLK, MIC_DATA);
+  console_printf("slate.boot: %s PDM mic on CLK=%d DATA=%d\n", BOARD_MCU, MIC_CLK, MIC_DATA);
   cloud_start();
   oled_start();
 #ifdef SLATE_WAKE
@@ -102,17 +113,17 @@ void setup() {
   pinMode(CONSOLE_BOOT, INPUT_PULLUP);
 #endif
 #ifdef SLATE_TFT
-  Serial.println("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, y or n to answer an approval, z to clear the display, b for TFT color bars, k for the next TFT SPI clock"
+  console_line("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, y or n to answer an approval, z to clear the display, b for TFT color bars, k for the next TFT SPI clock, u to turn the TFT upside down, v to send the screen as an image"
 #ifdef SLATE_WAKE
-                 ", w to toggle the wake word, v to toggle wake word test mode"
+               ", w to toggle the wake word, q to toggle wake word test mode"
 #endif
   );
 #else
-  Serial.printf("slate.boot: OLED on CLK=%d MOSI=%d CS=%d DC=%d RESET=%d at %u Hz\n",
+  console_printf("slate.boot: OLED on CLK=%d MOSI=%d CS=%d DC=%d RESET=%d at %u Hz\n",
                 OLED_CLK, OLED_DATA, OLED_CS, OLED_DC, OLED_RESET, OLED_SPI_HZ);
-  Serial.println("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, y or n to answer an approval, z to clear the display");
+  console_line("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, y or n to answer an approval, z to clear the display");
 #endif
-  Serial.println("slate.state: 0");
+  console_line("slate.state: 0");
 }
 
 #ifdef SLATE_BOARD_S3
@@ -149,11 +160,50 @@ static void read_boot_button() {
 }
 #endif
 
+#ifdef SLATE_DISPLAY_FIXTURES
+static void show_fixture(const char* text) {
+  JsonDocument document;
+  DeserializationError error = deserializeJson(document, text);
+  if (error) {
+    console_printf("slate.display.fixture: ERROR %s\n", error.c_str());
+    return;
+  }
+  display_fixture(document);
+  console_printf("slate.display.fixture: %s\n", document["name"] | "unnamed");
+}
+#endif
+
+#ifdef SLATE_TFT
+static int8_t wifi_bars() {
+  if (!WiFi.isConnected()) return 3;
+  int32_t rssi = WiFi.RSSI();
+  return rssi >= -60 ? 3 : rssi >= -70 ? 2 : 1;
+}
+
+static void report_device() {
+  static uint32_t reported_at;
+  static bool reported;
+  if (reported && millis() - reported_at < 2000) return;
+  reported = true;
+  reported_at = millis();
+  PowerStatus power = power_status();
+  int8_t battery = -1;
+  if (power.battery_valid && isfinite(power.battery_percent)) {
+    battery = int8_t(lroundf(fminf(100.0f, fmaxf(0.0f, power.battery_percent))));
+  }
+  display_set_device({wifi_bars(), battery, power.charger == PowerChargerState::Charging});
+}
+#endif
+
 static void send_audio(const int16_t* samples, size_t count) {
+  uint8_t frame[3 + MIC_FRAME_SAMPLES * sizeof(int16_t)];
+  count = count < MIC_FRAME_SAMPLES ? count : MIC_FRAME_SAMPLES;
   uint16_t bytes = count * sizeof(int16_t);
-  uint8_t header[] = {0, uint8_t(bytes), uint8_t(bytes >> 8)};
-  Serial.write(header, sizeof(header));
-  Serial.write(reinterpret_cast<const uint8_t*>(samples), bytes);
+  frame[0] = 0;
+  frame[1] = uint8_t(bytes);
+  frame[2] = uint8_t(bytes >> 8);
+  memcpy(frame + 3, samples, bytes);
+  console_write(frame, 3 + bytes);
 }
 
 void loop() {
@@ -177,7 +227,7 @@ void loop() {
   static char command_kind;
   static uint32_t command_heard = 0;
   if (command_open && millis() - command_heard >= 2000) {
-    Serial.println(command_kind == '@' ? "slate.device.error: command timed out"
+    console_line(command_kind == '@' ? "slate.device.error: command timed out"
                                         : "slate.net: provisioning command timed out");
     memset(command, 0, sizeof(command));
     command_open = command_overflow = false;
@@ -191,10 +241,13 @@ void loop() {
         if (!command_overflow) {
           command[command_size] = 0;
           if (command_kind == '@') device_serial_command(command);
+#ifdef SLATE_DISPLAY_FIXTURES
+          else if (command_kind == '%') show_fixture(command);
+#endif
           else cloud_provision(command);
           memset(command, 0, sizeof(command));
         } else {
-          Serial.println(command_kind == '@' ? "slate.device.error: command too long"
+          console_line(command_kind == '@' ? "slate.device.error: command too long"
                                               : "slate.net: provisioning command too long");
         }
         command_open = command_overflow = false;
@@ -204,7 +257,11 @@ void loop() {
       } else {
         command_overflow = true;
       }
+#ifdef SLATE_DISPLAY_FIXTURES
+    } else if (key == '@' || key == '!' || key == '%') {
+#else
     } else if (key == '@' || key == '!') {
+#endif
       command_open = true;
       command_kind = key;
     } else if (key >= '0' && key <= '5') {
@@ -212,16 +269,16 @@ void loop() {
     } else if (key == 'l' || key == 'r' || key == 'm') {
       MicChannel channel = key == 'l' ? MicChannel::LEFT
                            : key == 'r' ? MicChannel::RIGHT : MicChannel::MIX;
-      Serial.printf("slate.mic.channel: %c %s\n", key,
+      console_printf("slate.mic.channel: %c %s\n", key,
                     mic_configure(channel) ? "selected" : "stop listening first");
     } else if (key == 'a' || key == 'x') {
       streaming = key == 'a';
-      Serial.printf("slate.audio: %s\n", streaming ? "streaming" : "off");
+      console_printf("slate.audio: %s\n", streaming ? "streaming" : "off");
     } else if (key == 't' && !speaker_test_running.exchange(true)) {
       if (xTaskCreate(play_speaker_test, "speaker-test", 4096, nullptr, 5,
                       nullptr) != pdPASS) {
         speaker_test_running.store(false);
-        Serial.println("slate.speaker: could not start test");
+        console_line("slate.speaker: could not start test");
       }
     } else if (key == 'c') {
       cloud_toggle_live();
@@ -230,20 +287,27 @@ void loop() {
 #ifdef SLATE_WAKE
     } else if (key == 'w') {
       wake_toggle();
-    } else if (key == 'v') {
+    } else if (key == 'q') {
       wake_toggle_test();
 #endif
     } else if (key == 'z') {
       display_clear();
-      Serial.println("slate.display: cleared");
+      console_line("slate.display: cleared");
 #ifdef SLATE_TFT
     } else if (key == 'b') {
       oled_test_pattern();
     } else if (key == 'k') {
       oled_step_clock();
+    } else if (key == 'u') {
+      oled_flip();
+    } else if (key == 'v') {
+      oled_send_screen();
 #endif
     }
   }
+#ifdef SLATE_TFT
+  report_device();
+#endif
   PowerPress press = power_take_press();
   if (press != PowerPress::NONE && cloud_approval_pending()) {
     cloud_answer_approval(press == PowerPress::HOLD);
@@ -253,7 +317,7 @@ void loop() {
 #endif
   SlateState state = slate_get_state();
   if (state != reported_state) {
-    Serial.printf("slate.state: %u\n", static_cast<unsigned>(state));
+    console_printf("slate.state: %u\n", static_cast<unsigned>(state));
     reported_state = state;
   }
   if ((cloud_live() && state != SLATE_MUTE) || state == SLATE_LISTEN ||
@@ -273,7 +337,7 @@ void loop() {
     }
     if (millis() - last_meter >= 500) {
       float rms = meter_samples ? sqrtf(float(meter_energy) / meter_samples) : 0;
-      Serial.printf("slate.mic: %lu samples, rms=%.0f, peak=%d\n",
+      console_printf("slate.mic: %lu samples, rms=%.0f, peak=%d\n",
                     static_cast<unsigned long>(meter_samples), rms, meter_peak);
       last_meter = millis();
       meter_samples = 0;

@@ -1,3 +1,4 @@
+#include "console.h"
 #include "Arduino.h"
 #include <Wire.h>
 #include "Adafruit_DRV2605.h"
@@ -23,13 +24,13 @@ void haptics_start() {
 #endif
   Wire.begin(POWER_SDA, POWER_SCL);
   if (!drv.begin()) {
-    Serial.println("[haptics] DRV2605 not found, haptics disabled");
+    console_line("[haptics] DRV2605 not found, haptics disabled");
     return;
   }
   drv.selectLibrary(1);
   drv.setMode(DRV2605_MODE_INTTRIG);
   haptics_ok = true;
-  Serial.println("[haptics] ok");
+  console_line("[haptics] ok");
 }
 
 void haptics_set_state(SlateState s) {

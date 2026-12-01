@@ -92,7 +92,7 @@ class Approval(Record):
     run_id: str
     command: str
     created_at: float
-    expires_at: float
+    expires_at: float | None = None
     state: ApprovalState = "pending"
     task_id: str | None = None
     turn_id: str | None = None
@@ -108,3 +108,17 @@ def delivery_id(task_id: str) -> str:
 def occurrence_id(job_id: str, due_at: float) -> str:
     key = f"job:{job_id}:{int(due_at)}"
     return "j" + hashlib.sha256(key.encode()).hexdigest()[:31]
+
+
+class Moot(Record):
+    id: str
+    request_id: str
+    run_id: str
+    choice: str
+    by: str
+    at: float
+    state: str
+    why: str
+    command: str = ""
+    task_id: str | None = None
+    turn_id: str | None = None

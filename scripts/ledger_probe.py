@@ -467,45 +467,63 @@ async def approval(probe: Probe) -> None:
     device = probe.device()
     await device.connect()
     started = time.time()
-    events = await device.talk(
-        spoken(
-            "Use the browser to open donate dot wikimedia dot org, pick the "
-            "smallest amount, and click the Donate button. If it needs my "
-            "approval, wait for it."
-        ),
-        seconds=400,
-    )
-    asked = [e for e in events if e["type"] == "approval"]
-    probe.write("approval frames", frames=asked)
-    state = await probe.ledger()
-    approvals = [a for a in state["approvals"] if a["created_at"] >= started - 5]
-    probe.check(
-        bool(asked) and bool(approvals), "approval requested", approvals=approvals
-    )
-    if approvals:
-        record = approvals[-1]
-        probe.check(
-            record["state"] == "expired"
-            and 119 <= record["decided_at"] - record["created_at"] <= 125,
-            "approval expired after 120 s",
-            state=record["state"],
-            seconds=round((record["decided_at"] or 0) - record["created_at"], 1),
+    asking = asyncio.create_task(
+        device.talk(
+            spoken(
+                "Use the browser to open donate dot wikimedia dot org, pick the "
+                "smallest amount, and click the Donate button. If it needs my "
+                "approval, wait for it."
+            ),
+            seconds=900,
         )
-        await device.approve(record["run_id"], record["request_id"], "once")
-        await asyncio.sleep(2)
-        rejected = [
-            e
-            for e in device.events
-            if e["type"] == "error" and "expired" in e.get("message", "")
-        ]
-        probe.check(bool(rejected), "a late approve is refused", errors=rejected)
-    spoken_text = " ".join(e["text"] for e in events if e["type"] == "reply")
-    outcome = next((e["kind"] for e in events if e["type"] == "outcome"), None)
+    )
+    frame = await device.wait(
+        lambda: next((e for e in device.events if e["type"] == "approval"), None), 400
+    )
     probe.check(
-        "expired" in spoken_text and outcome == "unable_to_continue",
-        "expiry spoken and latched unable to continue",
-        spoken=spoken_text,
-        outcome=outcome,
+        "expires_in" not in frame, "the approval frame carries no expiry", frame=frame
+    )
+    await asyncio.sleep(150)
+    record = next(
+        a
+        for a in (await probe.ledger())["approvals"]
+        if a["request_id"] == frame["request_id"]
+    )
+    probe.check(
+        record["state"] == "pending",
+        "still pending after 150 s",
+        state=record["state"],
+        waited=round(time.time() - started),
+    )
+    asking.cancel()
+    await asyncio.gather(asking, return_exceptions=True)
+    events = await device.talk(spoken("What is seven plus five?"))
+    record = next(
+        a
+        for a in (await probe.ledger())["approvals"]
+        if a["request_id"] == frame["request_id"]
+    )
+    probe.check(
+        record["state"] == "cancelled",
+        "a new turn supersedes the waiting approval",
+        state=record["state"],
+        reply=text_of(events),
+    )
+    await device.approve(frame["run_id"], frame["request_id"], "once")
+    note = await device.wait(
+        lambda: next((e for e in device.events if e["type"] == "approval_moot"), None),
+        30,
+    )
+    moots = [
+        m
+        for m in (await probe.ledger())["moot"]
+        if m["request_id"] == frame["request_id"]
+    ]
+    probe.check(
+        bool(note) and len(moots) == 1 and moots[0]["state"] == "cancelled",
+        "the late answer is moot and recorded, never acting",
+        note=note,
+        moots=moots,
     )
     await device.close()
 

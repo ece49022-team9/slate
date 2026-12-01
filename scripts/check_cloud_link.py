@@ -250,6 +250,47 @@ async def offline(realtime: bool) -> None:
                     print(await line(bench.link, f"slate.outcome: completed {fixture}"))
                     await bench.sleep(0.1)
                     await shows(bench, 1, {0x07E0})
+                    screen = bench.oled.frames[-1].pixels
+                    kinds = ["completed", "unsuccessful", "unable_to_continue"]
+                    kinds.append("interrupted")
+                    for number in range(40):
+                        await socket.send(
+                            json.dumps(
+                                {
+                                    "type": "outcome",
+                                    "turn_id": f"other-{number}",
+                                    "kind": kinds[number % 4],
+                                }
+                            )
+                        )
+                    await line(
+                        bench.link,
+                        "slate.outcome: ignored interrupted for turn other-39, which "
+                        "this board did not run",
+                    )
+                    ignored = [
+                        entry
+                        for entry in bench.link.lines
+                        if entry.startswith("slate.outcome: ignored ")
+                        and "for turn other-" in entry
+                    ]
+                    assert len(ignored) == 40, len(ignored)
+                    assert not any(
+                        entry.startswith("slate.outcome: ")
+                        and "other-" in entry
+                        and "ignored" not in entry
+                        for entry in bench.link.lines
+                    ), "an outcome for an unknown turn was latched"
+                    for _ in range(10):
+                        await bench.sleep(0.1)
+                        await shows(bench, 1, {0x07E0}, 0.05)
+                        now = bench.oled.frames[-1].pixels
+                        assert now[: 18 * 128] == screen[: 18 * 128]
+                        assert now[96 * 128 :] == screen[96 * 128 :]
+                    print(
+                        "slate.cloud.check: 40 outcomes for turns this board never "
+                        "ran were dropped and the screen did not change"
+                    )
                     heard = len(bench.speaker_pcm)
                     for final in (False, True):
                         await socket.send(
@@ -338,10 +379,12 @@ async def offline(realtime: bool) -> None:
                         await asyncio.sleep(0)
                         await socket.send(json.dumps(bad))
                         await ignored
-                    for turn, key, choice, wait in (
-                        ("approve-1", "y", "once", 0),
-                        ("approve-2", "n", "deny", 0),
-                        ("approve-3", "y", None, 1.3),
+                    for turn, key, choice, clear in (
+                        ("approve-1", "y", "once", None),
+                        ("approve-2", "n", "deny", None),
+                        ("approve-3", "y", None, "cloud"),
+                        ("approve-4", "y", None, "turn"),
+                        ("approve-5", "y", None, "moot"),
                     ):
                         await socket.send(
                             json.dumps(
@@ -352,7 +395,7 @@ async def offline(realtime: bool) -> None:
                                     "run_id": f"run-{turn}",
                                     "request_id": f"request-{turn}",
                                     "command": "Send Mom: I\u2019ll be home by six",
-                                    "expires_in": 1 if wait else 120,
+                                    "expires_in": 1,
                                 }
                             )
                         )
@@ -360,10 +403,53 @@ async def offline(realtime: bool) -> None:
                             bench.link, f"slate.approval: pending request-{turn}"
                         )
                         await shows(bench, 1, {0xFD20})
-                        if wait:
-                            await line(
-                                bench.link, f"slate.approval: expired request-{turn}", 5
+                        if clear == "cloud":
+                            await bench.sleep(3.0)
+                            await shows(bench, 1, {0xFD20})
+                            assert not any(
+                                "expired" in entry and turn in entry
+                                for entry in bench.link.lines
+                            ), "the approval expired on a timer"
+                            await socket.send(
+                                json.dumps(
+                                    {
+                                        "type": "approval_cleared",
+                                        "request_id": f"request-{turn}",
+                                        "reason": "task_finished",
+                                    }
+                                )
                             )
+                            await line(
+                                bench.link,
+                                f"slate.approval: cleared by the cloud request-{turn}",
+                            )
+                        elif clear == "moot":
+                            await socket.send(
+                                json.dumps(
+                                    {
+                                        "type": "approval_moot",
+                                        "request_id": f"request-{turn}",
+                                        "message": "That answer came too late, so "
+                                        "nothing was done.",
+                                    }
+                                )
+                            )
+                            await line(
+                                bench.link,
+                                f"slate.approval: moot request-{turn}: That answer "
+                                "came too late, so nothing was done.",
+                            )
+                            await shows(bench, 1, {0x8410})
+                        elif clear == "turn":
+                            bench.link.type("1")
+                            await receive(socket, "start")
+                            await line(
+                                bench.link,
+                                "slate.approval: superseded by a new turn "
+                                f"request-{turn}",
+                            )
+                            bench.link.type("0")
+                            await receive(socket, "cancel")
                         nothing = asyncio.create_task(
                             bench.link.wait_for("slate.approval: nothing is waiting", 5)
                         )
@@ -381,20 +467,35 @@ async def offline(realtime: bool) -> None:
                             }, answer
                         else:
                             await nothing
-                        await socket.send(
-                            json.dumps(
-                                {
-                                    "type": "reply",
-                                    "turn_id": turn,
-                                    "announcement": True,
-                                    "text": "Okay.",
-                                    "final": True,
-                                }
+                            try:
+                                async with asyncio.timeout(1.0):
+                                    while True:
+                                        frame = await socket.recv()
+                                        assert not (
+                                            isinstance(frame, str)
+                                            and json.loads(frame)["type"] == "approve"
+                                        ), "a press after the clear sent an answer"
+                            except TimeoutError:
+                                pass
+                        if clear != "turn":
+                            await socket.send(
+                                json.dumps(
+                                    {
+                                        "type": "reply",
+                                        "turn_id": turn,
+                                        "announcement": True,
+                                        "text": "Okay.",
+                                        "final": True,
+                                    }
+                                )
                             )
-                        )
-                        await line(bench.link, "slate.reply: Okay.")
-                        await bench.sleep(1.2)
-                    print("slate.cloud.check: approve, decline and expiry passed")
+                            await line(bench.link, "slate.reply: Okay.")
+                            await bench.sleep(1.2)
+                    print(
+                        "slate.cloud.check: approve, decline, no expiry, a cloud "
+                        "clear, a moot notice and a new turn superseding the "
+                        "approval passed"
+                    )
                     await socket.send(
                         json.dumps(
                             {
@@ -621,6 +722,18 @@ async def offline(realtime: bool) -> None:
                     await bench.sleep(0.1)
                     await shows(bench, 0, set())
                     await shows(bench, 1, {0xFD20})
+                    await socket.send(
+                        json.dumps(
+                            {
+                                "type": "reply",
+                                "turn_id": "replay-2",
+                                "replay": True,
+                                "text": "The bill payment did not go through.",
+                                "final": False,
+                                "delivery_id": "delivery-3",
+                            }
+                        )
+                    )
                     await socket.send(
                         json.dumps(
                             {

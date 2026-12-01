@@ -11,8 +11,10 @@ import numpy as np
 from fastapi.testclient import TestClient
 from opuslib_next import APPLICATION_VOIP, Encoder
 from pydantic import ValidationError
+from slate.agent.guard import review
 from slate.app import app
 from slate.device import DeviceRejected, OrbRequest
+from slate.screen.cards import verdict
 from slate.tasks.service import Delivery
 from slate.voice.audio import MAX_AUDIO_SECONDS, SAMPLE_BYTES, SAMPLE_RATE
 from slate.voice.session import Hello, VoiceSession, VoiceSessions
@@ -609,6 +611,227 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
             _, kind = await session.respond(session.turn, "request", [])
         self.assertEqual(kind, "unsuccessful")
         self.assertEqual(spoken, ["I couldn't save that task, so it has not started."])
+
+    async def test_a_late_device_answer_gets_a_moot_note_not_an_error(self):
+        session = self.session()
+        await session.control(
+            {
+                "type": "approve",
+                "turn_id": session.turn.id,
+                "run_id": "run-gone",
+                "request_id": "ask-gone",
+                "choice": "once",
+            }
+        )
+        (frame,) = self.events(session)
+        self.assertEqual(frame["type"], "approval_moot")
+        self.assertEqual(frame["request_id"], "ask-gone")
+        (moot,) = await session.tasks.ledger.moots()
+        self.assertEqual((moot.request_id, moot.by), ("ask-gone", "device"))
+
+    async def test_clearing_an_approval_sends_one_frame_and_fails_when_closed(self):
+        session = self.session()
+        self.assertTrue(await session.clear("ask-1"))
+        self.assertEqual(
+            self.events(session), [{"type": "approval_cleared", "request_id": "ask-1"}]
+        )
+        session.closed = True
+        self.assertFalse(await session.clear("ask-2"))
+        self.assertEqual(len(self.events(session)), 1)
+
+    async def test_a_device_only_turn_speaks_its_answer_and_is_never_unsuccessful(
+        self,
+    ):
+        receipts = (
+            '{"value": [{"request_id": "a", "operation": "get_status", "ok": true}, '
+            '{"request_id": "b", "operation": "show_text", "ok": true}]}'
+        )
+        answer = (
+            "It is 41 degrees and cloudy in West Lafayette right now. "
+            "I put it on the screen too."
+        )
+        for claim in (
+            None,
+            ("finished", "Shown on screen.", "show_text"),
+            (
+                "finished",
+                "Shown on screen.",
+                "made up quote",
+            ),
+        ):
+            with self.subTest(claim=claim):
+                session = self.session()
+                spoken = []
+                done = asyncio.Event()
+
+                async def generate(
+                    message,
+                    progress,
+                    *,
+                    device_context,
+                    claim=claim,
+                    session=session,
+                    done=done,
+                ):
+                    await progress({"type": "tool.started", "tool": "web_search"})
+                    await progress({"type": "tool.completed", "tool": "web_search"})
+                    await progress(
+                        {
+                            "type": "tool.started",
+                            "tool": "mcp_slate_device_execute_device_code",
+                        }
+                    )
+                    await progress(
+                        {
+                            "type": "tool.completed",
+                            "tool": "mcp_slate_device_execute_device_code",
+                            "preview": receipts,
+                        }
+                    )
+                    if claim is not None:
+                        await progress(
+                            {
+                                "type": "tool.started",
+                                "tool": "mcp_slate_device_report_outcome",
+                            }
+                        )
+                        session.tasks.report(session.turn.scope, *claim)
+                    for sentence in answer.split(". "):
+                        await progress(
+                            {"type": "message.delta", "delta": sentence + ". "}
+                        )
+                        await asyncio.sleep(0.01)
+                    done.set()
+                    return answer
+
+                async def speak(text, *, timings, spoken=spoken, done=done):
+                    spoken.append((text, done.is_set()))
+                    yield b"\x01\x00"
+
+                session.agent.run = generate
+                with patch("slate.voice.session.speak_stream", speak):
+                    shown, kind = await session.respond(session.turn, "request", [])
+                self.assertEqual(kind, "completed")
+                self.assertEqual(shown, answer)
+                said = " ".join(text for text, _ in spoken)
+                self.assertIn("41 degrees", said)
+                self.assertNotIn("confirm", said)
+                self.assertFalse(spoken[0][1], "the answer should stream, not wait")
+
+    async def test_the_live_weather_on_screen_turn_through_the_real_guard(self):
+        session = self.session()
+        spoken = []
+        answer = (
+            "It is 41 degrees and cloudy in West Lafayette right now. "
+            "I put it on the screen too."
+        )
+        code = (
+            "status = await device.get_status()\n"
+            "await device.show_text('West Lafayette 41F cloudy')"
+        )
+        calls = [
+            ("web_search", {"query": "weather West Lafayette"}, "41F cloudy"),
+            (
+                "mcp__slate_device__execute_device_code",
+                {"scope": session.turn.scope, "code": code},
+                '{"receipts": [{"operation": "get_status", "ok": true}, '
+                '{"operation": "show_text", "ok": true}]}',
+            ),
+            (
+                "mcp__slate_device__report_outcome",
+                {
+                    "scope": session.turn.scope,
+                    "status": "finished",
+                    "summary": "Showed the weather on the screen.",
+                    "evidence": "show_text",
+                },
+                '{"recorded": true}',
+            ),
+        ]
+
+        def no_browser(ref):
+            raise AssertionError("no browser in this turn")
+
+        async def hermes(message, progress, *, device_context):
+            for number, (tool, args, result) in enumerate(calls):
+                await progress({"type": "tool.started", "tool": tool})
+                reason = review(tool, args, no_browser)
+                if reason is not None:
+                    await progress(
+                        {
+                            "type": "approval.request",
+                            "run_id": "run-live",
+                            "request_id": f"ask-{number}",
+                            "command": f"<{tool}> (plugin approval rule)",
+                            "description": reason,
+                        }
+                    )
+                if tool.endswith("report_outcome"):
+                    session.tasks.report(
+                        args["scope"], args["status"], args["summary"], args["evidence"]
+                    )
+                await progress(
+                    {"type": "tool.completed", "tool": tool, "preview": result}
+                )
+            middle = answer.index(" I put")
+            for delta in (answer[:middle], answer[middle:]):
+                await progress({"type": "message.delta", "delta": delta})
+            await progress({"type": "answer.complete", "text": answer})
+            return answer
+
+        async def speak(text, *, timings):
+            spoken.append(text)
+            yield b"\x01\x00"
+
+        session.agent.run = hermes
+        with (
+            patch("slate.voice.session.speak_stream", speak),
+            self.assertNoLogs("slate.voice.session", "INFO"),
+        ):
+            shown, kind = await session.respond(session.turn, "request", [])
+        self.assertEqual(session.turn.trace.decisions, [])
+        self.assertEqual((shown, kind), (answer, "completed"))
+        self.assertIn("41 degrees", " ".join(spoken))
+        self.assertNotIn("confirm", " ".join(spoken))
+        for tool in (
+            "mcp__slate_device__execute_device_code",
+            "mcp_slate_device_execute_device_code",
+            "mcp__slate_device__device_show_text",
+            "mcp__slate_device__device_set_orb",
+            "mcp__slate_device__device_get_status",
+            "mcp__slate_device__report_outcome",
+        ):
+            with self.subTest(tool=tool):
+                self.assertIsNone(review(tool, {"scope": "s"}, no_browser))
+
+    async def test_a_board_gets_its_time_zone_on_connect_and_others_do_not(self):
+        board = VoiceSession(
+            Mock(send_text=AsyncMock(), send_bytes=AsyncMock(), close=AsyncMock()),
+            Hello(type="hello", mcu="esp32s3"),
+        )
+        await board.send_time_zone()
+        (frame,) = [
+            json.loads(c.args[0]) for c in board.socket.send_text.await_args_list
+        ]
+        self.assertEqual(
+            frame, {"type": "glance", "tz": "EST5EDT,M3.2.0,M11.1.0", "ttl_s": 60}
+        )
+        self.assertEqual(verdict(frame), "show")
+        self.assertTrue(board.board)
+        browser = VoiceSession(Mock(), Hello(type="hello"))
+        self.assertFalse(browser.board)
+        with patch.dict(os.environ, {"SLATE_TIME_ZONE": "America/Los_Angeles"}):
+            await board.send_time_zone()
+        self.assertEqual(
+            json.loads(board.socket.send_text.await_args.args[0])["tz"],
+            "PST8PDT,M3.2.0,M11.1.0",
+        )
+        with (
+            patch.dict(os.environ, {"SLATE_TIME_ZONE": "Nowhere/Zone"}),
+            self.assertLogs("slate.time_zone", "ERROR"),
+        ):
+            await board.send_time_zone()
+        self.assertEqual(board.socket.send_text.await_count, 2)
 
     async def test_delivery_without_a_receipt_is_unconfirmed(self):
         session = self.session()

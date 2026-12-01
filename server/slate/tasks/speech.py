@@ -1,5 +1,5 @@
 from slate.plain_text import for_speech
-from slate.tasks.records import Approval, Outcome, Task
+from slate.tasks.records import Approval, Moot, Outcome, Task
 
 UNCONFIRMED = "Slate could not confirm it worked. Check before trying again."
 REASONS = {
@@ -98,12 +98,10 @@ def approval_question(approval: Approval, title: str | None = None) -> str:
     where = f" for {sentence(title)[:-1]}" if title else ""
     return (
         f"Slate needs your OK{where}: {sentence(approval.command)} "
-        "Approve it on Slate within two minutes, or it won't happen."
+        "Press approve on Slate to allow it, or decline it."
     )
 
 
-def approval_expired(approval: Approval) -> str:
-    return (
-        f"The OK for {sentence(approval.command)[:-1]} expired after two minutes, "
-        "so it did not happen."
-    )
+def moot(record: Moot) -> str:
+    what = sentence(record.command)[:-1] if record.command else "that request"
+    return f"That answer came too late: {what} no longer applies, so nothing was done."

@@ -87,6 +87,12 @@ def check(board: dict, parts: dict) -> list[Problem]:
                 f"SPI at {device['spi_hz'] / 1e6:g} MHz is above the datasheet limit "
                 f"of {part['spi_max_hz'] / 1e6:g} MHz; confirm on the bench",
             )
+        if "rotation" in device and device["rotation"] not in (0, 2):
+            report(
+                "error",
+                f"rotation {device['rotation']} is landscape; "
+                "the enclosure is portrait, so use 0 or 2",
+            )
         if "sample_hz" in device:
             clock = device["sample_hz"] * PDM_OVERSAMPLE
             low, high = part["clock_hz"]
@@ -163,7 +169,7 @@ def header(board: dict, parts: dict) -> str:
         for pin, gpio in pins.items():
             lines.append(f"constexpr int {prefix}_{pin.upper()} = {gpio};")
         for key, value in device.items():
-            if key.endswith("_hz"):
+            if key.endswith("_hz") or key == "rotation":
                 lines.append(f"constexpr unsigned {prefix}_{key.upper()} = {value};")
             elif isinstance(value, bool) and key != "enabled":
                 lines.append(

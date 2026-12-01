@@ -272,6 +272,15 @@
     flex-direction: column;
     min-height: 0;
   }
+  #mirror { flex: none; padding: 10px 14px 12px; border-bottom: 1px solid var(--border); }
+  #mirror[hidden] { display: none; }
+  .mirror-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 12px; }
+  .mirror-head strong { font-weight: 550; color: var(--text); }
+  #mirror-meta { color: var(--text-3); font-variant-numeric: tabular-nums; }
+  #mirror-img { display: block; height: 300px; max-width: 100%; margin: 0 auto; aspect-ratio: 3 / 4; background: #000; border-radius: 6px; border: 1px solid var(--border-strong); image-rendering: pixelated; }
+  #mirror.stale #mirror-img { opacity: 0.45; }
+  #mirror-note { margin-top: 6px; font-size: 11.5px; color: #fde68a; }
+  #mirror-note[hidden] { display: none; }
   .panel-head {
     height: 44px;
     flex: none;
@@ -845,6 +854,11 @@
     </div>
   </div>
   <aside>
+    <div id="mirror" hidden>
+      <div class="mirror-head"><strong>Board screen</strong><span id="mirror-meta"></span></div>
+      <img id="mirror-img" alt="What the board's display frame buffer holds">
+      <div id="mirror-note" hidden></div>
+    </div>
     <div class="panel-head">
       <div class="tabs" role="tablist">
         <button class="tab active" data-filter="all" type="button">All</button>
@@ -901,8 +915,10 @@
       </div>
       <form id="wifi-form" hidden autocomplete="off">
         <input id="wifi-ssid" placeholder="Network name" maxlength="32" spellcheck="false">
-        <input id="wifi-password" type="password" placeholder="Password" maxlength="64">
+        <input id="wifi-password" type="password" placeholder="Password" maxlength="127">
         <button id="wifi-join" type="submit">Join</button>
+        <input id="wifi-identity" placeholder="Username, for eduroam" maxlength="127" spellcheck="false" autocapitalize="off">
+        <input id="wifi-anonymous" placeholder="Anonymous identity, optional" maxlength="127" spellcheck="false" autocapitalize="off">
       </form>
       <div id="notice" class="gone"></div>
     </div>
@@ -919,6 +935,11 @@ const feed = document.getElementById("feed");
 const feedEmpty = document.getElementById("feed-empty");
 const clearBtn = document.getElementById("clear-btn");
 const orbMark = document.getElementById("orb-mark");
+const mirror = document.getElementById("mirror");
+const mirrorImg = document.getElementById("mirror-img");
+const mirrorMeta = document.getElementById("mirror-meta");
+const mirrorNote = document.getElementById("mirror-note");
+let mirrorAt = null;
 const boardChip = document.getElementById("board-chip");
 const boardLabel = document.getElementById("board-label");
 const dockStatus = document.getElementById("dock-status");
@@ -944,6 +965,8 @@ const wifiForm = document.getElementById("wifi-form");
 const wifiSsid = document.getElementById("wifi-ssid");
 const wifiPassword = document.getElementById("wifi-password");
 const wifiJoin = document.getElementById("wifi-join");
+const wifiIdentity = document.getElementById("wifi-identity");
+const wifiAnonymous = document.getElementById("wifi-anonymous");
 const notice = document.getElementById("notice");
 const planBtn = document.getElementById("plan-btn");
 const plan = document.getElementById("plan");
@@ -1158,7 +1181,12 @@ wifiForm.addEventListener("submit", (event) => {
     wifiSsid.focus();
     return;
   }
-  postBoard("/board/wifi", { ssid, password: wifiPassword.value });
+  postBoard("/board/wifi", {
+    ssid,
+    password: wifiPassword.value,
+    identity: wifiIdentity.value.trim(),
+    anonymous_identity: wifiIdentity.value.trim() ? wifiAnonymous.value.trim() : "",
+  });
   wifiPassword.value = "";
 });
 
@@ -1228,6 +1256,25 @@ function updateMeter(rms, isLive) {
   });
 }
 
+function renderMirror(shot) {
+  mirror.hidden = !shot;
+  if (!shot) {
+    mirrorAt = null;
+    return;
+  }
+  mirrorImg.style.aspectRatio = `${shot.width} / ${shot.height}`;
+  if (shot.at !== mirrorAt) {
+    mirrorAt = shot.at;
+    mirrorImg.src = `/board/screen.png?at=${shot.at}`;
+  }
+  const kb = (shot.bytes / 1024).toFixed(1);
+  const time = new Date(shot.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
+  mirrorMeta.textContent = `Frame ${shot.frame}, ${kb} KB in ${Math.round(shot.ms)} ms, ${time}`;
+  mirror.classList.toggle("stale", Date.now() - shot.at > 3000);
+  mirrorNote.hidden = !shot.pattern;
+  mirrorNote.textContent = "Color bars are up. They go straight to the panel, so this is the last frame drawn under them.";
+}
+
 function renderBoard() {
   const board = current.board;
   const connected = Boolean(board.connected);
@@ -1235,6 +1282,8 @@ function renderBoard() {
   const isListening = connected && board.state === "listening" && !isLive;
   const isBusy = connected && (board.state === "transcribing" || board.state === "responding") && !isLive;
   if (!isListening) pttLatched = false;
+
+  renderMirror(connected ? board.screen : null);
 
   orbMark.classList.toggle("on", connected);
   orbMark.style.setProperty("--orb", board.orb?.color || "#34d399");
@@ -1532,7 +1581,7 @@ const PLAN = [
     image: "tft",
     title: "TFT: approve or decline on the board",
     steps: "In make monitor, ask \u201cText Mom that I will be home by six.\u201d When Slate asks for approval, press n. Ask again and press y. On the board, the BOOT button does the same on every image: a short press declines and holding it for one second approves. On a board with the power button wired, a short press declines and a hold of a second or more approves, and the board never powers off while an approval waits.",
-    look: "While Slate waits, the second line reads Hold to approve and the message shows under the orb. n logs slate.approval: declined and nothing is sent, and the screen reads Unable to continue. y logs slate.approval: approved and the message goes out. Saying yes out loud never approves. With no answer, the request expires after 120 s.",
+    look: "While Slate waits, the second line reads Hold to approve and the message shows under the orb. n logs slate.approval: declined and nothing is sent, and the screen reads Unable to continue. y logs slate.approval: approved and the message goes out. Saying yes out loud never approves. With no answer, the request waits; it clears when the task ends or you start a new turn, and pressing after that does nothing.",
   },
   {
     image: "tft",
@@ -1606,6 +1655,11 @@ const PLAN = [
     title: "Wrong password, then the right one",
     steps: "Use Wi-Fi below with a wrong password for your hotspot. After the console reports it, join again with the right password.",
     look: "The wrong password is reported and the board returns to its previous network on its own. The right password joins, and a turn works.",
+  },
+  {
+    title: "Join eduroam on campus",
+    steps: "On campus, open Wi-Fi below and enter eduroam, your Purdue career account password, and your username with @purdue.edu in the username field. Leave the anonymous identity empty. Run one push-to-talk turn. Then join eduroam again with a wrong password.",
+    look: "The log shows slate.net: signing in to eduroam as your username with PEAP and MSCHAPv2, a warning that the server certificate is not checked, then Wi-Fi and Cloud turn green within 30 s and the turn works. After a power cycle it rejoins eduroam by itself. The wrong password is reported and the board goes back to eduroam with the saved login.",
   },
 ];
 

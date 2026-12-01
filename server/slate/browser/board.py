@@ -13,7 +13,9 @@ import serial_asyncio_fast
 
 from slate.board import ROOT
 from slate.link import BAUD, Link
-from slate.voice.device import cloud, socket_url, wifi_command
+from slate.screen_frame import ScreenFrame
+from slate.voice.device import cloud, socket_url
+from slate.wifi import wifi_command
 
 logger = logging.getLogger("slate.browser.board")
 PORT_PATTERNS = (
@@ -40,8 +42,13 @@ NET_DOWN_RE = re.compile(r"reason=([0-9]+)")
 PROBE_SECONDS = 1.5
 MAX_MESSAGES = 80
 JOIN_SECONDS = 30
+EAP_JOIN_SECONDS = 45
 HEALTH_SECONDS = 30
-WRONG_PASSWORD = {15, 202, 204}
+SCREEN_SECONDS = 1.0
+SCREEN_WAIT_SECONDS = 2.0
+SCREEN_IDLE_SECONDS = 10.0
+SCREEN_TRIES = 3
+WRONG_PASSWORD = {15, 23, 202, 204}
 NO_NETWORK = {201}
 
 
@@ -98,6 +105,7 @@ class BoardBridge:
         self.net: dict[str, Any] = {"state": "unknown", "ip": None, "rssi": None}
         self.ssid: str | None = None
         self.joined_ssid: str | None = None
+        self.enterprise = False
         self.setup: dict[str, Any] | None = None
         self.notice: dict[str, Any] | None = None
         self.turn: dict[str, Any] | None = None
@@ -105,6 +113,12 @@ class BoardBridge:
         self.last_line_at: int | None = None
         self.line_reported_at = 0
         self.requests: dict[str, str] = {}
+        self.screen: ScreenFrame | None = None
+        self.screen_at: int | None = None
+        self.screen_ms: float | None = None
+        self.screen_misses = 0
+        self.screen_png: tuple[int, bytes] | None = None
+        self.screen_wanted: Callable[[], bool] = lambda: True
         self.on_turn_done: Callable[[dict[str, Any]], Awaitable[None]] | None = None
         self._notify_task: asyncio.Task | None = None
         self._setup_task: asyncio.Task | None = None
@@ -129,7 +143,30 @@ class BoardBridge:
             "notice": dict(self.notice) if self.notice else None,
             "turn": dict(self.turn) if self.turn else None,
             "last_line_at": self.last_line_at,
+            "screen": self.screen_snapshot(),
         }
+
+    def screen_snapshot(self) -> dict[str, Any] | None:
+        frame = self.screen
+        if frame is None or not self.connected:
+            return None
+        return {
+            "frame": frame.frame,
+            "width": frame.width,
+            "height": frame.height,
+            "pattern": frame.pattern,
+            "bytes": frame.wire_bytes,
+            "ms": self.screen_ms,
+            "at": self.screen_at,
+        }
+
+    def screen_image(self) -> bytes | None:
+        frame = self.screen
+        if frame is None or not self.connected:
+            return None
+        if self.screen_png is None or self.screen_png[0] != id(frame):
+            self.screen_png = (id(frame), frame.png())
+        return self.screen_png[1]
 
     def net_snapshot(self) -> dict[str, Any]:
         net = {**self.net, "ssid": self.ssid}
@@ -301,8 +338,8 @@ class BoardBridge:
             self.cloud = "disconnected"
             if reason in WRONG_PASSWORD:
                 self.fail_setup(
-                    f"Wrong password for {self.ssid}. "
-                    "The board goes back to its previous network"
+                    f"Wrong {'username or ' if self.enterprise else ''}password for "
+                    f"{self.ssid}. The board goes back to its previous network"
                 )
             elif reason in NO_NETWORK:
                 self.fail_setup(
@@ -325,7 +362,13 @@ class BoardBridge:
             )
             return True
         if line.startswith("slate.net: invalid wifi provisioning"):
-            self.fail_setup("The board rejected that Wi-Fi name or password")
+            problem = line.removeprefix("slate.net: invalid wifi provisioning").strip(
+                ": "
+            )
+            self.fail_setup(
+                "The board rejected those Wi-Fi settings"
+                + (f": {problem}" if problem else "")
+            )
             return True
         if line.startswith("slate.net: provisioning"):
             self.fail_setup(line.removeprefix("slate.net: ").capitalize())
@@ -462,6 +505,8 @@ class BoardBridge:
             self.handle_line(line)
 
         link.line = wrapped
+        self.screen = None
+        self.screen_misses = 0
         self.probe()
         self.schedule_notify()
 
@@ -486,6 +531,31 @@ class BoardBridge:
         if self.link is None:
             return
         self.link.type(f"@{uuid4().hex} status\n")
+
+    async def watch_screen(self) -> None:
+        while True:
+            link = self.link
+            if link is None or not self.connected or not self.screen_wanted():
+                await asyncio.sleep(SCREEN_SECONDS)
+                continue
+            started = time.monotonic()
+            try:
+                waiting = asyncio.ensure_future(link.next_screen(SCREEN_WAIT_SECONDS))
+                link.request_screen()
+                frame = await waiting
+            except TimeoutError:
+                self.screen_misses += 1
+                if self.screen is None and self.screen_misses >= SCREEN_TRIES:
+                    await asyncio.sleep(SCREEN_IDLE_SECONDS)
+                continue
+            if link is not self.link:
+                continue
+            self.screen = frame
+            self.screen_at = now_ms()
+            self.screen_ms = round((time.monotonic() - started) * 1000, 1)
+            self.screen_misses = 0
+            self.schedule_notify()
+            await asyncio.sleep(max(0.0, SCREEN_SECONDS - (time.monotonic() - started)))
 
     async def watch_health(self) -> None:
         while True:
@@ -587,13 +657,18 @@ class BoardBridge:
         self.schedule_notify()
         return self.snapshot()
 
-    def join_wifi(self, ssid: str, password: str) -> dict[str, Any]:
+    def join_wifi(
+        self,
+        ssid: str,
+        password: str,
+        identity: str | None = None,
+        anonymous_identity: str | None = None,
+    ) -> dict[str, Any]:
         link = self.require_board()
-        if not ssid or len(ssid) > 32 or len(password) > 64:
-            raise ValueError("Wi-Fi names are 1 to 32 characters, passwords up to 64")
-        command = wifi_command(ssid, password)
+        command = wifi_command(ssid, password, identity or None, anonymous_identity)
         if self._setup_task is not None:
             self._setup_task.cancel()
+        self.enterprise = bool(identity)
         self.ssid = ssid
         self.set_setup("joining", ssid, f"Joining {ssid}")
         self.net = {"state": "joining", "ip": None, "rssi": None}
@@ -615,8 +690,10 @@ class BoardBridge:
         if task is not None and task is not asyncio.current_task():
             task.cancel()
 
-    async def expect(self, link: Link, text: str, send: str) -> None:
-        waiting = asyncio.ensure_future(link.wait_for(text, JOIN_SECONDS))
+    async def expect(
+        self, link: Link, text: str, send: str, seconds: float = JOIN_SECONDS
+    ) -> None:
+        waiting = asyncio.ensure_future(link.wait_for(text, seconds))
         try:
             link.type(send)
             await waiting
@@ -624,13 +701,16 @@ class BoardBridge:
             waiting.cancel()
 
     async def provision(self, link: Link, command: str, ssid: str) -> None:
+        seconds = EAP_JOIN_SECONDS if self.enterprise else JOIN_SECONDS
         try:
-            await self.expect(link, "slate.net: up", f"!{command}\n")
+            link.type("!net ca clear\n")
+            await self.expect(link, "slate.net: saved", f"!{command}\n", seconds)
         except TimeoutError:
             logger.warning("slate.browser.board: the board did not join %s", ssid)
             self.fail_setup(
-                f"Could not join {ssid} in {JOIN_SECONDS} s. "
-                "Check the password and that the network is 2.4 GHz"
+                f"Could not join {ssid} in {seconds} s. Check the "
+                f"{'username and ' if self.enterprise else ''}password and that "
+                "the network is 2.4 GHz"
             )
             self.net = {"state": "down", "ip": None, "rssi": None}
             self.schedule_notify()

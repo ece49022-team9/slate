@@ -14,6 +14,7 @@ from hypothesis import strategies as st
 from pydantic import ValidationError
 from slate.device import (
     REQUEST_ID,
+    ApprovalCleared,
     Approve,
     DeviceRejected,
     DeviceRejection,
@@ -430,6 +431,12 @@ class BoundaryTests(unittest.IsolatedAsyncioTestCase):
         Approve.model_validate(
             {"type": "approve", "run_id": "r1", "request_id": "q1", "choice": "deny"}
         )
+        self.assertEqual(
+            ApprovalCleared(request_id="q1", reason="task_finished").model_dump(),
+            {"type": "approval_cleared", "request_id": "q1", "reason": "task_finished"},
+        )
+        with self.assertRaises(ValidationError):
+            ApprovalCleared(request_id="has space")
         with self.assertRaises(ValidationError):
             Approve.model_validate(
                 {"type": "approve", "run_id": "r1", "request_id": "q1", "choice": "yes"}

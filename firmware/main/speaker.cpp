@@ -1,7 +1,9 @@
+#include "console.h"
 #include "speaker.h"
 #include "board.h"
 #include "Arduino.h"
 #include "perf.h"
+#include "display.h"
 #include "driver/i2s_std.h"
 #include "driver/gpio.h"
 #include "freertos/FreeRTOS.h"
@@ -11,6 +13,7 @@
 #include <atomic>
 #include <math.h>
 
+static constexpr float SPEAKER_LEVEL_SCALE = 16.0f;
 static i2s_chan_handle_t speaker_tx;
 static StreamBufferHandle_t reply_audio;
 static std::atomic<bool> reply_flush{false};
@@ -70,12 +73,18 @@ static void play_replies(void*) {
     size_t bytes = playing ? xStreamBufferReceive(reply_audio, mono, sizeof(mono), 0) : 0;
     if (!bytes) {
       playing = false;
+      display_submit_speaker(0.0f);
       perf_stack(PerfTask::SPEAKER);
       vTaskDelay(pdMS_TO_TICKS(5));
       continue;
     }
     size_t count = bytes / sizeof(int16_t);
-    for (size_t i = 0; i < count; ++i) stereo[2 * i] = stereo[2 * i + 1] = mono[i];
+    uint64_t energy = 0;
+    for (size_t i = 0; i < count; ++i) {
+      stereo[2 * i] = stereo[2 * i + 1] = mono[i];
+      energy += uint64_t(int32_t(mono[i]) * int32_t(mono[i]));
+    }
+    if (count) display_submit_speaker(sqrtf(float(energy) / float(count)) / SPEAKER_LEVEL_SCALE);
     reply_writing.store(true);
     size_t written = count && !stopping.load()
                          ? speaker_write(reinterpret_cast<const uint8_t*>(stereo), count * 4)
@@ -104,7 +113,7 @@ void speaker_start() {
 
   esp_err_t error = i2s_new_channel(&channel_config, &speaker_tx, nullptr);
   if (error != ESP_OK) {
-    Serial.printf("slate.speaker: allocate I2S1 failed: %s\n", esp_err_to_name(error));
+    console_printf("slate.speaker: allocate I2S1 failed: %s\n", esp_err_to_name(error));
     return;
   }
 
@@ -137,7 +146,7 @@ void speaker_start() {
   error = i2s_channel_init_std_mode(speaker_tx, &config);
   if (error == ESP_OK) error = i2s_channel_enable(speaker_tx);
   if (error != ESP_OK) {
-    Serial.printf("slate.speaker: initialize failed: %s\n", esp_err_to_name(error));
+    console_printf("slate.speaker: initialize failed: %s\n", esp_err_to_name(error));
     i2s_del_channel(speaker_tx);
     speaker_tx = nullptr;
     return;
@@ -155,9 +164,9 @@ void speaker_start() {
 
   amplifier(true);
 #ifdef SLATE_PCM5102
-  Serial.println("slate.speaker: PCM5102 explicit 32-bit PCM, LRCLK=16000 BCLK=1024000; GPIO16 untouched");
+  console_line("slate.speaker: PCM5102 explicit 32-bit PCM, LRCLK=16000 BCLK=1024000; GPIO16 untouched");
 #elif defined(SLATE_BOARD_S3)
-  Serial.printf("slate.speaker: MAX98357A on BCLK=%d LRCLK=%d DIN=%d, 16-bit Philips I2S at LRCLK=%d "
+  console_printf("slate.speaker: MAX98357A on BCLK=%d LRCLK=%d DIN=%d, 16-bit Philips I2S at LRCLK=%d "
                 "BCLK=%d; SD_MODE GPIO%d %s\n",
                 SPEAKER_BCLK, SPEAKER_LRCLK, SPEAKER_DIN, SPEAKER_RATE, SPEAKER_RATE * 32, SPEAKER_SD,
                 SPEAKER_SD_DRIVE ? "driven high, amp on" : "released to the board's bias");
@@ -183,7 +192,7 @@ size_t speaker_write(const uint8_t* data, size_t bytes) {
     }
     esp_err_t error = i2s_channel_write(speaker_tx, expanded, count * sizeof(int32_t), &written, 1000);
     if (error != ESP_OK || written != count * sizeof(int32_t)) {
-      Serial.printf("slate.speaker: PCM5102 write failed: %s bytes=%u\n", esp_err_to_name(error), unsigned(written));
+      console_printf("slate.speaker: PCM5102 write failed: %s bytes=%u\n", esp_err_to_name(error), unsigned(written));
       return consumed;
     }
     consumed += count * sizeof(int16_t);
@@ -198,7 +207,7 @@ size_t speaker_write(const uint8_t* data, size_t bytes) {
       1000);
 
   if (error != ESP_OK) {
-    Serial.printf("slate.speaker: write failed: %s\n", esp_err_to_name(error));
+    console_printf("slate.speaker: write failed: %s\n", esp_err_to_name(error));
     return 0;
   }
 
@@ -218,7 +227,7 @@ void speaker_play(const uint8_t* pcm, size_t bytes) {
     lost_bytes.fetch_add(bytes - sent);
     static uint32_t last_overflow;
     if (millis() - last_overflow >= 1000) {
-      Serial.printf("slate.speaker: reply buffer stayed full for %u ms, dropped %u bytes\n",
+      console_printf("slate.speaker: reply buffer stayed full for %u ms, dropped %u bytes\n",
                     unsigned(REPLY_WAIT_MS), unsigned(bytes - sent));
       last_overflow = millis();
     }
@@ -270,7 +279,7 @@ void speaker_test() {
 
     size_t bytes = count * 2 * sizeof(int16_t);
     if (speaker_write((const uint8_t*)buffer, bytes) != bytes) {
-      Serial.println("slate.speaker: test tone incomplete");
+      console_line("slate.speaker: test tone incomplete");
       return;
     }
   }

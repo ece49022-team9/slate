@@ -1,0 +1,1521 @@
+[
+ {
+  "name": "answer as designed",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c1",
+   "kind": "answer",
+   "ttl_s": 90,
+   "data": {
+    "label": "Quick answer",
+    "value": "8,849 m",
+    "sub": "29,032 ft",
+    "title": "Height of Mount Everest",
+    "source": "Nepal and China survey, 2020"
+   }
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "weather as designed",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c2",
+   "kind": "weather",
+   "data": {
+    "place": "West Lafayette",
+    "temp": 48,
+    "sky": "partly_cloudy",
+    "text": "Partly cloudy",
+    "high": 51,
+    "low": 38,
+    "hours": [
+     {
+      "at": "5PM",
+      "sky": "partly_cloudy",
+      "temp": 47
+     },
+     {
+      "at": "6PM",
+      "sky": "rain",
+      "temp": 45
+     }
+    ]
+   }
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "list as designed",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "list",
+   "data": {
+    "label": "Today, 3 events",
+    "items": [
+     {
+      "lead": "5:00 PM",
+      "title": "Senior design review",
+      "sub": "EE 117",
+      "tone": "info"
+     }
+    ]
+   }
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "timer as designed",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "timer",
+   "data": {
+    "label": "Pasta timer",
+    "total_s": 600,
+    "remaining_s": 600,
+    "rings_at": "4:04 PM"
+   }
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "task as designed",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "task",
+   "data": {
+    "task_id": "t-9",
+    "title": "Table for 2, Friday",
+    "steps": [
+     {
+      "text": "Searched 6 places",
+      "state": "done"
+     }
+    ],
+    "since": "3:51 PM"
+   }
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "confirm as designed",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "confirm",
+   "data": {
+    "action": "Send this text?",
+    "to": "Mom",
+    "body": "Running 10 minutes late",
+    "expires_in_s": 120
+   }
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "glance as designed",
+  "message": {
+   "type": "glance",
+   "weather": {
+    "temp": 48,
+    "sky": "cloudy",
+    "text": "Cloudy, rain at 6"
+   },
+   "next": {
+    "at": "5:00 PM",
+    "title": "Senior design review"
+   },
+   "ttl_s": 1800,
+   "tz": "EST5EDT,M3.2.0,M11.1.0"
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "timer cancel",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "timer",
+   "data": {
+    "cancel": true
+   }
+  },
+  "verdict": "cancel"
+ },
+ {
+  "name": "timer cancel false",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "timer",
+   "data": {
+    "cancel": false
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "unknown kind",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c1",
+   "kind": "poem",
+   "ttl_s": 90,
+   "data": {
+    "label": "Quick answer",
+    "value": "8,849 m",
+    "sub": "29,032 ft",
+    "title": "Height of Mount Everest",
+    "source": "Nepal and China survey, 2020"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "missing kind",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c1",
+   "ttl_s": 90,
+   "data": {
+    "label": "Quick answer",
+    "value": "8,849 m",
+    "sub": "29,032 ft",
+    "title": "Height of Mount Everest",
+    "source": "Nepal and China survey, 2020"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "kind not a string",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c1",
+   "kind": 3,
+   "ttl_s": 90,
+   "data": {
+    "label": "Quick answer",
+    "value": "8,849 m",
+    "sub": "29,032 ft",
+    "title": "Height of Mount Everest",
+    "source": "Nepal and China survey, 2020"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "data missing",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c1",
+   "kind": "answer",
+   "ttl_s": 90
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "data a list",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c1",
+   "kind": "answer",
+   "ttl_s": 90,
+   "data": []
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "answer value at its limit",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c1",
+   "kind": "answer",
+   "ttl_s": 90,
+   "data": {
+    "label": "Quick answer",
+    "value": "xxxxxxxxxx",
+    "sub": "29,032 ft",
+    "title": "Height of Mount Everest",
+    "source": "Nepal and China survey, 2020"
+   }
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "answer value over its limit",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c1",
+   "kind": "answer",
+   "ttl_s": 90,
+   "data": {
+    "label": "Quick answer",
+    "value": "xxxxxxxxxxx",
+    "sub": "29,032 ft",
+    "title": "Height of Mount Everest",
+    "source": "Nepal and China survey, 2020"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "answer value missing",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c1",
+   "kind": "answer",
+   "ttl_s": 90,
+   "data": {
+    "label": "Quick answer",
+    "sub": "29,032 ft",
+    "title": "Height of Mount Everest",
+    "source": "Nepal and China survey, 2020"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "answer title at 48",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c1",
+   "kind": "answer",
+   "ttl_s": 90,
+   "data": {
+    "label": "Quick answer",
+    "value": "8,849 m",
+    "sub": "29,032 ft",
+    "title": "tttttttttttttttttttttttttttttttttttttttttttttttt",
+    "source": "Nepal and China survey, 2020"
+   }
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "answer title over 48",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c1",
+   "kind": "answer",
+   "ttl_s": 90,
+   "data": {
+    "label": "Quick answer",
+    "value": "8,849 m",
+    "sub": "29,032 ft",
+    "title": "ttttttttttttttttttttttttttttttttttttttttttttttttt",
+    "source": "Nepal and China survey, 2020"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "answer label not a string",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c1",
+   "kind": "answer",
+   "ttl_s": 90,
+   "data": {
+    "label": 5,
+    "value": "8,849 m",
+    "sub": "29,032 ft",
+    "title": "Height of Mount Everest",
+    "source": "Nepal and China survey, 2020"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "answer with a newline",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c1",
+   "kind": "answer",
+   "ttl_s": 90,
+   "data": {
+    "label": "Quick answer",
+    "value": "8,849 m",
+    "sub": "a\nb",
+    "title": "Height of Mount Everest",
+    "source": "Nepal and China survey, 2020"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "answer with a tab",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c1",
+   "kind": "answer",
+   "ttl_s": 90,
+   "data": {
+    "label": "Quick answer",
+    "value": "8,849 m",
+    "sub": "a\tb",
+    "title": "Height of Mount Everest",
+    "source": "Nepal and China survey, 2020"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "answer with DEL",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c1",
+   "kind": "answer",
+   "ttl_s": 90,
+   "data": {
+    "label": "Quick answer",
+    "value": "8,849 m",
+    "sub": "a\u007fb",
+    "title": "Height of Mount Everest",
+    "source": "Nepal and China survey, 2020"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "answer with a degree sign",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c1",
+   "kind": "answer",
+   "ttl_s": 90,
+   "data": {
+    "label": "Quick answer",
+    "value": "8,849 m",
+    "sub": "48\u00b0",
+    "title": "Height of Mount Everest",
+    "source": "Nepal and China survey, 2020"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "answer with an emoji",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c1",
+   "kind": "answer",
+   "ttl_s": 90,
+   "data": {
+    "label": "Quick answer",
+    "value": "8,849 m",
+    "sub": "29,032 ft",
+    "title": "Height of Mount Everest",
+    "source": "\ud83d\ude00"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "answer with a NUL",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c1",
+   "kind": "answer",
+   "ttl_s": 90,
+   "data": {
+    "label": "Quick answer",
+    "value": "8,849 m",
+    "sub": "29,032 ft",
+    "title": "Height of Mount Everest",
+    "source": "a\u0000b"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "answer null optional",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c1",
+   "kind": "answer",
+   "ttl_s": 90,
+   "data": {
+    "label": "Quick answer",
+    "value": "8,849 m",
+    "sub": null,
+    "title": "Height of Mount Everest",
+    "source": "Nepal and China survey, 2020"
+   }
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "unknown fields are ignored",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c1",
+   "kind": "answer",
+   "ttl_s": 90,
+   "data": {
+    "label": "Quick answer",
+    "value": "8,849 m",
+    "sub": "29,032 ft",
+    "title": "Height of Mount Everest",
+    "source": "Nepal and China survey, 2020",
+    "extra": "anything"
+   }
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "ttl too long",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c1",
+   "kind": "answer",
+   "ttl_s": 3601,
+   "data": {
+    "label": "Quick answer",
+    "value": "8,849 m",
+    "sub": "29,032 ft",
+    "title": "Height of Mount Everest",
+    "source": "Nepal and China survey, 2020"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "ttl zero",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c1",
+   "kind": "answer",
+   "ttl_s": 0,
+   "data": {
+    "label": "Quick answer",
+    "value": "8,849 m",
+    "sub": "29,032 ft",
+    "title": "Height of Mount Everest",
+    "source": "Nepal and China survey, 2020"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "ttl a float",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c1",
+   "kind": "answer",
+   "ttl_s": 9.5,
+   "data": {
+    "label": "Quick answer",
+    "value": "8,849 m",
+    "sub": "29,032 ft",
+    "title": "Height of Mount Everest",
+    "source": "Nepal and China survey, 2020"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "ttl a bool",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c1",
+   "kind": "answer",
+   "ttl_s": true,
+   "data": {
+    "label": "Quick answer",
+    "value": "8,849 m",
+    "sub": "29,032 ft",
+    "title": "Height of Mount Everest",
+    "source": "Nepal and China survey, 2020"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "weather bad sky",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c2",
+   "kind": "weather",
+   "data": {
+    "place": "West Lafayette",
+    "temp": 48,
+    "sky": "sunny",
+    "text": "Partly cloudy",
+    "high": 51,
+    "low": 38,
+    "hours": [
+     {
+      "at": "5PM",
+      "sky": "partly_cloudy",
+      "temp": 47
+     },
+     {
+      "at": "6PM",
+      "sky": "rain",
+      "temp": 45
+     }
+    ]
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "weather temp too hot",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c2",
+   "kind": "weather",
+   "data": {
+    "place": "West Lafayette",
+    "temp": 200,
+    "sky": "partly_cloudy",
+    "text": "Partly cloudy",
+    "high": 51,
+    "low": 38,
+    "hours": [
+     {
+      "at": "5PM",
+      "sky": "partly_cloudy",
+      "temp": 47
+     },
+     {
+      "at": "6PM",
+      "sky": "rain",
+      "temp": 45
+     }
+    ]
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "weather temp floor",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c2",
+   "kind": "weather",
+   "data": {
+    "place": "West Lafayette",
+    "temp": -99,
+    "sky": "partly_cloudy",
+    "text": "Partly cloudy",
+    "high": 51,
+    "low": 38,
+    "hours": [
+     {
+      "at": "5PM",
+      "sky": "partly_cloudy",
+      "temp": 47
+     },
+     {
+      "at": "6PM",
+      "sky": "rain",
+      "temp": 45
+     }
+    ]
+   }
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "weather temp below floor",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c2",
+   "kind": "weather",
+   "data": {
+    "place": "West Lafayette",
+    "temp": -100,
+    "sky": "partly_cloudy",
+    "text": "Partly cloudy",
+    "high": 51,
+    "low": 38,
+    "hours": [
+     {
+      "at": "5PM",
+      "sky": "partly_cloudy",
+      "temp": 47
+     },
+     {
+      "at": "6PM",
+      "sky": "rain",
+      "temp": 45
+     }
+    ]
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "weather temp a string",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c2",
+   "kind": "weather",
+   "data": {
+    "place": "West Lafayette",
+    "temp": "48",
+    "sky": "partly_cloudy",
+    "text": "Partly cloudy",
+    "high": 51,
+    "low": 38,
+    "hours": [
+     {
+      "at": "5PM",
+      "sky": "partly_cloudy",
+      "temp": 47
+     },
+     {
+      "at": "6PM",
+      "sky": "rain",
+      "temp": 45
+     }
+    ]
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "weather temp a float",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c2",
+   "kind": "weather",
+   "data": {
+    "place": "West Lafayette",
+    "temp": 48.5,
+    "sky": "partly_cloudy",
+    "text": "Partly cloudy",
+    "high": 51,
+    "low": 38,
+    "hours": [
+     {
+      "at": "5PM",
+      "sky": "partly_cloudy",
+      "temp": 47
+     },
+     {
+      "at": "6PM",
+      "sky": "rain",
+      "temp": 45
+     }
+    ]
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "weather missing high",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c2",
+   "kind": "weather",
+   "data": {
+    "place": "West Lafayette",
+    "temp": 48,
+    "sky": "partly_cloudy",
+    "text": "Partly cloudy",
+    "low": 38,
+    "hours": [
+     {
+      "at": "5PM",
+      "sky": "partly_cloudy",
+      "temp": 47
+     },
+     {
+      "at": "6PM",
+      "sky": "rain",
+      "temp": 45
+     }
+    ]
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "weather five hours",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c2",
+   "kind": "weather",
+   "data": {
+    "place": "West Lafayette",
+    "temp": 48,
+    "sky": "partly_cloudy",
+    "text": "Partly cloudy",
+    "high": 51,
+    "low": 38,
+    "hours": [
+     {
+      "at": "5PM",
+      "sky": "partly_cloudy",
+      "temp": 47
+     },
+     {
+      "at": "6PM",
+      "sky": "rain",
+      "temp": 45
+     },
+     {
+      "at": "5PM",
+      "sky": "partly_cloudy",
+      "temp": 47
+     },
+     {
+      "at": "6PM",
+      "sky": "rain",
+      "temp": 45
+     },
+     {
+      "at": "5PM",
+      "sky": "partly_cloudy",
+      "temp": 47
+     }
+    ]
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "weather four hours",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c2",
+   "kind": "weather",
+   "data": {
+    "place": "West Lafayette",
+    "temp": 48,
+    "sky": "partly_cloudy",
+    "text": "Partly cloudy",
+    "high": 51,
+    "low": 38,
+    "hours": [
+     {
+      "at": "5PM",
+      "sky": "partly_cloudy",
+      "temp": 47
+     },
+     {
+      "at": "6PM",
+      "sky": "rain",
+      "temp": 45
+     },
+     {
+      "at": "5PM",
+      "sky": "partly_cloudy",
+      "temp": 47
+     },
+     {
+      "at": "6PM",
+      "sky": "rain",
+      "temp": 45
+     }
+    ]
+   }
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "weather hour at too long",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c2",
+   "kind": "weather",
+   "data": {
+    "place": "West Lafayette",
+    "temp": 48,
+    "sky": "partly_cloudy",
+    "text": "Partly cloudy",
+    "high": 51,
+    "low": 38,
+    "hours": [
+     {
+      "at": "10 PM",
+      "sky": "partly_cloudy",
+      "temp": 47
+     },
+     {
+      "at": "6PM",
+      "sky": "rain",
+      "temp": 45
+     }
+    ]
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "weather hour bad sky",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c2",
+   "kind": "weather",
+   "data": {
+    "place": "West Lafayette",
+    "temp": 48,
+    "sky": "partly_cloudy",
+    "text": "Partly cloudy",
+    "high": 51,
+    "low": 38,
+    "hours": [
+     {
+      "at": "5PM",
+      "sky": "partly_cloudy",
+      "temp": 47
+     },
+     {
+      "at": "6PM",
+      "sky": "hail",
+      "temp": 45
+     }
+    ]
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "weather hours not a list",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c2",
+   "kind": "weather",
+   "data": {
+    "place": "West Lafayette",
+    "temp": 48,
+    "sky": "partly_cloudy",
+    "text": "Partly cloudy",
+    "high": 51,
+    "low": 38,
+    "hours": {
+     "at": "5PM"
+    }
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "weather hour not an object",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c2",
+   "kind": "weather",
+   "data": {
+    "place": "West Lafayette",
+    "temp": 48,
+    "sky": "partly_cloudy",
+    "text": "Partly cloudy",
+    "high": 51,
+    "low": 38,
+    "hours": [
+     "5PM"
+    ]
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "weather every sky",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c2",
+   "kind": "weather",
+   "data": {
+    "place": "West Lafayette",
+    "temp": 48,
+    "sky": "night",
+    "text": "Partly cloudy",
+    "high": 51,
+    "low": 38,
+    "hours": [
+     {
+      "at": "5PM",
+      "sky": "partly_cloudy",
+      "temp": 47
+     },
+     {
+      "at": "6PM",
+      "sky": "rain",
+      "temp": 45
+     }
+    ]
+   }
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "list four items",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "list",
+   "data": {
+    "label": "Today, 3 events",
+    "items": [
+     {
+      "lead": "5:00 PM",
+      "title": "Senior design review",
+      "sub": "EE 117",
+      "tone": "info"
+     },
+     {
+      "lead": "5:00 PM",
+      "title": "Senior design review",
+      "sub": "EE 117",
+      "tone": "info"
+     },
+     {
+      "lead": "5:00 PM",
+      "title": "Senior design review",
+      "sub": "EE 117",
+      "tone": "info"
+     },
+     {
+      "lead": "5:00 PM",
+      "title": "Senior design review",
+      "sub": "EE 117",
+      "tone": "info"
+     }
+    ]
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "list no items",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "list",
+   "data": {
+    "label": "Today, 3 events",
+    "items": []
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "list bad tone",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "list",
+   "data": {
+    "label": "Today, 3 events",
+    "items": [
+     {
+      "lead": "5:00 PM",
+      "title": "Senior design review",
+      "sub": "EE 117",
+      "tone": "error"
+     }
+    ]
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "list missing tone",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "list",
+   "data": {
+    "label": "Today, 3 events",
+    "items": [
+     {
+      "lead": "5:00 PM",
+      "title": "Senior design review",
+      "sub": "EE 117"
+     }
+    ]
+   }
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "list item title missing",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "list",
+   "data": {
+    "label": "Today, 3 events",
+    "items": [
+     {
+      "lead": "5:00 PM",
+      "sub": "EE 117",
+      "tone": "info"
+     }
+    ]
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "list lead over 8",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "list",
+   "data": {
+    "label": "Today, 3 events",
+    "items": [
+     {
+      "lead": "10:00 PM!",
+      "title": "Senior design review",
+      "sub": "EE 117",
+      "tone": "info"
+     }
+    ]
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "timer remaining over total",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "timer",
+   "data": {
+    "label": "Pasta timer",
+    "total_s": 600,
+    "remaining_s": 601,
+    "rings_at": "4:04 PM"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "timer zero total",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "timer",
+   "data": {
+    "label": "Pasta timer",
+    "total_s": 0,
+    "remaining_s": 600,
+    "rings_at": "4:04 PM"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "timer a day",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "timer",
+   "data": {
+    "label": "Pasta timer",
+    "total_s": 86400,
+    "remaining_s": 86400,
+    "rings_at": "4:04 PM"
+   }
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "timer over a day",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "timer",
+   "data": {
+    "label": "Pasta timer",
+    "total_s": 86401,
+    "remaining_s": 600,
+    "rings_at": "4:04 PM"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "timer missing remaining",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "timer",
+   "data": {
+    "label": "Pasta timer",
+    "total_s": 600,
+    "rings_at": "4:04 PM"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "task missing id",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "task",
+   "data": {
+    "title": "Table for 2, Friday",
+    "steps": [
+     {
+      "text": "Searched 6 places",
+      "state": "done"
+     }
+    ],
+    "since": "3:51 PM"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "task four steps",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "task",
+   "data": {
+    "task_id": "t-9",
+    "title": "Table for 2, Friday",
+    "steps": [
+     {
+      "text": "Searched 6 places",
+      "state": "done"
+     },
+     {
+      "text": "Searched 6 places",
+      "state": "done"
+     },
+     {
+      "text": "Searched 6 places",
+      "state": "done"
+     },
+     {
+      "text": "Searched 6 places",
+      "state": "done"
+     }
+    ],
+    "since": "3:51 PM"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "task bad step state",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "task",
+   "data": {
+    "task_id": "t-9",
+    "title": "Table for 2, Friday",
+    "steps": [
+     {
+      "text": "Searched 6 places",
+      "state": "skipped"
+     }
+    ],
+    "since": "3:51 PM"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "confirm over 120 s",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "confirm",
+   "data": {
+    "action": "Send this text?",
+    "to": "Mom",
+    "body": "Running 10 minutes late",
+    "expires_in_s": 121
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "confirm body at 96",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "confirm",
+   "data": {
+    "action": "Send this text?",
+    "to": "Mom",
+    "body": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "expires_in_s": 120
+   }
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "confirm body over 96",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "confirm",
+   "data": {
+    "action": "Send this text?",
+    "to": "Mom",
+    "body": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "expires_in_s": 120
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "confirm missing to",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "confirm",
+   "data": {
+    "action": "Send this text?",
+    "body": "Running 10 minutes late",
+    "expires_in_s": 120
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "frame over 1 KB",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c1",
+   "kind": "answer",
+   "ttl_s": 90,
+   "data": {
+    "label": "Quick answer",
+    "value": "8,849 m",
+    "sub": "29,032 ft",
+    "title": "Height of Mount Everest",
+    "source": "Nepal and China survey, 2020",
+    "padding": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "glance weather only",
+  "message": {
+   "type": "glance",
+   "weather": {
+    "temp": 48,
+    "sky": "cloudy",
+    "text": "Cloudy, rain at 6"
+   },
+   "ttl_s": 1800,
+   "tz": "EST5EDT,M3.2.0,M11.1.0"
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "glance empty",
+  "message": {
+   "type": "glance"
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "glance bad sky",
+  "message": {
+   "type": "glance",
+   "weather": {
+    "temp": 48,
+    "sky": "sunny",
+    "text": "Cloudy, rain at 6"
+   },
+   "next": {
+    "at": "5:00 PM",
+    "title": "Senior design review"
+   },
+   "ttl_s": 1800,
+   "tz": "EST5EDT,M3.2.0,M11.1.0"
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "glance ttl too short",
+  "message": {
+   "type": "glance",
+   "weather": {
+    "temp": 48,
+    "sky": "cloudy",
+    "text": "Cloudy, rain at 6"
+   },
+   "next": {
+    "at": "5:00 PM",
+    "title": "Senior design review"
+   },
+   "ttl_s": 59,
+   "tz": "EST5EDT,M3.2.0,M11.1.0"
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "glance tz too long",
+  "message": {
+   "type": "glance",
+   "weather": {
+    "temp": 48,
+    "sky": "cloudy",
+    "text": "Cloudy, rain at 6"
+   },
+   "next": {
+    "at": "5:00 PM",
+    "title": "Senior design review"
+   },
+   "ttl_s": 1800,
+   "tz": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "glance next title missing",
+  "message": {
+   "type": "glance",
+   "weather": {
+    "temp": 48,
+    "sky": "cloudy",
+    "text": "Cloudy, rain at 6"
+   },
+   "next": {
+    "at": "5:00 PM"
+   },
+   "ttl_s": 1800,
+   "tz": "EST5EDT,M3.2.0,M11.1.0"
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "glance weather a string",
+  "message": {
+   "type": "glance",
+   "weather": "cloudy",
+   "next": {
+    "at": "5:00 PM",
+    "title": "Senior design review"
+   },
+   "ttl_s": 1800,
+   "tz": "EST5EDT,M3.2.0,M11.1.0"
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "weather temp past 32 bits",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c2",
+   "kind": "weather",
+   "data": {
+    "place": "West Lafayette",
+    "temp": 2147483653,
+    "sky": "partly_cloudy",
+    "text": "Partly cloudy",
+    "high": 51,
+    "low": 38,
+    "hours": [
+     {
+      "at": "5PM",
+      "sky": "partly_cloudy",
+      "temp": 47
+     },
+     {
+      "at": "6PM",
+      "sky": "rain",
+      "temp": 45
+     }
+    ]
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "weather temp below 32 bits",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "card_id": "c2",
+   "kind": "weather",
+   "data": {
+    "place": "West Lafayette",
+    "temp": -2147483649,
+    "sky": "partly_cloudy",
+    "text": "Partly cloudy",
+    "high": 51,
+    "low": 38,
+    "hours": [
+     {
+      "at": "5PM",
+      "sky": "partly_cloudy",
+      "temp": 47
+     },
+     {
+      "at": "6PM",
+      "sky": "rain",
+      "temp": 45
+     }
+    ]
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "timer total past 32 bits",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "timer",
+   "data": {
+    "label": "Pasta timer",
+    "total_s": 8589934592,
+    "remaining_s": 600,
+    "rings_at": "4:04 PM"
+   }
+  },
+  "verdict": "reject"
+ }
+]
