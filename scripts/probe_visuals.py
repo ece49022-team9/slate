@@ -35,6 +35,7 @@ REQUESTS = [
     "What are today's Champions League games?",
     "Draw a tiny rocket that blasts off.",
     "Show me a map of downtown Chicago.",
+    "Just show me Ethereum's price as one big number.",
 ]
 
 
