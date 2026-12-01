@@ -141,6 +141,7 @@ test('built PWA artifacts include valid manifest, icons, viewport-fit, and preca
   const sw = readFileSync(join(DIST, 'sw.js'), 'utf8')
   assert.match(sw, /const CACHE_NAME = "slate-shell-[0-9a-f]{12}"/)
   for (const asset of readdirSync(join(DIST, 'assets'))) {
+    if (asset.endsWith('.br') || asset.endsWith('.gz')) continue
     assert.ok(sw.includes(`/assets/${asset}`), `sw.js missing precache entry for /assets/${asset}`)
   }
 })

@@ -1,8 +1,11 @@
 import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
+import { brotliCompressSync, constants, gzipSync } from 'node:zlib'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
+
+const COMPRESSIBLE = new Set(['.js', '.css', '.html', '.svg', '.webmanifest', '.json'])
 
 function walk(dir: string, base: string): string[] {
   const out: string[] = []
@@ -12,6 +15,54 @@ function walk(dir: string, base: string): string[] {
     else out.push(`/${relative(base, full).replaceAll('\\', '/')}`)
   }
   return out.sort()
+}
+
+function inlineCss(): Plugin {
+  return {
+    name: 'slate-inline-css',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_, bundle) {
+      const htmlAsset = bundle['index.html']
+      if (!htmlAsset || htmlAsset.type !== 'asset' || typeof htmlAsset.source !== 'string') return
+      let html = htmlAsset.source
+      for (const [fileName, item] of Object.entries(bundle)) {
+        if (item.type !== 'asset' || !fileName.endsWith('.css') || typeof item.source !== 'string') continue
+        const tag = new RegExp(`<link[^>]+href="/${fileName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>`)
+        if (tag.test(html)) {
+          html = html.replace(tag, `<style>${item.source.trim()}</style>`)
+          delete bundle[fileName]
+        }
+      }
+      htmlAsset.source = html
+    },
+  }
+}
+
+function precompress(): Plugin {
+  return {
+    name: 'slate-precompress',
+    apply: 'build',
+    closeBundle() {
+      const dist = join(import.meta.dirname, 'dist')
+      for (const rel of walk(dist, dist)) {
+        const ext = rel.slice(rel.lastIndexOf('.'))
+        if (!COMPRESSIBLE.has(ext)) continue
+        const full = join(dist, rel.slice(1))
+        const raw = readFileSync(full)
+        if (raw.length < 256) continue
+        const br = brotliCompressSync(raw, {
+          params: {
+            [constants.BROTLI_PARAM_QUALITY]: 11,
+            [constants.BROTLI_PARAM_MODE]: constants.BROTLI_MODE_TEXT,
+          },
+        })
+        if (br.length < raw.length) writeFileSync(`${full}.br`, br)
+        const gz = gzipSync(raw, { level: 9 })
+        if (gz.length < raw.length) writeFileSync(`${full}.gz`, gz)
+      }
+    },
+  }
 }
 
 export function renderServiceWorker(version: string, urls: string[]): string {
@@ -82,6 +133,7 @@ function slatePwa(): Plugin {
   return {
     name: 'slate-pwa',
     apply: 'build',
+    enforce: 'post',
     generateBundle(_, bundle) {
       const hash = createHash('sha256')
       const urls = new Set<string>(['/', '/index.html'])
@@ -110,7 +162,7 @@ function slatePwa(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), slatePwa()],
+  plugins: [react(), inlineCss(), slatePwa(), precompress()],
   server: {
     host: '127.0.0.1',
     port: 5173,

@@ -10,6 +10,9 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Slate" />
     <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/InterTight-500.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/InterTight-400.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/FragmentMono-400.woff2" crossorigin />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
@@ -17,7 +20,7 @@
     <title>Slate</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><main><header class="bar mono"><a href="#/">Slate</a></header><div class="column"></div></main></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

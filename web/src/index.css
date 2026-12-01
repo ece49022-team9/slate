@@ -1,7 +1,7 @@
-@font-face { font-family: 'Inter Tight'; font-weight: 400; font-display: swap; src: url('/fonts/InterTight-400.woff2') format('woff2'); }
-@font-face { font-family: 'Inter Tight'; font-weight: 500; font-display: swap; src: url('/fonts/InterTight-500.woff2') format('woff2'); }
-@font-face { font-family: 'Inter Tight'; font-weight: 600; font-display: swap; src: url('/fonts/InterTight-600.woff2') format('woff2'); }
-@font-face { font-family: 'Fragment Mono'; font-weight: 400; font-display: swap; src: url('/fonts/FragmentMono-400.woff2') format('woff2'); }
+@font-face { font-family: 'Inter Tight'; font-weight: 400; font-display: swap; unicode-range: U+0020-007E, U+2013-2014, U+2018-201D, U+2026; src: url('/fonts/InterTight-400.woff2') format('woff2'); }
+@font-face { font-family: 'Inter Tight'; font-weight: 500; font-display: swap; unicode-range: U+0020-007E, U+2013-2014, U+2018-201D, U+2026; src: url('/fonts/InterTight-500.woff2') format('woff2'); }
+@font-face { font-family: 'Inter Tight'; font-weight: 600; font-display: swap; unicode-range: U+0020-007E, U+2013-2014, U+2018-201D, U+2026; src: url('/fonts/InterTight-600.woff2') format('woff2'); }
+@font-face { font-family: 'Fragment Mono'; font-weight: 400; font-display: swap; unicode-range: U+0020-007E, U+2013-2014, U+2018-201D, U+2026; src: url('/fonts/FragmentMono-400.woff2') format('woff2'); }
 
 :root {
   --ink: #000000;
