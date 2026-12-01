@@ -5,7 +5,6 @@ from zoneinfo import ZoneInfo
 
 from hypothesis import given, settings
 from hypothesis import strategies as st
-
 from slate.device import SCREEN_TEXT_MAX
 from slate.screen.cards import verdict
 from slate.screen.compose import compose, schedule_card, task_card
