@@ -1,0 +1,339 @@
+{
+  "workstream": "usim-setup",
+  "date": "2026-12-01",
+  "baseline_commit": "f22e3d1",
+  "branch": "wip/u-sim-setup",
+  "experiment_app": "slate-usim-setup",
+  "experiment_origin": "https://sudarshan-1--slate-usim-setup-slate-serve.us-east.modal.run",
+  "cleanup": {
+    "apps_stopped": [
+      "slate-usim-setup",
+      "slate-usim-setup-stt",
+      "slate-usim-setup-tts",
+      "slate-usim-setup-browser"
+    ],
+    "hermes_auth_copy_deleted": true,
+    "live_slate_hermes_auth_sha256_prefix_before": "b21cd672dbf7",
+    "live_slate_hermes_auth_sha256_prefix_after": "b21cd672dbf7",
+    "live_slate_hermes_unchanged": true
+  },
+  "scenario_1_baseline": {
+    "python_unit_tests": {
+      "suite": [
+        "tests.test_device_claims",
+        "tests.test_eduroam",
+        "tests.test_setup_line",
+        "tests.test_wifi_login"
+      ],
+      "passed": 52,
+      "failed": 0,
+      "status": "PASS",
+      "log": "experiments/usim/setup/logs/baseline-py-tests.log"
+    },
+    "web_node_tests": {
+      "suite": "web/tests/*.test.mjs",
+      "passed": 99,
+      "failed": 0,
+      "status": "PASS",
+      "note": "Requires web/dist built first; 97/99 before build, 99/99 after npm --prefix web run build",
+      "log": "experiments/usim/setup/logs/baseline-web-tests.log"
+    },
+    "check_ble_setup": {
+      "status": "PASS",
+      "summary": "40 bursts, 36 packed commands, stalled radio with 15 queued scans, Secure Connections, cloud hello",
+      "log": "experiments/usim/setup/logs/baseline-check-ble-setup.log"
+    },
+    "check_onboarding": {
+      "status": "PASS",
+      "summary": "MTU 23 and MTU 256 full onboarding, fail-fast reasons (2.0-4.5s), portal, revoked, relink, setup frame, eduroam, 5 min idle close, erase, zero serial leaks",
+      "log": "experiments/usim/setup/logs/baseline-check-onboarding.log"
+    },
+    "check_portal": {
+      "status": "FAIL",
+      "exit_code": 1,
+      "summary": "QEMU OOM + task_wdt crash during portal join/claim (heap_free=9656 after !portal, heap_min=2508 during join); wait_for_status timed out",
+      "log": "experiments/usim/setup/logs/baseline-check-portal.log"
+    }
+  },
+  "scenario_2_happy_paths": {
+    "path_a_ble": {
+      "status": "PASS",
+      "pairing": "Secure Connections passkey, MTU 256",
+      "ssid_joined": "Sudarshan’s iPhone",
+      "ble_stopped_after_setup": true,
+      "home_saved": "San Francisco, CA (America/Los_Angeles)",
+      "first_spoken_turn": {
+        "input_wav": "blob media speech (George): What time is it right now and what is the weather like outside?",
+        "transcript": "What time is it right now, and what is the weather like outside?",
+        "reply": "It’s 1:40 PM in San Francisco. Outside, it’s mostly sunny and 62 degrees Fahrenheit.",
+        "reply_audio_bytes": 214080,
+        "speaker_seconds": 6.36,
+        "elapsed_s": 27.94,
+        "used_saved_home_timezone_and_weather": true
+      },
+      "log": "experiments/usim/setup/logs/e2e-path-a-ble-serial.log"
+    },
+    "path_b_serial": {
+      "status": "PASS",
+      "ssid_joined": "Home",
+      "ble_stopped_after_setup": true,
+      "first_spoken_turn": {
+        "input_wav": "blob media speech (Jessica): What is seven plus five?",
+        "transcript": "What is seven plus five?",
+        "reply": "Seven plus five is twelve.",
+        "reply_audio_bytes": 75520,
+        "speaker_seconds": 2.07,
+        "elapsed_s": 28.42
+      },
+      "log": "experiments/usim/setup/logs/e2e-path-b-serial.log"
+    },
+    "path_c_portal_claim": {
+      "status": "FAIL_QEMU_OOM_PASS_SERVER_CLAIM",
+      "qemu_portal_oom_crash": {
+        "crashed_on_live_https": true,
+        "crashed_on_local_http": true,
+        "heap_free_after_portal_start_bytes": 9656,
+        "heap_min_during_join_bytes": 2508,
+        "log": "experiments/usim/setup/logs/e2e-path-c-https-oom-crash.log"
+      },
+      "live_modal_claim_to_first_answer": {
+        "status": "PASS",
+        "claim_redeem_http": 200,
+        "claim_replay_http": 410,
+        "relink_redeem_http": 202,
+        "relink_status": "needs_replace",
+        "relink_confirm_http": 200,
+        "first_spoken_turn": {
+          "transcript": "What is seven plus five?",
+          "reply": "Seven plus five is twelve.",
+          "reply_audio_bytes": 81920,
+          "speaker_seconds": 2.26,
+          "elapsed_s": 25.46
+        },
+        "log": "experiments/usim/setup/logs/e2e-path-c-live-claim.log"
+      }
+    }
+  },
+  "scenario_3_failures_and_edge_cases": {
+    "wrong_wifi_password": {
+      "status": "PASS",
+      "firmware_reply": "error join wrong_password",
+      "elapsed_s": 4.31,
+      "web_ui_message": "The password didn’t work. Check it and try again. Passwords are case sensitive.",
+      "screenshot": "experiments/usim/setup/screenshots/desktop-09-wifi-wrong-pw.png"
+    },
+    "missing_and_weak_ssid": {
+      "status": "PASS",
+      "not_found": {
+        "reply": "error join not_found",
+        "elapsed_s": 2.26
+      },
+      "weak_signal": {
+        "reply": "error join weak_signal",
+        "elapsed_s": 4.48
+      }
+    },
+    "eduroam_rejection_and_rejoin": {
+      "status": "PARTIAL_REAL_HW_GAP",
+      "wrong_credentials_reply": "error join rejected (1.88s)",
+      "domain_without_ca_reply": "error invalid server domain needs a CA certificate",
+      "rejoin_valid_credentials": "PASS (joined 10.0.2.15, online, done; token preserved)",
+      "real_hw_bug": "radio_wifi.cpp never clears EAP CA cert or domain between retries (P1-3)",
+      "purdue_directory_note": "cat.eduroam.org lookup for purdue.edu returns found=false; falls back cleanly to warning + school search + Advanced CA upload"
+    },
+    "unicode_curly_apostrophe_hotspot": {
+      "status": "PASS",
+      "ssid": "Sudarshan’s iPhone",
+      "verified_over_ble_and_web_ui": true
+    },
+    "phone_without_bluetooth": {
+      "status": "PASS",
+      "guides_to_hotspot_primary_pill": true,
+      "no_dead_end": true,
+      "screenshot": "experiments/usim/setup/screenshots/phone-03-nobt-connect.png"
+    },
+    "relink_replace_and_claim_replay": {
+      "status": "PASS",
+      "ble_conflict_http": 409,
+      "ble_conflict_detail": "already_linked",
+      "ble_replace_http": 200,
+      "portal_relink_http": 202,
+      "portal_relink_confirm_http": 200,
+      "claim_replay_http": 410,
+      "screenshot": "experiments/usim/setup/screenshots/phone-15-relink-confirm.png"
+    },
+    "remove_device_and_revoked_f22e3d1_vs_fix": {
+      "status": "FAIL_ON_LIVE_MODAL_F22E3D1",
+      "direct_local_ws_4401": "PASS (verified in check_onboarding.py: erases only token, keeps Wi-Fi, reopens setup)",
+      "live_modal_f22e3d1": {
+        "missing_token_http": 500,
+        "unknown_token_http": 500,
+        "revoked_token_frame": "{\"type\": \"revoked\"}",
+        "revoked_token_close_code": 1000,
+        "firmware_erased_token": false,
+        "firmware_log": "slate.cloud: kept the token; the revoke ended with close 1000"
+      },
+      "fixed_on_branch": "origin/fix/socket-refusal-4401 (custom Modal relay preserves 4401/4403/4400)"
+    },
+    "reopen_setup_server_frame_and_boot_5s": {
+      "server_setup_frame": "PASS (POST /api/devices/{id}/setup -> 202, QEMU logs 'the service asked to open setup', keeps Wi-Fi and token)",
+      "boot_5s_hold": "CODE_ONLY_S3 (firmware/main/main.cpp:119-157 guarded by #ifdef SLATE_BOARD_S3; zero automated tests; requires real-board verification)"
+    },
+    "home_location_edge_cases": {
+      "valid_city": "PASS (San Francisco, CA -> PST time and SF weather verified in live spoken turn)",
+      "misspelled_city": "PASS (Xyzzyplughville -> 'No place called Xyzzyplughville. Try adding the state or country.')",
+      "offline_during_home_step": "PASS_WITH_MINOR_POLISH (offline banner shown, inputs and Save disabled, Skip enabled, prior search error stays visible)",
+      "skip_vs_save": "PASS",
+      "screenshots": [
+        "experiments/usim/setup/screenshots/phone-07-home-step.png",
+        "experiments/usim/setup/screenshots/phone-08-home-misspelled.png",
+        "experiments/usim/setup/screenshots/phone-09-home-offline.png",
+        "experiments/usim/setup/screenshots/phone-10-home-search.png"
+      ]
+    }
+  },
+  "scenario_4_security_and_privacy_plrr12": {
+    "serial_secret_leak_audit": {
+      "status": "PASS",
+      "secrets_checked": [
+        "correct horse",
+        "wrong horse",
+        "purdue",
+        "pete@purdue.edu",
+        "all base64url encodings",
+        "claim codes",
+        "verifier hashes outside linked reply"
+      ],
+      "leaks_found": 0
+    },
+    "nvs_flash_partition_audit_sim": {
+      "status": "PASS_SIM_FAIL_REAL_HW_WIFI_PERSISTENCE",
+      "sim_nvs_namespaces": [
+        "slate-cloud"
+      ],
+      "sim_nvs_keys_after_ble": [
+        "slate-cloud:known0(blob)",
+        "slate-cloud:known1(blob)",
+        "slate-cloud:mode(str)",
+        "slate-cloud:token(str)",
+        "slate-cloud:url(str)",
+        "slate-cloud:wifi(blob)"
+      ],
+      "sim_nvs_keys_after_erase": [],
+      "real_hw_gap": "radio_wifi.cpp never calls WiFi.persistent(false); Arduino-ESP32 defaults _persistent=true (WIFI_STORAGE_FLASH), so WiFi.softAP() persists the 8-digit SoftAP password in nvs.net80211 and erase_everything() does not clear nvs.net80211 (P1-1)"
+    }
+  },
+  "scenario_5_browser_ux": {
+    "viewports_tested": [
+      "1280x800",
+      "390x844"
+    ],
+    "horizontal_overflow_screens": 0,
+    "touch_targets_under_44px": 0,
+    "uncaught_js_exceptions": 0,
+    "screenshots_captured": 32,
+    "bugs_found_in_browser": [
+      "P1-2: Stale Home device list after removing or adding a Slate (App.tsx:229, Home.tsx:31)",
+      "P2-2: Two competing solid primary buttons on /device/:id/wifi when online (Setup.tsx:701,716)",
+      "P2-3: Doubled 'That setup link...' wording on invalid/used invite error (SignIn.tsx:28)",
+      "P2-4: 'found these networks' header shown while still 'Looking for networks...'; prior HomeStep error persists when offline"
+    ]
+  },
+  "findings": [
+    {
+      "id": "P0-1",
+      "severity": "P0",
+      "title": "Setup hotspot portal OOM and Task Watchdog reboot during join/claim on QEMU (check_portal.py broken on f22e3d1)",
+      "root_cause": "firmware/main/portal_setup.cpp:857-899, firmware/main/cloud.cpp:1287-1288,1544",
+      "evidence": [
+        "experiments/usim/setup/logs/baseline-check-portal.log",
+        "experiments/usim/setup/logs/e2e-path-c-https-oom-crash.log"
+      ]
+    },
+    {
+      "id": "P0-2",
+      "severity": "P0",
+      "title": "Removing a device on live Modal fails to erase token or reopen setup (Modal rewrites close 4401 to 1000 on f22e3d1)",
+      "root_cause": "server/slate/voice/routes.py:94-103, server/slate/access/routes.py:322-326,367-370,441-442, firmware/main/cloud.cpp:808-809",
+      "evidence": [
+        "experiments/usim/setup/e2e_sim_results.json",
+        "experiments/usim/setup/logs/e2e-path-a-ble-serial.log"
+      ]
+    },
+    {
+      "id": "P1-1",
+      "severity": "P1",
+      "title": "Real-hardware PLRR-12 gap: radio_wifi.cpp never calls WiFi.persistent(false), persisting SoftAP password and STA Wi-Fi in nvs.net80211 even after erase",
+      "root_cause": "firmware/main/radio_wifi.cpp:48-51,126,193-206, firmware/main/cloud.cpp:1705-1719",
+      "evidence": [
+        "Arduino-ESP32 WiFiGeneric.cpp:383,609 (_persistent = true default)"
+      ]
+    },
+    {
+      "id": "P1-2",
+      "severity": "P1",
+      "title": "Home screen shows stale device list (deleted device stays Online, or new device missing) after SPA navigation from DevicePage/Setup",
+      "root_cause": "web/src/App.tsx:77,160,229, web/src/pages/Home.tsx:14,31, web/src/pages/DevicePage.tsx:73-77",
+      "evidence": [
+        "experiments/usim/setup/screenshots/phone-16-remove-confirm.png"
+      ]
+    },
+    {
+      "id": "P1-3",
+      "severity": "P1",
+      "title": "Enterprise Wi-Fi (eduroam) leaks stale CA certificate and server domain across failed join retries",
+      "root_cause": "firmware/main/radio_wifi.cpp:87-122",
+      "evidence": [
+        "ESP-IDF esp_eap_client.h:207,351"
+      ]
+    },
+    {
+      "id": "P1-4",
+      "severity": "P1",
+      "title": "Portal closes 600 ms after claim completion, racing phone /api/status poll for done and needs_replace",
+      "root_cause": "firmware/main/cloud.cpp:1576,1612,1949-1955, firmware/main/portal_setup.cpp:222-250",
+      "evidence": [
+        "firmware/main/cloud.cpp:1576"
+      ]
+    },
+    {
+      "id": "P2-1",
+      "severity": "P2",
+      "title": "USB Serial overlong setup line (>767 bytes) logs internally without emitting 'slate.setup: error length', stalling Web Serial",
+      "root_cause": "firmware/main/main.cpp:245-248",
+      "evidence": [
+        "experiments/usim/setup/e2e_sim_results.json"
+      ]
+    },
+    {
+      "id": "P2-2",
+      "severity": "P2",
+      "title": "Change Wi-Fi screen (/device/:id/wifi) displays two competing solid primary buttons when Slate is online and hyphen-wraps 'Wi-Fi' on 390px phone",
+      "root_cause": "web/src/pages/Setup.tsx:697-718",
+      "evidence": [
+        "experiments/usim/setup/screenshots/phone-13-change-wifi.png",
+        "experiments/usim/setup/screenshots/desktop-14-change-wifi.png"
+      ]
+    },
+    {
+      "id": "P2-3",
+      "severity": "P2",
+      "title": "SignIn invalid/used invite link error doubles 'That setup link...' phrasing",
+      "root_cause": "web/src/pages/SignIn.tsx:28, server/slate/access/devices.py:86,90,92,94",
+      "evidence": [
+        "experiments/usim/setup/screenshots/desktop-02-signin-invalid.png",
+        "experiments/usim/setup/screenshots/desktop-03-signin-used.png"
+      ]
+    },
+    {
+      "id": "P2-4",
+      "severity": "P2",
+      "title": "Setup scan header says 'found these networks' while scanning; HomeStep keeps prior error visible offline; Enterprise Advanced silently drops serverDomain without CA; BOOT 5s hold lacks automated tests",
+      "root_cause": "web/src/pages/Setup.tsx:610, web/src/setup/HomeStep.tsx:181-182, web/src/setup/WifiStep.tsx:156, firmware/main/main.cpp:119-157",
+      "evidence": [
+        "experiments/usim/setup/screenshots/desktop-07-wifi-scan.png",
+        "experiments/usim/setup/screenshots/phone-09-home-offline.png"
+      ]
+    }
+  ]
+}
