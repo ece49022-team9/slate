@@ -1,0 +1,149 @@
+diff --git a/accel/tcg/icount-common.c b/accel/tcg/icount-common.c
+index 30bf850..b31f77d 100644
+--- a/accel/tcg/icount-common.c
++++ b/accel/tcg/icount-common.c
+@@ -295,6 +295,10 @@ void icount_start_warp_timer(void)
+ 
+     assert(icount_enabled());
+ 
++    if (!icount_sleep && !qemu_in_vcpu_thread()) {
++        return;
++    }
++
+     /*
+      * Nothing to do if the VM is stopped: QEMU_CLOCK_VIRTUAL timers
+      * do not fire, so computing the deadline does not make sense.
+@@ -389,6 +393,30 @@ void icount_start_warp_timer(void)
+     }
+ }
+ 
++bool icount_idle_warp(void)
++{
++    int64_t deadline;
++
++    if (icount_sleep || !runstate_is_running() || replay_mode != REPLAY_MODE_NONE) {
++        return false;
++    }
++    deadline = qemu_clock_deadline_ns_all(QEMU_CLOCK_VIRTUAL,
++                                          ~QEMU_TIMER_ATTR_EXTERNAL);
++    if (deadline < 0) {
++        return false;
++    }
++    if (deadline > 0) {
++        seqlock_write_lock(&timers_state.vm_clock_seqlock,
++                           &timers_state.vm_clock_lock);
++        qatomic_set_i64(&timers_state.qemu_icount_bias,
++                        timers_state.qemu_icount_bias + deadline);
++        seqlock_write_unlock(&timers_state.vm_clock_seqlock,
++                             &timers_state.vm_clock_lock);
++    }
++    qemu_clock_run_timers(QEMU_CLOCK_VIRTUAL);
++    return true;
++}
++
+ void icount_account_warp_timer(void)
+ {
+     if (!icount_sleep) {
+diff --git a/accel/tcg/tcg-accel-ops-rr.c b/accel/tcg/tcg-accel-ops-rr.c
+index 8ebadf8..6ca4237 100644
+--- a/accel/tcg/tcg-accel-ops-rr.c
++++ b/accel/tcg/tcg-accel-ops-rr.c
+@@ -71,6 +71,9 @@ static inline int64_t rr_next_kick_time(void)
+ static void rr_kick_next_cpu(void)
+ {
+     CPUState *cpu;
++    if (getenv("SLATE_RR_TRACE") && qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) < 420000000) {
++        fprintf(stderr, "kick vt=%" PRId64 " vcpu_thread=%d\n", qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL), qemu_in_vcpu_thread());
++    }
+     do {
+         cpu = qatomic_read(&rr_current_cpu);
+         if (cpu) {
+@@ -110,6 +113,9 @@ static void rr_wait_io_event(void)
+     CPUState *cpu;
+ 
+     while (all_cpu_threads_idle()) {
++        if (icount_enabled() && icount_idle_warp()) {
++            continue;
++        }
+         rr_stop_kick_timer();
+         qemu_cond_wait_bql(first_cpu->halt_cond);
+     }
+@@ -262,6 +268,9 @@ static void *rr_cpu_thread_fn(void *arg)
+                 if (icount_enabled()) {
+                     icount_process_data(cpu);
+                 }
++                if (getenv("SLATE_RR_TRACE") && qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) < 420000000) {
++                    fprintf(stderr, "slice cpu=%d vt=%" PRId64 " r=%d budget=%" PRId64 " halted=%d\n", cpu->cpu_index, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL), r, cpu_budget, cpu->halted);
++                }
+                 bql_lock();
+ 
+                 if (r == EXCP_DEBUG) {
+diff --git a/accel/tcg/tcg-accel-ops.c b/accel/tcg/tcg-accel-ops.c
+index 3c19e68..44fa97e 100644
+--- a/accel/tcg/tcg-accel-ops.c
++++ b/accel/tcg/tcg-accel-ops.c
+@@ -92,6 +92,9 @@ void tcg_handle_interrupt(CPUState *cpu, int mask)
+ {
+     g_assert(bql_locked());
+ 
++    if (getenv("SLATE_RR_TRACE") && qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) < 420000000) {
++        fprintf(stderr, "irq cpu=%d mask=%x vt=%" PRId64 " vcpu_thread=%d self=%d\n", cpu->cpu_index, mask, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL), qemu_in_vcpu_thread(), qemu_cpu_is_self(cpu));
++    }
+     cpu->interrupt_request |= mask;
+ 
+     /*
+diff --git a/hw/core/cpu-common.c b/hw/core/cpu-common.c
+index 09c7903..ce12258 100644
+--- a/hw/core/cpu-common.c
++++ b/hw/core/cpu-common.c
+@@ -81,8 +81,16 @@ void cpu_reset_interrupt(CPUState *cpu, int mask)
+     }
+ }
+ 
++#include <dlfcn.h>
++#include "sysemu/cpus.h"
++#include "qemu/timer.h"
+ void cpu_exit(CPUState *cpu)
+ {
++    if (getenv("SLATE_RR_TRACE") && qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) < 420000000) {
++        Dl_info info = {0};
++        dladdr(__builtin_return_address(0), &info);
++        fprintf(stderr, "exit cpu=%d vt=%" PRId64 " vcpu_thread=%d self=%d from=%s\n", cpu->cpu_index, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL), qemu_in_vcpu_thread(), qemu_cpu_is_self(cpu), info.dli_sname ? info.dli_sname : "?");
++    }
+     qatomic_set(&cpu->exit_request, 1);
+     /* Ensure cpu_exec will see the exit request after TCG has exited.  */
+     smp_wmb();
+diff --git a/include/sysemu/cpu-timers.h b/include/sysemu/cpu-timers.h
+index 7bfa960..e92f27d 100644
+--- a/include/sysemu/cpu-timers.h
++++ b/include/sysemu/cpu-timers.h
+@@ -70,6 +70,7 @@ int64_t icount_round(int64_t count);
+ 
+ /* if the CPUs are idle, start accounting real time to virtual clock. */
+ void icount_start_warp_timer(void);
++bool icount_idle_warp(void);
+ void icount_account_warp_timer(void);
+ void icount_notify_exit(void);
+ 
+diff --git a/system/cpus.c b/system/cpus.c
+index 1c818ff..92cff57 100644
+--- a/system/cpus.c
++++ b/system/cpus.c
+@@ -486,8 +486,17 @@ void cpus_kick_thread(CPUState *cpu)
+ #endif
+ }
+ 
++#include <execinfo.h>
+ void qemu_cpu_kick(CPUState *cpu)
+ {
++    static int traced;
++    if (getenv("SLATE_RR_TRACE") && !qemu_in_vcpu_thread() && traced < 12 && qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) > 0 && qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) < 420000000) {
++        void *frames[12];
++        int n = backtrace(frames, 12);
++        traced++;
++        fprintf(stderr, "external kick cpu=%d vt=%" PRId64 "\n", cpu->cpu_index, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL));
++        backtrace_symbols_fd(frames, n, 2);
++    }
+     qemu_cond_broadcast(cpu->halt_cond);
+     if (cpus_accel->kick_vcpu_thread) {
+         cpus_accel->kick_vcpu_thread(cpu);
