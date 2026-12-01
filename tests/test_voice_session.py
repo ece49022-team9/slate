@@ -1196,29 +1196,31 @@ class TurnTakingTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(final.get("expects_reply", False), expected)
 
     async def test_follow_up_filler_is_cancelled_quietly(self):
-        for origin, heard, answered in (
-            ("follow_up", "", False),
-            ("follow_up", " Hmm.", False),
-            ("follow_up", " Uh, okay.", False),
-            ("follow_up", " Mm-hmm", False),
-            ("follow_up", " Yes.", True),
-            ("follow_up", " Okay, set it.", True),
-            ("wake", " Hmm.", True),
-            ("button", "", False),
-            (None, " Okay.", True),
+        for origin, heard, asked, answered in (
+            ("follow_up", "", False, "Nothing was heard"),
+            ("follow_up", " Hmm.", False, "Nothing was heard"),
+            ("follow_up", " Uh, okay.", False, "Nothing was heard"),
+            ("follow_up", " Mm-hmm", True, "Nothing was heard"),
+            ("follow_up", " Yes.", False, "Not for Slate"),
+            ("follow_up", " Yes.", True, None),
+            ("follow_up", " Okay, set it.", False, None),
+            ("wake", " Hmm.", False, None),
+            ("button", "", False, "Nothing was heard"),
+            (None, " Okay.", False, None),
         ):
-            with self.subTest(origin=origin, heard=heard):
+            with self.subTest(origin=origin, heard=heard, asked=asked):
                 session = self.session(origin)
+                session.asked = asked
                 await self.run_turn(session, [heard] if heard else [])
                 events = self.events(session)
-                self.assertEqual(session.respond.await_count, int(answered))
-                if not answered:
+                self.assertEqual(session.respond.await_count, int(answered is None))
+                if answered is not None:
                     self.assertEqual(
                         events[-1],
                         {
                             "type": "cancelled",
                             "turn_id": "t1",
-                            "message": "Nothing was heard",
+                            "message": answered,
                         },
                     )
                     self.assertFalse(any(e["type"] == "reply" for e in events))

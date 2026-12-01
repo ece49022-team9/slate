@@ -26,6 +26,7 @@ from slate.tasks.judge import RunTrace, judge
 from slate.tasks.ledger import LedgerError, MootError
 from slate.tasks.service import Delivery, Scope, Tasks
 from slate.time_zone import device_time_zone
+from slate.voice.addressed import elsewhere
 from slate.voice.audio import SAMPLE_BYTES, SAMPLE_RATE
 from slate.voice.client import (
     WARM_IDLE_SECONDS,
@@ -185,6 +186,7 @@ class VoiceSession:
         self.resting: bool | None = None
         self.muted = False
         self.volume = DEFAULT_VOLUME
+        self.asked = False
         self.shown_tasks: int | None = None
 
     def speech_wanted(self) -> bool:
@@ -921,6 +923,12 @@ class VoiceSession:
             logger.info("Transcription finished for turn %s", turn.id)
             await self.publish(turn, "transcript", text=text.strip(), final=True)
             turn.timing.mark("transcript_published")
+            asked, self.asked = self.asked, False
+            setting = (
+                None
+                if self.resting is None or not text.strip()
+                else control(text, self.volume, self.muted)
+            )
             if not text.strip() or (turn.origin == "follow_up" and only_filler(text)):
                 logger.info(
                     "Turn %s from %s heard nothing to answer: %r",
@@ -929,14 +937,28 @@ class VoiceSession:
                     text.strip(),
                 )
                 await self.publish(turn, "cancelled", message="Nothing was heard")
+            elif (
+                turn.origin == "follow_up"
+                and setting is None
+                and (why := elsewhere(text, asked))
+            ):
+                logger.info(
+                    "Follow-up turn %s was not for Slate, %s: %r",
+                    turn.id,
+                    why,
+                    text.strip()[:120],
+                )
+                await self.publish(turn, "cancelled", message="Not for Slate")
             else:
+                if turn.origin == "follow_up":
+                    logger.info(
+                        "Follow-up turn %s is for Slate%s: %r",
+                        turn.id,
+                        " after a question" if asked else "",
+                        text.strip()[:120],
+                    )
                 stage = "assistant response"
                 agent = self.agent
-                setting = (
-                    None
-                    if self.resting is None
-                    else control(text, self.volume, self.muted)
-                )
                 if setting is None:
                     reply, kind = await self.respond(turn, text.strip(), tts_timing)
                 else:
@@ -967,6 +989,7 @@ class VoiceSession:
                     fields.update(setting.fields())
                 if asks(turn.said):
                     fields["expects_reply"] = True
+                    self.asked = True
                 logger.info(
                     "Turn %s from %s answered%s",
                     turn.id,
@@ -1243,6 +1266,7 @@ class VoiceSession:
         return work.result()
 
     async def announce(self, turn: Turn, item: Delivery) -> str:
+        self.asked = False
         waiter = asyncio.get_running_loop().create_future()
         self.playouts[item.delivery_id] = waiter
         queue: asyncio.Queue[str | None] = asyncio.Queue()
