@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, NetworkError, type Device } from '../api.ts'
+import { events } from '../events.ts'
 import { readCachedDevices, writeCachedDevices, type PwaState } from '../pwa.ts'
 import { Label } from '../ui/Label.tsx'
 import { InstallPrompt } from '../ui/PwaBar.tsx'
@@ -27,9 +28,28 @@ export function Home({ offline, pwaState, initialDevices, bootReady = true }: { 
         setError(String(failure.message ?? failure))
       })
     if (!initialDevices) load()
-    const timer = setInterval(load, 5000)
-    return () => { live = false; clearInterval(timer) }
-  }, [offline, initialDevices, bootReady])
+    const unsubscribe = events.subscribe(event => {
+      if (event.type === 'device') {
+        setLiveDevices(current => {
+          const base = current ?? initialDevices ?? cached
+          if (!base) return current
+          const next = base.map(device =>
+            device.id === event.device_id
+              ? { ...device, online: event.online, last_seen_at: event.online ? Date.now() / 1000 : device.last_seen_at }
+              : device,
+          )
+          writeCachedDevices(next)
+          return next
+        })
+      } else if (event.type === 'devices' || event.type === 'reconnect') {
+        load()
+      }
+    })
+    const timer = setInterval(() => {
+      if (!events.connected && document.visibilityState === 'visible') load()
+    }, 30_000)
+    return () => { live = false; unsubscribe(); clearInterval(timer) }
+  }, [offline, initialDevices, bootReady, cached])
 
   if (!devices) {
     if (error) return <p className="error" role="alert">{error}</p>

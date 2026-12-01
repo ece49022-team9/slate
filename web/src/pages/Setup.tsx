@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError, NetworkError, api, type Claim, type Device } from '../api.ts'
+import { events } from '../events.ts'
 import { readCachedOrigin, writeCachedOrigin } from '../pwa.ts'
 import { SlateLink, SetupError, type JoinStep } from '../setup/link.ts'
 import type { Hello } from '../setup/protocol.ts'
@@ -98,32 +99,60 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
         setError(String(failure.message))
       })
     void load()
-    const timer = setInterval(load, 3000)
-    return () => { live = false; clearInterval(timer) }
+    const unsubscribe = events.subscribe(event => {
+      if (event.type === 'device' && event.device_id === deviceId) {
+        setDevice(current => current ? { ...current, online: event.online } : current)
+      } else if (event.type === 'devices' || event.type === 'reconnect') {
+        void load()
+      }
+    })
+    const timer = setInterval(() => {
+      if (!events.connected && document.visibilityState === 'visible') void load()
+    }, 15_000)
+    return () => { live = false; unsubscribe(); clearInterval(timer) }
   }, [deviceId, phase.name])
   useEffect(() => () => { void link.current?.close() }, [])
 
   useEffect(() => {
     if (phase.name !== 'reaching' || !device) return
     let live = true
+    let timer: ReturnType<typeof setTimeout>
+    const advance = (found: Device) => {
+      if (!live) return
+      live = false
+      clearTimeout(timer)
+      setDevice(found)
+      setPhase(wifiOnly ? { name: 'finished' } : { name: 'hello' })
+    }
     const check = async () => {
       if (!live) return
       try {
         const found = await api.device(device.id)
         if (!live) return
         if (found.online) {
-          setDevice(found)
-          setPhase(wifiOnly ? { name: 'finished' } : { name: 'hello' })
+          advance(found)
           return
         }
       } catch (failure) {
         console.warn('slate.setup: device check failed', failure)
       }
+      if (!live) return
       if (Date.now() - phase.since > ONLINE_WAIT_MS) setPhase({ name: 'unreached', network: phase.network, internet: true })
-      else timer = setTimeout(check, 1500)
+      else timer = setTimeout(check, events.connected ? 3000 : 800)
     }
-    let timer = setTimeout(check, 800)
-    return () => { live = false; clearTimeout(timer) }
+    const unsubscribe = events.subscribe(event => {
+      if (event.type === 'device' && event.device_id === device.id && event.online) {
+        advance({ ...device, online: true, last_seen_at: Date.now() / 1000 })
+      } else if (event.type === 'reconnect') {
+        clearTimeout(timer)
+        void check()
+      }
+    })
+    const deadline = setTimeout(() => {
+      if (live) setPhase({ name: 'unreached', network: phase.network, internet: true })
+    }, Math.max(0, ONLINE_WAIT_MS - (Date.now() - phase.since)))
+    void check()
+    return () => { live = false; unsubscribe(); clearTimeout(timer); clearTimeout(deadline) }
   }, [phase, device, wifiOnly])
 
   const startHotspot = useCallback(async (alreadyReopened = false) => {
@@ -181,18 +210,25 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
       } catch (failure) {
         if (!(failure instanceof NetworkError)) console.warn('slate.setup: hotspot poll failed', failure)
       }
-      if (live) timer = setTimeout(poll, 2000)
+      if (live) timer = setTimeout(poll, events.connected ? 5000 : 1500)
     }
     const wake = () => {
       if (!live || document.visibilityState === 'hidden') return
       clearTimeout(timer)
       void poll()
     }
-    timer = setTimeout(poll, 1200)
+    const unsubscribe = events.subscribe(event => {
+      if (event.type === 'claim' || event.type === 'device' || event.type === 'devices' || event.type === 'reconnect') {
+        clearTimeout(timer)
+        void poll()
+      }
+    })
+    timer = setTimeout(poll, events.connected ? 3000 : 1000)
     document.addEventListener('visibilitychange', wake)
     window.addEventListener('online', wake)
     return () => {
       live = false
+      unsubscribe()
       clearTimeout(timer)
       document.removeEventListener('visibilitychange', wake)
       window.removeEventListener('online', wake)
@@ -357,13 +393,26 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
       setError((failure as Error).message)
     }
     const hotspotOnly = abilities ? !abilities.bluetooth && !abilities.serial && !bridgeUrl() : false
-    setTimeout(() => {
+    let finished = false
+    const done = () => {
+      if (finished) return
+      finished = true
+      unsubscribe()
+      clearTimeout(timer)
       if (reopened && hotspotOnly) {
         void startHotspot(true)
         return
       }
       setPhase(current => current.name === 'reopening' ? { name: 'connect' } : current)
-    }, !device.online ? 0 : isDemoHardware(device.hardware_id) ? 1500 : 9000)
+    }
+    const unsubscribe = reopened
+      ? events.subscribe(event => {
+          if (event.type === 'device' && event.device_id === device.id && !event.online) {
+            setTimeout(done, 400)
+          }
+        })
+      : () => {}
+    const timer = setTimeout(done, !device.online ? 0 : isDemoHardware(device.hardware_id) ? 1500 : 6000)
   }
 
   const join = async (choice: Choice) => {

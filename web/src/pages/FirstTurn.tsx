@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, type Device, type Turn } from '../api.ts'
+import { events } from '../events.ts'
 import type { VoiceConnection, VoiceState } from '../voice.ts'
 
 const loadVoice = () => import('../voice.ts')
@@ -71,10 +72,21 @@ export function FirstTurn({ device, onDone }: { device: Device; onDone: () => vo
       } catch (failure) {
         console.warn('slate.setup: turn check failed', failure)
       }
-      if (live) timer = setTimeout(poll, 1200)
+      if (live) timer = setTimeout(poll, events.connected ? 15_000 : 1200)
     }
+    const unsubscribe = events.subscribe(event => {
+      if (event.type === 'turn' && event.device_id === device.id) {
+        setBaseline(current => current === undefined ? null : current)
+        setTurn({ online: true, turn_id: event.turn_id, transcript: event.transcript, reply: event.reply })
+      } else if (event.type === 'device' && event.device_id === device.id) {
+        setTurn(current => current ? { ...current, online: event.online } : { online: event.online })
+      } else if (event.type === 'reconnect') {
+        clearTimeout(timer)
+        void poll()
+      }
+    })
     void poll()
-    return () => { live = false; clearTimeout(timer) }
+    return () => { live = false; unsubscribe(); clearTimeout(timer) }
   }, [device.id])
 
   const heard = turn?.turn_id && baseline !== undefined && turn.turn_id !== baseline ? turn : undefined

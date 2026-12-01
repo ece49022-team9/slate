@@ -1,9 +1,12 @@
+import asyncio
 import hmac
+import json
 import logging
 import os
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from slate.access.devices import OWNER_COOKIE, DeviceError, Devices
@@ -138,6 +141,40 @@ async def build_bootstrap(request: Request, registry: Devices) -> dict:
     }
 
 
+def publish_event(request: Request, event: dict) -> None:
+    events = getattr(request.app.state, "events", None)
+    if events is not None:
+        events.publish(event)
+
+
+@router.get("/events", dependencies=[Owner])
+async def event_stream(request: Request) -> StreamingResponse:
+    events = getattr(request.app.state, "events", None)
+
+    async def generate():
+        yield ": connected\n\n"
+        if events is None:
+            return
+        async with events.subscribe() as queue:
+            while True:
+                if await request.is_disconnected():
+                    break
+                try:
+                    event = await asyncio.wait_for(queue.get(), timeout=25.0)
+                    yield f"data: {json.dumps(event, separators=(',', ':'))}\n\n"
+                except TimeoutError:
+                    yield ": ping\n\n"
+
+    return StreamingResponse(
+        generate(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "private, no-cache, no-transform",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
 @router.get("/bootstrap")
 async def bootstrap(request: Request, response: Response, registry: Registry) -> dict:
     response.headers["Cache-Control"] = "private, no-store"
@@ -173,6 +210,7 @@ async def register(body: Register, request: Request, registry: Registry) -> dict
             await stale.socket.close(4401, "Linked again")
             await stale.close()
     device = await registry.device(device_id)
+    publish_event(request, {"type": "devices"})
     return {**device, "online": session_of(request, device_id) is not None}
 
 
@@ -216,21 +254,24 @@ async def confirm_claim(claim_id: str, request: Request, registry: Registry) -> 
         await stale.socket.close(4401, "Linked again")
         await stale.close()
     device = await registry.device(device_id)
+    publish_event(request, {"type": "claim", "id": claim_id, "status": "claimed"})
+    publish_event(request, {"type": "devices"})
     return {**device, "online": session_of(request, device_id) is not None}
 
 
 @router.delete("/devices/claims/{claim_id}", status_code=204, dependencies=[Owner])
-async def cancel_claim(claim_id: str, registry: Registry) -> Response:
+async def cancel_claim(claim_id: str, request: Request, registry: Registry) -> Response:
     try:
         await registry.cancel_claim(claim_id)
     except DeviceError as error:
         raise failed(error) from error
+    publish_event(request, {"type": "claim", "id": claim_id, "status": "cancelled"})
     return Response(status_code=204)
 
 
 @router.post("/devices/claim")
 async def redeem_claim(
-    body: RedeemClaim, response: Response, registry: Registry
+    body: RedeemClaim, request: Request, response: Response, registry: Registry
 ) -> dict:
     try:
         result = await registry.redeem_claim(
@@ -240,6 +281,9 @@ async def redeem_claim(
         raise failed(error) from error
     if result["status"] == "needs_replace":
         response.status_code = 202
+    publish_event(request, {"type": "claim", "status": result["status"]})
+    if result["status"] == "claimed":
+        publish_event(request, {"type": "devices"})
     return result
 
 
@@ -260,11 +304,15 @@ async def list_devices(request: Request, registry: Registry) -> list[dict]:
 
 
 @router.patch("/devices/{device_id}", dependencies=[Owner])
-async def rename(device_id: str, body: Rename, registry: Registry) -> dict:
+async def rename(
+    device_id: str, body: Rename, request: Request, registry: Registry
+) -> dict:
     try:
-        return await registry.rename(device_id, body.name)
+        updated = await registry.rename(device_id, body.name)
     except DeviceError as error:
         raise failed(error) from error
+    publish_event(request, {"type": "devices"})
+    return updated
 
 
 @router.delete("/devices/{device_id}", status_code=204, dependencies=[Owner])
@@ -278,6 +326,7 @@ async def forget(device_id: str, request: Request, registry: Registry) -> Respon
         await session.send({"type": "revoked"})
         await session.socket.close(4401, "Device removed")
         await session.close()
+    publish_event(request, {"type": "devices"})
     return Response(status_code=204)
 
 

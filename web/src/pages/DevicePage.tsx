@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, NetworkError, type Device } from '../api.ts'
+import { events } from '../events.ts'
 import { readCachedDevices } from '../pwa.ts'
 import { Label } from '../ui/Label.tsx'
 import { seen } from '../seen.ts'
@@ -25,8 +26,19 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
         setError(String(failure.message))
       })
     load()
-    const timer = setInterval(load, 4000)
-    return () => { live = false; clearInterval(timer) }
+    const unsubscribe = events.subscribe(event => {
+      if (event.type === 'device' && event.device_id === id) {
+        setDevice(current => current
+          ? { ...current, online: event.online, last_seen_at: event.online ? Date.now() / 1000 : current.last_seen_at }
+          : current)
+      } else if (event.type === 'devices' || event.type === 'reconnect') {
+        load()
+      }
+    })
+    const timer = setInterval(() => {
+      if (!events.connected && document.visibilityState === 'visible') load()
+    }, 30_000)
+    return () => { live = false; unsubscribe(); clearInterval(timer) }
   }, [id, offline])
 
   useEffect(() => {

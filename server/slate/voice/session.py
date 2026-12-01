@@ -16,6 +16,7 @@ from openai import APIError
 from opuslib_next import Decoder, OpusError
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 
+from slate.access.events import EventBus, ObservableLatest
 from slate.agent import create_agent, create_task_agent
 from slate.device import DeviceCommand, DeviceSDK, agent_context
 from slate.plain_text import PlainStream, for_display, for_speech
@@ -1080,6 +1081,11 @@ class VoiceSession:
                 await self.agent.close()
         finally:
             self.close_done.set()
+            events = getattr(self.latest, "events", None)
+            if events is not None and self.device_id is not None:
+                events.publish(
+                    {"type": "device", "device_id": self.device_id, "online": False}
+                )
 
 
 def device_turn(message: dict) -> str | None:
@@ -1103,8 +1109,10 @@ def fitted(event: dict) -> str:
 
 
 class VoiceSessions:
-    def __init__(self, tasks: Tasks | None = None) -> None:
-        self.latest: dict[str | None, tuple[str, dict]] = {}
+    def __init__(
+        self, tasks: Tasks | None = None, events: EventBus | None = None
+    ) -> None:
+        self.latest: dict[str | None, tuple[str, dict]] = ObservableLatest(events)
         self.current: VoiceSession | None = None
         self.lock = asyncio.Lock()
         self.tasks = tasks or Tasks.in_memory(create_task_agent)

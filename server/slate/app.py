@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from slate.access.devices import Devices
 from slate.access.eduroam import Directory
+from slate.access.events import EventBus
 from slate.access.routes import router as access_router
 from slate.agent import create_task_agent
 from slate.device import router as device_router
@@ -38,9 +39,10 @@ PRELOAD_SCRIPTS = re.compile(r'<script[^>]+type="module"[^>]+src="([^"]+)"')
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    app.state.events = EventBus()
     app.state.tasks = Tasks.from_store(open_store(), create_task_agent)
     await app.state.tasks.start()
-    app.state.voice = VoiceSessions(app.state.tasks)
+    app.state.voice = VoiceSessions(app.state.tasks, events=app.state.events)
     app.state.devices = Devices.from_environment()
     app.state.eduroam = Directory()
     yield

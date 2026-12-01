@@ -115,6 +115,11 @@ async def device_socket(socket: WebSocket) -> None:
     session.device_id = found.device_id
     if found.device_id is not None:
         await socket.app.state.devices.seen(found.device_id)
+        events = getattr(socket.app.state, "events", None)
+        if events is not None:
+            events.publish(
+                {"type": "device", "device_id": found.device_id, "online": True}
+            )
     logger.info(
         "Device %s connected at %s Hz with %s audio",
         session.id,
