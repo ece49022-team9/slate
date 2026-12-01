@@ -13,6 +13,7 @@ from slate.tasks.judge import RunTrace, clipped, judge
 from slate.tasks.ledger import MOOT_WHY, Ledger, LedgerError, MootError
 from slate.tasks.records import Approval, Job, Outcome, Task
 from slate.tasks.store import MemoryStore, Store
+from slate.weather import Forecast
 
 logger = logging.getLogger("slate.tasks")
 GATED_TOOL = re.compile(r"<([\w.-]+)>")
@@ -94,6 +95,7 @@ class Scope:
     notice: Notice | None = None
     turn_id: str | None = None
     task_id: str | None = None
+    weather: list[Forecast] = field(default_factory=list)
 
 
 @dataclass
@@ -320,6 +322,14 @@ class Tasks:
         if entry is None:
             raise LedgerError("This turn or task has ended")
         entry.trace.claim(status, summary, evidence)
+
+    async def weather(self, token: str, forecast: Forecast) -> None:
+        entry = self.scopes.get(token)
+        if entry is None:
+            raise LedgerError("This turn or task has ended")
+        entry.weather.append(forecast)
+        if entry.notice is not None and entry.kind == "turn":
+            await entry.notice("weather", {"forecasts": list(entry.weather)})
 
     def require_turn(self, token: str) -> Scope:
         entry = self.scopes.get(token)

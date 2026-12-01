@@ -24,6 +24,7 @@ from slate.voice.routes import router as voice_router
 from slate.voice.session import VoiceSessions
 from slate.warm import Backend, Keeper
 from slate.warm_routes import router as warm_router
+from slate.weather import Weather
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
@@ -48,6 +49,7 @@ async def lifespan(app: FastAPI):
     app.state.voice = VoiceSessions(app.state.tasks, events=app.state.events)
     app.state.devices = Devices.from_environment()
     app.state.eduroam = Directory()
+    app.state.weather = Weather()
     app.state.warm = Keeper(
         app.state.tasks.ledger.store,
         lambda: [Backend(name, service) for name, service in speech_backends().items()],
@@ -59,6 +61,7 @@ async def lifespan(app: FastAPI):
     await app.state.warm.close()
     await app.state.voice.close()
     await app.state.tasks.close()
+    await app.state.weather.close()
 
 
 app = FastAPI(
