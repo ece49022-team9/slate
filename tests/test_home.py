@@ -428,6 +428,19 @@ class LookupTests(unittest.IsolatedAsyncioTestCase):
             await nowhere.near(0, 0)
         self.assertEqual(caught.exception.status, 404)
 
+    async def test_the_request_log_never_shows_the_coordinates_it_looked_up(self):
+        lookup = places(answering({"nominatim.openstreetmap.org": REVERSE_RESULT}))
+        with self.assertLogs("httpx", "INFO") as logs:
+            await lookup.near(40.425869, -86.908066)
+            await places(
+                answering({"geocoding-api.open-meteo.com": CHICAGO_RESULTS})
+            ).search("Chicago")
+        text = "\n".join(logs.output)
+        self.assertIn("nominatim.openstreetmap.org/reverse", text)
+        self.assertIn("name=Chicago", text)
+        for leak in ("40.4", "86.9", "lat=", "lon="):
+            self.assertNotIn(leak, text)
+
     async def test_the_saved_spot_is_the_towns_own_center_not_the_browser(self):
         town = {**REVERSE_RESULT, "lat": "40.4442", "lon": "-86.9256"}
         place = await places(answering({"nominatim.openstreetmap.org": town})).near(

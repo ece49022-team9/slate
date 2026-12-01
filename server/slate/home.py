@@ -97,6 +97,20 @@ COUNTRY_WORDS = {
 }
 
 
+class HideCoordinates(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.args, tuple) and any(
+            str(arg).startswith(REVERSE) for arg in record.args
+        ):
+            record.args = tuple(
+                REVERSE if str(arg).startswith(REVERSE) else arg for arg in record.args
+            )
+        return True
+
+
+logging.getLogger("httpx").addFilter(HideCoordinates())
+
+
 class PlaceError(Exception):
     def __init__(self, status: int, message: str) -> None:
         super().__init__(message)
