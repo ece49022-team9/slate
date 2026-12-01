@@ -20,6 +20,8 @@ const loadDemo = () => import('./setup/demo.ts')
 
 const Setup = lazy(() => loadSetup().then(m => ({ default: m.Setup })))
 const DevicePage = lazy(() => loadDevicePage().then(m => ({ default: m.DevicePage })))
+const Bench = lazy(() => import('./pages/Bench.tsx').then(m => ({ default: m.Bench })))
+const DevHub = lazy(() => import('./pages/DevHub.tsx').then(m => ({ default: m.DevHub })))
 
 function hasStoredDemo(): boolean {
   try {
@@ -29,10 +31,19 @@ function hasStoredDemo(): boolean {
   }
 }
 
-type Route = { page: 'home' } | { page: 'setup' } | { page: 'device'; id: string } | { page: 'wifi'; id: string }
+type Route =
+  | { page: 'home' }
+  | { page: 'setup' }
+  | { page: 'device'; id: string }
+  | { page: 'wifi'; id: string }
+  | { page: 'dev'; tool: 'hub' | 'bench' }
 
-function route(hash: string): Route {
-  const parts = hash.replace(/^#\/?/, '').split('/')
+function routeFromLocation(): Route {
+  const rawHash = location.hash.replace(/^#\/?/, '').split('?')[0]
+  const rawPath = location.pathname.replace(/^\/+/, '')
+  const source = rawHash || (rawPath.startsWith('dev') ? rawPath : '')
+  const parts = source.split('/').filter(Boolean)
+  if (parts[0] === 'dev') return { page: 'dev', tool: parts[1] === 'bench' ? 'bench' : 'hub' }
   if (parts[0] === 'setup') return { page: 'setup' }
   if (parts[0] === 'device' && parts[1]) return parts[2] === 'wifi' ? { page: 'wifi', id: parts[1] } : { page: 'device', id: parts[1] }
   return { page: 'home' }
@@ -43,6 +54,7 @@ const titles: Record<Route['page'], string> = {
   setup: 'Set up Slate',
   device: 'Slate',
   wifi: 'Change Wi-Fi',
+  dev: 'Slate Dev',
 }
 
 function applyBootstrap(boot: Bootstrap): void {
@@ -60,7 +72,7 @@ export default function App() {
   const [bootDevices, setBootDevices] = useState<Device[] | undefined>(undefined)
   const [bootReady, setBootReady] = useState(false)
   const [error, setError] = useState('')
-  const [where, setWhere] = useState(() => route(location.hash))
+  const [where, setWhere] = useState(() => routeFromLocation())
   const [pwaState, setPwaState] = useState<PwaState>(pwa.state)
   const sessionGen = useRef(0)
 
@@ -85,10 +97,16 @@ export default function App() {
     return () => window.removeEventListener('slate-signed-out', signedOut)
   }, [])
 
+  const isDev = where.page === 'dev'
+
   useEffect(() => {
-    const changed = () => setWhere(route(location.hash))
+    const changed = () => setWhere(routeFromLocation())
     window.addEventListener('hashchange', changed)
-    return () => window.removeEventListener('hashchange', changed)
+    window.addEventListener('popstate', changed)
+    return () => {
+      window.removeEventListener('hashchange', changed)
+      window.removeEventListener('popstate', changed)
+    }
   }, [])
 
   const checkSession = useCallback(async () => {
@@ -154,6 +172,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    if (isDev) return
     const run = () => { void checkSession() }
     run()
     const invited = () => { if (location.hash.includes('invite=')) run() }
@@ -164,7 +183,7 @@ export default function App() {
       window.removeEventListener('hashchange', invited)
       window.removeEventListener('online', online)
     }
-  }, [checkSession])
+  }, [checkSession, isDev])
 
   useEffect(() => {
     if (!signedIn) return
@@ -185,9 +204,20 @@ export default function App() {
   return (
     <main>
       <header className="bar mono">
-        <a href="#/">Slate</a>
-        {signedIn && where.page !== 'home' && <nav><a href="#/">Your Slates</a></nav>}
+        <a href={isDev ? '#/dev' : '#/'}>{isDev ? 'Slate / Dev' : 'Slate'}</a>
+        {isDev ? (
+          <nav>
+            <a href="#/dev" aria-current={where.tool === 'hub' ? 'page' : undefined}>Tools</a>
+            <a href="#/dev/bench" aria-current={where.tool === 'bench' ? 'page' : undefined}>Bench</a>
+            <a href="#/">App</a>
+          </nav>
+        ) : (
+          signedIn && where.page !== 'home' && <nav><a href="#/">Your Slates</a></nav>
+        )}
       </header>
+      {isDev ? (
+        <Suspense fallback={null}>{where.tool === 'bench' ? <Bench /> : <DevHub />}</Suspense>
+      ) : (
       <div className="column">
         <StatusBanners state={pwaState} onRetry={() => void checkSession()} />
         {signedIn === false && <SignIn error={error} offline={offline} onSignedIn={() => void checkSession()} />}
@@ -198,6 +228,7 @@ export default function App() {
           {signedIn && where.page === 'device' && <DevicePage id={where.id} offline={offline} />}
         </Suspense>
       </div>
+      )}
     </main>
   )
 }
