@@ -1,11 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { ApiError, api, NetworkError, type Bootstrap, type Device } from './api.ts'
+import { api, bootstrapFrom, type Bootstrap, type Device } from './api.ts'
+import { decideSession, probeOf, Reconnector, screenFor, type Outcome } from './connection.ts'
 import { Home } from './pages/Home.tsx'
 import { SignIn } from './pages/SignIn.tsx'
 import {
   pwa,
   readCachedAuthState,
-  readCachedSignedIn,
   takeEarlyBootstrap,
   writeCachedDevices,
   writeCachedOrigin,
@@ -65,10 +65,15 @@ function applyBootstrap(boot: Bootstrap): void {
   }
 }
 
+function inviteFromHash(): string {
+  return new URLSearchParams(location.hash.replace(/^#/, '')).get('invite') ?? ''
+}
+
 export default function App() {
   const [signedIn, setSignedIn] = useState<boolean | undefined>(() =>
     location.hash.includes('invite=') ? undefined : readCachedAuthState(),
   )
+  const [invitePending, setInvitePending] = useState(false)
   const [bootDevices, setBootDevices] = useState<Device[] | undefined>(undefined)
   const [bootReady, setBootReady] = useState(false)
   const [error, setError] = useState('')
@@ -90,6 +95,7 @@ export default function App() {
       sessionGen.current += 1
       writeCachedSignedIn(false)
       setSignedIn(false)
+      setInvitePending(false)
       setBootDevices(undefined)
       setBootReady(true)
     }
@@ -109,97 +115,86 @@ export default function App() {
     }
   }, [])
 
-  const checkSession = useCallback(async () => {
+  const settle = useCallback((outcome: Outcome) => {
+    if (outcome.remember !== null) writeCachedSignedIn(outcome.remember)
+    setSignedIn(outcome.signedIn)
+    setInvitePending(outcome.invitePending)
+    setError(outcome.error)
+    setBootReady(true)
+    if (outcome.signedIn === false) setBootDevices(undefined)
+  }, [])
+
+  const checkSession = useCallback(async (): Promise<boolean> => {
     const gen = ++sessionGen.current
-    const invite = new URLSearchParams(location.hash.replace(/^#/, '')).get('invite')
+    const invite = inviteFromHash()
     if (invite) {
       takeEarlyBootstrap()
       try {
         await api.signIn(invite)
-        if (gen !== sessionGen.current) return
+        if (gen !== sessionGen.current) return true
         history.replaceState(null, '', `${location.pathname}${location.search}#/`)
         setWhere({ page: 'home' })
-        setError('')
       } catch (failure) {
-        if (gen !== sessionGen.current) return
-        if (failure instanceof NetworkError) {
-          setError('No internet connection. Your setup link is still ready; tap Retry once back online.')
-          setSignedIn(readCachedSignedIn())
-          setBootReady(true)
-          return
+        if (gen !== sessionGen.current) return true
+        const outcome = decideSession(readCachedAuthState(), probeOf(failure, true), true)
+        if (outcome.reached) {
+          history.replaceState(null, '', `${location.pathname}${location.search}#/`)
+          setWhere({ page: 'home' })
         }
-        history.replaceState(null, '', `${location.pathname}${location.search}#/`)
-        setWhere({ page: 'home' })
-        setError(`That setup link didn’t work: ${(failure as Error).message}`)
+        settle(outcome)
+        return outcome.reached
       }
     }
+    let boot: Bootstrap
     try {
-      const early = !invite ? takeEarlyBootstrap() : null
-      let boot: Bootstrap
-      if (early) {
-        const result = await early
-        if (gen !== sessionGen.current) return
-        if (!result.ok) {
-          if ('network' in result) {
-            pwa.setReachable(false)
-            throw new NetworkError(result.message)
-          }
-          pwa.setReachable(true)
-          throw new ApiError(result.status, result.message)
-        }
-        pwa.setReachable(true)
-        boot = result.data
-      } else {
-        boot = await api.bootstrap()
-        if (gen !== sessionGen.current) return
-      }
-      applyBootstrap(boot)
-      if (boot.devices) setBootDevices(boot.devices)
-      setSignedIn(boot.signed_in)
-      setBootReady(true)
-      if (boot.signed_in && !invite) setError('')
-      if (boot.signed_in && hasStoredDemo()) void loadDemo().then(({ demoSlate }) => demoSlate.goOnline())
+      const early = invite ? null : takeEarlyBootstrap()
+      boot = early ? await bootstrapFrom(early) : await api.bootstrap()
     } catch (failure) {
-      if (gen !== sessionGen.current) return
-      setBootReady(true)
-      if (failure instanceof NetworkError && readCachedSignedIn()) {
-        setSignedIn(true)
-        return
-      }
-      setError(`Can’t reach your Slate service: ${(failure as Error).message}`)
-      setSignedIn(false)
+      if (gen !== sessionGen.current) return true
+      const outcome = decideSession(readCachedAuthState(), probeOf(failure), false)
+      settle(outcome)
+      return outcome.reached
     }
-  }, [])
+    if (gen !== sessionGen.current) return true
+    applyBootstrap(boot)
+    if (boot.devices) setBootDevices(boot.devices)
+    settle(decideSession(readCachedAuthState(), { kind: 'boot', signedIn: boot.signed_in }, false))
+    if (boot.signed_in && hasStoredDemo()) void loadDemo().then(({ demoSlate }) => demoSlate.goOnline())
+    return true
+  }, [settle])
+
+  const reconnector = useRef<Reconnector | null>(null)
 
   useEffect(() => {
     if (isDev) return
-    const run = () => { void checkSession() }
-    run()
-    const invited = () => { if (location.hash.includes('invite=')) run() }
-    const online = () => run()
+    const loop = new Reconnector(checkSession, () => navigator.onLine !== false)
+    reconnector.current = loop
+    loop.kick()
+    const invited = () => { if (location.hash.includes('invite=')) loop.kick() }
+    const online = () => loop.kick()
+    const visible = () => { if (document.visibilityState === 'visible') loop.wake() }
+    const network = (event: Event) => { if (!(event as CustomEvent<boolean>).detail) loop.noticeTrouble() }
+    window.addEventListener('slate-network', network)
     window.addEventListener('hashchange', invited)
     window.addEventListener('online', online)
+    document.addEventListener('visibilitychange', visible)
     return () => {
+      loop.stop()
+      reconnector.current = null
+      window.removeEventListener('slate-network', network)
       window.removeEventListener('hashchange', invited)
       window.removeEventListener('online', online)
+      document.removeEventListener('visibilitychange', visible)
     }
   }, [checkSession, isDev])
 
-  useEffect(() => {
-    if (!signedIn) return
-    const prefetch = () => {
-      void loadSetup()
-      void loadDevicePage()
-    }
-    if ('requestIdleCallback' in window) {
-      const id = window.requestIdleCallback(prefetch, { timeout: 2000 })
-      return () => window.cancelIdleCallback(id)
-    }
-    const id = setTimeout(prefetch, 300)
-    return () => clearTimeout(id)
-  }, [signedIn])
-
   const offline = !pwaState.online || !pwaState.reachable
+  const screen = screenFor({ signedIn, invitePending, error }, bootReady, offline)
+  const signedInView = screen === 'signed_in'
+  const fallback = screen === 'sign_in_offline'
+    ? 'Open your setup link once you reconnect.'
+    : signedInView ? 'Live status and changes return once you reconnect.' : ''
+  const retry = () => reconnector.current?.kick()
 
   return (
     <main>
@@ -212,20 +207,30 @@ export default function App() {
             <a href="#/">App</a>
           </nav>
         ) : (
-          signedIn && where.page !== 'home' && <nav><a href="#/">Your Slates</a></nav>
+          signedInView && where.page !== 'home' && <nav><a href="#/">Your Slates</a></nav>
         )}
       </header>
       {isDev ? (
-        <Suspense fallback={null}>{where.tool === 'bench' ? <Bench /> : <DevHub />}</Suspense>
+        <>
+          {(!pwaState.online || pwaState.updateReady) && (
+            <div className="column">
+              <StatusBanners state={{ ...pwaState, reachable: true }} fallback="Boards on USB and the simulator bridge still work. Cloud checks wait until you reconnect." />
+            </div>
+          )}
+          <Suspense fallback={null}>{where.tool === 'bench' ? <Bench /> : <DevHub />}</Suspense>
+        </>
       ) : (
       <div className="column">
-        <StatusBanners state={pwaState} onRetry={() => void checkSession()} />
-        {signedIn === false && <SignIn error={error} offline={offline} onSignedIn={() => void checkSession()} />}
-        {signedIn && where.page === 'home' && <Home offline={offline} pwaState={pwaState} initialDevices={bootDevices} bootReady={bootReady} />}
+        <StatusBanners state={pwaState} fallback={fallback} onRetry={retry} />
+        {(screen === 'sign_in' || screen === 'sign_in_offline' || screen === 'invite_waiting') && (
+          <SignIn error={error} offline={offline} waiting={screen === 'invite_waiting'} onSignedIn={() => retry()} />
+        )}
+        {signedInView && error && <p className="error" role="alert">{error}</p>}
+        {signedInView && where.page === 'home' && <Home offline={offline} pwaState={pwaState} initialDevices={bootDevices} bootReady={bootReady} />}
         <Suspense fallback={null}>
-          {signedIn && where.page === 'setup' && <Setup key="setup" offline={offline} />}
-          {signedIn && where.page === 'wifi' && <Setup key={`wifi-${where.id}`} deviceId={where.id} offline={offline} />}
-          {signedIn && where.page === 'device' && <DevicePage id={where.id} offline={offline} />}
+          {signedInView && where.page === 'setup' && <Setup key="setup" offline={offline} />}
+          {signedInView && where.page === 'wifi' && <Setup key={`wifi-${where.id}`} deviceId={where.id} offline={offline} />}
+          {signedInView && where.page === 'device' && <DevicePage id={where.id} offline={offline} />}
         </Suspense>
       </div>
       )}

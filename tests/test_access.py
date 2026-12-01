@@ -50,7 +50,7 @@ class FakeAgent:
     timings: dict = {}
     last_run: dict = {}
 
-    async def run(self, message, progress, *, device_context):
+    async def run(self, message, progress, *, device_context, place=None):
         return "Hello."
 
     async def close(self):

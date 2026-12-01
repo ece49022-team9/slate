@@ -84,7 +84,7 @@ class FakeAgent:
         self.receipts = []
         self.approvals = []
 
-    async def run(self, message, progress, *, device_context):
+    async def run(self, message, progress, *, device_context, place=None):
         self.messages.append(message)
         if self.control:
             scope = device_context.split("opaque scope is ", 1)[1].split(".", 1)[0]
@@ -109,7 +109,7 @@ class FakeAgent:
 
 
 class StartsTask(FakeAgent):
-    async def run(self, message, progress, *, device_context):
+    async def run(self, message, progress, *, device_context, place=None):
         self.messages.append(message)
         scope = device_context.split("opaque scope is ", 1)[1].split(".", 1)[0]
         async with httpx.AsyncClient(
@@ -496,6 +496,55 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
             for call in session.socket.send_text.await_args_list
         ]
 
+    async def test_quiet_seconds_count_from_the_last_turn_and_stop_during_one(self):
+        session = self.session()
+        self.assertEqual(session.quiet_seconds(), 0.0)
+        session.turn = None
+        session.last_turn = time.monotonic() - 12
+        self.assertGreaterEqual(session.quiet_seconds(), 12)
+        session.call = Mock()
+        self.assertEqual(session.quiet_seconds(), 0.0)
+
+    async def test_dismissing_an_announcement_restarts_the_quiet_clock(self):
+        session = self.session()
+        session.turn = None
+        session.last_turn = time.monotonic() - 60
+        await session.control({"type": "cancel"})
+        self.assertLess(session.quiet_seconds(), 1)
+
+    async def test_a_cancel_during_an_announcement_marks_it_dismissed(self):
+        session = self.session()
+        session.turn = Turn(announcement=True)
+        await session.control({"type": "cancel"})
+        self.assertTrue(session.dismissed)
+        session.turn = Turn()
+        await session.control({"type": "cancel"})
+        self.assertFalse(session.dismissed)
+
+    async def test_starting_a_live_call_restarts_the_quiet_clock(self):
+        session = self.session()
+        session.turn = None
+        session.last_turn = time.monotonic() - 60
+        with patch.object(session, "_abort", AsyncMock(side_effect=RuntimeError)):
+            with self.assertRaises(RuntimeError):
+                await session.start_call("offer")
+        self.assertLess(time.monotonic() - session.last_turn, 1)
+
+    async def test_a_finished_turn_restarts_the_quiet_clock(self):
+        session = self.session()
+        session.last_turn = time.monotonic() - 60
+
+        async def no_speech(chunks, *, timings):
+            async for _ in chunks:
+                pass
+            return
+            yield
+
+        session.turn.finish()
+        with patch("slate.voice.session.transcribe_stream", no_speech):
+            await session.transcribe(session.turn)
+        self.assertLess(session.quiet_seconds(), 1)
+
     async def test_streams_speech_before_generation_completes_without_duplicates(
         self,
     ):
@@ -505,7 +554,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         first = " \nThis is the first spoken sentence. "
         second = "This is the second spoken sentence.\n "
 
-        async def generate(message, progress, *, device_context):
+        async def generate(message, progress, *, device_context, place=None):
             self.assertIn(session.turn.scope, device_context)
             await progress({"type": "tool.started", "tool": "web_search"})
             await progress({"type": "reply.delta", "delta": first})
@@ -538,7 +587,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         spoken: list[tuple[str, bool]] = []
         state = {"finished": False, "count": 0}
 
-        async def generate(message, progress, *, device_context):
+        async def generate(message, progress, *, device_context, place=None):
             message_text = ""
             for step in script:
                 if step == "say":
@@ -595,7 +644,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         spoken = []
         released = asyncio.Event()
 
-        async def generate(message, progress, *, device_context):
+        async def generate(message, progress, *, device_context, place=None):
             await progress({"type": "tool.started", "tool": "write_file"})
             await progress({"type": "message.delta", "delta": "I saved the note. "})
             await asyncio.sleep(0.05)
@@ -613,13 +662,152 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
             answer, kind = await session.respond(session.turn, "request", [])
         self.assertEqual(spoken, ["I saved the note."])
 
+    async def preamble_turn(self, steps: list[dict], answer: str) -> tuple[list, list]:
+        session = self.session()
+        spoken: list[str] = []
+        order: list[str] = []
+
+        async def generate(message, progress, *, device_context, place=None):
+            for step in steps:
+                await progress(step)
+                order.append(step["type"])
+                await asyncio.sleep(0.01)
+            order.append("answer")
+            return answer
+
+        async def speak(text, *, timings):
+            spoken.append(text)
+            order.append("spoke")
+            yield b"\x01\x00"
+
+        session.agent.run = generate
+        with patch("slate.voice.session.speak_stream", speak):
+            await session.respond(session.turn, "request", [])
+        return spoken, order
+
+    async def test_speaks_a_one_sentence_preamble_when_its_read_tool_starts(self):
+        steps = [
+            {"type": "message.delta", "delta": "Let me check the weather "},
+            {"type": "message.delta", "delta": "in Denver."},
+            {
+                "type": "message.interim",
+                "text": "Let me check the weather in Denver.",
+                "already_streamed": True,
+            },
+            {"type": "tool.started", "tool": "web_search"},
+            {"type": "message.delta", "delta": "It is sunny and 50 degrees."},
+        ]
+        spoken, order = await self.preamble_turn(steps, "It is sunny and 50 degrees.")
+        self.assertEqual(
+            spoken,
+            ["Let me check the weather in Denver.", "It is sunny and 50 degrees."],
+        )
+        self.assertLess(order.index("spoke"), order.index("answer"))
+
+    async def test_speaks_a_preamble_cut_by_a_tool_without_commentary(self):
+        steps = [
+            {"type": "message.delta", "delta": "Got it, your locker is 281."},
+            {"type": "tool.started", "tool": "memory"},
+            {"type": "message.delta", "delta": "It is saved."},
+        ]
+        spoken, _ = await self.preamble_turn(steps, "It is saved.")
+        self.assertEqual(spoken, ["Got it, your locker is 281.", "It is saved."])
+
+    async def test_holds_an_unfinished_preamble_cut_by_a_tool_that_may_act(self):
+        steps = [
+            {"type": "message.delta", "delta": "Writing the note"},
+            {"type": "tool.started", "tool": "write_file"},
+            {"type": "message.delta", "delta": "I saved the note."},
+        ]
+        spoken, _ = await self.preamble_turn(steps, "I saved the note.")
+        self.assertEqual(spoken, ["I saved the note."])
+
+    async def test_speaks_commentary_that_arrives_whole_when_a_read_tool_starts(self):
+        steps = [
+            {"type": "message.interim", "text": "I'll save your garage code."},
+            {"type": "tool.started", "tool": "memory"},
+            {"type": "message.delta", "delta": "Your garage code is 5821."},
+        ]
+        spoken, order = await self.preamble_turn(steps, "Your garage code is 5821.")
+        self.assertEqual(
+            spoken, ["I'll save your garage code.", "Your garage code is 5821."]
+        )
+        self.assertLess(order.index("spoke"), order.index("answer"))
+
+    async def test_never_repeats_commentary_whose_words_already_streamed(self):
+        steps = [
+            {"type": "message.delta", "delta": "Let me look that up."},
+            {"type": "message.interim", "text": "Let me look that up."},
+            {"type": "tool.started", "tool": "web_search"},
+            {"type": "message.delta", "delta": "It opened in 1937."},
+        ]
+        spoken, _ = await self.preamble_turn(steps, "It opened in 1937.")
+        self.assertEqual(spoken, ["Let me look that up.", "It opened in 1937."])
+
+    async def test_drops_commentary_when_the_answer_arrives_before_any_tool(self):
+        steps = [
+            {"type": "message.interim", "text": "Let me check the weather in Boston."},
+            {"type": "message.delta", "delta": "It is sunny in Boston."},
+        ]
+        spoken, _ = await self.preamble_turn(steps, "It is sunny in Boston.")
+        self.assertEqual(spoken, ["It is sunny in Boston."])
+
+    async def test_holds_commentary_before_a_tool_that_may_act(self):
+        steps = [
+            {"type": "message.interim", "text": "I'll write that note now."},
+            {"type": "tool.started", "tool": "write_file"},
+            {"type": "message.delta", "delta": "I saved the note."},
+        ]
+        spoken, _ = await self.preamble_turn(steps, "I saved the note.")
+        self.assertEqual(spoken, ["I saved the note."])
+
+    async def test_speaks_only_the_first_commentary_of_a_turn(self):
+        steps = [
+            {"type": "message.interim", "text": "Let me look that up."},
+            {"type": "tool.started", "tool": "web_search"},
+            {"type": "message.interim", "text": "Now reading the article."},
+            {"type": "tool.started", "tool": "web_extract"},
+            {"type": "message.delta", "delta": "The bridge opened in 1937."},
+        ]
+        spoken, _ = await self.preamble_turn(steps, "The bridge opened in 1937.")
+        self.assertEqual(spoken, ["Let me look that up.", "The bridge opened in 1937."])
+
+    async def test_shows_the_commentary_on_screen_while_it_is_spoken(self):
+        session = self.session()
+
+        async def generate(message, progress, *, device_context, place=None):
+            await progress({"type": "message.interim", "text": "Turning the orb blue."})
+            await progress({"type": "tool.started", "tool": "execute_device_code"})
+            return "The orb is blue."
+
+        async def speak(text, *, timings):
+            yield b"\x01\x00"
+
+        session.agent.run = generate
+        with patch("slate.voice.session.speak_stream", speak):
+            await session.respond(session.turn, "request", [])
+        replies = [e["text"] for e in self.events(session) if e["type"] == "reply"]
+        self.assertEqual(replies[0], "Turning the orb blue.")
+        self.assertEqual(replies[-1], "The orb is blue.")
+
+    async def test_says_no_preamble_after_a_tool_that_may_act(self):
+        steps = [
+            {"type": "tool.started", "tool": "write_file"},
+            {"type": "message.delta", "delta": "Now checking the file."},
+            {"type": "message.interim", "text": "Now checking the file."},
+            {"type": "tool.started", "tool": "read_file"},
+            {"type": "message.delta", "delta": "The note says hello."},
+        ]
+        spoken, _ = await self.preamble_turn(steps, "The note says hello.")
+        self.assertEqual(spoken, ["The note says hello."])
+
     async def reply_with_details(self, streamed: bool) -> tuple[list, list, str]:
         session = self.session()
         spoken = []
         summary = "Paris is the capital of France."
         full = f"{summary}\n---\nIt has about two million residents."
 
-        async def generate(message, progress, *, device_context):
+        async def generate(message, progress, *, device_context, place=None):
             if streamed:
                 for delta in (summary + "\n-", "--\n", full.split("\n", 2)[2]):
                     await progress({"type": "reply.delta", "delta": delta})
@@ -706,7 +894,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         session = self.session()
         spoken = []
 
-        async def generate(message, progress, *, device_context):
+        async def generate(message, progress, *, device_context, place=None):
             await progress({"type": "tool.started", "tool": "start_background_task"})
             return "I've started that for you."
 
@@ -777,6 +965,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
                     progress,
                     *,
                     device_context,
+                    place=None,
                     claim=claim,
                     session=session,
                     done=done,
@@ -860,7 +1049,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         def no_browser(ref):
             raise AssertionError("no browser in this turn")
 
-        async def hermes(message, progress, *, device_context):
+        async def hermes(message, progress, *, device_context, place=None):
             for number, (tool, args, result) in enumerate(calls):
                 await progress({"type": "tool.started", "tool": tool})
                 reason = review(tool, args, no_browser)
@@ -942,7 +1131,19 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
             self.assertLogs("slate.time_zone", "ERROR"),
         ):
             await board.send_time_zone()
-        self.assertEqual(board.socket.send_text.await_count, 2)
+        self.assertEqual(
+            json.loads(board.socket.send_text.await_args.args[0])["tz"],
+            "EST5EDT,M3.2.0,M11.1.0",
+        )
+        with (
+            patch.dict(
+                os.environ,
+                {"SLATE_TIME_ZONE": "UTC", "SLATE_TIME_ZONE_POSIX": "x" * 49},
+            ),
+            self.assertLogs("slate.time_zone", "ERROR"),
+        ):
+            await board.send_time_zone()
+        self.assertEqual(board.socket.send_text.await_count, 3)
 
     async def test_delivery_without_a_receipt_is_unconfirmed(self):
         session = self.session()
@@ -985,7 +1186,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
     async def test_synthesis_failure_fails_the_reply(self):
         session = self.session()
 
-        async def generate(message, progress, *, device_context):
+        async def generate(message, progress, *, device_context, place=None):
             return "A sentence long enough to speak."
 
         async def speak(text, *, timings):
@@ -1005,7 +1206,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         producer_cancelled = asyncio.Event()
         stream_closed = asyncio.Event()
 
-        async def generate(message, progress, *, device_context):
+        async def generate(message, progress, *, device_context, place=None):
             try:
                 return "A sentence long enough to speak."
             finally:
@@ -1125,7 +1326,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         session = self.session()
         spoken = []
 
-        async def generate(message, progress, *, device_context):
+        async def generate(message, progress, *, device_context, place=None):
             await progress({"type": "tool.started", "tool": "browser_click"})
             await progress(
                 {

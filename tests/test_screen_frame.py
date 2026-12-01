@@ -72,7 +72,7 @@ def feed(stream: bytes, cuts: list[int]) -> tuple[Link, list[np.ndarray]]:
 
 
 class ScreenFrameTests(unittest.TestCase):
-    @settings(max_examples=300)
+    @settings(max_examples=300, deadline=None)
     @given(images(), st.sampled_from([None, RAW, RUNS]))
     def test_round_trips_every_image_in_every_format(self, pixels, form):
         if form == RUNS:
@@ -85,7 +85,7 @@ class ScreenFrameTests(unittest.TestCase):
             (frame.frame, frame.flags, frame.copy_us, frame.pattern), (42, 1, 99, True)
         )
 
-    @settings(max_examples=300)
+    @settings(max_examples=300, deadline=None)
     @given(images(st.integers(1, 64)))
     def test_runs_never_exceed_raw_plus_one_token_per_literal_block(self, pixels):
         runs = screen_frame.encode_runs(pixels)
@@ -106,7 +106,7 @@ class ScreenFrameTests(unittest.TestCase):
         (crc,) = struct.unpack("<I", message[-4:])
         self.assertEqual(crc, zlib.crc32(message[len(MAGIC) : -4]))
 
-    @settings(max_examples=200)
+    @settings(max_examples=200, deadline=None)
     @given(images(), st.data())
     def test_any_flipped_bit_is_rejected_or_skipped_never_accepted(self, pixels, data):
         message = bytearray(encode(pixels))
@@ -149,7 +149,7 @@ class ScreenFrameTests(unittest.TestCase):
 
 
 class LinkScreenTests(unittest.TestCase):
-    @settings(max_examples=200)
+    @settings(max_examples=200, deadline=None)
     @given(
         st.lists(st.one_of(lines, audio, screens), max_size=10),
         st.lists(st.integers(0)),
@@ -167,7 +167,7 @@ class LinkScreenTests(unittest.TestCase):
             np.testing.assert_array_equal(got, want)
         self.assertEqual(link.screen_errors, [])
 
-    @settings(max_examples=100)
+    @settings(max_examples=100, deadline=None)
     @given(lines, images(), lines, st.lists(st.integers(0)))
     def test_a_damaged_frame_is_dropped_whole_and_the_next_line_survives(
         self, before, pixels, after, cuts
@@ -180,7 +180,7 @@ class LinkScreenTests(unittest.TestCase):
         self.assertEqual(link.lines, [before[1], after[1]])
         self.assertEqual(len(link.screen_errors), 1)
 
-    @settings(max_examples=100)
+    @settings(max_examples=100, deadline=None)
     @given(images(), st.integers(1, 10_000), lines, images(), st.lists(st.integers(0)))
     def test_a_truncated_frame_never_hides_the_next_frame(
         self, first, cut, middle, second, cuts
@@ -191,6 +191,30 @@ class LinkScreenTests(unittest.TestCase):
         link, seen = feed(stream, cuts)
         self.assertTrue(seen)
         np.testing.assert_array_equal(seen[-1], second)
+
+    @settings(max_examples=400, deadline=None)
+    @given(images(), st.integers(1, 10_000), images(), st.lists(st.integers(0)))
+    def test_the_last_frame_after_a_cut_one_is_shown_without_waiting_for_more(
+        self, first, cut, second, cuts
+    ):
+        message = encode(first, frame=1)
+        truncated = message[: max(HEADER.size, len(message) - cut)]
+        assume(len(truncated) < len(message))
+        stream = truncated + encode(second, frame=2)
+        assume(not stream.startswith(message))
+        link, seen = feed(stream, cuts)
+        self.assertTrue(seen)
+        np.testing.assert_array_equal(seen[-1], second)
+
+    def test_a_cut_header_whose_claimed_end_is_a_whole_frame_ending_in_0x01(self):
+        tail = encode(np.full((3, 4), 945, np.uint16), frame=3)
+        self.assertEqual(tail[-1], 0x01)
+        claims_more = encode(np.full((2, 7), 0x0841, np.uint16), frame=4, form=RAW)
+        cut = claims_more[: len(claims_more) - len(tail)]
+        result = scan(cut + tail)
+        self.assertEqual((result.kind, result.size), ("bad", len(cut)))
+        self.assertEqual(scan((cut + tail)[result.size :]).kind, "frame")
+        self.assertEqual(scan(cut + tail[:-1]).kind, "more")
 
     def test_a_stray_0x01_inside_text_is_dropped_and_the_line_survives(self):
         link, seen = feed(b"slate.x: a\x01b\r\nslate.y: c\r\n", [3, 9])

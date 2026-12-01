@@ -1,4 +1,4 @@
-.PHONY: setup check web cloud-setup cloud-deploy setup-link warm warm-status cloud-logs voice-deploy voice-check dashboard demo browser-view agent-setup agent-login agent agent-check browser browser-stop board firmware flash monitor pcb-check pins hear provision pair bench sim-setup sim sim-check sim-tft-check sim-voice screenshot device-code-check profile eval
+.PHONY: setup check web cloud-setup cloud-deploy setup-link home warm warm-status cloud-logs voice-deploy voice-check dashboard demo browser-view agent-setup agent-login agent agent-check browser browser-stop board firmware flash monitor pcb-check pins hear provision pair bench sim-setup sim sim-check sim-tft-check sim-voice screenshot device-code-check profile eval
 
 FIRMWARE_ENV ?= slate-s3-voice-test
 MODAL_PROFILE ?= sudarshan-1
@@ -56,6 +56,10 @@ warm-status:
 setup-link:
 	$(MODAL) uv run python -m slate.cloud setup-link
 
+home:
+	@test -n "$(PLACE)" || (printf 'Pass PLACE="West Lafayette, Indiana"; it sets the operator Slate, or pass DEVICE=<id or name> for one linked Slate or DEVICE=all for every one\n' >&2; exit 1)
+	$(MODAL) uv run python -m slate.cloud home --place "$(PLACE)" $(if $(DEVICE),--device "$(DEVICE)")
+
 cloud-logs:
 	$(MODAL) uv run modal app logs $(APP)
 
@@ -97,7 +101,7 @@ board:
 	uv run python -m slate.board
 
 firmware: board
-	$(PIO) run -d firmware -e $(FIRMWARE_ENV)
+	uv run python -m slate.pio -- $(PIO) run -d firmware -e $(FIRMWARE_ENV)
 
 flash: firmware
 	$(NEED_PORT)

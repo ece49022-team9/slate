@@ -2,23 +2,28 @@ import asyncio
 import logging
 import re
 import time
+import zoneinfo
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Literal, Protocol
 from uuid import uuid4
 
+from slate.home import Homes, Place
 from slate.tasks import speech
 from slate.tasks.judge import RunTrace, clipped, judge
 from slate.tasks.ledger import MOOT_WHY, Ledger, LedgerError, MootError
 from slate.tasks.records import Approval, Job, Outcome, Task
 from slate.tasks.store import MemoryStore, Store
+from slate.time_zone import default_zone
 
 logger = logging.getLogger("slate.tasks")
 GATED_TOOL = re.compile(r"<([\w.-]+)>")
 TICK_SECONDS = 1.0
 RETRY_SECONDS = 30.0
 CONNECTION_TRIES = 1
+QUIET_SECONDS = 10.0
+LONGEST_QUIET_SECONDS = 120.0
 HEARTBEAT_SECONDS = 5.0
 RECOVER_SECONDS = 15.0
 TOUCH_SECONDS = 6 * 3600.0
@@ -71,6 +76,8 @@ class Listener(Protocol):
 
     async def clear(self, request_id: str) -> bool: ...
 
+    def quiet_seconds(self) -> float: ...
+
 
 @dataclass
 class Delivery:
@@ -94,6 +101,8 @@ class Scope:
     notice: Notice | None = None
     turn_id: str | None = None
     task_id: str | None = None
+    device_id: str | None = None
+    place: Place | None = None
 
 
 @dataclass
@@ -108,6 +117,22 @@ class Live:
 class Connection:
     listener: Listener
     tries: dict[str, int] = field(default_factory=dict)
+    talked_over: dict[str, int] = field(default_factory=dict)
+    waking: asyncio.TimerHandle | None = None
+
+    def held(self, item: "Delivery") -> float:
+        times = self.talked_over.get(item.key, 0)
+        if not times:
+            return 0.0
+        if item.approval is not None and getattr(self.listener, "call", None):
+            return 0.0
+        needed = min(QUIET_SECONDS * 2 ** (times - 1), LONGEST_QUIET_SECONDS)
+        return max(0.0, needed - self.listener.quiet_seconds())
+
+    def rest(self) -> None:
+        if self.waking is not None:
+            self.waking.cancel()
+            self.waking = None
 
 
 def gated_tool(event: dict) -> str | None:
@@ -133,13 +158,24 @@ def spoken(answer: str) -> str:
     return answer.partition(SPOKEN_END)[0].strip()
 
 
-def when_text(at: float, now: float) -> str:
+def when_text(at: float, now: float, zone: str | None = None) -> str:
     seconds = max(0, at - now)
     if seconds <= 90:
         return f"in about {round(seconds)} seconds"
     if seconds < 90 * 60:
         return f"in about {round(seconds / 60)} minutes"
-    return "at " + datetime.fromtimestamp(at, UTC).strftime("%H:%M UTC on %b %d")
+    if zone is None:
+        return "at " + datetime.fromtimestamp(at, UTC).strftime("%H:%M UTC on %b %d")
+    local = datetime.fromtimestamp(at, zoneinfo.ZoneInfo(zone))
+    hour = local.hour % 12 or 12
+    clock = f"{hour}:{local:%M} {'AM' if local.hour < 12 else 'PM'}"
+    today = datetime.fromtimestamp(now, zoneinfo.ZoneInfo(zone)).date()
+    days = (local.date() - today).days
+    if days == 0:
+        return f"at {clock} today"
+    if days == 1:
+        return f"at {clock} tomorrow"
+    return f"at {clock} on {local:%A}, {local:%B} {local.day}"
 
 
 class Tasks:
@@ -149,10 +185,12 @@ class Tasks:
         agent_factory: Callable[[], Agent],
         *,
         clock: Callable[[], float] = time.time,
+        homes: Homes | None = None,
     ) -> None:
         self.ledger = ledger
         self.agent_factory = agent_factory
         self.clock = clock
+        self.homes = homes
         self.scopes: dict[str, Scope] = {}
         self.live: dict[str, Live] = {}
         self.running: dict[str, asyncio.Task] = {}
@@ -171,8 +209,23 @@ class Tasks:
         return cls(Ledger(MemoryStore()), agent_factory)
 
     @classmethod
-    def from_store(cls, store: Store, agent_factory: Callable[[], Agent]) -> "Tasks":
-        return cls(Ledger(store), agent_factory)
+    def from_store(
+        cls,
+        store: Store,
+        agent_factory: Callable[[], Agent],
+        homes: Homes | None = None,
+    ) -> "Tasks":
+        return cls(Ledger(store), agent_factory, homes=homes)
+
+    async def home(self) -> Place | None:
+        if self.homes is None:
+            return None
+        listener = self.connection.listener if self.connection else None
+        try:
+            return await self.homes(getattr(listener, "device_id", None))
+        except Exception:
+            logger.exception("slate.tasks: could not read the Slate's home")
+            return None
 
     @property
     def active(self) -> int:
@@ -237,6 +290,8 @@ class Tasks:
                 )
 
     async def close(self) -> None:
+        if self.connection is not None:
+            self.connection.rest()
         work = [*self.loops, *self.running.values()]
         for task in work:
             task.cancel()
@@ -248,12 +303,15 @@ class Tasks:
         self.wake.set()
 
     def connect(self, listener: Listener) -> None:
+        if self.connection is not None:
+            self.connection.rest()
         self.connection = Connection(listener)
         logger.info("slate.tasks: a device connected; replaying unspoken results")
         self.kick()
 
     def disconnect(self, listener: Listener) -> None:
         if self.connection is not None and self.connection.listener is listener:
+            self.connection.rest()
             self.connection = None
 
     def open_scope(self, scope: str, entry: Scope) -> None:
@@ -311,7 +369,9 @@ class Tasks:
         entry.trace.scheduled.append(job.id)
         self.kick()
         if entry.notice is not None:
-            text = speech.scheduled(job.title, when_text(job.next_at, self.clock()))
+            zone = entry.place.time_zone if entry.place else default_zone()
+            when = when_text(job.next_at, self.clock(), zone)
+            text = speech.scheduled(job.title, when)
             await entry.notice("scheduled", {"job": job, "text": text})
         return job
 
@@ -327,6 +387,17 @@ class Tasks:
             raise LedgerError("This turn has ended")
         if entry.kind != "turn":
             raise LedgerError("Background tasks cannot start or schedule other tasks")
+        return entry
+
+    def require_home_turn(self, token: str) -> Scope:
+        entry = self.scopes.get(token)
+        if entry is None:
+            raise LedgerError("This turn has ended, so Slate's home was not changed")
+        if entry.kind != "turn":
+            raise LedgerError(
+                "Background tasks cannot change where Slate lives; only the user "
+                "can, in a voice turn or on the device page"
+            )
         return entry
 
     def launch(self, task: Task) -> None:
@@ -370,7 +441,12 @@ class Tasks:
         )
         try:
             try:
-                answer = await agent.run(self.message(task, token), progress)
+                answer = await agent.run(
+                    self.message(task, token),
+                    progress,
+                    place=await self.home(),
+                    audience="task",
+                )
                 status, error = "completed", ""
             except asyncio.CancelledError:
                 raise
@@ -655,13 +731,20 @@ class Tasks:
         await self.flush_clears()
         while (connection := self.connection) is not None:
             if connection.listener.closed:
+                connection.rest()
                 self.connection = None
                 return
-            items = [
+            waiting = [
                 item
                 for item in await self.pending_deliveries()
                 if connection.tries.get(item.key, 0) < CONNECTION_TRIES
             ]
+            holds = {item.key: connection.held(item) for item in waiting}
+            items = [item for item in waiting if not holds[item.key]]
+            if any(holds.values()):
+                self.wake_after(
+                    connection, min(hold for hold in holds.values() if hold)
+                )
             if not items:
                 return
             item = items[0]
@@ -671,6 +754,9 @@ class Tasks:
             logger.info("slate.tasks: delivery %s ended %s", item.delivery_id, result)
             if result in ("busy", "closed"):
                 connection.tries.pop(item.key, None)
+                return
+            if result in ("cancelled", "dismissed"):
+                await self.talked_over(connection, item, result)
                 return
             if item in self.notes:
                 self.notes.remove(item)
@@ -686,9 +772,42 @@ class Tasks:
                     item.task_id,
                     task.unconfirmed,
                 )
-            if result == "cancelled":
-                connection.tries.pop(item.key, None)
+
+    async def talked_over(
+        self, connection: Connection, item: Delivery, result: str
+    ) -> None:
+        connection.tries.pop(item.key, None)
+        connection.talked_over[item.key] = connection.talked_over.get(item.key, 0) + 1
+        if result == "dismissed" and item in self.notes:
+            self.notes.remove(item)
+            logger.info("slate.tasks: %s was dismissed; dropped the note", item.key)
+            return
+        if item.task_id is not None:
+            task = await self.ledger.note_delivery(item.task_id, result)
+            if task is not None and task.given_up_at is not None:
+                logger.error(
+                    "slate.tasks: gave up speaking %s after %d deliveries the user "
+                    "dismissed or did not confirm; it stays in the ledger unspoken",
+                    item.task_id,
+                    task.unconfirmed,
+                )
                 return
+        wait = connection.held(item) or QUIET_SECONDS
+        logger.info(
+            "slate.tasks: %s was talked over %d times; it waits for %.0f s of quiet",
+            item.key,
+            connection.talked_over[item.key],
+            wait,
+        )
+        self.wake_after(connection, wait)
+
+    def wake_after(self, connection: Connection, seconds: float) -> None:
+        if connection is not self.connection or connection.listener.closed:
+            return
+        connection.rest()
+        connection.waking = asyncio.get_running_loop().call_later(
+            seconds, self.wake.set
+        )
 
     async def played(self, delivery_id: str) -> None:
         task_id = owner(delivery_id)
