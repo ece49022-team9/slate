@@ -2,12 +2,17 @@ import asyncio
 import hashlib
 import json
 import re
+import subprocess
+import sys
+import tempfile
 from http import HTTPStatus
+from pathlib import Path
 
 from check_cloud_link import line, receive
 from slate import setup_protocol as protocol
 from slate.bluetooth import COMMAND, STATUS
 from slate.breadboard import breadboard, build_image
+from slate.pio import core_folder
 from websockets.asyncio.server import serve
 
 IPHONE = "Sudarshan’s iPhone".encode()
@@ -130,6 +135,14 @@ async def run(mtu: int, final: bytes, idle_close: bool) -> dict:
         try:
             async with breadboard(provision_cloud=False) as bench:
                 await line(bench.link, "slate.ble: advertising")
+                bench.link.send(b"!")
+                for _ in range(12):
+                    bench.link.send(b"x" * 64)
+                    await bench.sleep(0.025)
+                bench.link.send(b"\n")
+                await bench.link.wait_for("slate.setup: error length")
+                bench.link.send(b"!hello\n")
+                await bench.link.wait_for("slate.setup: hello v=2")
                 phone = Phone(bench, mtu)
                 await phone.open()
 
@@ -332,8 +345,9 @@ async def check() -> None:
         )
         print(
             f"slate.onboarding.check: MTU {result['mtu']}: hello, scan of 5 with a 5 s "
-            f"link timeout, link, {timings}, line too long, captive portal kept setup "
-            f"open, joined {result['final']} online, bearer matches the verifier, "
+            f"link timeout, link, {timings}, oversized USB and BLE lines, "
+            f"captive portal kept setup open, joined {result['final']} online, "
+            "bearer matches the verifier, "
             "revoked erased only the token, relinked, setup frame kept Wi-Fi, forget, "
             f"enterprise join, {'idle close at 5 min, ' if result['idle'] else ''}"
             f"erase; {result['chunks']} notification chunks, "
@@ -341,8 +355,67 @@ async def check() -> None:
         )
 
 
+async def check_legacy_erase(image: Path) -> None:
+    dump_tool = (
+        core_folder()
+        / "packages/framework-espidf/components/nvs_flash"
+        / "nvs_partition_tool/nvs_tool.py"
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        fixture, partition = folder / "legacy.csv", folder / "nvs.bin"
+        fixture.write_text(
+            "key,type,encoding,value\n"
+            "nvs.net80211,namespace,,\nap.passwd,data,string,12345678\n"
+            "untouched,namespace,,\nsentinel,data,u8,42\n"
+        )
+        subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "esp_idf_nvs_partition_gen",
+                "generate",
+                str(fixture),
+                str(partition),
+                "0x5000",
+            ],
+            check=True,
+        )
+        with image.open("r+b") as flash:
+            flash.seek(0x9000)
+            flash.write(partition.read_bytes())
+
+        async with breadboard(provision_cloud=False) as bench:
+            bench.link.send(b"!erase\n")
+            await bench.link.wait_for("slate.setup: erased", 10)
+            await bench.link.wait_for("rst:0xc (SW_CPU_RESET)", 30)
+
+        with image.open("rb") as flash:
+            flash.seek(0x9000)
+            partition.write_bytes(flash.read(0x5000))
+        entries = json.loads(
+            subprocess.check_output(
+                [
+                    sys.executable,
+                    str(dump_tool),
+                    str(partition),
+                    "-d",
+                    "minimal",
+                    "-f",
+                    "json",
+                ]
+            )
+        )
+        assert not any(e["namespace"] == "nvs.net80211" for e in entries)
+        assert any(e["namespace"] == "untouched" and e["data"] == 42 for e in entries)
+        print(
+            "slate.onboarding.check: legacy AP password erased, unrelated NVS preserved"
+        )
+
+
 def main() -> None:
-    build_image()
+    image = build_image()
+    asyncio.run(check_legacy_erase(image))
     asyncio.run(check())
 
 

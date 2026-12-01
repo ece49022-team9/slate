@@ -145,7 +145,7 @@ static bool setup_linked_now;
 static bool revoked_heard, revoke_requested, setup_requested;
 static unsigned long setup_heard_at;
 static unsigned long portal_finish_at;
-static std::atomic<bool> portal_done_acked{false};
+static constexpr unsigned long PORTAL_FINAL_STATUS_MS = 3000;
 static portMUX_TYPE portal_lock = portMUX_INITIALIZER_UNLOCKED;
 static PortalStatus portal_state;
 static SemaphoreHandle_t portal_scan_mutex;
@@ -1241,9 +1241,6 @@ static void portal_status_cb(PortalStatus& out) {
   portENTER_CRITICAL(&portal_lock);
   out = portal_state;
   portEXIT_CRITICAL(&portal_lock);
-  if (!strcmp(out.state, "done") || !strcmp(out.state, "needs_replace")) {
-    portal_done_acked.store(true);
-  }
 }
 
 static void start_portal() {
@@ -1265,7 +1262,6 @@ static void start_portal() {
 
 static void finish_setup() {
   portal_finish_at = 0;
-  portal_done_acked.store(false);
   clear_pending_claim();
   portal_setup_stop();
   if (ble_setup_active()) ble_setup_finish();
@@ -1279,7 +1275,6 @@ static void finish_setup() {
 static void open_setup() {
   if (!ble_setup_active()) net_saved = cloud_saved = false;
   portal_finish_at = 0;
-  portal_done_acked.store(false);
   clear_pending_claim();
   socket.disconnect();
   ready.store(false);
@@ -1572,8 +1567,7 @@ static bool redeem_pending_claim(const char* address) {
   console_printf("slate.cloud: claimed link to %s (status %d)\n", url.c_str(), status);
   set_portal_status(status == 202 ? "needs_replace" : "done", "", address);
   setup_screen("Online");
-  portal_done_acked.store(false);
-  portal_finish_at = (millis() + 600) | 1;
+  portal_finish_at = (millis() + PORTAL_FINAL_STATUS_MS) | 1;
   return true;
 }
 
@@ -1608,8 +1602,7 @@ static void join_succeeded() {
     if (url.length() && token.length()) {
       if (portal_setup_active()) {
         set_portal_status("done", "", address);
-        portal_done_acked.store(false);
-        portal_finish_at = (millis() + 600) | 1;
+        portal_finish_at = (millis() + PORTAL_FINAL_STATUS_MS) | 1;
       } else {
         finish_setup();
       }
@@ -1702,9 +1695,22 @@ static void forget_network(const char* text) {
   ble_setup_status(reply.c_str());
 }
 
+static bool erase_driver_credentials() {
+  nvs_iterator_t entry = nullptr;
+  esp_err_t result = nvs_entry_find(NVS_DEFAULT_PART_NAME, "nvs.net80211", NVS_TYPE_ANY, &entry);
+  nvs_release_iterator(entry);
+  if (result == ESP_ERR_NVS_NOT_FOUND) return true;
+  if (result == ESP_OK) {
+    Preferences driver;
+    if (driver.begin("nvs.net80211", false) && driver.clear()) return true;
+  }
+  console_line("slate.net: could not erase saved Wi-Fi driver configuration");
+  return false;
+}
+
 static void erase_everything() {
   if (!preferences_open) preferences_open = preferences.begin("slate-cloud", false);
-  if (!preferences_open || !preferences.clear()) {
+  if (!preferences_open || !erase_driver_credentials() || !preferences.clear()) {
     console_line("slate.net: erase failed");
     ble_setup_status("error storage");
     return;
@@ -1880,12 +1886,12 @@ static void cloud_task(void* starter) {
   portal_join_done = xSemaphoreCreateBinary();
   bool need_setup = !url.length() || !token.length();
   ble_setup_boot(need_setup);
-  if (need_setup && !RADIO_SIMULATED) start_portal();
   radio_notes = xQueueCreate(16, sizeof(RadioNote));
   configASSERT(radio_notes);
   ESP_ERROR_CHECK(esp_event_handler_register(ETH_EVENT, ESP_EVENT_ANY_ID, ethernet_event, nullptr));
   ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_ETH_GOT_IP, ethernet_event, nullptr));
   radio_listen(radio_event);
+  if (need_setup && !RADIO_SIMULATED) start_portal();
   socket.onEvent(socket_event);
   connect_network();
   xTaskNotifyGive(static_cast<TaskHandle_t>(starter));
@@ -1945,10 +1951,6 @@ static void cloud_task(void* starter) {
       }
       if (!portal_join_ok && problem) strlcpy(portal_join_error, problem, sizeof(portal_join_error));
       xSemaphoreGive(portal_join_done);
-    }
-    if (portal_finish_at && portal_done_acked.exchange(false)) {
-      unsigned long soon = (millis() + 50) | 1;
-      if (int32_t(soon - portal_finish_at) < 0) portal_finish_at = soon;
     }
     if (portal_finish_at && int32_t(millis() - portal_finish_at) >= 0) {
       finish_setup();

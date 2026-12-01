@@ -512,6 +512,19 @@ wheels = [
 ]
 
 [[package]]
+name = "esp-idf-nvs-partition-gen"
+version = "0.4.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "cryptography" },
+    { name = "esp-pylib", extra = ["cli"] },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/b6/22/0758d297c904e2bea69a3bffea585e7076622bc702a4243f5189a190a339/esp_idf_nvs_partition_gen-0.4.0.tar.gz", hash = "sha256:230778377647da321d77af0acecc019b97b5d9c80e1839533325bd81f5602c31", size = 25831, upload-time = "2026-11-24T16:23:21.329Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/cb/cb/2c510b8f3ebe78167e0f370764a24054f0710845bba18882af77a1df52c1/esp_idf_nvs_partition_gen-0.4.0-py3-none-any.whl", hash = "sha256:44d7c82031384c94cd2597797c066387f5c558ba7b69d8f65913c65de682f92a", size = 22928, upload-time = "2026-11-24T16:23:20.513Z" },
+]
+
+[[package]]
 name = "esp-pylib"
 version = "1.1.5"
 source = { registry = "https://pypi.org/simple" }
@@ -2101,6 +2114,7 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "esp-idf-nvs-partition-gen" },
     { name = "esptool" },
     { name = "httpx" },
     { name = "hypothesis" },
@@ -2129,6 +2143,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "esp-idf-nvs-partition-gen", specifier = ">=0.4,<0.5" },
     { name = "esptool", specifier = ">=5.1,<6" },
     { name = "httpx", specifier = ">=0.28,<0.29" },
     { name = "hypothesis", specifier = ">=6.168.1" },
