@@ -177,6 +177,11 @@ def build() -> dict:
     cut_one = encode(np.zeros((1, 1), np.uint16), frame=1)[:-1]
     ends_in_0x01 = encode(np.full((20, 14), 0xFFFD, np.uint16), frame=2)
     assert ends_in_0x01[-1] == 0x01
+    tail_0x01 = encode(np.full((3, 4), 945, np.uint16), frame=3)
+    assert tail_0x01[-1] == 0x01
+    claims_more = encode(np.full((2, 7), 0x0841, np.uint16), frame=4, form=RAW)
+    cut_header = claims_more[: len(claims_more) - len(tail_0x01)]
+    assert len(cut_header) >= HEADER.size
 
     bad_runs_payload = struct.pack("<HH", 0x8000 | 99, 0x1234)
     bad_runs_header = HEADER.pack(MAGIC, 1, RUNS, 0, 2, 2, 13, 0, len(bad_runs_payload))
@@ -240,6 +245,10 @@ def build() -> dict:
             "crc_mismatch_then_frame_ending_in_0x01",
             cut_one + b"\r\n" + ends_in_0x01,
         ),
+        scan_vector(
+            "cut_header_then_whole_frame_ending_in_0x01_at_its_claimed_end",
+            cut_header + tail_0x01,
+        ),
         scan_vector("bad_runs_count", bad_runs_wire),
         scan_vector("zero_run_token", zero_token_wire),
         scan_vector("odd_runs_payload", odd_runs_wire),
@@ -281,6 +290,10 @@ def build() -> dict:
         stream_vector(
             "cut_frame_then_frame_ending_in_0x01_in_one_chunk",
             [cut_one + b"\r\n" + ends_in_0x01],
+        ),
+        stream_vector(
+            "cut_header_then_whole_frame_ending_at_its_claimed_end",
+            [cut_header + tail_0x01],
         ),
         stream_vector(
             "partial_magic_split_across_chunks",

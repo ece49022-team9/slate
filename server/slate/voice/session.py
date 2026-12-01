@@ -19,9 +19,16 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 
 from slate.access.events import EventBus, ObservableLatest
 from slate.agent import create_agent, create_task_agent
-from slate.device import DeviceCommand, DeviceSDK, agent_context
+from slate.device import (
+    DeviceCommand,
+    DeviceRejected,
+    DeviceSDK,
+    TextRequest,
+    agent_context,
+)
 from slate.home import Homes, Place, situation
 from slate.plain_text import PlainStream, for_display, for_speech
+from slate.screen.compose import compose, schedule_card, task_card
 from slate.tasks import speech
 from slate.tasks.judge import RunTrace, judge
 from slate.tasks.ledger import LedgerError, MootError
@@ -87,8 +94,23 @@ READ_TOOLS = (
     "report_outcome",
     "get_weather",
 )
-WEATHER_TOOL = "get_weather"
-WEATHER_LABEL = "Checking the forecast"
+TOOL_LABELS = (
+    ("get_weather", "Checking the forecast"),
+    ("web_search", "Searching the web"),
+    ("web_extract", "Reading a page"),
+    ("browser_", "Looking at a page"),
+    ("vision_analyze", "Looking at the picture"),
+    ("session_search", "Checking past chats"),
+    ("memory", "Using my memory"),
+    ("run_python", "Working it out"),
+    ("execute_code", "Working it out"),
+    ("terminal", "Running a command"),
+    ("start_background_task", "Starting it in the background"),
+    ("schedule_task", "Scheduling it"),
+    ("report_outcome", "Checking it worked"),
+    ("send_message", "Getting a message ready"),
+    ("skill_view", "Reading my notes"),
+)
 PROFILE = os.getenv("SLATE_PROFILE") == "1"
 
 
@@ -125,8 +147,10 @@ def reads_only(tool: str) -> bool:
 
 
 def tool_fields(tool: str) -> dict:
-    if tool.endswith(WEATHER_TOOL):
-        return {"label": WEATHER_LABEL}
+    name = tool.rsplit("__", 1)[-1].rsplit(".", 1)[-1]
+    for prefix, label in TOOL_LABELS:
+        if name.startswith(prefix) or name.endswith(prefix):
+            return {"label": label}
     return {}
 
 
@@ -424,6 +448,13 @@ class VoiceSession:
             await asyncio.sleep(GLANCE_REFRESH_SECONDS)
             await self.send_glance(refresh=True)
 
+    async def home_changed(self) -> None:
+        if self.board:
+            await self.send_glance()
+        if self.call is not None:
+            place = await self.place()
+            self.call.resituate(situation(place, datetime.now(UTC), "live"))
+
     async def send_glance(self, refresh: bool = False) -> None:
         place = await self.place()
         if refresh and place is None:
@@ -503,9 +534,12 @@ class VoiceSession:
             if self.turn is not turn:
                 return
             if kind in ("accepted", "scheduled"):
+                await self.show_card(turn, self.planned_card(turn, kind, detail))
                 await say(detail["text"])
             elif kind == "weather":
-                await self.show_card(turn, weather_card(turn.id, detail["forecasts"]))
+                await self.show_card(
+                    turn, weather_card(turn.screen_id, detail["forecasts"])
+                )
             elif kind == "approval":
                 approval = detail["approval"]
                 await self.publish(
@@ -519,17 +553,55 @@ class VoiceSession:
 
         return notice
 
+    def planned_card(self, turn: Turn, kind: str, detail: dict) -> dict | None:
+        scope = self.tasks.scope(turn.scope)
+        where = scope.place.time_zone if scope and scope.place else None
+        if kind == "accepted":
+            task = detail["task"]
+            return task_card(
+                turn.screen_id, task.id, task.title, task.created_at, where
+            )
+        job = detail["job"]
+        return schedule_card(
+            turn.screen_id,
+            job.title,
+            job.next_at,
+            self.tasks.clock(),
+            job.every_seconds,
+            where,
+        )
+
     async def show_card(self, turn: Turn, card: dict | None) -> None:
-        if card is None:
-            logger.error("Turn %s looked up weather that no card can show", turn.id)
-            return
-        if self.closed or self.turn is not turn:
+        if card is None or self.closed or self.turn is not turn:
             return
         turn.card = card
         await self.send(card)
         logger.info(
             "Sent device %s a %s card for %s", self.id, card["kind"], card["turn_id"]
         )
+
+    async def show_screen(self, turn: Turn, answer: str) -> str:
+        _, marker, block = answer.partition(SPOKEN_END)
+        if not marker or turn.card is not None or turn.trace.sensitive:
+            return answer
+        shown = compose(turn.screen_id, block)
+        if shown.card is not None:
+            await self.show_card(turn, shown.card)
+        elif shown.detail:
+            turn.detail = shown.detail
+            if self.board and turn.screen_id == turn.id:
+                self.spawn(self.show_note(turn, shown.detail))
+        if not shown.structured:
+            return answer
+        return "\n".join(filter(None, [answer.partition(SPOKEN_END)[0], shown.text]))
+
+    async def show_note(self, turn: Turn, text: str) -> None:
+        try:
+            await self.device_sdk(turn).show_text(TextRequest(text=text))
+        except (DeviceRejected, ValueError, RuntimeError, TimeoutError) as error:
+            logger.warning(
+                "Turn %s note waits for the final reply instead: %s", turn.id, error
+            )
 
     async def publish(self, turn: Turn, event_type: str, /, **fields: Any) -> None:
         if self.closed or self.turn is not turn:
@@ -638,6 +710,8 @@ class VoiceSession:
         speaking = True
         held = False
         shown: str | None = None
+        preamble: str | None = None
+        preambled = False
 
         async def say(sentence: str) -> None:
             nonlocal held
@@ -678,8 +752,15 @@ class VoiceSession:
 
         notice = self.turn_notices(turn, say)
 
+        async def say_preamble(sentence: str) -> None:
+            await self.publish(turn, "reply", text=for_display(sentence), final=False)
+            turn.timing.mark("reply_text_published")
+            turn.timing.mark("preamble_spoken")
+            for piece in pieces(sentence):
+                await queue.put(piece)
+
         async def progress(event: dict) -> None:
-            nonlocal streamed, held, shown
+            nonlocal streamed, held, shown, preamble, preambled
             if self.turn is not turn:
                 return
             await self.tasks.observe(event, self.agent, trace, notice, None, turn.id)
@@ -695,11 +776,37 @@ class VoiceSession:
                     held = True
             if trace.decisions or trace.accepted or trace.scheduled:
                 held = True
+            if (
+                kind == "message.interim"
+                and not event.get("already_streamed")
+                and not streamed.strip()
+            ):
+                interim = event.get("text")
+                if isinstance(interim, str) and interim.strip() and not preambled:
+                    preamble = interim.strip()
+            elif kind == "tool.started" and preamble:
+                if held:
+                    logger.info("Turn %s held its preamble before %s", turn.id, tool)
+                else:
+                    logger.info("Turn %s says its preamble before %s", turn.id, tool)
+                    await say_preamble(preamble)
+                preamble = None
+                preambled = True
+            elif kind in ("message.delta", "reply.delta") and preamble:
+                logger.info("Turn %s dropped its preamble; the answer is here", turn.id)
+                preamble = None
             if kind in ("tool.started", "message.interim"):
-                if streamed.strip():
+                if streamed.strip() and not held:
+                    await stream(streamed, final=True)
                     logger.info(
-                        "Turn %s streamed %d characters before %s; they are not "
-                        "the answer",
+                        "Turn %s said %d characters before %s",
+                        turn.id,
+                        len(streamed),
+                        kind,
+                    )
+                elif streamed.strip():
+                    logger.info(
+                        "Turn %s held %d characters before %s",
                         turn.id,
                         len(streamed),
                         kind,
@@ -733,6 +840,8 @@ class VoiceSession:
                 turn.timing.mark("agent_completed")
                 if held:
                     said, display, kind = self.settle(trace, answer, told)
+                    if display == answer and kind == "completed":
+                        display = await self.show_screen(turn, answer)
                     if said:
                         await self.publish(
                             turn, "reply", text=for_display(display), final=False
@@ -757,7 +866,7 @@ class VoiceSession:
                     )
                     turn.timing.mark("reply_text_published")
                 await stream(streamed, final=True)
-                return answer, "completed"
+                return await self.show_screen(turn, answer), "completed"
             finally:
                 await queue.put(None)
 
@@ -823,6 +932,8 @@ class VoiceSession:
                     report["card"] = turn.card
                 self.remember(turn.id, report)
                 fields = {"timing": timing} if self.send_timing else {}
+                if turn.detail:
+                    fields["detail"] = turn.detail
                 await self.publish(turn, "outcome", kind=kind)
                 await self.publish(
                     turn, "reply", text=for_display(reply), final=True, **fields
@@ -875,7 +986,7 @@ class VoiceSession:
             voice: asyncio.Queue[bytes] = asyncio.Queue()
             place = await self.place()
             call = LiveCall(
-                situation=situation(place, datetime.now(UTC)),
+                situation=situation(place, datetime.now(UTC), "live"),
                 delegate=self.handoff,
                 approve=self.live_approve,
                 speak=voice.put_nowait,
@@ -1011,6 +1122,8 @@ class VoiceSession:
     async def handoff(self, request: str, progress: Progress) -> tuple[str, dict]:
         turn = Turn()
         turn.finish()
+        if self.call is not None:
+            turn.screen_id = self.call.id
         self.turn = turn
         trace = turn.trace
         told: list[str] = []
@@ -1023,9 +1136,6 @@ class VoiceSession:
         spoken_notice = self.turn_notices(turn, say)
 
         async def notice(kind: str, detail: dict) -> None:
-            if kind == "weather":
-                await self.show_call_card(turn, detail["forecasts"])
-                return
             if kind != "approval":
                 await spoken_notice(kind, detail)
                 return
@@ -1044,10 +1154,8 @@ class VoiceSession:
                     event, self.agent, trace, notice, None, turn.id
                 )
                 if event["type"] == "tool.started":
-                    tool = event.get("tool", "tool")
-                    await self.publish(
-                        turn, "tool", tool=tool, **tool_fields(str(tool))
-                    )
+                    tool = str(event.get("tool") or "tool")
+                    await self.publish(turn, "tool", tool=tool, **tool_fields(tool))
             await progress(event)
 
         place = await self.place()
@@ -1070,6 +1178,7 @@ class VoiceSession:
                 device_context=agent_context(turn.scope),
                 place=place,
             )
+            await self.show_screen(turn, reply)
         finally:
             self.tasks.close_scope(turn.scope)
             await self.tasks.release(trace)
@@ -1093,12 +1202,6 @@ class VoiceSession:
                 },
             )
         return for_speech(said), details
-
-    async def show_call_card(self, turn: Turn, forecasts: list[Forecast]) -> None:
-        call = self.call
-        if call is None or self.turn is not turn:
-            return
-        await self.show_card(turn, weather_card(call.id, forecasts))
 
     async def deliver(self, item: Delivery) -> str:
         async with self.turn_lock:

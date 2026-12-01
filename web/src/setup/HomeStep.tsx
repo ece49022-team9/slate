@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { api } from '../api.ts'
+import { homeApi } from './homeApi.ts'
 import { browserZone, localTime, locationProblem, placeLabel, samePlace, zoneCity, type Place } from './home.ts'
 
 type Source = 'saved' | 'zone' | 'location' | 'typed'
@@ -9,7 +9,7 @@ const LOCATE_TIMEOUT_MS = 10_000
 
 const sourceNote: Record<Source, string> = {
   saved: 'Saved now',
-  zone: 'Suggested from this device’s time zone',
+  zone: 'You picked the suggestion',
   location: 'From your location',
   typed: 'You picked this',
 }
@@ -25,7 +25,8 @@ export function HomeStep({ title, intro, current, offline = false, saveLabel, on
   onCancel?: () => void
 }) {
   const [chosen, setChosen] = useState<Place | null>(current ?? null)
-  const [source, setSource] = useState<Source>(current ? 'saved' : 'zone')
+  const [source, setSource] = useState<Source>(current ? 'saved' : 'typed')
+  const [suggested, setSuggested] = useState<Place | null>(null)
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<Place[]>([])
   const [searching, setSearching] = useState(false)
@@ -34,6 +35,7 @@ export function HomeStep({ title, intro, current, offline = false, saveLabel, on
   const [error, setError] = useState('')
   const [now, setNow] = useState(() => new Date())
   const asked = useRef(0)
+  const picked = useRef(0)
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30_000)
@@ -41,18 +43,15 @@ export function HomeStep({ title, intro, current, offline = false, saveLabel, on
   }, [])
 
   useEffect(() => {
-    if (current) return
+    if (current || offline) return
     const city = zoneCity(browserZone())
     if (!city) return
     let live = true
-    api.places(city)
-      .then(found => {
-        if (!live || !found.places[0]) return
-        setChosen(previous => previous ?? found.places[0])
-      })
+    homeApi.places(city)
+      .then(found => { if (live) setSuggested(found.places[0] ?? null) })
       .catch(failure => console.warn('slate.home: zone suggestion failed', failure))
     return () => { live = false }
-  }, [current])
+  }, [current, offline])
 
   const typed = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   useEffect(() => () => clearTimeout(typed.current), [])
@@ -69,7 +68,7 @@ export function HomeStep({ title, intro, current, offline = false, saveLabel, on
     }
     setSearching(true)
     typed.current = setTimeout(() => {
-      api.places(text)
+      homeApi.places(text)
         .then(found => {
           if (ticket !== asked.current) return
           setResults(found.places)
@@ -91,19 +90,27 @@ export function HomeStep({ title, intro, current, offline = false, saveLabel, on
       return
     }
     setLocating(true)
+    const ticket = ++picked.current
+    const fresh = () => ticket === picked.current
     navigator.geolocation.getCurrentPosition(
       position => {
-        api.placeNear(position.coords.latitude, position.coords.longitude)
+        if (!fresh()) return
+        homeApi.placeNear(position.coords.latitude, position.coords.longitude)
           .then(place => {
+            if (!fresh()) {
+              console.info('slate.home: a city was picked while locating; kept the pick')
+              return
+            }
             setChosen(place)
             setSource('location')
             type('')
           })
-          .catch(failure => setError((failure as Error).message))
-          .finally(() => setLocating(false))
+          .catch(failure => { if (fresh()) setError((failure as Error).message) })
+          .finally(() => { if (fresh()) setLocating(false) })
       },
       failure => {
         console.warn('slate.home: location unavailable', failure.code, failure.message)
+        if (!fresh()) return
         setLocating(false)
         setError(locationProblem(failure.code))
       },
@@ -111,9 +118,11 @@ export function HomeStep({ title, intro, current, offline = false, saveLabel, on
     )
   }
 
-  const pick = (place: Place) => {
+  const pick = (place: Place, from: Source = 'typed') => {
+    picked.current += 1
+    setLocating(false)
     setChosen(place)
-    setSource('typed')
+    setSource(from)
     type('')
     setError('')
   }
@@ -142,6 +151,19 @@ export function HomeStep({ title, intro, current, offline = false, saveLabel, on
           <p><strong>{placeLabel(chosen)}</strong></p>
           <p className="hint">{localTime(chosen.time_zone, now)} there · {chosen.time_zone.replace(/_/g, ' ')} · {sourceNote[source]}</p>
         </div>
+      )}
+      {!chosen && suggested && (
+        <>
+          <p className="hint">Suggested from this device’s time zone. Tap it if that’s right.</p>
+          <ul className="tiles home-results">
+            <li>
+              <button type="button" className="tile" onClick={() => pick(suggested, 'zone')}>
+                <span className="grow">{placeLabel(suggested)}</span>
+                <span className="meta">{localTime(suggested.time_zone, now)}</span>
+              </button>
+            </li>
+          </ul>
+        </>
       )}
       <div className="actions">
         <button type="button" className={chosen ? 'pill' : 'pill solid'} disabled={offline || locating} onClick={locate}>
@@ -178,7 +200,7 @@ export function HomeStep({ title, intro, current, offline = false, saveLabel, on
         {onCancel && <button type="button" className="pill" onClick={onCancel}>Cancel</button>}
         {onSkip && <button type="button" className="text" onClick={onSkip}>Skip for now</button>}
       </div>
-      {offline && <p className="hint">Needs internet</p>}
+      {offline && <p className="hint">Needs a connection</p>}
       {error && <p className="error" role="alert">{error}</p>}
     </>
   )
