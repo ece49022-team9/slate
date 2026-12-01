@@ -447,6 +447,14 @@ class Ledger:
         value = await self.store.get(f"home/{key}")
         return value.get("device_id") if value is not None else None
 
+    async def retire(self, device_id: str) -> None:
+        await self.store.put(f"home/device/{device_id}", {"retired": True})
+        logger.info("slate.tasks.ledger: device %s was removed", device_id)
+
+    async def retired(self, device_id: str) -> bool:
+        value = await self.store.get(f"home/device/{device_id}")
+        return bool(value and value.get("retired"))
+
     async def touch(self) -> int:
         keys = [
             key for key, value in await self.store.fresh("job/") if value.get("enabled")
@@ -461,9 +469,11 @@ class Ledger:
             for key, value in await self.store.fresh("approval/")
             if value.get("state") in ("pending", "deciding")
         ]
+        keys += [key for key, _ in await self.store.fresh("home/device/")]
         for key in keys:
             await self.store.get(key)
-            await self.store.get(f"home/{key}")
+            if not key.startswith("home/"):
+                await self.store.get(f"home/{key}")
         return len(keys)
 
     async def close_approval(
