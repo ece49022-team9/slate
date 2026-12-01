@@ -5,6 +5,7 @@
 #include "console.h"
 #include "board.h"
 #include "esp_heap_caps.h"
+#include "esp_rom_crc.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -98,6 +99,136 @@ static void report_clock(uint32_t clock) {
   console_printf("slate.display: SPI clock %.2f MHz\n", clock / 1e6f);
 }
 
+namespace {
+constexpr uint8_t SCREEN_MAGIC[] = {0x01, 'S', 'C', 'R', 'N'};
+constexpr uint8_t SCREEN_VERSION = 1;
+constexpr uint8_t SCREEN_RAW = 1;
+constexpr uint8_t SCREEN_RUNS = 2;
+constexpr uint8_t SCREEN_PATTERN = 1;
+constexpr size_t SCREEN_HEADER = 24;
+constexpr size_t SCREEN_BYTES = DISPLAY_PIXELS * sizeof(uint16_t);
+constexpr uint32_t SCREEN_WAIT_MS = 1000;
+constexpr uint32_t SCREEN_STALL_MS = 250;
+enum : uint8_t { SCREEN_IDLE, SCREEN_WANTED, SCREEN_COPYING, SCREEN_TAKEN };
+}
+
+static uint16_t* screen_copy;
+static uint8_t* screen_message;
+static TaskHandle_t screen_sender;
+static std::atomic<bool> screen_busy{false};
+static std::atomic<uint8_t> screen_stage{SCREEN_IDLE};
+static uint32_t screen_frames;
+static uint32_t screen_frame;
+static uint8_t screen_flags;
+static uint32_t screen_copy_us;
+
+static void put16(uint8_t* at, uint16_t value) {
+  at[0] = uint8_t(value);
+  at[1] = uint8_t(value >> 8);
+}
+
+static void put32(uint8_t* at, uint32_t value) {
+  for (unsigned i = 0; i < 4; ++i) at[i] = uint8_t(value >> (8 * i));
+}
+
+static size_t encode_runs(const uint16_t* source, size_t count, uint8_t* out, size_t capacity) {
+  size_t used = 0;
+  size_t i = 0;
+  while (i < count) {
+    size_t run = 1;
+    while (i + run < count && run < 0x7FFF && source[i + run] == source[i]) ++run;
+    if (run >= 3) {
+      if (used + 4 > capacity) return 0;
+      put16(out + used, uint16_t(0x8000 | run));
+      put16(out + used + 2, source[i]);
+      used += 4;
+      i += run;
+      continue;
+    }
+    size_t start = i;
+    size_t literal = 0;
+    while (i < count && literal < 0x7FFF) {
+      if (literal && i + 2 < count && source[i] == source[i + 1] && source[i] == source[i + 2]) break;
+      ++i;
+      ++literal;
+    }
+    if (used + 2 + literal * 2 > capacity) return 0;
+    put16(out + used, uint16_t(literal));
+    for (size_t k = 0; k < literal; ++k) put16(out + used + 2 + 2 * k, source[start + k]);
+    used += 2 + literal * 2;
+  }
+  return used;
+}
+
+static void offer_screen(bool pattern) {
+  if (!pattern) ++screen_frames;
+  uint8_t wanted = SCREEN_WANTED;
+  if (!screen_stage.compare_exchange_strong(wanted, SCREEN_COPYING)) return;
+  int64_t started = esp_timer_get_time();
+  memcpy(screen_copy, pixels, SCREEN_BYTES);
+  screen_copy_us = uint32_t(esp_timer_get_time() - started);
+  screen_frame = screen_frames;
+  screen_flags = pattern ? SCREEN_PATTERN : 0;
+  screen_stage.store(SCREEN_TAKEN);
+  xTaskNotifyGive(screen_sender);
+}
+
+static void send_screen(void*) {
+  for (;;) {
+    ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+    screen_stage.store(SCREEN_WANTED);
+    if (!ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(SCREEN_WAIT_MS))) {
+      uint8_t wanted = SCREEN_WANTED;
+      if (screen_stage.compare_exchange_strong(wanted, SCREEN_IDLE)) {
+        console_printf("slate.screen: ERROR the display task did not hand over a frame within %lu ms\n",
+                       static_cast<unsigned long>(SCREEN_WAIT_MS));
+        screen_busy.store(false);
+        continue;
+      }
+      ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+    }
+    int64_t started = esp_timer_get_time();
+    uint8_t* payload = screen_message + SCREEN_HEADER;
+    uint8_t format = SCREEN_RUNS;
+    size_t size = encode_runs(screen_copy, DISPLAY_PIXELS, payload, SCREEN_BYTES);
+    if (!size) {
+      format = SCREEN_RAW;
+      size = SCREEN_BYTES;
+      for (size_t i = 0; i < DISPLAY_PIXELS; ++i) put16(payload + 2 * i, screen_copy[i]);
+    }
+    memcpy(screen_message, SCREEN_MAGIC, sizeof(SCREEN_MAGIC));
+    screen_message[5] = SCREEN_VERSION;
+    screen_message[6] = format;
+    screen_message[7] = screen_flags;
+    put16(screen_message + 8, DISPLAY_WIDTH);
+    put16(screen_message + 10, DISPLAY_HEIGHT);
+    put32(screen_message + 12, screen_frame);
+    put32(screen_message + 16, screen_copy_us);
+    put32(screen_message + 20, uint32_t(size));
+    put32(payload + size, esp_rom_crc32_le(0, screen_message + sizeof(SCREEN_MAGIC),
+                                           SCREEN_HEADER - sizeof(SCREEN_MAGIC) + size));
+    int64_t encoded = esp_timer_get_time();
+    size_t total = SCREEN_HEADER + size + 4;
+    size_t sent = console_write_whole(screen_message, total, SCREEN_STALL_MS);
+    int64_t finished = esp_timer_get_time();
+    uint32_t frame = screen_frame;
+    uint32_t copy_us = screen_copy_us;
+    screen_stage.store(SCREEN_IDLE);
+    screen_busy.store(false);
+    if (sent == total) {
+      console_printf("slate.screen: frame %lu sent %u bytes (%s) in %lu us; copy %lu us, encode %lu us\n",
+                     static_cast<unsigned long>(frame), unsigned(total),
+                     format == SCREEN_RUNS ? "runs" : "raw",
+                     static_cast<unsigned long>(finished - encoded),
+                     static_cast<unsigned long>(copy_us),
+                     static_cast<unsigned long>(encoded - started));
+    } else {
+      console_printf("slate.screen: ERROR the host stopped reading for %lu ms; sent %u of %u bytes\n",
+                     static_cast<unsigned long>(SCREEN_STALL_MS), unsigned(sent), unsigned(total));
+    }
+  }
+}
+
 static void draw(void*) {
   constexpr TickType_t frame_ticks = pdMS_TO_TICKS(30) > 0 ? pdMS_TO_TICKS(30) : 1;
   constexpr TickType_t period_ticks =
@@ -151,6 +282,7 @@ static void draw(void*) {
       perf_time(PerfTimer::SPI, uint32_t(esp_timer_get_time() - rendered));
       ++frames;
     }
+    offer_screen(pattern);
     perf_stack(PerfTask::OLED);
     uint32_t elapsed = millis() - report_started;
     if (elapsed >= 2000) {
@@ -248,4 +380,37 @@ void oled_start() {
                 "%u. The panel cannot answer back. Press b for color bars; if the screen stays "
                 "black or white, press k to set it up again and draw at the next clock.\n",
                 DISPLAY_WIDTH, DISPLAY_HEIGHT, SETUP_HZ / 1e6f, TFT_SPI_HZ / 1e6f, unsigned(rotation));
+}
+
+void oled_send_screen() {
+  if (!panel || stopped.load()) {
+    console_line("slate.screen: ERROR the TFT is not running; see the boot log");
+    return;
+  }
+  if (screen_busy.exchange(true)) {
+    console_line("slate.screen: busy sending the last frame");
+    return;
+  }
+  if (!screen_copy) {
+    screen_copy = static_cast<uint16_t*>(
+        heap_caps_malloc(SCREEN_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+  }
+  if (!screen_message) {
+    screen_message = static_cast<uint8_t*>(
+        heap_caps_malloc(SCREEN_HEADER + SCREEN_BYTES + 4, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+  }
+  if (!screen_copy || !screen_message) {
+    console_printf("slate.screen: ERROR no PSRAM for the %u byte screen copy (%u bytes free)\n",
+                   unsigned(2 * SCREEN_BYTES + SCREEN_HEADER + 4),
+                   unsigned(heap_caps_get_free_size(MALLOC_CAP_SPIRAM)));
+    screen_busy.store(false);
+    return;
+  }
+  if (!screen_sender && xTaskCreate(send_screen, "screen", 4096, nullptr, 1, &screen_sender) != pdPASS) {
+    screen_sender = nullptr;
+    console_line("slate.screen: ERROR could not create the screen sender task");
+    screen_busy.store(false);
+    return;
+  }
+  xTaskNotifyGive(screen_sender);
 }

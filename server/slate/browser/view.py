@@ -147,6 +147,7 @@ class Viewer:
         self.board = board or BoardBridge()
         self.board.on_change = self.broadcast
         self.board.on_turn_done = self.report_turn
+        self.board.screen_wanted = lambda: bool(self.viewers)
         self.speech = speech_status(None, None)
         self.seen_reports: set[str] | None = None
         self.machine: Machine | None = None
@@ -375,6 +376,15 @@ def create(viewer: Viewer) -> FastAPI:
             return Response(status_code=404)
         return Response(picture, media_type="image/jpeg")
 
+    @app.get("/board/screen.png")
+    async def board_screen() -> Response:
+        picture = viewer.board.screen_image()
+        if picture is None:
+            return Response(status_code=404)
+        return Response(
+            picture, media_type="image/png", headers={"Cache-Control": "no-store"}
+        )
+
     @app.post("/board/ptt/start")
     async def ptt_start() -> dict:
         return board_action(viewer.board.ptt_start)
@@ -480,6 +490,7 @@ async def main() -> None:
         viewer.follow(),
         board.follow(),
         board.watch_health(),
+        board.watch_screen(),
         viewer.watch_speech(),
     )
 

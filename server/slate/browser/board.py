@@ -13,6 +13,7 @@ import serial_asyncio_fast
 
 from slate.board import ROOT
 from slate.link import BAUD, Link
+from slate.screen_frame import ScreenFrame
 from slate.voice.device import cloud, socket_url
 from slate.wifi import wifi_command
 
@@ -43,6 +44,10 @@ MAX_MESSAGES = 80
 JOIN_SECONDS = 30
 EAP_JOIN_SECONDS = 45
 HEALTH_SECONDS = 30
+SCREEN_SECONDS = 1.0
+SCREEN_WAIT_SECONDS = 2.0
+SCREEN_IDLE_SECONDS = 10.0
+SCREEN_TRIES = 3
 WRONG_PASSWORD = {15, 23, 202, 204}
 NO_NETWORK = {201}
 
@@ -108,6 +113,12 @@ class BoardBridge:
         self.last_line_at: int | None = None
         self.line_reported_at = 0
         self.requests: dict[str, str] = {}
+        self.screen: ScreenFrame | None = None
+        self.screen_at: int | None = None
+        self.screen_ms: float | None = None
+        self.screen_misses = 0
+        self.screen_png: tuple[int, bytes] | None = None
+        self.screen_wanted: Callable[[], bool] = lambda: True
         self.on_turn_done: Callable[[dict[str, Any]], Awaitable[None]] | None = None
         self._notify_task: asyncio.Task | None = None
         self._setup_task: asyncio.Task | None = None
@@ -132,7 +143,30 @@ class BoardBridge:
             "notice": dict(self.notice) if self.notice else None,
             "turn": dict(self.turn) if self.turn else None,
             "last_line_at": self.last_line_at,
+            "screen": self.screen_snapshot(),
         }
+
+    def screen_snapshot(self) -> dict[str, Any] | None:
+        frame = self.screen
+        if frame is None or not self.connected:
+            return None
+        return {
+            "frame": frame.frame,
+            "width": frame.width,
+            "height": frame.height,
+            "pattern": frame.pattern,
+            "bytes": frame.wire_bytes,
+            "ms": self.screen_ms,
+            "at": self.screen_at,
+        }
+
+    def screen_image(self) -> bytes | None:
+        frame = self.screen
+        if frame is None or not self.connected:
+            return None
+        if self.screen_png is None or self.screen_png[0] != id(frame):
+            self.screen_png = (id(frame), frame.png())
+        return self.screen_png[1]
 
     def net_snapshot(self) -> dict[str, Any]:
         net = {**self.net, "ssid": self.ssid}
@@ -471,6 +505,8 @@ class BoardBridge:
             self.handle_line(line)
 
         link.line = wrapped
+        self.screen = None
+        self.screen_misses = 0
         self.probe()
         self.schedule_notify()
 
@@ -495,6 +531,31 @@ class BoardBridge:
         if self.link is None:
             return
         self.link.type(f"@{uuid4().hex} status\n")
+
+    async def watch_screen(self) -> None:
+        while True:
+            link = self.link
+            if link is None or not self.connected or not self.screen_wanted():
+                await asyncio.sleep(SCREEN_SECONDS)
+                continue
+            started = time.monotonic()
+            try:
+                waiting = asyncio.ensure_future(link.next_screen(SCREEN_WAIT_SECONDS))
+                link.request_screen()
+                frame = await waiting
+            except TimeoutError:
+                self.screen_misses += 1
+                if self.screen is None and self.screen_misses >= SCREEN_TRIES:
+                    await asyncio.sleep(SCREEN_IDLE_SECONDS)
+                continue
+            if link is not self.link:
+                continue
+            self.screen = frame
+            self.screen_at = now_ms()
+            self.screen_ms = round((time.monotonic() - started) * 1000, 1)
+            self.screen_misses = 0
+            self.schedule_notify()
+            await asyncio.sleep(max(0.0, SCREEN_SECONDS - (time.monotonic() - started)))
 
     async def watch_health(self) -> None:
         while True:
