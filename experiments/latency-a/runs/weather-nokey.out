@@ -1,0 +1,15 @@
+env -u MODAL_TOKEN_ID -u MODAL_TOKEN_SECRET -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u http_proxy -u https_proxy -u all_proxy MODAL_PROFILE=sudarshan-1 SLATE_APP=slate-lat-exp PYTHONPATH=scripts uv run python -u -m scripts.profile_turns --runs 5 --kinds lookup,home_weather --output /tmp/lat-a/weather-nokey.jsonl
+lookup: transcript 800 ms, first audio 6791 ms, 'It’s sunny and 48 degrees Fahrenheit in West Lafayette right'
+home_weather: transcript 831 ms, first audio 19816 ms, 'It’s sunny and 48 degrees in West Lafayette right now. It’ll'
+lookup: transcript 839 ms, first audio 6490 ms, 'It’s mostly cloudy and 43 degrees Fahrenheit in Chicago righ'
+home_weather: transcript 763 ms, first audio 6225 ms, 'It’s sunny and 48 degrees Fahrenheit in West Lafayette right'
+lookup: transcript 842 ms, first audio 5949 ms, 'It’s mostly sunny and 57 degrees Fahrenheit in Denver right '
+home_weather: transcript 748 ms, first audio 6226 ms, 'It’s sunny and 48 degrees Fahrenheit in West Lafayette right'
+lookup: transcript 789 ms, first audio 5847 ms, 'It’s mostly sunny and 44 degrees Fahrenheit in Boston right '
+home_weather: transcript 758 ms, first audio 5782 ms, 'It’s sunny and 48 degrees Fahrenheit in West Lafayette right'
+lookup: transcript 832 ms, first audio 5767 ms, 'It’s cloudy and 50 degrees Fahrenheit in Seattle right now.'
+home_weather: transcript 859 ms, first audio 6517 ms, 'It’s sunny and 48 degrees Fahrenheit in West Lafayette right'
+| Turn type | Runs | Transcript s | Agent first words s | First audio s | Over 10 s | Correct |
+|---|---|---|---|---|---|---|
+| lookup | 5 | 0.8 (0.8 to 0.8) | 5.2 (5.1 to 6.2) | 5.9 (5.8 to 6.8) | 0 | 5/5 |
+| home_weather | 5 | 0.8 (0.7 to 0.9) | 5.8 (5.3 to 19.4) | 6.2 (5.8 to 19.8) | 1 | 5/5 |

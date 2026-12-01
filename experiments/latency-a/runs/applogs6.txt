@@ -1,0 +1,100 @@
+2026-12-01 15:20:28-05:00 INFO slate.agent: Run run_82e9622ceb95492eb66c712f6ed69dcf: message.delta
+2026-12-01 15:20:28-05:00 INFO slate.agent: Run run_82e9622ceb95492eb66c712f6ed69dcf: reasoning.available
+2026-12-01 15:20:28-05:00 INFO slate.agent: Run run_82e9622ceb95492eb66c712f6ed69dcf: run.completed
+2026-12-01 15:20:28-05:00 INFO httpx: HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_82e9622ceb95492eb66c712f6ed69dcf "HTTP/1.1 200 OK"
+2026-12-01 15:20:31-05:00 INFO slate.voice.session: Speech played for turn 10cd7bce549a492a
+2026-12-01 15:20:31-05:00 INFO slate.tasks: slate.tasks: delivering dt5ab23881ecb1e0b9f5ec3c91ac40abfa-202
+2026-12-01 15:20:31-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 15:20:32-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 15:20:32-05:00 INFO slate.tasks: slate.tasks: delivery dt5ab23881ecb1e0b9f5ec3c91ac40abfa-202 ended cancelled
+2026-12-01 15:20:32-05:00 INFO slate.voice.session: Transcription started for turn d51dc8cb546644a4
+2026-12-01 15:20:33-05:00 INFO slate.tasks.ledger: slate.tasks.ledger: task t5ab23881ecb1e0b9f5ec3c91ac40abfa delivery 202 cancelled
+2026-12-01 15:20:36-05:00 INFO slate.voice.session: Transcription finished for turn d51dc8cb546644a4
+2026-12-01 15:20:36-05:00 INFO httpx: HTTP Request: POST http://127.0.0.1:8642/v1/runs "HTTP/1.1 202 Accepted"
+2026-12-01 15:20:36-05:00 INFO slate.agent: Run run_3884cbefa6784467ae1e8c88afa12bf5 started: session=api_1796155773_024613ef provider=openai-codex model=gpt-6.1-sol
+2026-12-01 15:20:36-05:00 INFO httpx: HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_3884cbefa6784467ae1e8c88afa12bf5/events "HTTP/1.1 200 OK"
+2026-12-01 15:20:38-05:00 INFO slate.agent: Run run_3884cbefa6784467ae1e8c88afa12bf5: message.delta
+2026-12-01 15:20:38-05:00 INFO slate.agent: Run run_3884cbefa6784467ae1e8c88afa12bf5: message.delta
+2026-12-01 15:20:38-05:00 INFO slate.agent: Run run_3884cbefa6784467ae1e8c88afa12bf5: message.delta
+2026-12-01 15:20:38-05:00 INFO slate.agent: Run run_3884cbefa6784467ae1e8c88afa12bf5: message.delta
+2026-12-01 15:20:38-05:00 INFO slate.agent: Run run_3884cbefa6784467ae1e8c88afa12bf5: message.delta
+2026-12-01 15:20:38-05:00 INFO slate.agent: Run run_3884cbefa6784467ae1e8c88afa12bf5: message.delta
+2026-12-01 15:20:38-05:00 INFO slate.agent: Run run_3884cbefa6784467ae1e8c88afa12bf5: message.delta
+2026-12-01 15:20:38-05:00 INFO slate.agent: Run run_3884cbefa6784467ae1e8c88afa12bf5: message.delta
+2026-12-01 15:20:38-05:00 INFO slate.agent: Run run_3884cbefa6784467ae1e8c88afa12bf5: reasoning.available
+2026-12-01 15:20:38-05:00 INFO slate.agent: Run run_3884cbefa6784467ae1e8c88afa12bf5: run.completed
+2026-12-01 15:20:38-05:00 INFO httpx: HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_3884cbefa6784467ae1e8c88afa12bf5 "HTTP/1.1 200 OK"
+2026-12-01 15:20:39-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 15:20:42-05:00 INFO slate.voice.session: Speech played for turn d51dc8cb546644a4
+2026-12-01 15:20:42-05:00 INFO slate.tasks: slate.tasks: delivering dt5ab23881ecb1e0b9f5ec3c91ac40abfa-203
+2026-12-01 15:20:42-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 15:20:43-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 15:20:43-05:00 INFO slate.tasks: slate.tasks: delivery dt5ab23881ecb1e0b9f5ec3c91ac40abfa-203 ended cancelled
+2026-12-01 15:20:43-05:00 INFO slate.voice.session: Transcription started for turn da0ad10bcbec4b6f
+2026-12-01 15:20:43-05:00 INFO slate.tasks.ledger: slate.tasks.ledger: task t5ab23881ecb1e0b9f5ec3c91ac40abfa delivery 203 cancelled
+2026-12-01 15:20:44-05:00 INFO slate.tasks: slate.tasks: delivering dt5ab23881ecb1e0b9f5ec3c91ac40abfa-204
+2026-12-01 15:20:44-05:00 INFO slate.tasks: slate.tasks: delivery dt5ab23881ecb1e0b9f5ec3c91ac40abfa-204 ended busy
+2026-12-01 15:20:47-05:00 INFO slate.voice.session: Transcription finished for turn da0ad10bcbec4b6f
+2026-12-01 15:20:47-05:00 INFO httpx: HTTP Request: POST http://127.0.0.1:8642/v1/runs "HTTP/1.1 202 Accepted"
+2026-12-01 15:20:47-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54 started: session=api_1796155773_024613ef provider=openai-codex model=gpt-6.1-sol
+2026-12-01 15:20:47-05:00 INFO httpx: HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_48b5518ffbd44a1d8792d1ccbeec9a54/events "HTTP/1.1 200 OK"
+2026-12-01 15:20:51-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.interim
+2026-12-01 15:20:51-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: tool.started
+2026-12-01 15:20:51-05:00 INFO slate.voice.session: Turn da0ad10bcbec4b6f says its preamble before web_search
+2026-12-01 15:20:51-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 15:20:52-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: tool.completed
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: message.delta
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: reasoning.available
+2026-12-01 15:20:55-05:00 INFO slate.agent: Run run_48b5518ffbd44a1d8792d1ccbeec9a54: run.completed
+2026-12-01 15:20:55-05:00 INFO httpx: HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_48b5518ffbd44a1d8792d1ccbeec9a54 "HTTP/1.1 200 OK"
+2026-12-01 15:20:56-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 15:20:57-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 15:20:58-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 15:21:01-05:00 INFO slate.tasks: slate.tasks: delivering dt5ab23881ecb1e0b9f5ec3c91ac40abfa-204
+2026-12-01 15:21:01-05:00 INFO slate.tasks: slate.tasks: delivery dt5ab23881ecb1e0b9f5ec3c91ac40abfa-204 ended busy
+2026-12-01 15:21:08-05:00 INFO slate.voice.session: Speech played for turn da0ad10bcbec4b6f
+2026-12-01 15:21:08-05:00 INFO slate.tasks: slate.tasks: delivering dt5ab23881ecb1e0b9f5ec3c91ac40abfa-204
+2026-12-01 15:21:08-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 15:21:09-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 15:21:09-05:00 INFO slate.tasks: slate.tasks: delivery dt5ab23881ecb1e0b9f5ec3c91ac40abfa-204 ended cancelled
+2026-12-01 15:21:09-05:00 INFO slate.voice.session: Transcription started for turn cf3499e323d34d06
+2026-12-01 15:21:09-05:00 INFO slate.tasks.ledger: slate.tasks.ledger: task t5ab23881ecb1e0b9f5ec3c91ac40abfa delivery 204 cancelled

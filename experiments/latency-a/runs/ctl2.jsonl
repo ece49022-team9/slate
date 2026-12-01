@@ -1,0 +1,4 @@
+{"app": "slate-lat-ctl-stt", "i": 0, "stopped": 0, "cold_warm_call_s": 7.99, "model_load_ms": 2937, "transcribe_after_s": 2.76, "text": "What is 7 plus 5?"}
+{"app": "slate-lat-ctl-stt", "i": 1, "stopped": 1, "cold_warm_call_s": 10.01, "model_load_ms": 4317, "transcribe_after_s": 3.16, "text": "What is 7 plus 5?"}
+{"app": "slate-lat-ctl-stt", "i": 2, "stopped": 1, "cold_warm_call_s": 7.79, "model_load_ms": 2789, "transcribe_after_s": 3.16, "text": "What is 7 plus 5?"}
+{"app": "slate-lat-ctl-stt", "i": 3, "stopped": 1, "cold_warm_call_s": 7.86, "model_load_ms": 2977, "transcribe_after_s": 3.06, "text": "What is 7 plus 5?"}

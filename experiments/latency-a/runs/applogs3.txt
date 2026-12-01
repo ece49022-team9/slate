@@ -1,0 +1,111 @@
+2026-12-01 14:40:58-05:00 INFO slate.voice.session: Turn c9daa1e8f23446b1 dropped its preamble; the answer is here
+2026-12-01 14:40:58-05:00 INFO slate.agent: Run run_340d520bb1c343489bf9b9a0f17df976: reasoning.available
+2026-12-01 14:40:58-05:00 INFO slate.agent: Run run_340d520bb1c343489bf9b9a0f17df976: run.completed
+2026-12-01 14:40:58-05:00 INFO httpx: HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_340d520bb1c343489bf9b9a0f17df976 "HTTP/1.1 200 OK"
+2026-12-01 14:40:59-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 14:41:01-05:00 INFO slate.tasks: slate.tasks: delivering dt5ab23881ecb1e0b9f5ec3c91ac40abfa-137
+2026-12-01 14:41:01-05:00 INFO slate.tasks: slate.tasks: delivery dt5ab23881ecb1e0b9f5ec3c91ac40abfa-137 ended busy
+2026-12-01 14:41:03-05:00 INFO slate.voice.session: Speech played for turn c9daa1e8f23446b1
+2026-12-01 14:41:03-05:00 INFO slate.tasks: slate.tasks: delivering dt5ab23881ecb1e0b9f5ec3c91ac40abfa-137
+2026-12-01 14:41:03-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 14:41:04-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 14:41:04-05:00 INFO slate.tasks: slate.tasks: delivery dt5ab23881ecb1e0b9f5ec3c91ac40abfa-137 ended cancelled
+2026-12-01 14:41:04-05:00 INFO slate.voice.session: Transcription started for turn f30f39a6cb7946bd
+2026-12-01 14:41:04-05:00 INFO slate.tasks.ledger: slate.tasks.ledger: task t5ab23881ecb1e0b9f5ec3c91ac40abfa delivery 137 cancelled
+2026-12-01 14:41:09-05:00 INFO slate.voice.session: Transcription finished for turn f30f39a6cb7946bd
+2026-12-01 14:41:09-05:00 INFO httpx: HTTP Request: POST http://127.0.0.1:8642/v1/runs "HTTP/1.1 202 Accepted"
+2026-12-01 14:41:09-05:00 INFO slate.agent: Run run_af909ce7611b48efae52f373ca2e8421 started: session=api_1796153704_f981c0b5 provider=openai-codex model=gpt-6.1-sol
+2026-12-01 14:41:09-05:00 INFO httpx: HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_af909ce7611b48efae52f373ca2e8421/events "HTTP/1.1 200 OK"
+2026-12-01 14:41:15-05:00 INFO slate.agent: Run run_af909ce7611b48efae52f373ca2e8421: message.interim
+2026-12-01 14:41:15-05:00 INFO slate.agent: Run run_af909ce7611b48efae52f373ca2e8421: message.delta
+2026-12-01 14:41:15-05:00 INFO slate.voice.session: Turn f30f39a6cb7946bd dropped its preamble; the answer is here
+2026-12-01 14:41:15-05:00 INFO slate.agent: Run run_af909ce7611b48efae52f373ca2e8421: reasoning.available
+2026-12-01 14:41:15-05:00 INFO slate.agent: Run run_af909ce7611b48efae52f373ca2e8421: run.completed
+2026-12-01 14:41:15-05:00 INFO httpx: HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_af909ce7611b48efae52f373ca2e8421 "HTTP/1.1 200 OK"
+2026-12-01 14:41:16-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 14:41:16-05:00 INFO slate.agent: Run run_4f84dd56d2564786b4dbbc3905d29582: message.delta
+2026-12-01 14:41:17-05:00 INFO slate.agent: Run run_4f84dd56d2564786b4dbbc3905d29582: reasoning.available
+2026-12-01 14:41:17-05:00 INFO slate.agent: Run run_4f84dd56d2564786b4dbbc3905d29582: run.completed
+2026-12-01 14:41:17-05:00 INFO httpx: HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_4f84dd56d2564786b4dbbc3905d29582 "HTTP/1.1 200 OK"
+2026-12-01 14:41:17-05:00 INFO slate.tasks.ledger: slate.tasks.ledger: task t91a96663b0fe81d365e9ae15d5bd4783 finished 
+2026-12-01 14:41:17-05:00 INFO slate.tasks: slate.tasks: t91a96663b0fe81d365e9ae15d5bd4783 ended finished (None)
+2026-12-01 14:41:17-05:00 INFO slate.tasks: slate.tasks: delivering dt5ab23881ecb1e0b9f5ec3c91ac40abfa-138
+2026-12-01 14:41:17-05:00 INFO slate.tasks: slate.tasks: delivery dt5ab23881ecb1e0b9f5ec3c91ac40abfa-138 ended busy
+2026-12-01 14:41:18-05:00 INFO slate.tasks: slate.tasks: delivering dt5ab23881ecb1e0b9f5ec3c91ac40abfa-138
+2026-12-01 14:41:18-05:00 INFO slate.tasks: slate.tasks: delivery dt5ab23881ecb1e0b9f5ec3c91ac40abfa-138 ended busy
+2026-12-01 14:41:23-05:00 INFO slate.voice.session: Speech played for turn f30f39a6cb7946bd
+2026-12-01 14:41:23-05:00 INFO slate.tasks: slate.tasks: delivering dt5ab23881ecb1e0b9f5ec3c91ac40abfa-138
+2026-12-01 14:41:23-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 14:41:24-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 14:41:24-05:00 INFO slate.tasks: slate.tasks: delivery dt5ab23881ecb1e0b9f5ec3c91ac40abfa-138 ended cancelled
+2026-12-01 14:41:24-05:00 INFO slate.voice.session: Transcription started for turn 36c46de1ed2141f4
+2026-12-01 14:41:24-05:00 INFO slate.tasks.ledger: slate.tasks.ledger: task t5ab23881ecb1e0b9f5ec3c91ac40abfa delivery 138 cancelled
+2026-12-01 14:41:29-05:00 INFO slate.voice.session: Transcription finished for turn 36c46de1ed2141f4
+2026-12-01 14:41:29-05:00 INFO httpx: HTTP Request: POST http://127.0.0.1:8642/v1/runs "HTTP/1.1 202 Accepted"
+2026-12-01 14:41:29-05:00 INFO slate.agent: Run run_7e27b4cf3ed2483c9fc5cc93f43b1674 started: session=api_1796153704_f981c0b5 provider=openai-codex model=gpt-6.1-sol
+2026-12-01 14:41:29-05:00 INFO httpx: HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_7e27b4cf3ed2483c9fc5cc93f43b1674/events "HTTP/1.1 200 OK"
+2026-12-01 14:41:33-05:00 INFO slate.agent: Run run_7e27b4cf3ed2483c9fc5cc93f43b1674: message.interim
+2026-12-01 14:41:33-05:00 INFO slate.agent: Run run_7e27b4cf3ed2483c9fc5cc93f43b1674: tool.started
+2026-12-01 14:41:33-05:00 INFO slate.voice.session: Turn 36c46de1ed2141f4 says its preamble before memory
+2026-12-01 14:41:33-05:00 INFO slate.agent: Run run_7e27b4cf3ed2483c9fc5cc93f43b1674: tool.completed
+2026-12-01 14:41:34-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 14:41:34-05:00 INFO slate.tasks: slate.tasks: delivering dt5ab23881ecb1e0b9f5ec3c91ac40abfa-139
+2026-12-01 14:41:34-05:00 INFO slate.tasks: slate.tasks: delivery dt5ab23881ecb1e0b9f5ec3c91ac40abfa-139 ended busy
+2026-12-01 14:41:38-05:00 INFO slate.agent: Run run_7e27b4cf3ed2483c9fc5cc93f43b1674: message.delta
+2026-12-01 14:41:38-05:00 INFO slate.agent: Run run_7e27b4cf3ed2483c9fc5cc93f43b1674: reasoning.available
+2026-12-01 14:41:38-05:00 INFO slate.agent: Run run_7e27b4cf3ed2483c9fc5cc93f43b1674: run.completed
+2026-12-01 14:41:38-05:00 INFO httpx: HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_7e27b4cf3ed2483c9fc5cc93f43b1674 "HTTP/1.1 200 OK"
+2026-12-01 14:41:39-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 14:41:42-05:00 2026-12-01 19:41:42,057 WARNING gateway.run: Shutdown context: signal=SIGINT under_systemd=no parent_pid=2 parent_name=python loadavg_1m=0.00
+2026-12-01 14:41:42-05:00 INFO slate.voice.session: Device 43dac881ce744aa39fc94a798b83ddce disconnected
+2026-12-01 14:41:42-05:00 2026-12-01 19:41:42,092 WARNING gateway.run: Shutdown context: signal=SIGTERM under_systemd=no parent_pid=2 parent_name=python loadavg_1m=0.00
+2026-12-01 14:41:42-05:00 INFO:     Shutting down
+2026-12-01 14:41:42-05:00 slate.browser: authenticated Modal Chromium ready (sb-vh8QqKKmsTeEbWH9xHUyzy); run make browser-stop when done
+2026-12-01 14:41:42-05:00 slate.browser: Modal Chromium stopped
+2026-12-01 14:41:42-05:00 INFO:     Waiting for application shutdown.
+2026-12-01 14:41:42-05:00 INFO:     Application shutdown complete.
+2026-12-01 14:41:42-05:00 INFO:     Finished server process [255]
+2026-12-01 14:41:45-05:00 INFO:slate.cloud:slate.cloud: saved Hermes state to the volume
+2026-12-01 14:41:46-05:00 Container terminated due to preemption. Your Function will be restarted with the same input. For more details, see https://modal.com/docs/guide/preemption
+2026-12-01 14:41:46-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 414.9 s)
+2026-12-01 14:41:50-05:00 /pkg/modal/client.py:278: UserWarning: The following credential settings are ignored inside containers: MODAL_TOKEN_ID, MODAL_TOKEN_SECRET
+2026-12-01 14:41:50-05:00   warnings.warn(
+2026-12-01 14:41:54-05:00 INFO:slate.cloud:slate.cloud: restored Hermes state from the volume
+2026-12-01 14:41:55-05:00 ⚠ install out of sync (ffmpeg: not installed or outdated; node: not installed or outdated; npm: not installed or outdated; ripgrep: not installed or outdated) — this unknown-managed install must rebuild the artifact to fix
+2026-12-01 14:41:56-05:00 /pkg/modal/client.py:278: UserWarning: The following credential settings are ignored inside containers: MODAL_TOKEN_ID, MODAL_TOKEN_SECRET
+2026-12-01 14:41:56-05:00   warnings.warn(
+2026-12-01 14:41:59-05:00 ┌─────────────────────────────────────────────────────────┐
+2026-12-01 14:41:59-05:00 │           ☤ Hermes Gateway Starting...                 │
+2026-12-01 14:41:59-05:00 ├─────────────────────────────────────────────────────────┤
+2026-12-01 14:41:59-05:00 │  Messaging platforms + cron scheduler                    │
+2026-12-01 14:41:59-05:00 │  Press Ctrl+C to stop                                   │
+2026-12-01 14:41:59-05:00 └─────────────────────────────────────────────────────────┘
+2026-12-01 14:41:59-05:00 
+2026-12-01 14:42:03-05:00 INFO:httpx:HTTP Request: GET https://a-ta-01m8sj1k4cpmqeg1aebfhqn2ms-jjfyt-9t00u7sv37vyceu0ybgzl03q9.w.modal.host/json/version "HTTP/1.1 401 Unauthorized"
+2026-12-01 14:42:03-05:00 INFO:httpx:HTTP Request: GET https://a-ta-01m8sj1k4cpmqeg1aebfhqn2ms-jjfyt-9t00u7sv37vyceu0ybgzl03q9.w.modal.host/json/version "HTTP/1.1 200 OK"
+2026-12-01 14:42:07-05:00 INFO:slate.cloud:slate.cloud: Hermes gateway ready
+2026-12-01 14:42:07-05:00 INFO:httpx:HTTP Request: POST http://127.0.0.1:8642/api/sessions "HTTP/1.1 201 Created"
+2026-12-01 14:42:08-05:00 INFO:httpx:HTTP Request: POST http://127.0.0.1:8642/v1/runs "HTTP/1.1 202 Accepted"
+2026-12-01 14:42:08-05:00 INFO:slate.agent:Run run_0cfdd3a36c1644f29aeccceab6c82d0b started: session=api_1796154127_f4d0e959 provider=openai-codex model=gpt-6.1-sol
+2026-12-01 14:42:08-05:00 ⚠ install out of sync (ffmpeg: not installed or outdated; node: not installed or outdated; npm: not installed or outdated; ripgrep: not installed or outdated) — this unknown-managed install must rebuild the artifact to fix
+2026-12-01 14:42:09-05:00 → Using web dist from HERMES_WEB_DIST: /opt/hermes-web
+2026-12-01 14:42:12-05:00 HERMES_DASHBOARD_READY port=9119
+2026-12-01 14:42:12-05:00   Hermes Web UI → http://0.0.0.0:9119
+2026-12-01 14:42:12-05:00 INFO:httpx:HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_0cfdd3a36c1644f29aeccceab6c82d0b/events "HTTP/1.1 200 OK"
+2026-12-01 14:42:21-05:00 INFO:slate.agent:Run run_0cfdd3a36c1644f29aeccceab6c82d0b: message.delta
+2026-12-01 14:42:21-05:00 INFO:slate.agent:Run run_0cfdd3a36c1644f29aeccceab6c82d0b: reasoning.available
+2026-12-01 14:42:21-05:00 INFO:slate.agent:Run run_0cfdd3a36c1644f29aeccceab6c82d0b: run.completed
+2026-12-01 14:42:21-05:00 INFO:httpx:HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_0cfdd3a36c1644f29aeccceab6c82d0b "HTTP/1.1 200 OK"
+2026-12-01 14:42:21-05:00 INFO:slate.cloud:slate.cloud: Hermes warm-up took 13.6 s
+2026-12-01 14:42:24-05:00 INFO:     Started server process [253]
+2026-12-01 14:42:24-05:00 INFO:     Waiting for application startup.
+2026-12-01 14:42:24-05:00 INFO slate.tasks.store: slate.tasks.store: ledger in Modal Dict slate-lat-exp-ledger
+2026-12-01 14:42:24-05:00 /pkg/modal/client.py:278: UserWarning: The following credential settings are ignored inside containers: MODAL_TOKEN_ID, MODAL_TOKEN_SECRET
+2026-12-01 14:42:24-05:00   warnings.warn(
+2026-12-01 14:42:31-05:00 INFO slate.tasks: slate.tasks: kept 30 ledger records from expiring
+2026-12-01 14:42:31-05:00 INFO slate.tasks: slate.tasks: started on boot 5396d8d67ca745f198261dcc606f1339
+2026-12-01 14:42:31-05:00 INFO slate.tasks.store: slate.tasks.store: ledger in file /data/slate/devices.json
+2026-12-01 14:42:31-05:00 INFO:     Application startup complete.
+2026-12-01 14:42:31-05:00 INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+2026-12-01 14:42:31-05:00 INFO:slate.cloud:slate.cloud: exposing the Hermes API behind its key
+2026-12-01 14:42:31-05:00 INFO:slate.cloud:slate.cloud: exposing the Hermes dashboard behind its login

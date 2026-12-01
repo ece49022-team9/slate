@@ -1,0 +1,57 @@
+env -u MODAL_TOKEN_ID -u MODAL_TOKEN_SECRET -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u http_proxy -u https_proxy -u all_proxy MODAL_PROFILE=sudarshan-1 SLATE_APP=slate-lat-exp PYTHONPATH=scripts uv run python -u -m scripts.profile_turns --runs 5 --output /tmp/lat-a/search.jsonl
+quick: transcript 961 ms, first audio 3292 ms, '7 plus 5 is 12.'
+lookup: transcript 896 ms, first audio 4079 ms, 'West Lafayette is clear and 48 degrees Fahrenheit, feeling l'
+news: transcript 889 ms, first audio 3676 ms, 'The Seattle Seahawks won Super Bowl 60, beating the New Engl'
+store: transcript 958 ms, first audio 4688 ms, 'Saved.'
+device_action: transcript 915 ms, first audio 5070 ms, 'The orb is blue.'
+approval_action: transcript 887 ms, first audio 9908 ms, 'Slate needs your OK: Run a terminal command: python -c "from'
+background: transcript 906 ms, first audio 6828 ms, 'Started in the background: Texas largest cities population t'
+schedule: transcript 957 ms, first audio 4766 ms, 'Scheduled: Stretch reminder. It runs in about 20 minutes. OK'
+quick: transcript 983 ms, first audio 3631 ms, '8 plus 9 is 17.'
+lookup: transcript 838 ms, first audio 3815 ms, 'The latest observation at Chicago Midway was mostly cloudy a'
+news: transcript 910 ms, first audio 5135 ms, 'Kimi Antonelli won the most recent Formula One race, the Qat'
+store: transcript 904 ms, first audio 5485 ms, 'Saved.'
+device_action: transcript 961 ms, first audio 4398 ms, 'The orb is green.'
+approval_action: transcript 940 ms, first audio 5066 ms, 'Slate needs your OK: Run a terminal command: python -c "from'
+background: transcript 909 ms, first audio 8450 ms, 'Started in the background: California largest cities populat'
+schedule: transcript 891 ms, first audio 4874 ms, 'Scheduled: Drink water reminder. It runs in about 21 minutes'
+quick: transcript 906 ms, first audio 3331 ms, '12 plus 4 is 16.'
+lookup: transcript 948 ms, first audio 4489 ms, 'Denver’s latest estimate is clear and 57 degrees Fahrenheit,'
+news: transcript 876 ms, first audio 3954 ms, 'The Pacers lost to the Chicago Bulls, 108 to 107, in their m'
+store: transcript 936 ms, first audio 4050 ms, 'Saved.'
+device_action: transcript 893 ms, first audio 5858 ms, 'The orb is purple.'
+approval_action: transcript 874 ms, first audio 6110 ms, 'Slate needs your OK: Run a terminal command: python -c "from'
+background: transcript 806 ms, first audio 6704 ms, 'Started in the background: Florida largest cities population'
+schedule: transcript 869 ms, first audio 5595 ms, 'Scheduled: Check the oven. It runs in about 22 minutes. OK.'
+quick: transcript 855 ms, first audio 3735 ms, '6 plus 7 is 13.'
+lookup: transcript 901 ms, first audio 4064 ms, 'Boston is 44 degrees Fahrenheit with a few clouds, feeling l'
+news: transcript 962 ms, first audio 4013 ms, 'The Seattle Seahawks won Super Bowl 60, beating the New Engl'
+store: transcript 918 ms, first audio 4215 ms, 'Saved.'
+device_action: transcript 867 ms, first audio 4848 ms, 'The orb is orange.'
+approval_action: transcript 878 ms, first audio 4963 ms, 'Slate needs your OK: Run a terminal command: python -c "from'
+background: transcript 941 ms, first audio 12640 ms, "I couldn't save that task, so it has not started. I couldn’t"
+schedule: transcript 858 ms, first audio 4861 ms, 'Scheduled: Call Mom reminder. It runs in about 23 minutes. O'
+quick: transcript 970 ms, first audio 4000 ms, '15 plus 3 is 18.'
+lookup: transcript 895 ms, first audio 5305 ms, 'Seattle is overcast and 50 degrees Fahrenheit, feeling like '
+news: transcript 1025 ms, first audio 4943 ms, 'Kimi Antonelli won the Qatar Grand Prix on November 29, driv'
+store: transcript 826 ms, first audio 5924 ms, 'Saved.'
+device_action: transcript 921 ms, first audio 9453 ms, 'The orb is red.'
+approval_action: transcript 935 ms, first audio 5428 ms, 'Slate needs your OK: Run a terminal command: python -c "from'
+background: transcript 978 ms, first audio 9106 ms, "I couldn't save that task, so it has not started. I couldn’t"
+schedule: transcript 997 ms, first audio 5599 ms, 'Scheduled: Take a break reminder. It runs in about 24 minute'
+recall: transcript 869 ms, first audio 3085 ms, 'Your bike lock code is 2761.'
+recall: transcript 904 ms, first audio 2693 ms, 'Your gym locker number is 8555.'
+recall: transcript 903 ms, first audio 3309 ms, 'Your storage unit number is 7228.'
+recall: transcript 897 ms, first audio 3040 ms, 'Your mailbox number is 8489.'
+recall: transcript 805 ms, first audio 3007 ms, 'Your luggage lock code is 3317.'
+| Turn type | Runs | Transcript s | Agent first words s | First audio s | Over 10 s | Correct |
+|---|---|---|---|---|---|---|
+| quick | 5 | 1.0 (0.9 to 1.0) | 3.3 (3.0 to 3.7) | 3.6 (3.3 to 4.0) | 0 | 5/5 |
+| lookup | 5 | 0.9 (0.8 to 0.9) | 3.9 (3.6 to 5.1) | 4.1 (3.8 to 5.3) | 0 | 5/5 |
+| news | 5 | 0.9 (0.9 to 1.0) | 3.7 (3.4 to 4.9) | 4.0 (3.7 to 5.1) | 0 | 5/5 |
+| store | 5 | 0.9 (0.8 to 1.0) | 4.5 (3.8 to 5.7) | 4.7 (4.0 to 5.9) | 0 | 5/5 |
+| device_action | 5 | 0.9 (0.9 to 1.0) | 4.9 (4.2 to 9.2) | 5.1 (4.4 to 9.5) | 0 | 5/5 |
+| approval_action | 5 | 0.9 (0.9 to 0.9) | 5.2 (4.8 to 9.6) | 5.4 (5.0 to 9.9) | 0 | 5/5 |
+| background | 5 | 0.9 (0.8 to 1.0) | 8.1 (6.4 to 12.4) | 8.4 (6.7 to 12.6) | 1 | 3/5 |
+| schedule | 5 | 0.9 (0.9 to 1.0) | 4.6 (4.4 to 5.3) | 4.9 (4.8 to 5.6) | 0 | 5/5 |
+| recall | 5 | 0.9 (0.8 to 0.9) | 2.8 (2.4 to 3.0) | 3.0 (2.7 to 3.3) | 0 | 5/5 |

@@ -1,0 +1,49 @@
+env -u MODAL_TOKEN_ID -u MODAL_TOKEN_SECRET -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u http_proxy -u https_proxy -u all_proxy MODAL_PROFILE=sudarshan-1 SLATE_APP=slate-lat-exp PYTHONPATH=scripts uv run python -u -m scripts.profile_turns --runs 5 --output /tmp/lat-a/final.jsonl
+quick: transcript 547 ms, first audio 4550 ms, '7 plus 5 is 12.'
+lookup: transcript 520 ms, first audio 7109 ms, 'It’s partly sunny and 45 degrees Fahrenheit in West Lafayett'
+news: transcript 620 ms, first audio 11909 ms, 'The Seattle Seahawks won Super Bowl 60 on February 8, 2026, '
+store: transcript 530 ms, first audio 4663 ms, 'I’ve updated your bike lock code to 5997.'
+device_action: transcript 600 ms, first audio 4481 ms, 'The orb is now blue.'
+approval_action: transcript 491 ms, first audio 6885 ms, "Slate needs your OK: Run a terminal command: python -c 'from"
+background: transcript 542 ms, first audio 7257 ms, 'Started in the background: Texas largest city populations. I'
+schedule: transcript 546 ms, first audio 8507 ms, 'Scheduled: Stretch reminder. It runs in about 20 minutes. OK'
+quick: transcript 507 ms, first audio 3701 ms, '8 plus 9 is 17.'
+lookup: transcript 558 ms, first audio 6130 ms, 'It’s mostly cloudy and 45 degrees Fahrenheit in Chicago righ'
+news: transcript 555 ms, first audio 15761 ms, 'Kimi Antonelli won the most recent Formula One race, the Qat'
+store: transcript 588 ms, first audio 4698 ms, 'I’ve updated your gym locker number to 5581.'
+device_action: transcript 568 ms, first audio 6449 ms, 'The orb is now green.'
+approval_action: transcript 571 ms, first audio 5141 ms, "Slate needs your OK: Run a terminal command: python -c 'from"
+background: transcript 590 ms, first audio 7086 ms, 'Started in the background: California largest city populatio'
+schedule: transcript 515 ms, first audio 5587 ms, 'Scheduled: Drink water reminder. It runs in about 21 minutes'
+quick: transcript 533 ms, first audio 4299 ms, '12 plus 4 is 16.'
+lookup: transcript 605 ms, first audio 8476 ms, 'It’s partly sunny and 54 degrees Fahrenheit in Denver right '
+news: transcript 595 ms, first audio 7072 ms, 'The Pacers lost to the Chicago Bulls, 108–107, in their last'
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/Users/sudarshan/.blob/worktrees/slate-51881776/scripts/profile_turns.py", line 282, in <module>
+    main()
+  File "/Users/sudarshan/.blob/worktrees/slate-51881776/scripts/profile_turns.py", line 277, in main
+    turns = asyncio.run(profile(kinds, args.runs, args.output))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sudarshan/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/Users/sudarshan/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sudarshan/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/Users/sudarshan/.blob/worktrees/slate-51881776/scripts/profile_turns.py", line 253, in profile
+    keep(await talk(device, ask))
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sudarshan/.blob/worktrees/slate-51881776/scripts/profile_turns.py", line 184, in talk
+    events = await device.talk(pcm, 300)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sudarshan/.blob/worktrees/slate-51881776/server/slate/voice/device.py", line 432, in talk
+    await self.wait(ended, seconds)
+  File "/Users/sudarshan/.blob/worktrees/slate-51881776/server/slate/voice/device.py", line 399, in wait
+    raise TimeoutError("slate.device: waited too long")
+TimeoutError: slate.device: waited too long
+make: *** [profile] Error 1

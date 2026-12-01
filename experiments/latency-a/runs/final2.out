@@ -1,0 +1,39 @@
+env -u MODAL_TOKEN_ID -u MODAL_TOKEN_SECRET -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u http_proxy -u https_proxy -u all_proxy MODAL_PROFILE=sudarshan-1 SLATE_APP=slate-lat-exp PYTHONPATH=scripts uv run python -u -m scripts.profile_turns --runs 3 --output /tmp/lat-a/final2.jsonl
+quick: transcript 757 ms, first audio 3724 ms, '7 plus 5 is 12.'
+lookup: transcript 811 ms, first audio 6772 ms, 'It’s mostly sunny in West Lafayette right now, 45 degrees Fa'
+news: transcript 822 ms, first audio 10634 ms, 'The Seattle Seahawks won the most recent Super Bowl, beating'
+store: transcript 823 ms, first audio 4840 ms, 'Your bike lock code is saved.'
+device_action: transcript 783 ms, first audio 4865 ms, 'The orb is blue.'
+approval_action: transcript 879 ms, first audio 6803 ms, 'Slate needs your OK: Run a terminal command: python -c "from'
+background: transcript 755 ms, first audio 7432 ms, 'Started in the background: Texas largest cities population t'
+schedule: transcript 783 ms, first audio 5277 ms, 'Scheduled: Stretch reminder. It runs in about 20 minutes. OK'
+quick: transcript 854 ms, first audio 4057 ms, '8 plus 9 is 17.'
+lookup: transcript 778 ms, first audio 8292 ms, 'It’s mostly cloudy in Chicago right now, 43 degrees Fahrenhe'
+news: transcript 740 ms, first audio 9770 ms, 'Kimi Antonelli won the most recent Formula One race, the Qat'
+store: transcript 753 ms, first audio 4881 ms, 'Saved.'
+device_action: transcript 823 ms, first audio 5513 ms, 'The orb is green.'
+approval_action: transcript 824 ms, first audio 5321 ms, 'Slate needs your OK: Run a terminal command: python -c "from'
+background: transcript 849 ms, first audio 7759 ms, 'Started in the background: California largest cities populat'
+schedule: transcript 812 ms, first audio 5518 ms, 'Scheduled: Drink water reminder. It runs in about 21 minutes'
+quick: transcript 780 ms, first audio 3778 ms, '12 plus 4 is 16.'
+lookup: transcript 803 ms, first audio 6295 ms, 'It’s partly sunny in Denver right now, 55 degrees Fahrenheit'
+news: transcript 777 ms, first audio 7374 ms, 'The Pacers lost to the Chicago Bulls, 108 to 107, on Novembe'
+store: transcript 750 ms, first audio 5078 ms, 'Saved.'
+device_action: transcript 795 ms, first audio 5381 ms, 'The orb is purple.'
+approval_action: transcript 805 ms, first audio 5856 ms, 'Slate needs your OK: Run a terminal command: python -c "from'
+background: transcript 720 ms, first audio 8633 ms, 'Started in the background: Florida largest cities population'
+schedule: transcript 766 ms, first audio 5592 ms, 'Scheduled: Check oven reminder. It runs in about 22 minutes.'
+recall: transcript 787 ms, first audio 4183 ms, 'Your bike lock code is 7360.'
+recall: transcript 807 ms, first audio 4717 ms, 'Your gym locker number is 2076.'
+recall: transcript 803 ms, first audio 3690 ms, 'Your storage unit number is 2379.'
+| Turn type | Runs | Transcript s | Agent first words s | First audio s | Over 10 s | Correct |
+|---|---|---|---|---|---|---|
+| quick | 3 | 0.8 (0.8 to 0.9) | 3.2 (3.2 to 3.4) | 3.8 (3.7 to 4.1) | 0 | 3/3 |
+| lookup | 3 | 0.8 (0.8 to 0.8) | 6.1 (5.6 to 7.7) | 6.8 (6.3 to 8.3) | 0 | 3/3 |
+| news | 3 | 0.8 (0.7 to 0.8) | 9.3 (6.8 to 10.2) | 9.8 (7.4 to 10.6) | 1 | 3/3 |
+| store | 3 | 0.8 (0.8 to 0.8) | 4.5 (4.4 to 4.6) | 4.9 (4.8 to 5.1) | 0 | 3/3 |
+| device_action | 3 | 0.8 (0.8 to 0.8) | 5.0 (4.5 to 5.1) | 5.4 (4.9 to 5.5) | 0 | 3/3 |
+| approval_action | 3 | 0.8 (0.8 to 0.9) | 5.5 (4.9 to 6.3) | 5.9 (5.3 to 6.8) | 0 | 3/3 |
+| background | 3 | 0.8 (0.7 to 0.8) | 7.3 (7.0 to 8.2) | 7.8 (7.4 to 8.6) | 0 | 3/3 |
+| schedule | 3 | 0.8 (0.8 to 0.8) | 5.1 (4.8 to 5.1) | 5.5 (5.3 to 5.6) | 0 | 3/3 |
+| recall | 3 | 0.8 (0.8 to 0.8) | 3.6 (3.1 to 4.1) | 4.2 (3.7 to 4.7) | 0 | 3/3 |

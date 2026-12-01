@@ -1,0 +1,49 @@
+start {"url": "https://sudarshan-1--slate-lat-exp-slate-serve.us-east.modal.run", "which": ["quick", "lookup", "store", "orb", "approval", "background", "schedule", "recall"], "runs": 5}
+turn {"type": "warmup", "said": "What is two plus two?", "transcript": "What is 2 plus 2?", "reply": "2 plus 2 is 4.", "outcome": "completed", "tools": [], "transcript_ms": 17520, "first_words_ms": 20941, "first_audio_ms": 21590, "final_ms": 23028, "approval_ms": null, "correct": null, "turn_id": "0b5069492dee4384"}
+turn {"type": "quick", "said": "What is seven plus five?", "transcript": "What is 7 plus 5?", "reply": "7 plus 5 is 12.", "outcome": "completed", "tools": [], "transcript_ms": 854, "first_words_ms": 5472, "first_audio_ms": 5972, "final_ms": 8636, "approval_ms": null, "correct": null, "turn_id": "a6681a19ce794b98"}
+turn {"type": "lookup", "said": "What's the weather in West Lafayette, Indiana right now?", "transcript": "What's the weather in West Lafayette, Indiana right now?", "reply": "It\u2019s mostly sunny and 44 degrees Fahrenheit, or 7 degrees Celsius, in West Lafayette right now.", "outcome": "completed", "tools": [], "transcript_ms": 788, "first_words_ms": 7620, "first_audio_ms": 8069, "final_ms": 14483, 
+turn {"type": "store", "said": "Please remember that my luggage lock code is 3 3 0 9.", "transcript": "Please remember that my luggage lock code is 3309.", "reply": "I\u2019ve saved your luggage lock code as 3309.", "outcome": "completed", "tools": [["memory", 6383]], "transcript_ms": 827, "first_words_ms": 6388, "first_audio_ms": 6693, "final_ms": 13481, "approval_ms": null, "correct": null, "turn_id"
+turn {"type": "device_action", "said": "Make the orb blue.", "transcript": "Make the orb blue.", "reply": "The orb is blue now.", "outcome": "completed", "tools": [["mcp__slate_device__execute_device_code", 5337]], "transcript_ms": 757, "first_words_ms": 5345, "first_audio_ms": 5664, "final_ms": 11207, "approval_ms": null, "correct": null, "turn_id": "f37cbc37ebae44fa"}
+denying {"command": "Run a terminal command: python -c \"from pathlib import Path; p=Path('Note Zero'); p.write_text('hello');"}
+turn {"type": "approval_action", "said": "Use the terminal to create a file called note0.txt that says hello.", "transcript": "Use the terminal to create a file called Note Zero. Text that says hello.", "reply": "Slate needs your OK: Run a terminal command: python -c \"from pathlib import Path; p=Path('Note Zero'); p.write_text('hello');. Press approve on Slate to allow it, or decline it. That didn't w
+turn {"type": "background", "said": "In the background, look up the populations of the three largest cities in Texas and add them up. This is read only.", "transcript": "In the background, look up the populations of the three largest cities in Texas and add them up. This is red only.", "reply": "Started in the background: Texas largest cities population total. I'll tell you when it's done. OK.", "outco
+turn {"type": "schedule", "said": "Remind me in 20 minutes to stretch.", "transcript": "Remind me in 20 minutes to stretch.", "reply": "Scheduled: Stretch reminder. It runs in about 20 minutes. OK.", "outcome": "completed", "tools": [["mcp__slate_device__schedule_task", 4697]], "transcript_ms": 780, "first_words_ms": 4751, "first_audio_ms": 5063, "final_ms": 9191, "approval_ms": null, "correct": null, 
+turn {"type": "quick", "said": "What is eight plus nine?", "transcript": "What is 8 plus 9?", "reply": "8 plus 9 is 17.", "outcome": "completed", "tools": [], "transcript_ms": 745, "first_words_ms": 2984, "first_audio_ms": 3492, "final_ms": 6869, "approval_ms": null, "correct": null, "turn_id": "c37f5f7181d54c3d"}
+turn {"type": "lookup", "said": "What's the weather in Chicago right now?", "transcript": "What's the weather in Chicago right now?", "reply": "It\u2019s mostly cloudy and 45 degrees Fahrenheit, or 7 degrees Celsius, in Chicago right now.", "outcome": "completed", "tools": [], "transcript_ms": 669, "first_words_ms": 5723, "first_audio_ms": 6258, "final_ms": 12816, "approval_ms": null, "correct": null, 
+turn {"type": "store", "said": "Please remember that my storage unit number is 6 9 7 2.", "transcript": "Please remember that my storage unit number is 6972.", "reply": "I\u2019ve saved your storage unit number as 6972.", "outcome": "completed", "tools": [["memory", 4542]], "transcript_ms": 739, "first_words_ms": 4542, "first_audio_ms": 4921, "final_ms": 11776, "approval_ms": null, "correct": null, "tu
+turn {"type": "device_action", "said": "Make the orb green.", "transcript": "Make the orb green.", "reply": "The orb is green now.", "outcome": "completed", "tools": [["mcp__slate_device__execute_device_code", 5500]], "transcript_ms": 702, "first_words_ms": 5508, "first_audio_ms": 5855, "final_ms": 10275, "approval_ms": null, "correct": null, "turn_id": "b127e3e6bb534907"}
+denying {"command": "Run a terminal command: python -c \"from pathlib import Path; p=Path('Note 1'); p.write_text('hello'); pr"}
+turn {"type": "approval_action", "said": "Use the terminal to create a file called note1.txt that says hello.", "transcript": "Use the terminal to create a file called Note 1. Text that says hello.", "reply": "Slate needs your OK: Run a terminal command: python -c \"from pathlib import Path; p=Path('Note 1'); p.write_text('hello'); pr. Press approve on Slate to allow it, or decline it. That didn't work
+turn {"type": "background", "said": "In the background, look up the populations of the three largest cities in California and add them up. This is read only.", "transcript": "In the background, look up the populations of the three largest cities in California and add them up. This is red only.", "reply": "Started in the background: California largest cities population total. I'll tell you when it's don
+turn {"type": "schedule", "said": "Remind me in 21 minutes to drink water.", "transcript": "Remind me in 21 minutes to drink water.", "reply": "Scheduled: Drink water reminder. It runs in about 21 minutes. OK.", "outcome": "completed", "tools": [["mcp__slate_device__schedule_task", 5668]], "transcript_ms": 411, "first_words_ms": 5718, "first_audio_ms": 6051, "final_ms": 11378, "approval_ms": null, "cor
+turn {"type": "quick", "said": "What is twelve plus four?", "transcript": "What is 12 plus 4?", "reply": "12 plus 4 is 16.", "outcome": "completed", "tools": [], "transcript_ms": 424, "first_words_ms": 3597, "first_audio_ms": 4153, "final_ms": 6861, "approval_ms": null, "correct": null, "turn_id": "a00f0b487dfb4872"}
+turn {"type": "lookup", "said": "What's the weather in Denver right now?", "transcript": "What's the weather in Denver right now?", "reply": "It\u2019s partly sunny and 52 degrees Fahrenheit, or 11 degrees Celsius, in Denver right now.", "outcome": "completed", "tools": [], "transcript_ms": 431, "first_words_ms": 6335, "first_audio_ms": 6838, "final_ms": 13624, "approval_ms": null, "correct": null, "tu
+turn {"type": "store", "said": "Please remember that my office door code is 6 8 2 6.", "transcript": "Please remember that my office door code is 6826.", "reply": "I\u2019ve saved your office door code as 6826.", "outcome": "completed", "tools": [["memory", 4002]], "transcript_ms": 419, "first_words_ms": 4009, "first_audio_ms": 4360, "final_ms": 12892, "approval_ms": null, "correct": null, "turn_id": "
+Traceback (most recent call last):
+  File "/tmp/lat-a/probe.py", line 140, in <module>
+    asyncio.run(main())
+  File "/Users/sudarshan/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/Users/sudarshan/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sudarshan/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/tmp/lat-a/probe.py", line 117, in main
+    await turn(device, "device_action", f"Make the orb {color}.")
+  File "/tmp/lat-a/probe.py", line 64, in turn
+    events = await device.talk(pcm, seconds)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sudarshan/.blob/worktrees/slate-51881776/server/slate/voice/device.py", line 417, in talk
+    await self.socket.send(pcm[offset : offset + frame])
+  File "/Users/sudarshan/.blob/worktrees/slate-51881776/.venv/lib/python3.12/site-packages/websockets/asyncio/connection.py", line 480, in send
+    async with self.send_context():
+               ^^^^^^^^^^^^^^^^^^^
+  File "/Users/sudarshan/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/contextlib.py", line 210, in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sudarshan/.blob/worktrees/slate-51881776/.venv/lib/python3.12/site-packages/websockets/asyncio/connection.py", line 960, in send_context
+    raise self.protocol.close_exc from original_exc
+websockets.exceptions.ConnectionClosedError: no close frame received or sent

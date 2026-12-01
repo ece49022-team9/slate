@@ -1,0 +1,3 @@
+{"app": "slate-lat-snap-stt", "i": 0, "warm_call_s": 14.86, "model_load_ms": 5183, "transcribe_s": 3.72, "text": "What is 7 plus 5?"}
+{"app": "slate-lat-snap-stt", "i": 1, "warm_call_s": 0.19, "model_load_ms": 5183, "transcribe_s": 14.17, "text": "What is 7 plus 5?"}
+{"app": "slate-lat-snap-stt", "i": 2, "warm_call_s": 5.16, "model_load_ms": 2913, "transcribe_s": 2.81, "text": "What is 7 plus 5?"}
