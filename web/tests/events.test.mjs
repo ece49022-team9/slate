@@ -55,7 +55,7 @@ function world({ seed = 0.5 } = {}) {
     assert.ok(found.length <= 1, 'more than one live socket')
     return found[0] ?? null
   }
-  const fire = name => handlers.get(name)?.()
+  const fire = (name, event) => handlers.get(name)?.(event)
   return { environment, sockets, timers, state, advance, live, current, fire, now: () => now }
 }
 
@@ -197,6 +197,38 @@ test('hidden, offline and signed-out pages close the socket, and showing the pag
   assert.equal(w.timers.size, 0)
 })
 
+test('a reply from the service reopens a closed stream at once, and a failed one does not', () => {
+  const w = world()
+  const stream = new EventStream(w.environment)
+  stream.subscribe(() => {})
+  w.current().onopen()
+  w.current().onclose()
+  assert.equal(w.timers.size, 1)
+  w.fire('window:slate-network', { detail: false })
+  assert.equal(w.sockets.length, 1)
+  w.fire('window:slate-network', { detail: true })
+  assert.equal(w.sockets.length, 2)
+  assert.equal(w.timers.size, 0)
+  w.fire('window:slate-network', { detail: true })
+  assert.equal(w.sockets.length, 2)
+})
+
+test('nothing reconnects while the browser is offline, even when a retry comes due', () => {
+  const w = world()
+  const stream = new EventStream(w.environment)
+  stream.subscribe(() => {})
+  w.current().onclose()
+  w.state.online = false
+  w.advance(10 * RETRY_LONGEST_MS)
+  assert.equal(w.sockets.length, 1)
+  assert.equal(w.timers.size, 0)
+  w.fire('window:slate-network', { detail: true })
+  assert.equal(w.sockets.length, 1)
+  w.state.online = true
+  w.fire('window:online')
+  assert.equal(w.sockets.length, 2)
+})
+
 test('the last listener leaving closes the socket and cancels any retry', () => {
   const w = world()
   const stream = new EventStream(w.environment)
@@ -231,6 +263,8 @@ const action = fc.oneof(
   fc.constant(['show']),
   fc.constant(['offline']),
   fc.constant(['online']),
+  fc.constant(['reached']),
+  fc.constant(['unreached']),
   fc.tuple(fc.constant('event'), fc.integer({ min: 0, max: 1_000_000 })),
   fc.tuple(fc.constant('wait'), fc.integer({ min: 0, max: 2 * SILENT_MS })),
 )
@@ -258,6 +292,8 @@ test('any sequence keeps one live socket at most, opens only when wanted, and de
         else if (kind === 'show') { w.state.visible = true; w.fire('document:visibilitychange') }
         else if (kind === 'offline') { w.state.online = false; w.fire('window:offline') }
         else if (kind === 'online') { w.state.online = true; w.fire('window:online') }
+        else if (kind === 'reached') w.fire('window:slate-network', { detail: true })
+        else if (kind === 'unreached') w.fire('window:slate-network', { detail: false })
         else if (kind === 'event' && socket?.opened) {
           send(socket, { type: 'devices', sequence: value })
           for (let listener = 0; listener < leaves.length; listener++) expected.push(value)
