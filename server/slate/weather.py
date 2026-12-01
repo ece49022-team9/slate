@@ -7,6 +7,7 @@ from typing import Literal
 
 import httpx
 
+from slate.home import Place
 from slate.screen.cards import verdict
 
 logger = logging.getLogger("slate.weather")
@@ -22,6 +23,8 @@ TEXT_LIMIT = 24
 LIST_TITLE_LIMIT = 28
 LIST_SUB_LIMIT = 28
 TEMP = (-99, 199)
+CITY_DECIMALS = 2
+FAHRENHEIT_COUNTRIES = ("united states", "us", "liberia", "myanmar", "belize", "palau")
 Unit = Literal["fahrenheit", "celsius"]
 CONDITIONS = {
     0: ("clear", "Clear"),
@@ -298,6 +301,20 @@ class Weather:
             {"name": name, "count": CANDIDATES, "language": "en", "format": "json"},
         )
         place = choose_place(query, found.get("results") or [])
+        return await self.forecast(place, unit, query)
+
+    async def at_home(self, home: Place, unit: Unit | None = None) -> Forecast:
+        place = {
+            "name": home.city,
+            "admin1": home.region,
+            "country": home.country,
+            "latitude": round(home.latitude, CITY_DECIMALS),
+            "longitude": round(home.longitude, CITY_DECIMALS),
+            "timezone": home.time_zone,
+        }
+        return await self.forecast(place, unit or home_unit(home), "home")
+
+    async def forecast(self, place: dict, unit: Unit, asked: str) -> Forecast:
         data = await self.get(
             FORECAST,
             {
@@ -314,7 +331,7 @@ class Weather:
         forecast = forecast_from(place, data, unit)
         logger.info(
             "slate.weather: %r is %s, %s %s, %s",
-            query,
+            asked,
             forecast.full_place,
             forecast.temp,
             unit,
@@ -418,3 +435,9 @@ def weather_card(turn_id: str, forecasts: list[Forecast]) -> dict | None:
         logger.error("slate.weather: built a card the device would reject: %s", card)
         return None
     return card
+
+
+def home_unit(home: Place) -> Unit:
+    country = home.country.strip().lower()
+    return "fahrenheit" if country in FAHRENHEIT_COUNTRIES else "celsius"
+

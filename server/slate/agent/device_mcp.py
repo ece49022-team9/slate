@@ -146,20 +146,24 @@ def build_server(*, mode: str | None = None) -> MCPServer:
     @server.tool(
         name="get_weather",
         description=(
-            "Look up the current weather and today's forecast for one place from "
-            "Open-Meteo. Pass the opaque scope, the place as a city with its state "
-            "or country when it could be ambiguous (for example Paris, Texas), and "
-            "unit fahrenheit or celsius. Returns the temperature, condition, "
-            "today's high and low, and the next few hours. Slate shows the same "
-            "forecast on its screen, so answer from these numbers. Call it once "
-            "per place."
+            "Look up the current weather and today's forecast from Open-Meteo. "
+            "Pass the opaque scope and, when the user names one, the place as a "
+            "city with its state or country when it could be ambiguous (for "
+            "example Paris, Texas). Leave place empty for this Slate's home. Unit "
+            "is fahrenheit or celsius; leave it empty for the usual unit there. "
+            "Returns the temperature, condition, today's high and low, and the "
+            "next few hours. Slate shows the same forecast on its screen, so "
+            "answer from these numbers. Call it once per place."
         ),
         structured_output=True,
     )
     async def get_weather(
-        scope: str, place: str, unit: str = "fahrenheit"
+        scope: str, place: str = "", unit: str = ""
     ) -> dict[str, Any]:
-        return await ask_slate("/api/weather", scope, {"place": place, "unit": unit})
+        body: dict[str, Any] = {"place": place}
+        if unit:
+            body["unit"] = unit
+        return await ask_slate("/api/weather", scope, body)
 
     @server.tool(
         name="run_python",

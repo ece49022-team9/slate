@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import httpx
 from slate.app import app
+from slate.home import Spot
 from slate.screen.cards import verdict
 from slate.voice.live import BACKEND_CONTEXT, LiveCall
 from slate.weather import GEOCODE, Weather
@@ -36,10 +37,28 @@ def recorded(request: httpx.Request) -> httpx.Response:
     return httpx.Response(200, json=json.loads((FIXTURES / name).read_text()))
 
 
-def use_recorded_weather(client) -> None:
+def use_recorded_weather(client, seen=None) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if seen is not None:
+            seen.append(request)
+        return recorded(request)
+
     client.app.state.weather = Weather(
-        httpx.AsyncClient(transport=httpx.MockTransport(recorded))
+        httpx.AsyncClient(transport=httpx.MockTransport(handler))
     )
+
+
+LAFAYETTE = Spot(
+    city="West Lafayette",
+    region="Indiana",
+    country="United States",
+    latitude=40.425869,
+    longitude=-86.908066,
+).place()
+
+
+def set_home(client, place=LAFAYETTE) -> None:
+    client.portal.call(client.app.state.devices.set_bench_home, place)
 
 
 def scope_of(device_context: str) -> str:
@@ -161,6 +180,60 @@ class SpokenWeatherTurnTests(unittest.TestCase):
             ["transcript", "transcript", "reply", "outcome", "reply"],
         )
         self.assertEqual(sorted(latest), ["reply", "timing", "transcript"])
+
+
+class HomeWeatherTests(unittest.TestCase):
+    def test_no_place_named_uses_the_home_at_city_level(self):
+        agent = AsksWeather(places=("",), reply="It's 57 at home.")
+        seen = []
+        with cloud(agent) as client:
+            use_recorded_weather(client, seen)
+            set_home(client)
+            events = spoken_turn(client)
+        status, told = agent.answers[0]
+        self.assertEqual(status, 200)
+        self.assertEqual(told["place"], "West Lafayette, Indiana, United States")
+        self.assertEqual(told["unit"], "fahrenheit")
+        forecast = [r for r in seen if not str(r.url).startswith(GEOCODE)]
+        self.assertEqual(len(seen), 1)
+        self.assertEqual(forecast[0].url.params["latitude"], "40.43")
+        self.assertEqual(forecast[0].url.params["longitude"], "-86.91")
+        card = next(event for event in events if event["type"] == "card")
+        self.assertEqual(verdict(card), "show")
+        self.assertEqual(card["turn_id"], "turn-weather-1")
+        self.assertEqual(card["data"]["place"], "West Lafayette")
+
+    def test_a_named_place_wins_over_the_home(self):
+        agent = AsksWeather(places=("San Francisco, CA",))
+        with cloud(agent) as client:
+            use_recorded_weather(client)
+            set_home(client)
+            events = spoken_turn(client)
+        card = next(event for event in events if event["type"] == "card")
+        self.assertEqual(card["data"]["place"], "San Francisco")
+
+    def test_no_place_and_no_home_asks_for_a_city_and_sends_no_card(self):
+        agent = AsksWeather(places=("",), reply="Which city are you in?")
+        with cloud(agent) as client:
+            use_recorded_weather(client)
+            events = spoken_turn(client)
+        status, told = agent.answers[0]
+        self.assertEqual(status, 422)
+        self.assertIn("set_home_location", told["detail"])
+        self.assertNotIn("card", [event["type"] for event in events])
+
+    def test_a_home_outside_the_us_defaults_to_celsius(self):
+        paris = Spot(
+            city="Paris", country="France", latitude=48.8534, longitude=2.3488
+        ).place()
+        agent = AsksWeather(places=("",))
+        seen = []
+        with cloud(agent) as client:
+            use_recorded_weather(client, seen)
+            set_home(client, paris)
+            spoken_turn(client)
+        self.assertEqual(seen[0].url.params["temperature_unit"], "celsius")
+        self.assertEqual(agent.answers[0][1]["unit"], "celsius")
 
 
 class WeatherRouteTests(unittest.TestCase):

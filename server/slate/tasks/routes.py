@@ -49,9 +49,15 @@ class OutcomeReport(Body):
     evidence: str = Field(default="", max_length=1000)
 
 
+NO_HOME = (
+    "No place was named and this Slate has no home yet. Ask the user which city, "
+    "then save it with set_home_location."
+)
+
+
 class WeatherRequest(Body):
-    place: str = Field(min_length=1, max_length=120)
-    unit: Literal["fahrenheit", "celsius"] = "fahrenheit"
+    place: str = Field(default="", max_length=120)
+    unit: Literal["fahrenheit", "celsius"] | None = None
 
 
 class HomeRequest(Body):
@@ -134,10 +140,17 @@ async def look_up_weather(
     token: Scoped,
     forecasts: Annotated[Weather, Depends(weather)],
 ) -> dict:
-    if service.scope(token) is None:
+    entry = service.scope(token)
+    if entry is None:
         raise HTTPException(409, "This turn or task has ended")
     try:
-        forecast = await forecasts.lookup(body.place, body.unit)
+        if body.place.strip():
+            forecast = await forecasts.lookup(body.place, body.unit or "fahrenheit")
+        else:
+            home = entry.place or await service.home()
+            if home is None:
+                raise HTTPException(422, NO_HOME)
+            forecast = await forecasts.at_home(home, body.unit)
     except WeatherError as error:
         raise HTTPException(422, str(error)) from error
     try:
