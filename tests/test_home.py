@@ -3,13 +3,15 @@ import json
 import unittest
 import zoneinfo
 from datetime import UTC, datetime, timedelta
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, Mock, patch
 
 import httpx
 from hypothesis import given, settings
 from hypothesis import strategies as st
 from pydantic import ValidationError
 from slate.access.devices import DeviceError, Devices
+from slate.access.routes import save_home
 from slate.agent.agent import Agent
 from slate.home import (
     TOWN_KEYS,
@@ -1019,6 +1021,103 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
             alone = VoiceSession(Socket(), Hello(type="hello"))
             self.assertIsNone(await alone.place())
         self.assertEqual(asked, ["0123456789abcdef", "broken"])
+
+
+PHOENIX = Spot(
+    city="Phoenix", country="United States", latitude=33.45, longitude=-112.07
+).place()
+CHICAGO = Spot(
+    city="Chicago", country="United States", latitude=41.85, longitude=-87.65
+).place()
+
+
+class Resituated:
+    def __init__(self) -> None:
+        self.told: list[str] = []
+
+    def resituate(self, text: str) -> None:
+        self.told.append(text)
+
+
+class SaveHomeTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self) -> None:
+        self.clock = Clock()
+        self.devices = Devices(MemoryStore(), self.clock)
+        self.desk = await self.devices.register("a" * 64, "0" * 12, "Desk")
+        self.kitchen = await self.devices.register("b" * 64, "1" * 12, "Kitchen")
+
+    def connected(self, device_id: str | None, mcu: str | None) -> VoiceSession:
+        with patch(
+            "slate.voice.session.create_agent", return_value=Mock(pending=set())
+        ):
+            session = VoiceSession(
+                Mock(send_text=AsyncMock(), send_bytes=AsyncMock(), close=AsyncMock()),
+                Hello(type="hello", mcu=mcu),
+                homes=self.devices.home,
+            )
+        session.device_id = device_id
+        return session
+
+    def state(self, session: VoiceSession | None) -> SimpleNamespace:
+        return SimpleNamespace(
+            voice=SimpleNamespace(current=session), devices=self.devices
+        )
+
+    def frames(self, session: VoiceSession) -> list[dict]:
+        return [
+            json.loads(call.args[0])
+            for call in session.socket.send_text.await_args_list
+        ]
+
+    async def test_a_browser_voice_tab_never_gets_a_clock_frame(self):
+        tab = self.connected(self.desk, None)
+        saved = await save_home(self.state(tab), self.desk, PHOENIX)
+        self.assertTrue(saved["online"])
+        self.assertEqual(self.frames(tab), [])
+        board = self.connected(self.desk, "esp32s3")
+        await save_home(self.state(board), self.desk, CHICAGO)
+        self.assertEqual(
+            self.frames(board),
+            [{"type": "glance", "tz": "CST6CDT,M3.2.0,M11.1.0", "ttl_s": 60}],
+        )
+
+    async def test_the_operator_slate_follows_the_home_it_borrows(self):
+        await self.devices.set_home(self.desk, CHICAGO)
+        await self.devices.seen(self.kitchen)
+        self.clock.now += 10
+        await self.devices.seen(self.desk)
+        bench = self.connected(None, "esp32s3")
+        self.assertEqual(await bench.place(), CHICAGO)
+        saved = await save_home(self.state(bench), self.kitchen, PHOENIX)
+        self.assertFalse(saved["online"])
+        self.assertEqual(self.frames(bench), [])
+        saved = await save_home(self.state(bench), self.desk, PHOENIX)
+        self.assertFalse(saved["online"])
+        self.assertEqual(self.frames(bench)[-1]["tz"], "MST7")
+        await save_home(self.state(bench), None, CHICAGO)
+        self.assertEqual(self.frames(bench)[-1]["tz"], "CST6CDT,M3.2.0,M11.1.0")
+        sent = len(self.frames(bench))
+        await save_home(self.state(bench), self.desk, CHICAGO)
+        self.assertEqual(len(self.frames(bench)), sent)
+
+    async def test_a_live_call_hears_the_new_home_at_once(self):
+        board = self.connected(self.desk, "esp32s3")
+        board.call = Resituated()
+        await save_home(self.state(board), self.desk, PHOENIX)
+        (told,) = board.call.told
+        self.assertIn("Phoenix, United States", told)
+        self.assertIn("America/Phoenix", told)
+        self.assertNotIn("set_home_location", told)
+
+    async def test_a_save_with_nobody_connected_or_a_closed_session_still_saves(self):
+        saved = await save_home(self.state(None), self.desk, PHOENIX)
+        self.assertFalse(saved["online"])
+        gone = self.connected(self.desk, "esp32s3")
+        gone.closed = True
+        saved = await save_home(self.state(gone), self.desk, CHICAGO)
+        self.assertFalse(saved["online"])
+        self.assertEqual(self.frames(gone), [])
+        self.assertEqual(await self.devices.home(self.desk), CHICAGO)
 
 
 if __name__ == "__main__":

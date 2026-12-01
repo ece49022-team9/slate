@@ -404,6 +404,13 @@ class VoiceSession:
                 }
             )
 
+    async def home_changed(self) -> None:
+        if self.board:
+            await self.send_time_zone()
+        if self.call is not None:
+            place = await self.place()
+            self.call.resituate(situation(place, datetime.now(UTC), "live"))
+
     async def send_time_zone(self) -> None:
         place = await self.place()
         zone = device_time_zone(place.time_zone if place else None)
