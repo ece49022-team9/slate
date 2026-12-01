@@ -163,6 +163,22 @@ class S3BoardTests(unittest.TestCase):
         self.board["device"]["second_oled"]["pins"]["cs"] = 10
         self.assertTrue(self.errors())
 
+    def test_tft_is_portrait_and_flips_only_by_half_turns(self):
+        tft = self.board["device"]["tft"]
+        self.assertIn(
+            "constexpr unsigned TFT_ROTATION = 0;", header(self.board, self.parts)
+        )
+        tft["rotation"] = 2
+        self.assertEqual(self.errors(), [])
+        self.assertIn(
+            "constexpr unsigned TFT_ROTATION = 2;", header(self.board, self.parts)
+        )
+        tft["rotation"] = 1
+        self.assertEqual(
+            [p.message for p in self.errors()],
+            ["rotation 1 is landscape; the enclosure is portrait, so use 0 or 2"],
+        )
+
     def test_tft_replaces_oled_on_the_same_pins(self):
         tft = self.board["device"]["tft"]
         self.assertEqual(tft["pins"], self.board["device"]["oled"]["pins"])
