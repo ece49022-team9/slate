@@ -18,6 +18,9 @@ from slate.wake import (
     EndpointAction,
     Endpointer,
     EndpointSettings,
+    EnergyGate,
+    EnergyGateSettings,
+    EnergyState,
     WakeDetector,
     WakeSettings,
     level_db,
@@ -410,6 +413,52 @@ class LevelTest(unittest.TestCase):
         self.assertAlmostEqual(floors[299], -62.0, places=2)
         self.assertLess(max(floors[300:350]), -58.0)
         self.assertTrue(all(-62.01 <= f <= -25.0 for f in floors))
+
+
+energy_settings = st.builds(
+    EnergyGateSettings,
+    margin_db=st.integers(0, 60).map(lambda q: q / 4),
+    floor_db=st.integers(-320, -120).map(lambda q: q / 4),
+    hangover_frames=st.integers(0, 60),
+    warmup_frames=st.integers(0, 40),
+)
+
+
+class EnergyGateTest(unittest.TestCase):
+    @settings(max_examples=200, deadline=None)
+    @given(
+        energy_settings,
+        st.lists(st.tuples(quarter_db, quarter_db), max_size=200),
+    )
+    def test_device_and_python_energy_gates_agree(self, config, pairs) -> None:
+        values = [
+            config.margin_db,
+            config.floor_db,
+            config.hangover_frames,
+            config.warmup_frames,
+            len(pairs),
+        ]
+        for level, noise in pairs:
+            values += [level, noise]
+        device_states = [int(line) for line in device().run("energy", values)]
+        gate = EnergyGate(config)
+        python_states = [gate.step(level, noise).value for level, noise in pairs]
+        self.assertEqual(device_states, python_states)
+
+    def test_sleeps_when_quiet_wakes_once_and_holds_hangover(self) -> None:
+        config = EnergyGateSettings(
+            margin_db=5.0, floor_db=-64.0, hangover_frames=10, warmup_frames=5
+        )
+        gate = EnergyGate(config)
+        warmup = [gate.step(-55.0, -50.0) for _ in range(5)]
+        self.assertTrue(all(s == EnergyState.ACTIVE for s in warmup))
+        self.assertEqual(gate.step(-55.0, -50.0), EnergyState.QUIET)
+        self.assertEqual(gate.step(-55.0, -50.0), EnergyState.QUIET)
+        self.assertEqual(gate.step(-40.0, -50.0), EnergyState.WAKE)
+        self.assertEqual(gate.step(-40.0, -50.0), EnergyState.ACTIVE)
+        tail = [gate.step(-55.0, -50.0) for _ in range(10)]
+        self.assertTrue(all(s == EnergyState.ACTIVE for s in tail))
+        self.assertEqual(gate.step(-55.0, -50.0), EnergyState.QUIET)
 
 
 class ModelGeneratorTest(unittest.TestCase):

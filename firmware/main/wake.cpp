@@ -24,13 +24,14 @@
 #include "wake_model.h"
 
 static constexpr size_t BUFFER_SAMPLES = MIC_SAMPLE_HZ;
-static constexpr size_t ARENA_BYTES = 40 * 1024;
+static constexpr size_t ARENA_BYTES = 32 * 1024;
 static constexpr size_t VARIABLE_ARENA_BYTES = 1024;
 static constexpr uint32_t REPORT_US = 10000000;
 static constexpr uint32_t SCORE_US = 500000;
 static constexpr int64_t TURN_SETTLE_US = 500000;
 
 static StreamBufferHandle_t buffer;
+static int16_t* preroll;
 static std::atomic<bool> enabled{true};
 static std::atomic<bool> test_mode{false};
 static std::atomic<bool> feeding{false};
@@ -51,6 +52,7 @@ struct Perf {
   uint64_t frontend_us = 0;
   uint32_t frontend_max = 0;
   uint32_t frames = 0;
+  uint32_t skipped = 0;
   int64_t since = 0;
 };
 
@@ -91,7 +93,16 @@ static bool start_model() {
     Serial.println("slate.wake.error: could not register model operators");
     return false;
   }
-  const tflite::Model* model = tflite::GetModel(wake_model_data);
+  const uint8_t* model_bytes = wake_model_data;
+  bool internal_model = false;
+  uint8_t* copy = static_cast<uint8_t*>(
+      heap_caps_aligned_alloc(16, wake_model_size, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+  if (copy) {
+    memcpy(copy, wake_model_data, wake_model_size);
+    model_bytes = copy;
+    internal_model = true;
+  }
+  const tflite::Model* model = tflite::GetModel(model_bytes);
   if (model->version() != TFLITE_SCHEMA_VERSION) {
     Serial.printf("slate.wake.error: model schema %lu, firmware expects %d\n",
                   static_cast<unsigned long>(model->version()), TFLITE_SCHEMA_VERSION);
@@ -137,24 +148,28 @@ static bool start_model() {
     return false;
   }
   stride = uint8_t(input->dims->data[1]);
-  Serial.printf("slate.wake: model %s %u bytes, arena %u of %u bytes in %s, stride %u, cutoff %u, window %u\n",
-                wake_model_name, unsigned(wake_model_size), unsigned(interpreter->arena_used_bytes()),
-                unsigned(ARENA_BYTES), internal_arena ? "internal RAM" : "PSRAM", unsigned(stride),
+  Serial.printf("slate.wake: model %s %u bytes in %s, arena %u of %u bytes in %s, stride %u, "
+                "cutoff %u, window %u\n",
+                wake_model_name, unsigned(wake_model_size),
+                internal_model ? "internal RAM" : "flash",
+                unsigned(interpreter->arena_used_bytes()), unsigned(ARENA_BYTES),
+                internal_arena ? "internal RAM" : "PSRAM", unsigned(stride),
                 unsigned(wake_model_cutoff), unsigned(wake_model_window));
   return true;
 }
 
-static void report(Perf& perf, int64_t now) {
+static void report(Perf& perf, float floor_db, int64_t now) {
   int64_t span = now - perf.since;
   if (span <= 0) return;
   uint64_t busy = perf.infer_us + perf.frontend_us;
   Serial.printf("slate.wake.perf: inferences=%lu infer_us=%lu/%lu frontend_us=%lu/%lu cpu=%.2f%% "
-                "dropped=%lu stack=%u psram_free=%u internal_free=%u\n",
+                "skipped=%lu floor_db=%.1f dropped=%lu stack=%u psram_free=%u internal_free=%u\n",
                 static_cast<unsigned long>(perf.inferences),
                 static_cast<unsigned long>(perf.inferences ? perf.infer_us / perf.inferences : 0),
                 static_cast<unsigned long>(perf.infer_max),
                 static_cast<unsigned long>(perf.frames ? perf.frontend_us / perf.frames : 0),
                 static_cast<unsigned long>(perf.frontend_max), 100.0 * double(busy) / double(span),
+                static_cast<unsigned long>(perf.skipped), floor_db,
                 static_cast<unsigned long>(dropped.exchange(0)),
                 unsigned(uxTaskGetStackHighWaterMark(nullptr)),
                 unsigned(heap_caps_get_free_size(MALLOC_CAP_SPIRAM)),
@@ -170,14 +185,51 @@ static void restart_model(WakeDetector& detector, uint8_t& step) {
   step = 0;
 }
 
+static bool process_hop(const int16_t* samples, WakeDetector& detector, uint8_t& step, Perf& perf,
+                        uint8_t& score) {
+  int64_t started = esp_timer_get_time();
+  size_t used = 0;
+  FrontendOutput features = FrontendProcessSamples(&frontend, samples, WAKE_HOP_SAMPLES, &used);
+  uint32_t frontend_us = uint32_t(esp_timer_get_time() - started);
+  perf.frontend_us += frontend_us;
+  if (frontend_us > perf.frontend_max) perf.frontend_max = frontend_us;
+  ++perf.frames;
+  if (features.size != WAKE_FEATURES) return false;
+  int8_t* slot = input->data.int8 + WAKE_FEATURES * step;
+  for (size_t i = 0; i < WAKE_FEATURES; ++i) slot[i] = wake_quantize(features.values[i]);
+  bool inferred = ++step >= stride;
+  uint8_t probability = 0;
+  if (inferred) {
+    step = 0;
+    started = esp_timer_get_time();
+    if (interpreter->Invoke() != kTfLiteOk) {
+      Serial.println("slate.wake.error: model invoke failed; wake word off");
+      enabled.store(false);
+      return false;
+    }
+    uint32_t infer_us = uint32_t(esp_timer_get_time() - started);
+    perf.infer_us += infer_us;
+    if (infer_us > perf.infer_max) perf.infer_max = infer_us;
+    ++perf.inferences;
+    probability = output->data.uint8[0];
+  }
+  bool heard = detector.step(inferred, probability);
+  uint8_t average = heard ? 255 : detector.average();
+  if (average > score) score = average;
+  return heard;
+}
+
 static void run(void*) {
   WakeDetector detector({wake_model_cutoff, wake_model_window, WAKE_DEFAULTS.warmup});
   Endpointer endpointer(ENDPOINT_DEFAULTS);
+  EnergyGate energy_gate(ENERGY_GATE_DEFAULTS);
   NoiseFloor floor;
   Perf perf;
   perf.since = esp_timer_get_time();
   int16_t hop[WAKE_HOP_SAMPLES];
   size_t filled = 0;
+  size_t preroll_head = 0;
+  size_t preroll_count = 0;
   uint8_t step = 0;
   bool was_armed = false;
   bool turn = false;
@@ -196,6 +248,9 @@ static void run(void*) {
     if (armed && !was_armed) {
       xStreamBufferReset(buffer);
       filled = 0;
+      preroll_head = 0;
+      preroll_count = 0;
+      energy_gate.reset();
       restart_model(detector, step);
     }
     was_armed = armed;
@@ -220,35 +275,26 @@ static void run(void*) {
     }
     if (!armed) continue;
     floor.update(level);
-    int64_t started = esp_timer_get_time();
-    size_t used = 0;
-    FrontendOutput features = FrontendProcessSamples(&frontend, hop, WAKE_HOP_SAMPLES, &used);
-    uint32_t frontend_us = uint32_t(esp_timer_get_time() - started);
-    perf.frontend_us += frontend_us;
-    if (frontend_us > perf.frontend_max) perf.frontend_max = frontend_us;
-    ++perf.frames;
-    if (features.size != WAKE_FEATURES) continue;
-    int8_t* slot = input->data.int8 + WAKE_FEATURES * step;
-    for (size_t i = 0; i < WAKE_FEATURES; ++i) slot[i] = wake_quantize(features.values[i]);
-    bool inferred = ++step >= stride;
-    uint8_t probability = 0;
-    if (inferred) {
-      step = 0;
-      started = esp_timer_get_time();
-      if (interpreter->Invoke() != kTfLiteOk) {
-        Serial.println("slate.wake.error: model invoke failed; wake word off");
-        enabled.store(false);
-        continue;
-      }
-      uint32_t infer_us = uint32_t(esp_timer_get_time() - started);
-      perf.infer_us += infer_us;
-      if (infer_us > perf.infer_max) perf.infer_max = infer_us;
-      ++perf.inferences;
-      probability = output->data.uint8[0];
+    EnergyState energy = energy_gate.step(level, floor.value());
+    if (energy == EnergyState::QUIET) {
+      memcpy(preroll + preroll_head * WAKE_HOP_SAMPLES, hop, WAKE_HOP_SAMPLES * sizeof(int16_t));
+      preroll_head = (preroll_head + 1) % WAKE_PREROLL_HOPS;
+      if (preroll_count < WAKE_PREROLL_HOPS) ++preroll_count;
+      ++perf.skipped;
+      if (now - perf.since >= REPORT_US) report(perf, floor.value(), now);
+      continue;
     }
-    bool heard = detector.step(inferred, probability);
-    uint8_t average = heard ? 255 : detector.average();
-    if (average > score) score = average;
+    bool heard = false;
+    if (energy == EnergyState::WAKE && preroll_count > 0) {
+      size_t start = (preroll_head + WAKE_PREROLL_HOPS - preroll_count) % WAKE_PREROLL_HOPS;
+      for (size_t i = 0; i < preroll_count && !heard && enabled.load(); ++i) {
+        const int16_t* past = preroll + ((start + i) % WAKE_PREROLL_HOPS) * WAKE_HOP_SAMPLES;
+        heard = process_hop(past, detector, step, perf, score);
+      }
+      preroll_count = 0;
+      preroll_head = 0;
+    }
+    if (!heard && enabled.load()) heard = process_hop(hop, detector, step, perf, score);
     if (test_mode.load() && now - score_at >= SCORE_US) {
       if (score >= 64) Serial.printf("slate.wake.score: %.2f\n", score / 255.0f);
       score = 0;
@@ -264,7 +310,7 @@ static void run(void*) {
         feeding.store(true);
       }
     }
-    if (now - perf.since >= REPORT_US) report(perf, now);
+    if (now - perf.since >= REPORT_US) report(perf, floor.value(), now);
   }
 }
 
@@ -272,7 +318,9 @@ void wake_start() {
   configASSERT(!buffer);
   buffer = xStreamBufferCreateWithCaps(BUFFER_SAMPLES * sizeof(int16_t), sizeof(int16_t),
                                        MALLOC_CAP_SPIRAM);
-  configASSERT(buffer);
+  preroll = static_cast<int16_t*>(heap_caps_malloc(
+      WAKE_PREROLL_HOPS * WAKE_HOP_SAMPLES * sizeof(int16_t), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+  configASSERT(buffer && preroll);
   if (!start_frontend()) {
     Serial.println("slate.wake.error: could not start the feature frontend; wake word off");
     enabled.store(false);

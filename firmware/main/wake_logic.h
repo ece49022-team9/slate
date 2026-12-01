@@ -6,6 +6,7 @@
 constexpr size_t WAKE_FEATURES = 40;
 constexpr size_t WAKE_HOP_SAMPLES = 160;
 constexpr size_t WAKE_MAX_WINDOW = 16;
+constexpr size_t WAKE_PREROLL_HOPS = 25;
 
 int8_t wake_quantize(uint16_t feature);
 float wake_level_db(const int16_t* samples, size_t count);
@@ -79,5 +80,28 @@ class Endpointer {
   bool active_;
 };
 
+enum class EnergyState : uint8_t { QUIET, WAKE, ACTIVE };
+
+struct EnergyGateSettings {
+  float margin_db;
+  float floor_db;
+  uint16_t hangover_frames;
+  uint16_t warmup_frames;
+};
+
+class EnergyGate {
+ public:
+  explicit EnergyGate(EnergyGateSettings settings);
+  void reset();
+  EnergyState step(float level_db, float noise_db);
+
+ private:
+  EnergyGateSettings settings_;
+  uint16_t warmup_;
+  uint16_t hangover_;
+  bool sleeping_;
+};
+
 constexpr WakeSettings WAKE_DEFAULTS = {247, 5, 100};
-constexpr EndpointSettings ENDPOINT_DEFAULTS = {12.0f, -58.0f, 25, 25, 90, 600, 2000};
+constexpr EndpointSettings ENDPOINT_DEFAULTS = {8.0f, -58.0f, 25, 25, 90, 600, 2000};
+constexpr EnergyGateSettings ENERGY_GATE_DEFAULTS = {5.0f, -64.0f, 250, 150};

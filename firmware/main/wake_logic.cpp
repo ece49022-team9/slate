@@ -110,3 +110,37 @@ EndpointAction Endpointer::step(float level_db) {
 bool Endpointer::heard_speech() const { return speech_ >= settings_.speech_frames; }
 
 uint32_t Endpointer::frames() const { return frames_; }
+
+EnergyGate::EnergyGate(EnergyGateSettings settings) : settings_(settings) { reset(); }
+
+void EnergyGate::reset() {
+  warmup_ = settings_.warmup_frames;
+  hangover_ = 0;
+  sleeping_ = false;
+}
+
+EnergyState EnergyGate::step(float level_db, float noise_db) {
+  float relative = noise_db + settings_.margin_db;
+  float threshold = relative > settings_.floor_db ? relative : settings_.floor_db;
+  bool loud = level_db >= threshold;
+  if (warmup_ > 0) {
+    --warmup_;
+    if (loud) hangover_ = settings_.hangover_frames;
+    else if (hangover_ > 0) --hangover_;
+    sleeping_ = false;
+    return EnergyState::ACTIVE;
+  }
+  if (loud) {
+    bool waking = sleeping_;
+    sleeping_ = false;
+    hangover_ = settings_.hangover_frames;
+    return waking ? EnergyState::WAKE : EnergyState::ACTIVE;
+  }
+  if (hangover_ > 0) {
+    --hangover_;
+    sleeping_ = false;
+    return EnergyState::ACTIVE;
+  }
+  sleeping_ = true;
+  return EnergyState::QUIET;
+}
