@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { api } from '../api.ts'
+import { homeApi } from './homeApi.ts'
 import { browserZone, localTime, locationProblem, placeLabel, samePlace, zoneCity, type Place } from './home.ts'
 
 type Source = 'saved' | 'zone' | 'location' | 'typed'
@@ -47,7 +47,7 @@ export function HomeStep({ title, intro, current, offline = false, saveLabel, on
     const city = zoneCity(browserZone())
     if (!city) return
     let live = true
-    api.places(city)
+    homeApi.places(city)
       .then(found => { if (live) setSuggested(found.places[0] ?? null) })
       .catch(failure => console.warn('slate.home: zone suggestion failed', failure))
     return () => { live = false }
@@ -68,7 +68,7 @@ export function HomeStep({ title, intro, current, offline = false, saveLabel, on
     }
     setSearching(true)
     typed.current = setTimeout(() => {
-      api.places(text)
+      homeApi.places(text)
         .then(found => {
           if (ticket !== asked.current) return
           setResults(found.places)
@@ -95,7 +95,7 @@ export function HomeStep({ title, intro, current, offline = false, saveLabel, on
     navigator.geolocation.getCurrentPosition(
       position => {
         if (!fresh()) return
-        api.placeNear(position.coords.latitude, position.coords.longitude)
+        homeApi.placeNear(position.coords.latitude, position.coords.longitude)
           .then(place => {
             if (!fresh()) {
               console.info('slate.home: a city was picked while locating; kept the pick')

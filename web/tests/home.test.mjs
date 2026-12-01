@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import fc from 'fast-check'
-import { api } from '../src/api.ts'
+import { homeApi } from '../src/setup/homeApi.ts'
 import { cityLevel, localTime, locationProblem, placeLabel, samePlace, zoneCity } from '../src/setup/home.ts'
 
 const lafayette = {
@@ -74,7 +74,7 @@ test('the nearest town is asked for in a POST body, never in the address', async
     return new Response(JSON.stringify(lafayette), { status: 200, headers: { 'content-type': 'application/json' } })
   }
   try {
-    const place = await api.placeNear(40.425869, -86.908066)
+    const place = await homeApi.placeNear(40.425869, -86.908066)
     assert.equal(place.city, 'West Lafayette')
   } finally {
     globalThis.fetch = real
