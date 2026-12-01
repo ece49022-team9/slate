@@ -11,6 +11,7 @@ import numpy as np
 from fastapi.testclient import TestClient
 from opuslib_next import APPLICATION_VOIP, Encoder
 from pydantic import ValidationError
+from slate.agent.guard import review
 from slate.app import app
 from slate.device import DeviceRejected, OrbRequest
 from slate.screen.cards import verdict
@@ -716,6 +717,92 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
                 self.assertIn("41 degrees", said)
                 self.assertNotIn("confirm", said)
                 self.assertFalse(spoken[0][1], "the answer should stream, not wait")
+
+    async def test_the_live_weather_on_screen_turn_through_the_real_guard(self):
+        session = self.session()
+        spoken = []
+        answer = (
+            "It is 41 degrees and cloudy in West Lafayette right now. "
+            "I put it on the screen too."
+        )
+        code = (
+            "status = await device.get_status()\n"
+            "await device.show_text('West Lafayette 41F cloudy')"
+        )
+        calls = [
+            ("web_search", {"query": "weather West Lafayette"}, "41F cloudy"),
+            (
+                "mcp__slate_device__execute_device_code",
+                {"scope": session.turn.scope, "code": code},
+                '{"receipts": [{"operation": "get_status", "ok": true}, '
+                '{"operation": "show_text", "ok": true}]}',
+            ),
+            (
+                "mcp__slate_device__report_outcome",
+                {
+                    "scope": session.turn.scope,
+                    "status": "finished",
+                    "summary": "Showed the weather on the screen.",
+                    "evidence": "show_text",
+                },
+                '{"recorded": true}',
+            ),
+        ]
+
+        def no_browser(ref):
+            raise AssertionError("no browser in this turn")
+
+        async def hermes(message, progress, *, device_context):
+            for number, (tool, args, result) in enumerate(calls):
+                await progress({"type": "tool.started", "tool": tool})
+                reason = review(tool, args, no_browser)
+                if reason is not None:
+                    await progress(
+                        {
+                            "type": "approval.request",
+                            "run_id": "run-live",
+                            "request_id": f"ask-{number}",
+                            "command": f"<{tool}> (plugin approval rule)",
+                            "description": reason,
+                        }
+                    )
+                if tool.endswith("report_outcome"):
+                    session.tasks.report(
+                        args["scope"], args["status"], args["summary"], args["evidence"]
+                    )
+                await progress(
+                    {"type": "tool.completed", "tool": tool, "preview": result}
+                )
+            middle = answer.index(" I put")
+            for delta in (answer[:middle], answer[middle:]):
+                await progress({"type": "message.delta", "delta": delta})
+            await progress({"type": "answer.complete", "text": answer})
+            return answer
+
+        async def speak(text, *, timings):
+            spoken.append(text)
+            yield b"\x01\x00"
+
+        session.agent.run = hermes
+        with (
+            patch("slate.voice.session.speak_stream", speak),
+            self.assertNoLogs("slate.voice.session", "INFO"),
+        ):
+            shown, kind = await session.respond(session.turn, "request", [])
+        self.assertEqual(session.turn.trace.decisions, [])
+        self.assertEqual((shown, kind), (answer, "completed"))
+        self.assertIn("41 degrees", " ".join(spoken))
+        self.assertNotIn("confirm", " ".join(spoken))
+        for tool in (
+            "mcp__slate_device__execute_device_code",
+            "mcp_slate_device_execute_device_code",
+            "mcp__slate_device__device_show_text",
+            "mcp__slate_device__device_set_orb",
+            "mcp__slate_device__device_get_status",
+            "mcp__slate_device__report_outcome",
+        ):
+            with self.subTest(tool=tool):
+                self.assertIsNone(review(tool, {"scope": "s"}, no_browser))
 
     async def test_a_board_gets_its_time_zone_on_connect_and_others_do_not(self):
         board = VoiceSession(
