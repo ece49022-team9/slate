@@ -1,4 +1,4 @@
-.PHONY: setup check web cloud-setup cloud-deploy cloud-logs voice-deploy voice-check dashboard demo browser-view agent-setup agent-login agent agent-check browser browser-stop board firmware flash monitor pcb-check pins provision pair bench sim-setup sim sim-check sim-tft-check sim-voice screenshot device-code-check profile eval
+.PHONY: setup check web cloud-setup cloud-deploy cloud-logs voice-deploy voice-check dashboard demo browser-view agent-setup agent-login agent agent-check browser browser-stop board firmware flash monitor pcb-check pins hear provision pair bench sim-setup sim sim-check sim-tft-check sim-voice screenshot device-code-check profile eval
 
 FIRMWARE_ENV ?= slate-s3-voice-test
 MODAL_PROFILE ?= sudarshan-1
@@ -104,6 +104,10 @@ monitor:
 
 pins:
 	uv run python scripts/pin_probe.py
+
+hear:
+	$(NEED_PORT)
+	uv run python scripts/hear_speaker.py --port "$(PORT)"
 
 pcb-check:
 	uv run python scripts/check_pcb.py $(if $(filter command line environment,$(origin PORT)),--port "$(PORT)") $(foreach step,$(STEPS),--only $(step))
