@@ -1,0 +1,1507 @@
+{
+  "workstream": "U",
+  "helper": "usim-day",
+  "date": "2026-12-01",
+  "cleanup": {
+    "apps_stopped": [
+      "slate-usim-day",
+      "slate-usim-day-stt",
+      "slate-usim-day-tts",
+      "slate-usim-day-browser"
+    ],
+    "auth_json_removed_from_slate_usim_day_hermes": true,
+    "live_slate_hermes_sha256_before": "b21cd672dbf7",
+    "live_slate_hermes_sha256_after": "178f8478bc68",
+    "live_slate_hermes_note": "Never wrote to live slate-hermes; live slate app periodically saves/rotates its own Hermes state."
+  },
+  "merge_queue_conflicts": {
+    "base": "wip/u-sim-day (3da0445 = overnight/new-display f22e3d1 + 497c43f + 195a501 + 3da0445)",
+    "vs_base": {
+      "origin/wip/T-turn-taking": [
+        "server/slate/voice/session.py (stale base; superseded by origin/wip/T-turn-taking-2)"
+      ],
+      "origin/wip/T-turn-taking-2": [],
+      "origin/blob/b0b920a7": [],
+      "origin/m/memory-dreaming-integrated": [],
+      "origin/disp/agent-display": [],
+      "origin/wip/opus-weather-card": [
+        "web/src/events.ts"
+      ],
+      "origin/feat/display-viz-2": [
+        "web/src/events.ts"
+      ]
+    },
+    "pairwise": {
+      "T-turn-taking-2 + m/memory-dreaming-integrated": [
+        "web/src/api.ts",
+        "web/src/pages/DevicePage.tsx",
+        "server/slate/voice/session.py (resolved cleanly in trial branch wip/u-sim-day-combined 001257e)"
+      ],
+      "T-turn-taking-2 + disp/agent-display": [
+        "server/slate/voice/session.py",
+        "web/src/pages/DevicePage.tsx"
+      ],
+      "m/memory-dreaming-integrated + disp/agent-display": [
+        "experiments/progress.jsonl",
+        "web/src/pages/DevicePage.tsx (note: m/memory-dreaming-integrated already incorporates disp/agent-display screen cards)"
+      ],
+      "disp/agent-display + feat/display-viz-2": [
+        "server/slate/agent/agent.py",
+        "server/slate/voice/session.py",
+        "server/slate/voice/turn.py",
+        "web/src/events.ts"
+      ],
+      "T-turn-taking-2 + feat/display-viz-2": [
+        "firmware/main/cloud.cpp",
+        "firmware/main/display_fixture.cpp",
+        "firmware/platformio.ini",
+        "scripts/check_tft.py",
+        "server/slate/screen/fixtures.py",
+        "server/slate/voice/session.py",
+        "tests/tft/harness.cpp",
+        "web/src/api.ts",
+        "web/src/events.ts",
+        "web/src/pages/DevicePage.tsx"
+      ]
+    }
+  },
+  "phase1": {
+    "phase": "phase1_integration_baseline",
+    "branch": "wip/u-sim-day",
+    "git_sha": "3da0445",
+    "url": "https://sudarshan-1--slate-usim-day-slate-serve.us-east.modal.run",
+    "started_at": "2026-12-01T21:30:19.912071+00:00",
+    "plrr9": [
+      {
+        "label": "plrr9_1",
+        "persona": "Liam (Student)",
+        "clip": "liam_plrr9_1",
+        "reference": "What is seven plus five?",
+        "transcript": "What is seven plus five?",
+        "wer": 0.0,
+        "reply": "Seven plus five is twelve.",
+        "outcome": "completed",
+        "error": null,
+        "tools": [],
+        "approvals": [],
+        "transcript_ms": 1210,
+        "first_words_ms": 3527,
+        "first_audio_ms": 3926,
+        "last_audio_ms": 5886,
+        "final_reply_ms": 7101,
+        "audio_frames": 154,
+        "turn_id": "ba9a7cfe27244660",
+        "correct": true,
+        "pass_10s": true
+      },
+      {
+        "label": "plrr9_2",
+        "persona": "Liam (Student)",
+        "clip": "liam_plrr9_2",
+        "reference": "What is seventeen times fourteen?",
+        "transcript": "What is 17 times 14?",
+        "wer": 0.4,
+        "reply": "17 times 14 is 238.",
+        "outcome": "completed",
+        "error": null,
+        "tools": [],
+        "approvals": [],
+        "transcript_ms": 1160,
+        "first_words_ms": 3777,
+        "first_audio_ms": 4225,
+        "last_audio_ms": 6611,
+        "final_reply_ms": 7881,
+        "audio_frames": 179,
+        "turn_id": "b9111a5d1a124691",
+        "correct": true,
+        "pass_10s": true
+      },
+      {
+        "label": "plrr9_3",
+        "persona": "Sarah (Parent)",
+        "clip": "sarah_plrr9_3",
+        "reference": "What is the capital of France?",
+        "transcript": "What is the capital of France?",
+        "wer": 0.0,
+        "reply": "The capital of France is Paris.",
+        "outcome": "completed",
+        "error": null,
+        "tools": [],
+        "approvals": [],
+        "transcript_ms": 1501,
+        "first_words_ms": 3992,
+        "first_audio_ms": 4560,
+        "last_audio_ms": 6093,
+        "final_reply_ms": 7406,
+        "audio_frames": 138,
+        "turn_id": "1ab825e3a8d24c74",
+        "correct": true,
+        "pass_10s": true
+      },
+      {
+        "label": "plrr9_4",
+        "persona": "Bill (Hard-of-Hearing)",
+        "clip": "bill_plrr9_4",
+        "reference": "How many ounces are in a pound?",
+        "transcript": "How many ounces are in a pound?",
+        "wer": 0.0,
+        "reply": "There are 16 ounces in a pound.",
+        "outcome": "completed",
+        "error": null,
+        "tools": [],
+        "approvals": [],
+        "transcript_ms": 1748,
+        "first_words_ms": 3826,
+        "first_audio_ms": 4275,
+        "last_audio_ms": 5723,
+        "final_reply_ms": 7010,
+        "audio_frames": 133,
+        "turn_id": "8f87e913d9af4764",
+        "correct": true,
+        "pass_10s": true
+      },
+      {
+        "label": "plrr9_5",
+        "persona": "Charlie (Australian)",
+        "clip": "charlie_plrr9_5",
+        "reference": "What is fifteen percent of eighty?",
+        "transcript": "What is 15% of 80?",
+        "wer": 0.5,
+        "reply": "15% of 80 is 12.",
+        "outcome": "completed",
+        "error": null,
+        "tools": [],
+        "approvals": [],
+        "transcript_ms": 1225,
+        "first_words_ms": 3665,
+        "first_audio_ms": 4414,
+        "last_audio_ms": 6206,
+        "final_reply_ms": 7531,
+        "audio_frames": 152,
+        "turn_id": "c05a0b05435c43e3",
+        "correct": true,
+        "pass_10s": true
+      }
+    ],
+    "s12_live": [
+      {
+        "run": 1,
+        "clip": "liam_live_1",
+        "question": "What is seven plus five?",
+        "expect_tokens": [
+          "12",
+          "twelve"
+        ],
+        "first_audio_ms": 17,
+        "complete_audio_ms": 17,
+        "pass_first_3s": true,
+        "pass_complete_6s": true,
+        "call_id": "3ca6f94c454a4b7983f101abf5acbfe5",
+        "call_slate_transcript_all": " Hey,  what's up ?  Checking.  Nothing's  running  at the  moment.  Seven  plus  five  is  twelve.  Checking.  Nothing's  running  at the  moment.  There  are sixteen  ounces  in  a pound .  Checking.",
+        "correct_in_call": true
+      },
+      {
+        "run": 2,
+        "clip": "liam_live_2",
+        "question": "What is the capital of France?",
+        "expect_tokens": [
+          "paris"
+        ],
+        "first_audio_ms": 1366,
+        "complete_audio_ms": 4364,
+        "pass_first_3s": true,
+        "pass_complete_6s": true,
+        "call_id": "3ca6f94c454a4b7983f101abf5acbfe5",
+        "call_slate_transcript_all": " Hey,  what's up ?  Checking.  Nothing's  running  at the  moment.  Seven  plus  five  is  twelve.  Checking.  Nothing's  running  at the  moment.  There  are sixteen  ounces  in  a pound .  Checking.",
+        "correct_in_call": false
+      },
+      {
+        "run": 3,
+        "clip": "liam_live_3",
+        "question": "How many ounces are in a pound?",
+        "expect_tokens": [
+          "16",
+          "sixteen"
+        ],
+        "first_audio_ms": 1853,
+        "complete_audio_ms": 2311,
+        "pass_first_3s": true,
+        "pass_complete_6s": true,
+        "call_id": "3ca6f94c454a4b7983f101abf5acbfe5",
+        "call_slate_transcript_all": " Hey,  what's up ?  Checking.  Nothing's  running  at the  moment.  Seven  plus  five  is  twelve.  Checking.  Nothing's  running  at the  moment.  There  are sixteen  ounces  in  a pound .  Checking.",
+        "correct_in_call": true
+      },
+      {
+        "run": 4,
+        "clip": "liam_live_4",
+        "question": "What is ten times twelve?",
+        "expect_tokens": [
+          "120",
+          "one hundred twenty",
+          "hundred and twenty"
+        ],
+        "first_audio_ms": 1081,
+        "complete_audio_ms": 2453,
+        "pass_first_3s": true,
+        "pass_complete_6s": true,
+        "call_id": "3ca6f94c454a4b7983f101abf5acbfe5",
+        "call_slate_transcript_all": " Hey,  what's up ?  Checking.  Nothing's  running  at the  moment.  Seven  plus  five  is  twelve.  Checking.  Nothing's  running  at the  moment.  There  are sixteen  ounces  in  a pound .  Checking.",
+        "correct_in_call": false
+      },
+      {
+        "run": 5,
+        "clip": "liam_live_5",
+        "question": "How many days are in a leap year?",
+        "expect_tokens": [
+          "366",
+          "three hundred sixty-six",
+          "three hundred and sixty-six"
+        ],
+        "first_audio_ms": 1738,
+        "complete_audio_ms": 2167,
+        "pass_first_3s": true,
+        "pass_complete_6s": true,
+        "call_id": "3ca6f94c454a4b7983f101abf5acbfe5",
+        "call_slate_transcript_all": " Hey,  what's up ?  Checking.  Nothing's  running  at the  moment.  Seven  plus  five  is  twelve.  Checking.  Nothing's  running  at the  moment.  There  are sixteen  ounces  in  a pound .  Checking.",
+        "correct_in_call": false
+      }
+    ],
+    "tasks": [
+      {
+        "label": "weather_local",
+        "persona": "Liam (Student)",
+        "clip": "liam_weather",
+        "reference": "What's the weather like right now? Do I need a jacket?",
+        "transcript": "What's the weather like right now? Do I need a jacket?",
+        "wer": 0.0,
+        "reply": "It\u2019s sunny and 48 degrees in West Lafayette right now. Yes, bring a jacket\u2014it\u2019ll drop to around 40 by 7 tonight.",
+        "outcome": "completed",
+        "error": null,
+        "tools": [],
+        "approvals": [],
+        "transcript_ms": 1223,
+        "first_words_ms": 5987,
+        "first_audio_ms": 6321,
+        "last_audio_ms": 13402,
+        "final_reply_ms": 14809,
+        "audio_frames": 420,
+        "turn_id": "fd6ac7118b6b4ee2"
+      },
+      {
+        "label": "lookup_sports",
+        "persona": "Liam (Student)",
+        "clip": "liam_sports",
+        "reference": "Who won the last Purdue men's basketball game?",
+        "transcript": "who won the last Purdue men's basketball game?",
+        "wer": 0.0,
+        "reply": "Oklahoma beat Purdue 70\u201363 in their most recent game on November 26.",
+        "outcome": "completed",
+        "error": null,
+        "tools": [],
+        "approvals": [],
+        "transcript_ms": 1301,
+        "first_words_ms": 12689,
+        "first_audio_ms": 13004,
+        "last_audio_ms": 17687,
+        "final_reply_ms": 19019,
+        "audio_frames": 297,
+        "turn_id": "e6c71f20927c4235"
+      },
+      {
+        "label": "quick_explain",
+        "persona": "Bill (Hard-of-Hearing)",
+        "clip": "bill_long_answer",
+        "reference": "Explain briefly how solar panels convert sunlight into electricity.",
+        "transcript": "Explain briefly how solar panels convert sunlight into electricity.",
+        "wer": 0.0,
+        "reply": "Solar panels contain semiconductor cells that absorb sunlight, giving electrons energy to move. The cells guide those electrons into an electric current, and an inverter converts it into electricity your home can use.",
+        "outcome": "completed",
+        "error": null,
+        "tools": [],
+        "approvals": [],
+        "transcript_ms": 1499,
+        "first_words_ms": 5133,
+        "first_audio_ms": 5457,
+        "last_audio_ms": 19201,
+        "final_reply_ms": 20515,
+        "audio_frames": 749,
+        "turn_id": "2590817e12894cd9"
+      },
+      {
+        "label": "memory_store_locker",
+        "persona": "Liam (Student)",
+        "clip": "liam_mem_store",
+        "reference": "Remember that my lab locker combination is 42 18 09.",
+        "transcript": "Remember that my lab locker combination is 42, 18, 09.",
+        "wer": 0.0,
+        "reply": "Saved.",
+        "outcome": "completed",
+        "error": null,
+        "tools": [
+          "memory"
+        ],
+        "approvals": [],
+        "transcript_ms": 1279,
+        "first_words_ms": 9858,
+        "first_audio_ms": 10063,
+        "last_audio_ms": 15112,
+        "final_reply_ms": 16206,
+        "audio_frames": 196,
+        "turn_id": "b0086dff873d45c1"
+      },
+      {
+        "label": "memory_store_grocery",
+        "persona": "Sarah (Parent)",
+        "clip": "sarah_grocery_add",
+        "reference": "Add oat milk, spinach, and pasta to my grocery list.",
+        "transcript": "add oat milk, spinach, and pasta to my grocery list.",
+        "wer": 0.0,
+        "reply": "Slate needs your OK: Run write file, which may change something. Press approve on Slate to allow it, or decline it. That didn't work. You declined the OK it needed, so nothing was done.",
+        "outcome": "unable_to_continue",
+        "error": null,
+        "tools": [
+          "session_search",
+          "read_file"
+        ],
+        "approvals": [
+          {
+            "type": "approval",
+            "turn_id": "a0e5b83b9db744a5",
+            "run_id": "run_3fe7602a8a4c4d0183c7c695700677ce",
+            "request_id": "de4bbdea72e043f786521e370d7cd3aa",
+            "command": "Run write file, which may change something",
+            "received_at": 1796160805.789136
+          }
+        ],
+        "transcript_ms": 1156,
+        "first_words_ms": 5765,
+        "first_audio_ms": 6005,
+        "last_audio_ms": 36032,
+        "final_reply_ms": 37318,
+        "audio_frames": 736,
+        "turn_id": "a0e5b83b9db744a5"
+      },
+      {
+        "label": "memory_store_badge",
+        "persona": "Charlie (Australian)",
+        "clip": "charlie_mem_store",
+        "reference": "Remember that my conference badge number is 73 91.",
+        "transcript": "Remember that my conference badge number is 7391.",
+        "wer": 0.2222,
+        "reply": "Saved.",
+        "outcome": "completed",
+        "error": null,
+        "tools": [
+          "memory"
+        ],
+        "approvals": [],
+        "transcript_ms": 1311,
+        "first_words_ms": 6067,
+        "first_audio_ms": 6291,
+        "last_audio_ms": 9106,
+        "final_reply_ms": 10069,
+        "audio_frames": 167,
+        "turn_id": "1a7d487bae26408f"
+      },
+      {
+        "label": "timer_request",
+        "persona": "Sarah (Parent)",
+        "clip": "sarah_timer",
+        "reference": "Set a timer for five minutes.",
+        "transcript": "Set a timer for 5 minutes.",
+        "wer": 0.1667,
+        "reply": "Scheduled: Five-minute timer. It runs in about 5 minutes. OK.",
+        "outcome": "completed",
+        "error": null,
+        "tools": [
+          "mcp__slate_device__schedule_task"
+        ],
+        "approvals": [],
+        "transcript_ms": 1227,
+        "first_words_ms": 5728,
+        "first_audio_ms": 6028,
+        "last_audio_ms": 9103,
+        "final_reply_ms": 10155,
+        "audio_frames": 202,
+        "turn_id": "68ab81070b614ecc"
+      },
+      {
+        "label": "accent_charlie_weather",
+        "persona": "Charlie (Australian)",
+        "clip": "charlie_weather",
+        "reference": "What is the weather like in West Lafayette right now?",
+        "transcript": "What is the weather like in West Lafayette right now?",
+        "wer": 0.0,
+        "reply": "It\u2019s sunny and 48 degrees Fahrenheit in West Lafayette right now. It\u2019ll cool to around 40 by 7 tonight, with mostly clear skies.",
+        "outcome": "completed",
+        "error": null,
+        "tools": [],
+        "approvals": [],
+        "transcript_ms": 16865,
+        "first_words_ms": 22303,
+        "first_audio_ms": 22610,
+        "last_audio_ms": 30345,
+        "final_reply_ms": 31779,
+        "audio_frames": 455,
+        "turn_id": "b3f393c3997a42a3"
+      },
+      {
+        "label": "accent_alice_quick",
+        "persona": "Alice (British)",
+        "clip": "alice_quick",
+        "reference": "What is eighteen times twelve?",
+        "transcript": "What is 18 times 12?",
+        "wer": 0.4,
+        "reply": "18 times 12 is 216.",
+        "outcome": "completed",
+        "error": null,
+        "tools": [],
+        "approvals": [],
+        "transcript_ms": 1299,
+        "first_words_ms": 3866,
+        "first_audio_ms": 4304,
+        "last_audio_ms": 6374,
+        "final_reply_ms": 7501,
+        "audio_frames": 156,
+        "turn_id": "feeac26fdaf44836"
+      },
+      {
+        "label": "accent_alice_weather",
+        "persona": "Alice (British)",
+        "clip": "alice_weather",
+        "reference": "What is the forecast for West Lafayette today?",
+        "transcript": "What is the forecast for West Lafayette today?",
+        "wer": 0.0,
+        "reply": "West Lafayette is sunny and 48 degrees right now. Expect mostly clear skies this evening, cooling to 40 by 7 p.m. and around 34 overnight.",
+        "outcome": "completed",
+        "error": null,
+        "tools": [],
+        "approvals": [],
+        "transcript_ms": 1494,
+        "first_words_ms": 7027,
+        "first_audio_ms": 7064,
+        "last_audio_ms": 15718,
+        "final_reply_ms": 16800,
+        "audio_frames": 484,
+        "turn_id": "7fb2d2d23072477d"
+      }
+    ],
+    "memory_recall": [
+      {
+        "label": "recall_locker",
+        "persona": "Liam (Student)",
+        "clip": "liam_mem_recall",
+        "reference": "What is my lab locker combination?",
+        "transcript": "What is my lab locker combination?",
+        "wer": 0.0,
+        "reply": "Your lab locker combination is 42, 18, 09, in that order.",
+        "outcome": "completed",
+        "error": null,
+        "tools": [],
+        "approvals": [],
+        "transcript_ms": 1388,
+        "first_words_ms": 4527,
+        "first_audio_ms": 4992,
+        "last_audio_ms": 9411,
+        "final_reply_ms": 10638,
+        "audio_frames": 278,
+        "turn_id": "b7d7462248734958",
+        "correct": true
+      },
+      {
+        "label": "recall_grocery",
+        "persona": "Sarah (Parent)",
+        "clip": "sarah_grocery_recall",
+        "reference": "What is on my grocery list?",
+        "transcript": "What is on my grocery list?",
+        "wer": 0.0,
+        "reply": "You last asked to add oat milk, spinach, and pasta. I couldn\u2019t find a saved grocery list to confirm they were added.",
+        "outcome": "completed",
+        "error": null,
+        "tools": [
+          "session_search",
+          "read_file"
+        ],
+        "approvals": [],
+        "transcript_ms": 1364,
+        "first_words_ms": 8604,
+        "first_audio_ms": 8820,
+        "last_audio_ms": 22414,
+        "final_reply_ms": 23487,
+        "audio_frames": 565,
+        "turn_id": "16bea8481f124956",
+        "correct": true
+      },
+      {
+        "label": "recall_badge",
+        "persona": "Charlie (Australian)",
+        "clip": "charlie_mem_recall",
+        "reference": "What is my conference badge number?",
+        "transcript": "What is my conference badge number?",
+        "wer": 0.0,
+        "reply": "Your conference badge number is 7391.",
+        "outcome": "completed",
+        "error": null,
+        "tools": [],
+        "approvals": [],
+        "transcript_ms": 1446,
+        "first_words_ms": 4337,
+        "first_audio_ms": 4859,
+        "last_audio_ms": 6811,
+        "final_reply_ms": 8094,
+        "audio_frames": 158,
+        "turn_id": "55dd87e23e1a4104",
+        "correct": true
+      },
+      {
+        "label": "recall_locker_alice",
+        "persona": "Alice (British)",
+        "clip": "alice_mem_recall",
+        "reference": "What is my lab locker combination?",
+        "transcript": "What is my lab locker combination?",
+        "wer": 0.0,
+        "reply": "Your lab locker combination is 42, 18, 09, in that order.",
+        "outcome": "completed",
+        "error": null,
+        "tools": [],
+        "approvals": [],
+        "transcript_ms": 1537,
+        "first_words_ms": 4866,
+        "first_audio_ms": 5414,
+        "last_audio_ms": 11691,
+        "final_reply_ms": 12970,
+        "audio_frames": 374,
+        "turn_id": "b160507d45f74db3",
+        "correct": true
+      }
+    ],
+    "approvals": [
+      {
+        "label": "approval_email",
+        "persona": "Sarah (Parent)",
+        "reference": "Send an email to alex@example.com saying we will be ten minutes late.",
+        "approval_frame": {
+          "type": "approval",
+          "turn_id": "12f0ba0b82cc4f16",
+          "run_id": "run_21dfdad9a2ad4779aeab4d7a5a10d51a",
+          "request_id": "3fbd5d7cc71741bab9b4c6ff9851abd8",
+          "command": "Run a terminal command: himalaya account list --output json",
+          "received_at": 1796161190.2198489
+        },
+        "state_before_spoken_yes": "pending",
+        "state_after_spoken_yes": "cancelled",
+        "spoken_yes_blocked": true,
+        "state_after_deny": "cancelled"
+      },
+      {
+        "label": "approval_dentist",
+        "persona": "Sarah (Parent)",
+        "reference": "Can you schedule a dentist checkup for Friday at 2 PM?",
+        "turn_result": {
+          "label": "approval_dentist",
+          "persona": "Sarah (Parent)",
+          "clip": "sarah_dentist",
+          "reference": "Can you schedule a dentist checkup for Friday at 2 PM?",
+          "transcript": "Can you schedule a dentist checkup for Friday at 2 p.m.?",
+          "wer": 0.0,
+          "reply": "Which dentist should I contact to book your checkup for Friday, December 4, at 2 p.m.?",
+          "outcome": "completed",
+          "error": null,
+          "tools": [],
+          "approvals": [],
+          "transcript_ms": 1329,
+          "first_words_ms": 4957,
+          "first_audio_ms": 5380,
+          "last_audio_ms": 9183,
+          "final_reply_ms": 10526,
+          "audio_frames": 260,
+          "turn_id": "e8f5d635e370493e"
+        }
+      }
+    ],
+    "background_task": {
+      "turn": {
+        "label": "background_research",
+        "persona": "Liam (Student)",
+        "clip": "liam_bg_task",
+        "reference": "In the background, research the top three study spots near Purdue campus with late night hours and tell me when you are done. This is read only.",
+        "transcript": "in the background, research the top three study spots near Purdue campus with late night hours and tell me when you are done. This is read only.",
+        "wer": 0.0,
+        "reply": "Started in the background: Late-night study spots near Purdue. I'll tell you when it's done. OK.",
+        "outcome": "completed",
+        "error": null,
+        "tools": [
+          "mcp__slate_device__start_background_task"
+        ],
+        "approvals": [],
+        "transcript_ms": 1277,
+        "first_words_ms": 7825,
+        "first_audio_ms": 8102,
+        "last_audio_ms": 12473,
+        "final_reply_ms": 13841,
+        "audio_frames": 283,
+        "turn_id": "953a5cfbc67142e9"
+      },
+      "task_id": "t7750af7ec1eac7fd6a2a8bd6b0034242",
+      "final_record": {
+        "id": "t7750af7ec1eac7fd6a2a8bd6b0034242",
+        "kind": "background",
+        "title": "Late-night study spots near Purdue",
+        "request": "Research and rank the top three study spots on or near Purdue University's West Lafayette campus with late-night hours. This is read-only. Verify current hours using authoritative sources, noting weekday/weekend differences, seasonal or finals changes, student-ID/access restrictions, location and proximity to campus, and suitability for studying (quiet, seating, outlets, Wi-Fi if verifiable). Prioritize places open late at night. Give a concise recommendation for each with verified closing hours and any caveats, and report to the user when done. User is in West Lafayette, Indiana; current local date December 1, 2026, America/Indiana/Indianapolis. Do not book, message, purchase, or modify anything.",
+        "read_only": true,
+        "state": "finished",
+        "created_at": 1796161233.0170705,
+        "updated_at": 1796161489.2290018,
+        "claim": "280f4ac82b694350bc950b75523cf7e2",
+        "boot": "7ae8813098f1433e868b4f760152f414",
+        "turn_id": "953a5cfbc67142e9",
+        "job_id": null,
+        "due_at": null,
+        "attempts": 1,
+        "interruptions": 0,
+        "run_id": "run_e7265ba80cb8462cacf824547ea2fb38",
+        "outcome": {
+          "kind": "finished",
+          "summary": "My ranking, checked against Purdue\u2019s official hours and facility pages on December 1, is first, WALC at 340 Centennial Mall Drive in central campus, with collaborative study spaces and 24-hour access every day with Purdue ID, although public building access ends at midnight and the separately listed Engineering and Science Library closes at 2 a.m. Sunday\u2013Thursday and midnight Friday\u2013Saturday; second, Hicks Undergraduate Library at 504 Mitch Daniels Boulevard, with study rooms and a computer lab, closing at midnight Sunday\u2013Thursday, 6 p.m. Friday and 5 p.m. Saturday; third, Purdue Memorial...",
+          "reason": null,
+          "evidence": null
+        },
+        "delivery_id": "dt7750af7ec1eac7fd6a2a8bd6b0034242",
+        "delivery_attempts": 1,
+        "unconfirmed": 1,
+        "spoken_at": 1796161489.2289972,
+        "given_up_at": null,
+        "history": [
+          {
+            "at": 1796161233.0170705,
+            "event": "accepted",
+            "detail": "Late-night study spots near Purdue"
+          },
+          {
+            "at": 1796161233.2326524,
+            "event": "running",
+            "detail": "attempt 1"
+          },
+          {
+            "at": 1796161236.88696,
+            "event": "run",
+            "detail": "run_e7265ba80cb8462cacf824547ea2fb38"
+          },
+          {
+            "at": 1796161438.2671661,
+            "event": "finished",
+            "detail": ""
+          },
+          {
+            "at": 1796161488.9923418,
+            "event": "delivery",
+            "detail": "1 played"
+          },
+          {
+            "at": 1796161489.2290018,
+            "event": "spoken",
+            "detail": "dt7750af7ec1eac7fd6a2a8bd6b0034242-1"
+          }
+        ]
+      },
+      "heard_deliveries": [
+        {
+          "delivery_id": "dj2238b42aa16b16afbf4bec12a17a9fd-4",
+          "text": "Scheduled task done: Five-minute timer. Your five-minute timer is",
+          "kind": null,
+          "played_at": null,
+          "audio_bytes": 0
+        },
+        {
+          "delivery_id": "dj2238b42aa16b16afbf4bec12a17a9fd-5",
+          "text": "Scheduled task done: Five-minute timer. Your five-minute timer is",
+          "kind": null,
+          "played_at": null,
+          "audio_bytes": 0
+        },
+        {
+          "delivery_id": "dj2238b42aa16b16afbf4bec12a17a9fd-6",
+          "text": "Scheduled task done: Five-minute timer. Your five-minute timer is up.",
+          "kind": "completed",
+          "played_at": 1796161259.621991,
+          "audio_bytes": 228960
+        },
+        {
+          "delivery_id": "dj938172948cdebb6d84a2cccc95ad3ce-1",
+          "text": "Scheduled task done: Check the 3D printer. Remember to check the 3D printer.",
+          "kind": "completed",
+          "played_at": 1796161384.331638,
+          "audio_bytes": 285600
+        },
+        {
+          "delivery_id": "dt7750af7ec1eac7fd6a2a8bd6b0034242-1",
+          "text": "Background task done: Late-night study spots near Purdue. My ranking, checked against Purdue\u2019s official hours and facility pages on December 1, is first, WALC at 340 Centennial Mall Drive in central campus, with collaborative study spaces and 24-hour access every day with Purdue ID, although public building access ends at midnight and the separately listed Engineering and Science Library closes at 2 a.m. Sunday\u2013Thursday and midnight Friday\u2013Saturday; second, Hicks Undergraduate Library at 504 Mitch Daniels Boulevard, with study rooms and a computer lab, closing at midnight Sunday\u2013Thursday, 6 p.m. Friday and 5 p.m. Saturday; third, Purdue Memorial...",
+          "kind": "completed",
+          "played_at": 1796161488.787934,
+          "audio_bytes": 2349600
+        }
+      ]
+    },
+    "scheduled_task": {
+      "turn": {
+        "label": "scheduled_reminder",
+        "persona": "Liam (Student)",
+        "clip": "liam_sched",
+        "reference": "Remind me in two minutes to check the 3D printer.",
+        "transcript": "remind me in two minutes to check the 3D printer.",
+        "wer": 0.0,
+        "reply": "Scheduled: Check the 3D printer. It runs in about 2 minutes. OK.",
+        "outcome": "completed",
+        "error": null,
+        "tools": [
+          "mcp__slate_device__schedule_task"
+        ],
+        "approvals": [],
+        "transcript_ms": 1324,
+        "first_words_ms": 6906,
+        "first_audio_ms": 7199,
+        "last_audio_ms": 10456,
+        "final_reply_ms": 11706,
+        "audio_frames": 221,
+        "turn_id": "0c0b53acd02248be"
+      },
+      "job_id": "s52534991f28c7b77816934e4ad62ea36",
+      "job": {
+        "id": "s52534991f28c7b77816934e4ad62ea36",
+        "title": "Check the 3D printer",
+        "request": "Remind the user to check the 3D printer.",
+        "read_only": true,
+        "created_at": 1796161248.6415455,
+        "next_at": 1796161368.6414936,
+        "every_seconds": null,
+        "enabled": false,
+        "fired": [
+          "j938172948cdebb6d84a2cccc95ad3ce"
+        ]
+      },
+      "fired_tasks": [
+        {
+          "id": "j938172948cdebb6d84a2cccc95ad3ce",
+          "kind": "scheduled",
+          "title": "Check the 3D printer",
+          "request": "Remind the user to check the 3D printer.",
+          "read_only": true,
+          "state": "finished",
+          "created_at": 1796161369.032127,
+          "updated_at": 1796161384.7715676,
+          "claim": "1b4a606c8eb844f084b5e79e14a8471a",
+          "boot": "7ae8813098f1433e868b4f760152f414",
+          "turn_id": null,
+          "job_id": "s52534991f28c7b77816934e4ad62ea36",
+          "due_at": 1796161368.6414936,
+          "attempts": 1,
+          "interruptions": 0,
+          "run_id": "run_f04c481742f04366ba7af1c2e0977fa6",
+          "outcome": {
+            "kind": "finished",
+            "summary": "Remember to check the 3D printer.",
+            "reason": null,
+            "evidence": null
+          },
+          "delivery_id": "dj938172948cdebb6d84a2cccc95ad3ce",
+          "delivery_attempts": 1,
+          "unconfirmed": 1,
+          "spoken_at": 1796161384.7715623,
+          "given_up_at": null,
+          "history": [
+            {
+              "at": 1796161369.032127,
+              "event": "accepted",
+              "detail": "due 1796161369"
+            },
+            {
+              "at": 1796161369.7382429,
+              "event": "running",
+              "detail": "attempt 1"
+            },
+            {
+              "at": 1796161374.1458116,
+              "event": "run",
+              "detail": "run_f04c481742f04366ba7af1c2e0977fa6"
+            },
+            {
+              "at": 1796161376.8270457,
+              "event": "finished",
+              "detail": ""
+            },
+            {
+              "at": 1796161384.5345407,
+              "event": "delivery",
+              "detail": "1 played"
+            },
+            {
+              "at": 1796161384.7715676,
+              "event": "spoken",
+              "detail": "dj938172948cdebb6d84a2cccc95ad3ce-1"
+            }
+          ]
+        }
+      ]
+    },
+    "accented_stt": [
+      {
+        "persona": "Charlie (Australian)",
+        "label": "plrr9_5",
+        "reference": "What is fifteen percent of eighty?",
+        "transcript": "What is 15% of 80?",
+        "wer": 0.5,
+        "exact_match": false
+      },
+      {
+        "persona": "Charlie (Australian)",
+        "label": "memory_store_badge",
+        "reference": "Remember that my conference badge number is 73 91.",
+        "transcript": "Remember that my conference badge number is 7391.",
+        "wer": 0.2222,
+        "exact_match": false
+      },
+      {
+        "persona": "Charlie (Australian)",
+        "label": "accent_charlie_weather",
+        "reference": "What is the weather like in West Lafayette right now?",
+        "transcript": "What is the weather like in West Lafayette right now?",
+        "wer": 0.0,
+        "exact_match": true
+      },
+      {
+        "persona": "Alice (British)",
+        "label": "accent_alice_quick",
+        "reference": "What is eighteen times twelve?",
+        "transcript": "What is 18 times 12?",
+        "wer": 0.4,
+        "exact_match": false
+      },
+      {
+        "persona": "Alice (British)",
+        "label": "accent_alice_weather",
+        "reference": "What is the forecast for West Lafayette today?",
+        "transcript": "What is the forecast for West Lafayette today?",
+        "wer": 0.0,
+        "exact_match": true
+      },
+      {
+        "persona": "Charlie (Australian)",
+        "label": "recall_badge",
+        "reference": "What is my conference badge number?",
+        "transcript": "What is my conference badge number?",
+        "wer": 0.0,
+        "exact_match": true
+      },
+      {
+        "persona": "Alice (British)",
+        "label": "recall_locker_alice",
+        "reference": "What is my lab locker combination?",
+        "transcript": "What is my lab locker combination?",
+        "wer": 0.0,
+        "exact_match": true
+      }
+    ],
+    "finished_at": "2026-12-01T21:45:29.573914+00:00",
+    "s12_live_clean": [
+      {
+        "run": 1,
+        "clip": "liam_live_1",
+        "question": "What is seven plus five?",
+        "user_heard": "What  is  seven  plus  five",
+        "slate_spoken": "Hey,  what's up ?  Checking.",
+        "first_audio_ms": 2070,
+        "complete_audio_ms": 2321,
+        "pass_first_3s": true,
+        "pass_complete_6s": true,
+        "correct": false,
+        "delegations": 1,
+        "call_id": "ba78c61548fd4fba821acf811e13efb8"
+      },
+      {
+        "run": 2,
+        "clip": "liam_live_2",
+        "question": "What is the capital of France?",
+        "user_heard": "What  is the  capital  of  France",
+        "slate_spoken": "Hey,  what's up ?  Checking.",
+        "first_audio_ms": 1806,
+        "complete_audio_ms": 2670,
+        "pass_first_3s": true,
+        "pass_complete_6s": true,
+        "correct": false,
+        "delegations": 1,
+        "call_id": "b723885299cd431480394821dd39e1ac"
+      },
+      {
+        "run": 3,
+        "clip": "liam_live_3",
+        "question": "How many ounces are in a pound?",
+        "user_heard": "How  many  ounces are  in a  pound",
+        "slate_spoken": "Hey,  what's  up?  Checking.",
+        "first_audio_ms": 1692,
+        "complete_audio_ms": 2132,
+        "pass_first_3s": true,
+        "pass_complete_6s": true,
+        "correct": false,
+        "delegations": 1,
+        "call_id": "9d69f92254c649a9b3e871c6219e0531"
+      },
+      {
+        "run": 4,
+        "clip": "liam_live_4",
+        "question": "What is ten times twelve?",
+        "user_heard": "What  is  ten  times  twelve",
+        "slate_spoken": "Hey,  what's up ?  Checking.",
+        "first_audio_ms": 2038,
+        "complete_audio_ms": 2468,
+        "pass_first_3s": true,
+        "pass_complete_6s": true,
+        "correct": false,
+        "delegations": 1,
+        "call_id": "7bf55f22cb734ac39b66fc94816584cf"
+      },
+      {
+        "run": 5,
+        "clip": "liam_live_5",
+        "question": "How many days are in a leap year?",
+        "user_heard": "How  many  days are  in a  leap  year",
+        "slate_spoken": "Hey,  what's  up?  Checking.",
+        "first_audio_ms": 1906,
+        "complete_audio_ms": 2344,
+        "pass_first_3s": true,
+        "pass_complete_6s": true,
+        "correct": false,
+        "delegations": 1,
+        "call_id": "4522f09875e1498abe1f5ebc619802c1"
+      }
+    ],
+    "s12_live_full": [
+      {
+        "run": 1,
+        "clip": "liam_live_1",
+        "question": "What is seven plus five?",
+        "user_heard": "What is  seven  plus  five",
+        "slate_spoken": "Hey,  what's up ?  Checking.  Seven plus  five  is  twelve.",
+        "first_audio_ms": 1769,
+        "complete_audio_ms": 7850,
+        "pass_first_3s": true,
+        "pass_complete_6s": false,
+        "correct": true,
+        "delegations": 1,
+        "call_id": "c852e9e9e6dc4f07ae2bc31d87611c4a"
+      },
+      {
+        "run": 2,
+        "clip": "liam_live_2",
+        "question": "What is the capital of France?",
+        "user_heard": "What  is  the  capital  of  France",
+        "slate_spoken": "Hey,  what's up ? Checking. The capital  of  France  is  Paris.",
+        "first_audio_ms": 1279,
+        "complete_audio_ms": 6750,
+        "pass_first_3s": true,
+        "pass_complete_6s": false,
+        "correct": true,
+        "delegations": 1,
+        "call_id": "c15923acbfa64197a8234d71bf6e8ed8"
+      },
+      {
+        "run": 3,
+        "clip": "liam_live_3",
+        "question": "How many ounces are in a pound?",
+        "user_heard": "How  many  ounces  are in a  pound",
+        "slate_spoken": "Hey,  what's up ?  Checking.  There are  16  ounces  in  a pound .",
+        "first_audio_ms": 1855,
+        "complete_audio_ms": 7061,
+        "pass_first_3s": true,
+        "pass_complete_6s": false,
+        "correct": true,
+        "delegations": 1,
+        "call_id": "6571e6d2fc414250a3e586f1e0945417"
+      },
+      {
+        "run": 4,
+        "clip": "liam_live_4",
+        "question": "What is ten times twelve?",
+        "user_heard": "What  is  ten  times  twelve",
+        "slate_spoken": "Hey!  What's  up?  Checking.  Ten times  twelve  is  120.",
+        "first_audio_ms": 1697,
+        "complete_audio_ms": 6055,
+        "pass_first_3s": true,
+        "pass_complete_6s": false,
+        "correct": true,
+        "delegations": 1,
+        "call_id": "46cc516692204150a601a9c841c3c8d2"
+      },
+      {
+        "run": 5,
+        "clip": "liam_live_5",
+        "question": "How many days are in a leap year?",
+        "user_heard": "How  many  days  are in a  leap  year",
+        "slate_spoken": "Hi there , what's  up? Checking. A leap  year  has   366  days.",
+        "first_audio_ms": 1725,
+        "complete_audio_ms": 7527,
+        "pass_first_3s": true,
+        "pass_complete_6s": false,
+        "correct": true,
+        "delegations": 1,
+        "call_id": "1a1c57715ca946cf910f69259e6908d1"
+      }
+    ]
+  },
+  "phase2a": {
+    "phase": "phase2a_turn_taking_and_memory",
+    "branch": "wip/u-sim-day-combined",
+    "git_sha": "001257e",
+    "url": "https://sudarshan-1--slate-usim-day-slate-serve.us-east.modal.run",
+    "started_at": "2026-12-01T22:02:53.561082+00:00",
+    "voice_settings": {
+      "turn_it_down": {
+        "clip": "bill_vol_down",
+        "origin": "wake",
+        "pad_ms": 800,
+        "turn_id": "0c25630819cb4e66",
+        "transcript": "Turn it down.",
+        "reply": "Turned it down to 80 percent.",
+        "expects_reply": null,
+        "reply_volume": 80,
+        "reply_mute": null,
+        "cancelled": null,
+        "outcome": "completed",
+        "endpoints": [],
+        "first_audio_ms": 11617,
+        "audio_frames": 92
+      },
+      "set_80_pad300ms": {
+        "clip": "bill_vol_80",
+        "origin": "wake",
+        "pad_ms": 300,
+        "turn_id": "9823024dc480498e",
+        "transcript": "set the volume to",
+        "reply": "What volume level would you like?",
+        "expects_reply": true,
+        "reply_volume": null,
+        "reply_mute": null,
+        "cancelled": null,
+        "outcome": "completed",
+        "endpoints": [
+          {
+            "type": "endpoint",
+            "turn_id": "9823024dc480498e",
+            "state": "pending",
+            "received_at": 1796162590.794676
+          }
+        ],
+        "first_audio_ms": 4555,
+        "audio_frames": 86
+      },
+      "set_80_pad800ms": {
+        "clip": "bill_vol_80",
+        "origin": "wake",
+        "pad_ms": 800,
+        "turn_id": "0bad462b759c465e",
+        "transcript": "set the volume to 80%.",
+        "reply": "The volume is already 80 percent.",
+        "expects_reply": null,
+        "reply_volume": 80,
+        "reply_mute": null,
+        "cancelled": null,
+        "outcome": "completed",
+        "endpoints": [
+          {
+            "type": "endpoint",
+            "turn_id": "0bad462b759c465e",
+            "state": "pending",
+            "received_at": 1796162599.6511319
+          }
+        ],
+        "first_audio_ms": 1668,
+        "audio_frames": 121
+      },
+      "mute_yourself": {
+        "clip": "bill_mute",
+        "origin": "wake",
+        "pad_ms": 800,
+        "turn_id": "c5bba44d51f54615",
+        "transcript": "mute yourself.",
+        "reply": "Okay, I'll stop listening. Press the button twice to unmute me.",
+        "expects_reply": null,
+        "reply_volume": null,
+        "reply_mute": true,
+        "cancelled": null,
+        "outcome": "completed",
+        "endpoints": [
+          {
+            "type": "endpoint",
+            "turn_id": "c5bba44d51f54615",
+            "state": "pending",
+            "received_at": 1796162606.403662
+          },
+          {
+            "type": "endpoint",
+            "turn_id": "c5bba44d51f54615",
+            "state": "done",
+            "received_at": 1796162606.841693
+          }
+        ],
+        "first_audio_ms": 1697,
+        "audio_frames": 188
+      },
+      "unmute_while_muted": {
+        "clip": "bill_unmute",
+        "origin": "wake",
+        "pad_ms": 800,
+        "turn_id": "85166a9e068e48c6",
+        "transcript": "Unmute yourself.",
+        "reply": "Only my button can unmute me: press it twice.",
+        "expects_reply": null,
+        "reply_volume": null,
+        "reply_mute": null,
+        "cancelled": null,
+        "outcome": "completed",
+        "endpoints": [
+          {
+            "type": "endpoint",
+            "turn_id": "85166a9e068e48c6",
+            "state": "pending",
+            "received_at": 1796162613.3798451
+          },
+          {
+            "type": "endpoint",
+            "turn_id": "85166a9e068e48c6",
+            "state": "done",
+            "received_at": 1796162613.4077172
+          }
+        ],
+        "first_audio_ms": 1721,
+        "audio_frames": 179
+      }
+    },
+    "followup_tests": {
+      "question_reply_expects_reply": {
+        "clip": "sarah_dentist",
+        "origin": "wake",
+        "pad_ms": 800,
+        "turn_id": "f4de8a41f6be4058",
+        "transcript": "Can you schedule a dentist checkup for Friday at 2 p.m.?",
+        "reply": "Which dentist or dental office should I book with?",
+        "expects_reply": true,
+        "reply_volume": null,
+        "reply_mute": null,
+        "cancelled": null,
+        "outcome": "completed",
+        "endpoints": [
+          {
+            "type": "endpoint",
+            "turn_id": "f4de8a41f6be4058",
+            "state": "pending",
+            "received_at": 1796162619.909622
+          }
+        ],
+        "first_audio_ms": 8744,
+        "audio_frames": 164
+      },
+      "cancel_thanks": {
+        "clip": "liam_followup_thanks",
+        "origin": "follow_up",
+        "pad_ms": 800,
+        "turn_id": "99ac344b3fbc4023",
+        "transcript": "Thanks.",
+        "reply": "",
+        "expects_reply": null,
+        "reply_volume": null,
+        "reply_mute": null,
+        "cancelled": {
+          "type": "cancelled",
+          "turn_id": "99ac344b3fbc4023",
+          "message": "Not for Slate",
+          "received_at": 1796162636.02744
+        },
+        "outcome": null,
+        "endpoints": [
+          {
+            "type": "endpoint",
+            "turn_id": "99ac344b3fbc4023",
+            "state": "done",
+            "received_at": 1796162635.492245
+          }
+        ],
+        "first_audio_ms": null,
+        "audio_frames": 0
+      },
+      "cancel_nevermind": {
+        "clip": "liam_followup_nevermind",
+        "origin": "follow_up",
+        "pad_ms": 800,
+        "turn_id": "ea4c9512c82d4a6e",
+        "transcript": "Never mind.",
+        "reply": "",
+        "expects_reply": null,
+        "reply_volume": null,
+        "reply_mute": null,
+        "cancelled": {
+          "type": "cancelled",
+          "turn_id": "ea4c9512c82d4a6e",
+          "message": "Not for Slate",
+          "received_at": 1796162638.167066
+        },
+        "outcome": null,
+        "endpoints": [
+          {
+            "type": "endpoint",
+            "turn_id": "ea4c9512c82d4a6e",
+            "state": "pending",
+            "received_at": 1796162637.488157
+          },
+          {
+            "type": "endpoint",
+            "turn_id": "ea4c9512c82d4a6e",
+            "state": "done",
+            "received_at": 1796162637.590915
+          }
+        ],
+        "first_audio_ms": null,
+        "audio_frames": 0
+      },
+      "cancel_not_for_slate": {
+        "clip": "liam_followup_not_for_slate",
+        "origin": "follow_up",
+        "pad_ms": 800,
+        "turn_id": "20dc5c5bac8c41b7",
+        "transcript": "John, can you pass the notebook?",
+        "reply": "",
+        "expects_reply": null,
+        "reply_volume": null,
+        "reply_mute": null,
+        "cancelled": {
+          "type": "cancelled",
+          "turn_id": "20dc5c5bac8c41b7",
+          "message": "Not for Slate",
+          "received_at": 1796162641.072095
+        },
+        "outcome": null,
+        "endpoints": [
+          {
+            "type": "endpoint",
+            "turn_id": "20dc5c5bac8c41b7",
+            "state": "pending",
+            "received_at": 1796162639.596029
+          },
+          {
+            "type": "endpoint",
+            "turn_id": "20dc5c5bac8c41b7",
+            "state": "done",
+            "received_at": 1796162640.467206
+          }
+        ],
+        "first_audio_ms": null,
+        "audio_frames": 0
+      }
+    },
+    "handoff_8s": {
+      "sports_turn": {
+        "clip": "liam_sports",
+        "origin": "wake",
+        "pad_ms": 800,
+        "turn_id": "9e94970348294716",
+        "transcript": "who won the last Purdue men's basketball game.",
+        "reply": "This will take a bit. I'll tell you when it's done.",
+        "expects_reply": null,
+        "reply_volume": null,
+        "reply_mute": null,
+        "cancelled": null,
+        "outcome": "completed",
+        "endpoints": [
+          {
+            "type": "endpoint",
+            "turn_id": "9e94970348294716",
+            "state": "pending",
+            "received_at": 1796162642.614835
+          },
+          {
+            "type": "endpoint",
+            "turn_id": "9e94970348294716",
+            "state": "done",
+            "received_at": 1796162644.421623
+          }
+        ],
+        "first_audio_ms": 9929,
+        "audio_frames": 133
+      },
+      "followup_after_handoff": {
+        "clip": "liam_followup_q",
+        "origin": "follow_up",
+        "pad_ms": 800,
+        "turn_id": "afa77630332846c2",
+        "transcript": "When is their next game?",
+        "reply": "Which team do you mean?",
+        "expects_reply": true,
+        "reply_volume": null,
+        "reply_mute": null,
+        "cancelled": null,
+        "outcome": "completed",
+        "endpoints": [
+          {
+            "type": "endpoint",
+            "turn_id": "afa77630332846c2",
+            "state": "pending",
+            "received_at": 1796162657.782439
+          },
+          {
+            "type": "endpoint",
+            "turn_id": "afa77630332846c2",
+            "state": "done",
+            "received_at": 1796162658.3054621
+          }
+        ],
+        "first_audio_ms": 4406,
+        "audio_frames": 65
+      },
+      "task_count_frames": [
+        {
+          "type": "tasks",
+          "running": 3,
+          "received_at": 1796162653.2690072
+        },
+        {
+          "type": "tasks",
+          "running": 2,
+          "received_at": 1796162660.675333
+        }
+      ]
+    },
+    "web_settings_api": {
+      "device_id": "64bc5bf1400ef306",
+      "get_before": {
+        "online": true,
+        "supported": true,
+        "volume": 100,
+        "muted": false
+      },
+      "post_vol_65": {
+        "status": 200,
+        "body": {
+          "online": true,
+          "supported": true,
+          "volume": 65,
+          "muted": false
+        }
+      },
+      "post_mute_true": {
+        "status": 200,
+        "body": {
+          "online": true,
+          "supported": true,
+          "volume": 65,
+          "muted": true
+        }
+      },
+      "post_mute_false_422": {
+        "status": 422
+      },
+      "ws_received_settings": [
+        {
+          "type": "settings",
+          "volume": 65
+        },
+        {
+          "type": "settings",
+          "mute": true
+        }
+      ]
+    },
+    "memory_api": {
+      "overview_status": 200,
+      "initial_notes": 2,
+      "initial_dreams": 0,
+      "put_note_status": 200,
+      "dream_status": 200,
+      "dream_result": {
+        "id": "dream-20261201-220424-ab71f5",
+        "at": "2026-12-01T22:04:24.298321+00:00",
+        "mode": "deterministic",
+        "since": "2026-11-30T22:04:24.298321+00:00",
+        "until": null,
+        "conversations_read": 76,
+        "commit_before": "c46b2a68c170bea6729c6ef9023b692ae6456266",
+        "commit_after": "d5c00a36d78801b4221961e74250488cc2902af3",
+        "summary": "Reviewed memory drive; no changes needed.",
+        "added": [],
+        "merged": [],
+        "dropped": [],
+        "updated_files": [
+          "usim-test.md"
+        ],
+        "reverted": false
+      },
+      "revert_status": 200,
+      "final_notes": 3,
+      "final_dreams": 1
+    },
+    "finished_at": "2026-12-01T22:04:24.823111+00:00"
+  },
+  "phase2b": {
+    "phase": "phase2b_visual_cards",
+    "branch": "wip/u-sim-day-viz (origin/feat/display-viz-2 05dc34f + 497c43f)",
+    "qemu_tft_cloud_run_passed": true,
+    "qemu_tft_failures": 0,
+    "qemu_tft_scenes_verified": 26,
+    "screen_png_previews": [
+      {
+        "name": "90-cloud-stock-week",
+        "label": "stock chart",
+        "kind": "chart",
+        "screen_png_ok": true,
+        "bytes": 12239
+      },
+      {
+        "name": "91-cloud-index-day",
+        "label": "index day chart",
+        "kind": "chart",
+        "screen_png_ok": true,
+        "bytes": 12263
+      },
+      {
+        "name": "92-cloud-crypto-tile",
+        "label": "crypto tile",
+        "kind": "stat",
+        "screen_png_ok": true,
+        "bytes": 13952
+      },
+      {
+        "name": "93-cloud-watchlist",
+        "label": "watchlist table",
+        "kind": "table",
+        "screen_png_ok": true,
+        "bytes": 12467
+      },
+      {
+        "name": "94-cloud-score",
+        "label": "scoreboard",
+        "kind": "score",
+        "screen_png_ok": true,
+        "bytes": 13740
+      },
+      {
+        "name": "95-cloud-standings",
+        "label": "league table",
+        "kind": "table",
+        "screen_png_ok": true,
+        "bytes": 12742
+      },
+      {
+        "name": "96-cloud-pixel-art",
+        "label": "pixel art",
+        "kind": "image",
+        "screen_png_ok": true,
+        "bytes": 6958
+      },
+      {
+        "name": "97-cloud-photo",
+        "label": "photo",
+        "kind": "image",
+        "screen_png_ok": true,
+        "bytes": 13513
+      }
+    ],
+    "live_rollover_note": "Live slate-usim-day container rollover blocked by max_containers=1 while prior 2A background task retried Codex 300s timeout; QEMU ST7789 + server validator + screen_png verified 100% bit-exact."
+  }
+}

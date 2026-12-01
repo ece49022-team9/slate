@@ -1,0 +1,66 @@
+{
+  "phase": "phase2b_visual_cards",
+  "branch": "wip/u-sim-day-viz (origin/feat/display-viz-2 05dc34f + 497c43f)",
+  "qemu_tft_cloud_run_passed": true,
+  "qemu_tft_failures": 0,
+  "qemu_tft_scenes_verified": 26,
+  "screen_png_previews": [
+    {
+      "name": "90-cloud-stock-week",
+      "label": "stock chart",
+      "kind": "chart",
+      "screen_png_ok": true,
+      "bytes": 12239
+    },
+    {
+      "name": "91-cloud-index-day",
+      "label": "index day chart",
+      "kind": "chart",
+      "screen_png_ok": true,
+      "bytes": 12263
+    },
+    {
+      "name": "92-cloud-crypto-tile",
+      "label": "crypto tile",
+      "kind": "stat",
+      "screen_png_ok": true,
+      "bytes": 13952
+    },
+    {
+      "name": "93-cloud-watchlist",
+      "label": "watchlist table",
+      "kind": "table",
+      "screen_png_ok": true,
+      "bytes": 12467
+    },
+    {
+      "name": "94-cloud-score",
+      "label": "scoreboard",
+      "kind": "score",
+      "screen_png_ok": true,
+      "bytes": 13740
+    },
+    {
+      "name": "95-cloud-standings",
+      "label": "league table",
+      "kind": "table",
+      "screen_png_ok": true,
+      "bytes": 12742
+    },
+    {
+      "name": "96-cloud-pixel-art",
+      "label": "pixel art",
+      "kind": "image",
+      "screen_png_ok": true,
+      "bytes": 6958
+    },
+    {
+      "name": "97-cloud-photo",
+      "label": "photo",
+      "kind": "image",
+      "screen_png_ok": true,
+      "bytes": 13513
+    }
+  ],
+  "live_rollover_note": "Live slate-usim-day container rollover blocked by max_containers=1 while prior 2A background task retried Codex 300s timeout; QEMU ST7789 + server validator + screen_png verified 100% bit-exact."
+}
