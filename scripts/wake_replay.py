@@ -1,5 +1,6 @@
 import argparse
 import json
+import shutil
 import subprocess
 import sys
 import threading
@@ -21,6 +22,18 @@ from slate.wake_replay import (
 
 BAUD = 921600
 ROOT = Path(__file__).resolve().parents[1]
+PRIORITY_DECOYS = [
+    "hey slay",
+    "hey sleigh",
+    "clean slate",
+    "hey Siri",
+    "hey Google",
+    "Alexa",
+    "today's date",
+    "hey there",
+    "hey state",
+    "hey plate",
+]
 
 
 class TraceSerial:
@@ -46,22 +59,33 @@ class TraceSerial:
                 continue
             now = time.monotonic()
             buf += chunk
-            while True:
-                nl = buf.find(b"\n")
-                if nl < 0:
+            while buf:
+                if buf[0] == 0:
+                    if len(buf) < 3:
+                        break
+                    size = buf[1] | (buf[2] << 8)
+                    if len(buf) < 3 + size:
+                        break
+                    del buf[: 3 + size]
+                    continue
+                stops = [i for i in (buf.find(0), buf.find(b"\n")) if i >= 0]
+                if not stops:
                     break
-                raw = bytes(buf[:nl])
-                del buf[: nl + 1]
-                line = raw.decode(errors="replace").rstrip("\r")
-                with self.lock:
-                    self.lines.append((now, line))
-                if (
-                    "slate.wake:" in line
-                    or "slate.wake.perf:" in line
-                    or "slate.wake.trace.begin:" in line
-                    or "slate.wake.trace.end:" in line
-                ):
-                    print(f"  board: {line}", flush=True)
+                end = min(stops)
+                raw = bytes(buf[:end])
+                del buf[:end]
+                if buf[:1] == b"\n":
+                    del buf[:1]
+                    line = raw.decode(errors="replace").rstrip("\r")
+                    with self.lock:
+                        self.lines.append((now, line))
+                    if (
+                        "slate.wake:" in line
+                        or "slate.wake.perf:" in line
+                        or "slate.wake.trace.begin:" in line
+                        or "slate.wake.trace.end:" in line
+                    ):
+                        print(f"  board: {line}", flush=True)
 
     def send(self, text: str) -> None:
         self.link.write(text.encode())
@@ -70,11 +94,13 @@ class TraceSerial:
         with self.lock:
             return [(t, line) for t, line in self.lines if t >= start]
 
-    def wait_for(self, pattern: str, start: float, seconds: float = 3.0) -> str | None:
+    def wait_for_any(
+        self, patterns: tuple[str, ...], start: float, seconds: float = 3.0
+    ) -> str | None:
         deadline = time.monotonic() + seconds
         while time.monotonic() < deadline:
             for _, line in self.since(start):
-                if pattern in line:
+                if any(p in line for p in patterns):
                     return line
             time.sleep(0.03)
         return None
@@ -83,7 +109,7 @@ class TraceSerial:
         for _ in range(3):
             start = time.monotonic()
             self.send(key)
-            line = self.wait_for("slate.wake:", start, 2.0)
+            line = self.wait_for_any((on_text, off_text), start, 2.0)
             if line is None:
                 msg = (
                     f"slate.wake.replay: no response to {key!r}, "
@@ -92,8 +118,6 @@ class TraceSerial:
                 raise SystemExit(msg)
             if (on_text in line) == want:
                 return
-            if off_text not in line and on_text not in line:
-                continue
         raise SystemExit(f"slate.wake.replay: could not set {key!r} to {want}")
 
     def close(self) -> None:
@@ -108,6 +132,55 @@ def play_clip(path: Path) -> tuple[float, float]:
     return started, time.monotonic()
 
 
+def select_capture_clips(
+    manifest: dict, limit_wake: int, limit_decoy: int
+) -> list[dict]:
+    wakes_by_voice: dict[str, list[dict]] = {}
+    for w in manifest["wake"]:
+        wakes_by_voice.setdefault(w["voice"], []).append(w)
+    wakes: list[dict] = []
+    round_idx = 0
+    voices = list(wakes_by_voice.keys())
+    while len(wakes) < limit_wake and voices:
+        added = False
+        for v in voices:
+            if round_idx < len(wakes_by_voice[v]) and len(wakes) < limit_wake:
+                wakes.append(wakes_by_voice[v][round_idx])
+                added = True
+        if not added:
+            break
+        round_idx += 1
+
+    decoys: list[dict] = []
+    used_files: set[str] = set()
+    for target in PRIORITY_DECOYS:
+        if len(decoys) >= limit_decoy:
+            break
+        for d in manifest["decoys"]:
+            if d["text"] == target and d["file"] not in used_files:
+                decoys.append(d)
+                used_files.add(d["file"])
+                break
+    for d in manifest["decoys"]:
+        if len(decoys) >= limit_decoy:
+            break
+        if d["file"] not in used_files:
+            decoys.append(d)
+            used_files.add(d["file"])
+
+    interleaved: list[dict] = []
+    wi = 0
+    di = 0
+    while wi < len(wakes) or di < len(decoys):
+        if wi < len(wakes):
+            interleaved.append(wakes[wi])
+            wi += 1
+        if di < len(decoys):
+            interleaved.append(decoys[di])
+            di += 1
+    return interleaved
+
+
 def analyze_channel_gap(
     host: ReplayHost, model_path: Path, session, clips_root: Path
 ) -> dict:
@@ -116,8 +189,11 @@ def analyze_channel_gap(
     ep = session.epochs[-1]
     if not ep.hops:
         return {}
+    host.load_or_configure(model_path, ep.cutoff, ep.window, ep.warmup)
     board_comparisons = []
-    for trial in session.trials:
+    lead = np.zeros(24000, dtype=np.int16)
+    tail = np.zeros(9600, dtype=np.int16)
+    for idx, trial in enumerate(session.trials):
         wav_rel = trial.get("file")
         if not wav_rel:
             continue
@@ -125,7 +201,9 @@ def analyze_channel_gap(
         if not wav_path.exists():
             continue
         t0 = float(trial["started"])
-        t1 = float(trial["ended"]) + 0.6
+        t1 = float(trial["ended"]) + 0.8
+        if idx + 1 < len(session.trials):
+            t1 = min(t1, float(session.trials[idx + 1]["started"]))
         win_hops = [h for h in ep.hops if t0 <= h.timestamp <= t1 and h.valid]
         if not win_hops:
             continue
@@ -135,17 +213,19 @@ def analyze_channel_gap(
             if all(h.pcm is not None for h in win_hops)
             else np.zeros(0, dtype=np.int16)
         )
-        clean_pcm = read_wav_int16(wav_path)
+        raw_wav = read_wav_int16(wav_path)
+        padded = np.concatenate([lead, raw_wav, tail])
         host.reset()
         clean_hops = [
-            (True, clean_pcm[i : i + 160].tolist())
-            for i in range(0, len(clean_pcm) - 160 + 1, 160)
+            (True, padded[i : i + 160].tolist())
+            for i in range(0, len(padded) - 160 + 1, 160)
         ]
         clean_rep = host.replay_pcm(clean_hops)
+        speech_rep = clean_rep[150:]
         clean_feat = np.array(
-            [r[6] for r in clean_rep if r[0] and r[6] is not None], dtype=np.int8
+            [r[6] for r in speech_rep if r[0] and r[6] is not None], dtype=np.int8
         )
-        clean_max_prob = max((r[3] for r in clean_rep), default=0)
+        clean_max_prob = max((r[3] for r in speech_rep), default=0)
         board_max_prob = max((h.prob for h in win_hops), default=0)
         board_comparisons.append(
             {
@@ -155,7 +235,7 @@ def analyze_channel_gap(
                 "voice": trial["voice"],
                 "clean_max_prob": clean_max_prob,
                 "board_max_prob": board_max_prob,
-                "clean_stats": summarize_pcm_and_features(clean_pcm, clean_feat),
+                "clean_stats": summarize_pcm_and_features(raw_wav, clean_feat),
                 "board_stats": summarize_pcm_and_features(board_pcm, board_feat),
             }
         )
@@ -163,6 +243,10 @@ def analyze_channel_gap(
 
 
 def run_capture(args) -> dict:
+    if shutil.which("afplay") is None:
+        raise SystemExit(
+            "slate.wake.replay: --capture requires macOS afplay on the board host"
+        )
     manifest_path = Path(args.clips)
     if not manifest_path.exists():
         raise SystemExit(
@@ -170,22 +254,20 @@ def run_capture(args) -> dict:
         )
     manifest = json.loads(manifest_path.read_text())
     clips_root = manifest_path.parent
-    wakes = manifest["wake"][: args.limit_wake]
-    decoys = manifest["decoys"][: args.limit_decoy]
-    selected = [*wakes, *decoys]
+    selected = select_capture_clips(manifest, args.limit_wake, args.limit_decoy)
 
     board = TraceSerial(args.port)
     trace_key = "F" if args.pcm else "f"
     on_label = "trace features+pcm" if args.pcm else "trace features"
     try:
-        time.sleep(0.8)
+        time.sleep(1.2)
         board.send("x0")
-        time.sleep(0.3)
+        time.sleep(0.5)
         board.set_toggle("w", "slate.wake: on", "slate.wake: off", True)
         board.set_toggle("q", "test mode on", "test mode off", True)
         trace_start = time.monotonic()
         board.set_toggle(trace_key, on_label, "trace off", True)
-        if board.wait_for("slate.wake.trace.begin:", trace_start, 3.0) is None:
+        if board.wait_for_any(("slate.wake.trace.begin:",), trace_start, 3.0) is None:
             raise SystemExit(
                 "slate.wake.replay: did not receive trace.begin from board"
             )
@@ -213,11 +295,12 @@ def run_capture(args) -> dict:
             )
             label = f"{entry['kind']} {entry['text']!r} {entry['voice']}"
             print(f"  {idx + 1}/{len(selected)} {label}", flush=True)
-            time.sleep(0.4)
+            time.sleep(0.5)
 
         stop_at = time.monotonic()
         board.set_toggle(trace_key, on_label, "trace off", False)
-        board.wait_for("slate.wake.trace.end:", stop_at, 3.0)
+        if board.wait_for_any(("slate.wake.trace.end:",), stop_at, 3.0) is None:
+            raise SystemExit("slate.wake.replay: did not receive trace.end from board")
         board.set_toggle("q", "test mode on", "test mode off", False)
         board.send("0")
         raw_lines = board.since(trace_start)
@@ -261,10 +344,10 @@ def main() -> None:
         "--clips", type=Path, default=ROOT / "tests/wake_clips/manifest.json"
     )
     parser.add_argument("--limit-wake", type=int, default=8)
-    parser.add_argument("--limit-decoy", type=int, default=8)
+    parser.add_argument("--limit-decoy", type=int, default=10)
     parser.add_argument("--pcm", action="store_true", default=True)
     parser.add_argument("--no-pcm", dest="pcm", action="store_false")
-    parser.add_argument("--settle", type=float, default=1.2)
+    parser.add_argument("--settle", type=float, default=1.5)
     parser.add_argument("--cutoff", type=int)
     parser.add_argument("--window", type=int)
     parser.add_argument(
@@ -307,7 +390,7 @@ def main() -> None:
                 indent=1,
             )
         )
-        return
+        sys.exit(0 if result["trace_clean"] else 1)
 
     parser.error("pass --capture, --verify <trace>, or --eval <trace>")
 

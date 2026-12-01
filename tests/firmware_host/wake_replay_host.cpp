@@ -36,6 +36,16 @@ uint32_t loaded_crc = 0;
 WakeSettings detector_settings = WAKE_DEFAULTS;
 WakeDetector detector(WAKE_DEFAULTS);
 uint8_t step_pos = 0;
+bool was_speaking = false;
+
+void destroy_interpreter() {
+  if (interpreter) {
+    interpreter->~MicroInterpreter();
+    interpreter = nullptr;
+  }
+  input_tensor = nullptr;
+  output_tensor = nullptr;
+}
 
 tflite::MicroMutableOpResolver<20>& op_resolver() {
   static tflite::MicroMutableOpResolver<20> resolver;
@@ -90,13 +100,25 @@ void reset_all() {
   detector = WakeDetector(detector_settings);
   detector.reset();
   step_pos = 0;
+  was_speaking = false;
 }
 
 void cmd_load() {
-  char path[1024];
   unsigned cutoff, window, warmup;
-  if (scanf("%1023s %u %u %u", path, &cutoff, &window, &warmup) != 4) exit(2);
-  FILE* f = fopen(path, "rb");
+  if (scanf("%u %u %u", &cutoff, &window, &warmup) != 3) exit(2);
+  int ch = getchar();
+  while (ch == ' ' || ch == '\t') ch = getchar();
+  std::string path;
+  while (ch != EOF && ch != '\n' && ch != '\r') {
+    path.push_back(char(ch));
+    ch = getchar();
+  }
+  if (cutoff > 255 || window < 1 || window > WAKE_MAX_WINDOW || warmup > 255 || path.empty()) {
+    printf("err invalid_params\n");
+    return;
+  }
+
+  FILE* f = fopen(path.c_str(), "rb");
   if (!f) {
     printf("err open_failed\n");
     return;
@@ -112,18 +134,17 @@ void cmd_load() {
     printf("err empty_model\n");
     return;
   }
-  model_storage.resize(size_t(sz));
-  if (fread(model_storage.data(), 1, size_t(sz), f) != size_t(sz)) {
+  const size_t model_bytes = static_cast<size_t>(sz);
+  std::vector<uint8_t> next_model(model_bytes);
+  if (fread(next_model.data(), 1, model_bytes, f) != model_bytes) {
     fclose(f);
     printf("err read_failed\n");
     return;
   }
   fclose(f);
 
-  if (interpreter) {
-    interpreter->~MicroInterpreter();
-    interpreter = nullptr;
-  }
+  destroy_interpreter();
+  model_storage.swap(next_model);
   memset(var_arena, 0, sizeof(var_arena));
   memset(tensor_arena, 0, sizeof(tensor_arena));
 
@@ -143,8 +164,7 @@ void cmd_load() {
   interpreter = new (interp_storage) tflite::MicroInterpreter(
       model, op_resolver(), tensor_arena, sizeof(tensor_arena), resources);
   if (interpreter->AllocateTensors() != kTfLiteOk) {
-    interpreter->~MicroInterpreter();
-    interpreter = nullptr;
+    destroy_interpreter();
     printf("err tensor_alloc_failed\n");
     return;
   }
@@ -152,6 +172,7 @@ void cmd_load() {
   output_tensor = interpreter->output(0);
   bool shape_ok = input_tensor && output_tensor && input_tensor->type == kTfLiteInt8 &&
                   input_tensor->dims->size == 3 && input_tensor->dims->data[0] == 1 &&
+                  input_tensor->dims->data[1] >= 1 && input_tensor->dims->data[1] <= 32 &&
                   input_tensor->dims->data[2] == int(WAKE_FEATURES) &&
                   output_tensor->type == kTfLiteUInt8 && output_tensor->dims->size == 2 &&
                   output_tensor->dims->data[1] == 1;
@@ -159,8 +180,7 @@ void cmd_load() {
   bool quant_ok = input_tensor && fabsf(scale - 26.0f / 256.0f) < 0.002f &&
                   input_tensor->params.zero_point == -128;
   if (!shape_ok || !quant_ok) {
-    interpreter->~MicroInterpreter();
-    interpreter = nullptr;
+    destroy_interpreter();
     printf("err bad_io_tensors\n");
     return;
   }
@@ -173,11 +193,33 @@ void cmd_load() {
          unsigned(model_stride), interpreter->arena_used_bytes());
 }
 
-void step_feature_row(bool valid, bool armed, const int8_t* row, bool& inferred, uint8_t& prob,
-                      bool& heard) {
+void cmd_configure() {
+  unsigned cutoff, window, warmup;
+  if (scanf("%u %u %u", &cutoff, &window, &warmup) != 3) exit(2);
+  if (cutoff > 255 || window < 1 || window > WAKE_MAX_WINDOW || warmup > 255) {
+    printf("err invalid_params\n");
+    return;
+  }
+  detector_settings = {uint8_t(cutoff), uint8_t(window), uint8_t(warmup)};
+  reset_all();
+  printf("ok\n");
+}
+
+void step_feature_row(bool valid, bool armed, bool speaking, const int8_t* row, bool& inferred,
+                      uint8_t& prob, bool& heard) {
   inferred = false;
   prob = 0;
   heard = false;
+  if (speaking) {
+    was_speaking = true;
+    detector.disarm(true);
+    return;
+  }
+  if (was_speaking) {
+    was_speaking = false;
+    if (interpreter->Reset() != kTfLiteOk) exit(5);
+    step_pos = 0;
+  }
   if (!valid) return;
   memcpy(input_tensor->data.int8 + WAKE_FEATURES * step_pos, row, WAKE_FEATURES);
   inferred = ++step_pos >= model_stride;
@@ -189,7 +231,7 @@ void step_feature_row(bool valid, bool armed, const int8_t* row, bool& inferred,
   if (armed) {
     heard = detector.step(inferred, prob);
   } else {
-    detector.clear_window();
+    detector.disarm(false);
   }
 }
 
@@ -199,8 +241,8 @@ void cmd_replay_features() {
   if (scanf("%u", &count) != 1) exit(2);
   int8_t row[WAKE_FEATURES];
   for (unsigned i = 0; i < count; ++i) {
-    unsigned valid, armed;
-    if (scanf("%u %u", &valid, &armed) != 2) exit(2);
+    unsigned valid, armed, speaking;
+    if (scanf("%u %u %u", &valid, &armed, &speaking) != 3) exit(2);
     if (valid) {
       for (size_t k = 0; k < WAKE_FEATURES; ++k) {
         int v;
@@ -210,7 +252,7 @@ void cmd_replay_features() {
     }
     bool inferred, heard;
     uint8_t prob;
-    step_feature_row(valid != 0, armed != 0, row, inferred, prob, heard);
+    step_feature_row(valid != 0, armed != 0, speaking != 0, row, inferred, prob, heard);
     printf("%u %d %u %u %d\n", unsigned(step_pos), inferred ? 1 : 0, unsigned(prob),
            unsigned(detector.average()), heard ? 1 : 0);
   }
@@ -223,22 +265,25 @@ void cmd_replay_pcm() {
   int16_t hop[WAKE_HOP_SAMPLES];
   int8_t quantized[WAKE_FEATURES];
   for (unsigned i = 0; i < count; ++i) {
-    unsigned armed;
-    if (scanf("%u", &armed) != 1) exit(2);
+    unsigned armed, speaking;
+    if (scanf("%u %u", &armed, &speaking) != 2) exit(2);
     for (size_t s = 0; s < WAKE_HOP_SAMPLES; ++s) {
       int v;
       if (scanf("%d", &v) != 1) exit(2);
       hop[s] = int16_t(v);
     }
-    size_t used = 0;
-    FrontendOutput feat = FrontendProcessSamples(&frontend, hop, WAKE_HOP_SAMPLES, &used);
-    bool valid = feat.size == WAKE_FEATURES;
-    if (valid) {
-      for (size_t k = 0; k < WAKE_FEATURES; ++k) quantized[k] = wake_quantize(feat.values[k]);
+    bool valid = false;
+    if (!speaking) {
+      size_t used = 0;
+      FrontendOutput feat = FrontendProcessSamples(&frontend, hop, WAKE_HOP_SAMPLES, &used);
+      valid = feat.size == WAKE_FEATURES;
+      if (valid) {
+        for (size_t k = 0; k < WAKE_FEATURES; ++k) quantized[k] = wake_quantize(feat.values[k]);
+      }
     }
     bool inferred, heard;
     uint8_t prob;
-    step_feature_row(valid, armed != 0, quantized, inferred, prob, heard);
+    step_feature_row(valid, armed != 0, speaking != 0, quantized, inferred, prob, heard);
     printf("%d %u %d %u %u %d", valid ? 1 : 0, unsigned(step_pos), inferred ? 1 : 0,
            unsigned(prob), unsigned(detector.average()), heard ? 1 : 0);
     if (valid) {
@@ -264,25 +309,28 @@ void cmd_simulate_trace() {
   int8_t quantized[WAKE_FEATURES];
   char line[WAKE_TRACE_LINE_MAX];
   for (unsigned seq = 0; seq < count; ++seq) {
-    unsigned armed;
-    if (scanf("%u", &armed) != 1) exit(2);
+    unsigned armed, speaking;
+    if (scanf("%u %u", &armed, &speaking) != 2) exit(2);
     for (size_t s = 0; s < WAKE_HOP_SAMPLES; ++s) {
       int v;
       if (scanf("%d", &v) != 1) exit(2);
       hop[s] = int16_t(v);
     }
-    size_t used = 0;
-    FrontendOutput feat = FrontendProcessSamples(&frontend, hop, WAKE_HOP_SAMPLES, &used);
-    bool valid = feat.size == WAKE_FEATURES;
-    if (valid) {
-      for (size_t k = 0; k < WAKE_FEATURES; ++k) quantized[k] = wake_quantize(feat.values[k]);
+    bool valid = false;
+    if (!speaking) {
+      size_t used = 0;
+      FrontendOutput feat = FrontendProcessSamples(&frontend, hop, WAKE_HOP_SAMPLES, &used);
+      valid = feat.size == WAKE_FEATURES;
+      if (valid) {
+        for (size_t k = 0; k < WAKE_FEATURES; ++k) quantized[k] = wake_quantize(feat.values[k]);
+      }
     }
     bool inferred, heard;
     uint8_t prob;
-    step_feature_row(valid, armed != 0, quantized, inferred, prob, heard);
+    step_feature_row(valid, armed != 0, speaking != 0, quantized, inferred, prob, heard);
     uint8_t flags = (valid ? WAKE_TRACE_VALID : 0) | (inferred ? WAKE_TRACE_INFERRED : 0) |
                     (heard ? WAKE_TRACE_HEARD : 0) | (armed ? WAKE_TRACE_ARMED : 0) |
-                    (include_pcm ? WAKE_TRACE_PCM : 0);
+                    (include_pcm ? WAKE_TRACE_PCM : 0) | (speaking ? WAKE_TRACE_SPEAKING : 0);
     WakeTraceHop trace_hop = {
         uint32_t(epoch),
         uint32_t(seq),
@@ -307,6 +355,7 @@ int main() {
   while (scanf("%63s", cmd) == 1) {
     std::string name = cmd;
     if (name == "load") cmd_load();
+    else if (name == "configure") cmd_configure();
     else if (name == "reset") {
       reset_all();
       printf("ok\n");

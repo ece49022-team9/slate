@@ -14,6 +14,7 @@ constexpr uint8_t WAKE_TRACE_INFERRED = 1 << 1;
 constexpr uint8_t WAKE_TRACE_HEARD = 1 << 2;
 constexpr uint8_t WAKE_TRACE_ARMED = 1 << 3;
 constexpr uint8_t WAKE_TRACE_PCM = 1 << 4;
+constexpr uint8_t WAKE_TRACE_SPEAKING = 1 << 5;
 
 int8_t wake_quantize(uint16_t feature);
 float wake_level_db(const int16_t* samples, size_t count);
@@ -53,6 +54,7 @@ class WakeDetector {
   explicit WakeDetector(WakeSettings settings);
   void reset();
   void clear_window();
+  void disarm(bool speaking);
   bool step(bool inferred, uint8_t probability);
   uint8_t average() const;
 
