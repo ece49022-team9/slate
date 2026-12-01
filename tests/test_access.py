@@ -204,9 +204,13 @@ class DeviceLinkTests(unittest.TestCase):
             ) as socket:
                 socket.send_text(HELLO)
                 new, second = link(client, hardware_id, replace=True)
+                self.assertEqual(json.loads(socket.receive_text()), {"type": "revoked"})
                 with self.assertRaises(WebSocketDisconnect) as closed:
                     socket.receive_text()
-                self.assertEqual(closed.exception.code, 4401)
+                self.assertEqual(
+                    (closed.exception.code, closed.exception.reason),
+                    (4401, "Linked again"),
+                )
             self.assertEqual(first["id"], second["id"])
             with client.websocket_connect(
                 "/api/device/socket", headers={"Authorization": f"Bearer {old}"}

@@ -110,6 +110,7 @@ async def close_replaced(request: Request, registry: Devices, device_id: str) ->
     stale = session_of(request, device_id)
     if stale is None or getattr(stale, "verifier", None) == current:
         return
+    await stale.send({"type": "revoked"})
     await stale.socket.close(4401, "Linked again")
     await stale.close()
 
