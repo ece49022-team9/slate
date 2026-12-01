@@ -57,7 +57,7 @@ class ProtocolDeviceSilenceTests(unittest.IsolatedAsyncioTestCase):
             noticed = time.monotonic() - service.went_silent_at[0]
             self.assertGreaterEqual(noticed, SILENCE)
             self.assertLess(noticed, SILENCE + 1.0)
-            self.assertIsNone(device.socket)
+            self.assertIsNotNone(device.lost)
             self.assertIn("silent", [note["kind"] for note in notes])
             await device.connect()
             self.assertIsNone(device.lost)
@@ -67,6 +67,17 @@ class ProtocolDeviceSilenceTests(unittest.IsolatedAsyncioTestCase):
             service.hellos[0], {"type": "hello", "rate": 16000, "keepalive": True}
         )
         self.assertEqual(device.events, [])
+
+    async def test_a_turn_streaming_audio_into_a_silent_service_raises(self):
+        async with FakeService({"type": "keepalive"}) as service:
+            device = ProtocolDevice(service.url, "token")
+            await device.connect()
+            started = time.monotonic()
+            with self.assertRaises(LinkSilent):
+                await device.talk(b"\x01\x00" * 16000 * 3, seconds=5)
+            self.assertLess(time.monotonic() - started, SILENCE + 1.5)
+            await device.drop()
+            await device.close()
 
     async def test_a_service_that_never_sends_keepalive_is_never_dropped(self):
         for keepalive in (None, {"type": "keepalive", "turn_id": "t0"}):

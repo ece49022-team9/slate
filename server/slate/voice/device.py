@@ -58,7 +58,9 @@ class Silence:
                 self.silent_for = quiet
                 self.socket.transport.abort()
                 return
-            await asyncio.sleep(max(0.05, min(1.0, self.limit - quiet)))
+            await asyncio.sleep(
+                max(0.05, min(1.0, self.limit - quiet)) if self.armed else 1.0
+            )
 
 
 @dataclass
@@ -169,97 +171,95 @@ async def converse(
         )
         silence = Silence(socket)
         watcher = asyncio.create_task(silence.watch())
-        await asyncio.sleep(pause)
-        timing.mark("turn_requested")
-        await socket.send(json.dumps({"type": "start"}))
-        while True:
-            try:
-                message = await socket.recv()
-            except websockets.ConnectionClosed as closed:
-                watcher.cancel()
-                if silence.silent_for is not None:
-                    raise silence.error() from closed
-                raise
-            if isinstance(message, bytes):
-                silence.heard()
-                continue
-            turn = json.loads(message)
-            silence.heard(turn)
-            if turn.get("type") == "turn":
-                break
-        if turn.get("type") != "turn":
-            raise RuntimeError(f"slate.voice: expected a turn, got {turn}")
-        timing.mark("turn_ready")
-
-        async def receive() -> str:
-            nonlocal transcript, server_timing
-            async for message in socket:
-                silence.heard()
-                if isinstance(message, bytes):
-                    reply_frames.append([time.monotonic_ns(), len(message)])
-                    timing.mark("reply_first_frame")
-                    if "reply_first_audible" not in timing.marks and any(
-                        abs(sample) > 96
-                        for (sample,) in struct.iter_unpack("<h", message)
-                    ):
-                        timing.mark("reply_first_audible")
-                    reply_audio.extend(message)
-                    continue
-                event = json.loads(message)
-                silence.heard(event)
-                kind = event["type"]
-                if kind == "command":
-                    commands.append(event)
-                    await socket.send(json.dumps(display.apply(event, turn["turn_id"])))
-                elif kind in ("error", "cancelled"):
-                    raise RuntimeError(event.get("message", f"Voice turn {kind}"))
-                elif kind == "transcript":
-                    if event["text"].strip():
-                        timing.mark("stt_first_text")
-                    if event["final"]:
-                        timing.mark("transcript_received")
-                        transcript = event["text"]
-                        if not transcript:
-                            return ""
-                elif kind == "reply":
-                    timing.mark("reply_text_received")
-                    if event["final"]:
-                        timing.mark("reply_complete_received")
-                        server_timing = event.get("timing", {})
-                        return event["text"]
-            raise RuntimeError("slate.voice: Slate closed the connection mid-turn")
-
-        receiver = asyncio.create_task(receive())
         try:
-            clock = asyncio.get_running_loop().time
-            sent = 0.0
-            started = clock()
-            async with aclosing(aiter(audio)) as chunks:
-                async for chunk in chunks:
-                    if not chunk or len(chunk) % SAMPLE_BYTES:
-                        raise ValueError("slate.voice: incomplete PCM samples")
-                    timing.mark("input_first_capture")
-                    await socket.send(chunk)
-                    timing.mark("input_last_capture", replace=True)
-                    sent += len(chunk) / (DEVICE_RATE * SAMPLE_BYTES)
-                    await asyncio.sleep(max(0, started + sent - clock()))
-            timing.mark("end_requested")
-            await socket.send(json.dumps({"type": "end"}))
+            await asyncio.sleep(pause)
+            timing.mark("turn_requested")
+            await socket.send(json.dumps({"type": "start"}))
+            while True:
+                message = await socket.recv()
+                if isinstance(message, bytes):
+                    silence.heard()
+                    continue
+                turn = json.loads(message)
+                silence.heard(turn)
+                if turn.get("type") == "turn":
+                    break
+            if turn.get("type") != "turn":
+                raise RuntimeError(f"slate.voice: expected a turn, got {turn}")
+            timing.mark("turn_ready")
+
+            async def receive() -> str:
+                nonlocal transcript, server_timing
+                async for message in socket:
+                    silence.heard()
+                    if isinstance(message, bytes):
+                        reply_frames.append([time.monotonic_ns(), len(message)])
+                        timing.mark("reply_first_frame")
+                        if "reply_first_audible" not in timing.marks and any(
+                            abs(sample) > 96
+                            for (sample,) in struct.iter_unpack("<h", message)
+                        ):
+                            timing.mark("reply_first_audible")
+                        reply_audio.extend(message)
+                        continue
+                    event = json.loads(message)
+                    silence.heard(event)
+                    kind = event["type"]
+                    if kind == "command":
+                        commands.append(event)
+                        await socket.send(
+                            json.dumps(display.apply(event, turn["turn_id"]))
+                        )
+                    elif kind in ("error", "cancelled"):
+                        raise RuntimeError(event.get("message", f"Voice turn {kind}"))
+                    elif kind == "transcript":
+                        if event["text"].strip():
+                            timing.mark("stt_first_text")
+                        if event["final"]:
+                            timing.mark("transcript_received")
+                            transcript = event["text"]
+                            if not transcript:
+                                return ""
+                    elif kind == "reply":
+                        timing.mark("reply_text_received")
+                        if event["final"]:
+                            timing.mark("reply_complete_received")
+                            server_timing = event.get("timing", {})
+                            return event["text"]
+                raise RuntimeError("slate.voice: Slate closed the connection mid-turn")
+
+            receiver = asyncio.create_task(receive())
             try:
+                clock = asyncio.get_running_loop().time
+                sent = 0.0
+                started = clock()
+                async with aclosing(aiter(audio)) as chunks:
+                    async for chunk in chunks:
+                        if not chunk or len(chunk) % SAMPLE_BYTES:
+                            raise ValueError("slate.voice: incomplete PCM samples")
+                        timing.mark("input_first_capture")
+                        await socket.send(chunk)
+                        timing.mark("input_last_capture", replace=True)
+                        sent += len(chunk) / (DEVICE_RATE * SAMPLE_BYTES)
+                        await asyncio.sleep(max(0, started + sent - clock()))
+                timing.mark("end_requested")
+                await socket.send(json.dumps({"type": "end"}))
                 reply = await asyncio.wait_for(receiver, timeout=600)
-            except websockets.ConnectionClosed as closed:
-                if silence.silent_for is not None:
-                    raise silence.error() from closed
-                raise
-            if reply:
-                await asyncio.sleep(0.5)
-                timing.mark("receive_drain_done")
-                if not reply_audio:
-                    raise RuntimeError("Slate replied, but no reply audio arrived")
+                if reply:
+                    await asyncio.sleep(0.5)
+                    timing.mark("receive_drain_done")
+                    if not reply_audio:
+                        raise RuntimeError("Slate replied, but no reply audio arrived")
+            finally:
+                receiver.cancel()
+                await asyncio.gather(receiver, return_exceptions=True)
+        except websockets.ConnectionClosed as closed:
+            if silence.silent_for is not None:
+                raise silence.error() from closed
+            raise
         finally:
-            receiver.cancel()
             watcher.cancel()
-            await asyncio.gather(receiver, watcher, return_exceptions=True)
+            await asyncio.gather(watcher, return_exceptions=True)
     return VoiceResult(
         transcript,
         reply,
@@ -362,10 +362,11 @@ class ProtocolDevice:
             self.watcher = None
 
     async def drop(self) -> None:
-        if self.socket is None:
+        socket = self.socket
+        if socket is None:
             return
         await self.stop_watching()
-        self.socket.transport.abort()
+        socket.transport.abort()
         if self.receiver is not None:
             await asyncio.gather(self.receiver, return_exceptions=True)
         self.socket = None
@@ -401,9 +402,18 @@ class ProtocolDevice:
         if silence.silent_for is not None:
             self.lost = silence.error()
             self.note("silent", seconds=round(silence.silent_for, 1))
-            self.socket = None
             self.active = None
         self.changed.set()
+
+    async def send(self, data: str | bytes) -> None:
+        if self.lost is not None:
+            raise self.lost
+        try:
+            await self.socket.send(data)
+        except websockets.ConnectionClosed as closed:
+            if self.lost is not None:
+                raise self.lost from closed
+            raise
 
     def on_audio(self, pcm: bytes) -> None:
         if self.active is None:
@@ -501,14 +511,14 @@ class ProtocolDevice:
         turn_id = uuid4().hex[:16]
         self.active = turn_id
         start = len(self.events)
-        await self.socket.send(json.dumps({"type": "start", "turn_id": turn_id}))
+        await self.send(json.dumps({"type": "start", "turn_id": turn_id}))
         frame = DEVICE_RATE * SAMPLE_BYTES // 50
         clock = asyncio.get_running_loop().time
         began = clock()
         for offset in range(0, len(pcm), frame):
-            await self.socket.send(pcm[offset : offset + frame])
+            await self.send(pcm[offset : offset + frame])
             await asyncio.sleep(max(0, began + offset / (2 * DEVICE_RATE) - clock()))
-        await self.socket.send(json.dumps({"type": "end", "turn_id": turn_id}))
+        await self.send(json.dumps({"type": "end", "turn_id": turn_id}))
         self.note("turn sent", turn_id=turn_id)
 
         def ended():
