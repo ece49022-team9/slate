@@ -214,6 +214,8 @@ class PassesTests(unittest.TestCase):
             ("mcp__gmail__create_draft", {}),
             ("browser_dialog", {"accept": True}),
             ("browser_cdp", {}),
+            ("browser_vault_list", {}),
+            ("browser_vault_list", {"site": "amazon.com"}),
             ("manage_connections", {"action": "execute", "tool": "gmail_list"}),
             ("manage_connections", {"action": "list"}),
         ):
