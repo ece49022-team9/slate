@@ -36,7 +36,7 @@ static void request_shutdown() {
   fake_levels[POWER_SENSE] = LOW;
   tick(fake_now + 1);
   tick(fake_now + 30);
-  assert(!tick(fake_now + 1999));
+  assert(!tick(fake_now + 5999));
   assert(tick(fake_now + 1));
 }
 
@@ -145,6 +145,14 @@ int main(int argc, char** argv) {
         fake_levels[POWER_SENSE] = HIGH;
         assert(!tick(release)); assert(!tick(release + 30));
       }
+    } else if (test == "talking") {
+      power_set_talking(true);
+      tick(30);
+      fake_levels[POWER_SENSE] = LOW; tick(100); tick(130);
+      assert(!tick(9000));
+      power_set_talking(false);
+      fake_levels[POWER_SENSE] = HIGH; tick(9100); tick(9130);
+      request_shutdown();
     } else if (test == "approval-long" || test == "approval-short" || test == "hold") {
       power_set_approval(test != "hold");
       tick(30);

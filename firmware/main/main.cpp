@@ -32,9 +32,9 @@
 
 static std::atomic<bool> speaker_test_running{false};
 #ifdef SLATE_BOARD_S3
-static constexpr size_t PREROLL_FRAMES = 15;
+[[maybe_unused]] static constexpr size_t PREROLL_FRAMES = 15;
 #else
-static constexpr size_t PREROLL_FRAMES = 5;
+[[maybe_unused]] static constexpr size_t PREROLL_FRAMES = 5;
 #endif
 
 static void finish_shutdown() {
@@ -178,6 +178,8 @@ static bool status_led(TurnState state, uint32_t now) {
 static void read_buttons() {
   uint32_t now = millis();
   TurnEvent event;
+  (void)now;
+  (void)event;
 #ifdef SLATE_BOARD_S3
   static ButtonGesture boot;
   static bool setup_fired = false;

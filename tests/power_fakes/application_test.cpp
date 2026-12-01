@@ -6,6 +6,7 @@
 #include "board.h"
 #include "power.h"
 #include "slate_state.h"
+#include "display.h"
 #include "mic.h"
 #include "perf.h"
 
@@ -51,6 +52,7 @@ void cloud_provision(const char*) {}
 void cloud_audio(const int16_t*, size_t) {}
 void cloud_toggle_live() {}
 void display_clear() {}
+void display_set_hint(DisplayHint) {}
 void cloud_answer_approval(bool) {}
 bool cloud_approval_pending() { return false; }
 bool cloud_live() { return false; }
@@ -69,6 +71,13 @@ bool mic_configure(MicChannel) { return true; }
 size_t mic_read(int16_t*, size_t) { return 0; }
 bool slate_request_state(SlateState) { return true; }
 SlateState slate_get_state() { return IDLE; }
+bool slate_event(TurnEvent) { return true; }
+void slate_audio_level(float) {}
+TurnState slate_turn_state() { return TurnState::IDLE; }
+bool slate_turn_heard() { return false; }
+bool slate_take_preroll() { return false; }
+bool speaker_playing() { return false; }
+size_t speaker_write(const uint8_t*, size_t bytes) { return bytes; }
 void speaker_test() { producer_done = true; }
 void setup();
 void loop();
@@ -76,7 +85,7 @@ static void tick(uint32_t now) { fake_now = now; loop(); }
 static void press_shutdown() {
   tick(30);
   fake_levels[POWER_SENSE] = LOW;
-  tick(100); tick(130); tick(2130);
+  tick(100); tick(130); tick(6130);
 }
 int main(int argc, char** argv) {
   assert(argc == 2);
@@ -100,23 +109,23 @@ int main(int argc, char** argv) {
   assert(speaker_stops == 0 && fake_writes.size() == 1);
   // Inputs queued after the request must not resume normal operation.
   Serial.input = "t1a";
-  tick(2200); assert(Serial.input == "t1a");
+  tick(6200); assert(Serial.input == "t1a");
   if (test == "timeout") {
-    tick(5130); tick(6000);
+    tick(9130); tick(10000);
     assert(fake_writes.size() == 1);
     assert(Serial.output.find("cleanup timed out; power retained") != std::string::npos);
     capture_done = display_done = true;
-    tick(7000); assert(fake_writes.size() == 1 && speaker_stops == 0);
+    tick(11000); assert(fake_writes.size() == 1 && speaker_stops == 0);
     return 0;
   }
   capture_done = true;
-  tick(2300); assert(speaker_stops == 0 && fake_writes.size() == 1);
+  tick(6300); assert(speaker_stops == 0 && fake_writes.size() == 1);
   display_done = true;
   if (test == "producer") {
-    tick(2400); assert(speaker_stops == 0);
+    tick(6400); assert(speaker_stops == 0);
     fake_pending_task(nullptr); // Let the producer finish before teardown.
   }
-  tick(2500);
+  tick(6500);
 #endif
   if (test == "speaker-failure") {
     assert(fake_writes.size() == 1);
@@ -125,6 +134,6 @@ int main(int argc, char** argv) {
     assert(fake_writes.size() == 2 && fake_writes.back().second == LOW);
     assert(speaker_stops == 1);
   }
-  tick(10000); tick(20000);
+  tick(14000); tick(24000);
   assert(speaker_stops == 1); // No repeated cleanup or cutoff on a retained supply.
 }

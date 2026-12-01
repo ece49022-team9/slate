@@ -45,4 +45,7 @@ inline int xTaskCreate(void (*task)(void*), const char*, int, void*, int, void*)
   return pdPASS;
 }
 inline void vTaskDelete(void*) {}
+inline void vTaskDelay(unsigned) {}
+#define pdMS_TO_TICKS(ms) (ms)
+#define configASSERT(x) assert(x)
 extern FakeSerial Serial;
