@@ -1,0 +1,94 @@
+ets Jul 29 2019 12:21:46
+
+rst:0x1 (POWERON_RESET),boot:0x12 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:4640
+load:0x40078000,len:15632
+load:0x40080400,len:3164
+entry 0x4008059c
+slate.pdm: I2S0 PDM capture on CLK=26 DATA=36 at 16000 Hz
+slate.boot: esp32-wroom-32 PDM mic on CLK=26 DATA=36
+slate.setup: ready
+slate.net: simulated Wi-Fi radio
+slate.ble: advertising Slate-3210
+slate.boot: OLED on CLK=18 MOSI=23 CS=5 DC=16 RESET=17 at 8000000 Hz
+slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, y or n to answer an approval, z to clear the display
+slate.state: 0
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.mic.check: left min=0 max=0 ac_rms=0.0 flat, right min=0 max=0 ac_rms=0.0 flat
+slate.net: provisioning command too long
+slate.cloud: linked to wss://sudarshan-1--slate-usim-setup-slate-serve.us-east.modal.run/api/device/socket
+slate.setup: linked 2719f0aa7079f66d4d4568b4cb2623d81eadb449424bb4ad1a0dab8942d51fa3 0251a7e50001
+slate.net: joining Home seen at -48 dBm
+slate.setup.screen: Joining Home
+slate.setup: joining
+slate.oled: 50 frames in 2011 ms (24.9 fps)
+slate.perf: render_us=1784/3036 spi_us=35655/43177 audio_us=2/3 heap_free=19156 heap_min=16644 heap_block=16372 heap_total=262760 stack_loop=5176 stack_control=3804 stack_oled=3392 stack_pdm=4984 stack_cloud=3988 stack_speaker=2768 stack_eth=3260 stack_tcpip=3392 stack_events=3288 stack_sys_event=3160 stack_wifi=0 stack_ble=2876 stack_ble_uart=1200 heap_internal_free=19156 heap_internal_block=16372
+slate.net: up 10.0.2.15 rssi=-48 dBm ssid=Home
+slate.net: saved Home as the last good network
+slate.net: saved Home
+slate.setup: joined 10.0.2.15
+slate.net: internet check http://connectivitycheck.gstatic.com:80/generate_204 answered 204
+slate.setup: online
+slate.setup.screen: Online
+slate.setup: done
+slate.ble: setup done
+slate.ble: stopped
+slate.cloud: TLS verified
+slate.oled: 34 frames in 2030 ms (16.7 fps)
+slate.perf: render_us=2138/3263 spi_us=55511/90632 audio_us=3/106 heap_free=33972 heap_min=14824 heap_block=25588 heap_total=262760 stack_loop=5176 stack_control=3804 stack_oled=1904 stack_pdm=4984 stack_cloud=2564 stack_speaker=2768 stack_eth=3120 stack_tcpip=3344 stack_events=3288 stack_sys_event=3160 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=33972 heap_internal_block=25588
+slate.cloud: connected
+slate.cloud: ignored glance for another turn
+slate.mic.channel: l selected
+slate.state: 1
+slate.mic: 7680 samples, rms=3890, peak=21619
+slate.mic: 8320 samples, rms=5139, peak=28369
+slate.mic: 8000 samples, rms=3518, peak=19450
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1613/1712 spi_us=35715/35949 audio_us=46/54 heap_free=33440 heap_min=14824 heap_block=25588 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1904 stack_pdm=4984 stack_cloud=2564 stack_speaker=2768 stack_eth=3120 stack_tcpip=3344 stack_events=3288 stack_sys_event=3160 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=33440 heap_internal_block=25588
+slate.mic: 8000 samples, rms=4151, peak=26088
+slate.state: 3
+slate.oled: 51 frames in 2038 ms (25.0 fps)
+slate.perf: render_us=1607/1613 spi_us=35354/35748 audio_us=14/55 heap_free=33440 heap_min=14824 heap_block=25588 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1904 stack_pdm=4984 stack_cloud=2564 stack_speaker=2768 stack_eth=3120 stack_tcpip=3344 stack_events=3288 stack_sys_event=3160 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=33440 heap_internal_block=25588
+slate.oled: 51 frames in 2039 ms (25.0 fps)
+slate.perf: render_us=1605/1606 spi_us=35216/35282 audio_us=2/3 heap_free=33440 heap_min=14824 heap_block=25588 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1904 stack_pdm=4984 stack_cloud=2564 stack_speaker=2768 stack_eth=3120 stack_tcpip=3344 stack_events=3288 stack_sys_event=3160 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=33440 heap_internal_block=25588
+slate.oled: 51 frames in 2039 ms (25.0 fps)
+slate.perf: render_us=1605/1606 spi_us=35215/35216 audio_us=2/3 heap_free=33440 heap_min=14824 heap_block=25588 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1904 stack_pdm=4984 stack_cloud=2564 stack_speaker=2768 stack_eth=3120 stack_tcpip=3344 stack_events=3288 stack_sys_event=3160 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=33440 heap_internal_block=25588
+slate.oled: 51 frames in 2039 ms (25.0 fps)
+slate.perf: render_us=1605/1606 spi_us=35215/35216 audio_us=2/2 heap_free=33440 heap_min=14824 heap_block=25588 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1904 stack_pdm=4984 stack_cloud=2564 stack_speaker=2768 stack_eth=3120 stack_tcpip=3344 stack_events=3288 stack_sys_event=3160 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=33440 heap_internal_block=25588
+slate.oled: 51 frames in 2039 ms (25.0 fps)
+slate.perf: render_us=1606/1606 spi_us=35215/35215 audio_us=2/2 heap_free=33440 heap_min=14824 heap_block=25588 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1904 stack_pdm=4984 stack_cloud=2564 stack_speaker=2768 stack_eth=3120 stack_tcpip=3344 stack_events=3288 stack_sys_event=3160 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=33440 heap_internal_block=25588
+slate.oled: 51 frames in 2039 ms (25.0 fps)
+slate.perf: render_us=1605/1606 spi_us=35215/35216 audio_us=2/3 heap_free=33440 heap_min=14824 heap_block=25588 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1904 stack_pdm=4984 stack_cloud=2564 stack_speaker=2768 stack_eth=3120 stack_tcpip=3344 stack_events=3288 stack_sys_event=3160 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=33440 heap_internal_block=25588
+slate.oled: 51 frames in 2039 ms (25.0 fps)
+slate.perf: render_us=1605/1606 spi_us=35215/35216 audio_us=2/3 heap_free=33440 heap_min=14824 heap_block=25588 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1904 stack_pdm=4984 stack_cloud=2564 stack_speaker=2768 stack_eth=3120 stack_tcpip=3344 stack_events=3288 stack_sys_event=3160 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=33440 heap_internal_block=25588
+slate.oled: 51 frames in 2039 ms (25.0 fps)
+slate.perf: render_us=1606/1606 spi_us=35215/35215 audio_us=2/2 heap_free=33440 heap_min=14824 heap_block=25588 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1904 stack_pdm=4984 stack_cloud=2564 stack_speaker=2768 stack_eth=3120 stack_tcpip=3344 stack_events=3288 stack_sys_event=3160 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=33440 heap_internal_block=25588
+slate.oled: 51 frames in 2039 ms (25.0 fps)
+slate.perf: render_us=1606/1606 spi_us=35215/35215 audio_us=2/2 heap_free=33440 heap_min=14824 heap_block=25588 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1904 stack_pdm=4984 stack_cloud=2564 stack_speaker=2768 stack_eth=3120 stack_tcpip=3344 stack_events=3288 stack_sys_event=3160 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=33440 heap_internal_block=25588
+slate.transcript: What is seven plus five?
+slate.oled: 51 frames in 2039 ms (25.0 fps)
+slate.perf: render_us=1605/1606 spi_us=35242/35551 audio_us=2/3 heap_free=33440 heap_min=14824 heap_block=25588 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1904 stack_pdm=4984 stack_cloud=2564 stack_speaker=2768 stack_eth=3120 stack_tcpip=3344 stack_events=3288 stack_sys_event=3160 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=33440 heap_internal_block=25588
+slate.state: 4
+slate.oled: 51 frames in 2039 ms (25.0 fps)
+slate.perf: render_us=1605/1606 spi_us=35215/35216 audio_us=2/3 heap_free=33440 heap_min=14824 heap_block=25588 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1904 stack_pdm=4984 stack_cloud=2564 stack_speaker=2768 stack_eth=3120 stack_tcpip=3344 stack_events=3288 stack_sys_event=3160 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=33440 heap_internal_block=25588
+slate.speaker: reply audio
+slate.oled: 51 frames in 2039 ms (25.0 fps)
+slate.perf: render_us=1622/1812 spi_us=35333/36897 audio_us=2/2 heap_free=24404 heap_min=14824 heap_block=19444 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1904 stack_pdm=4984 stack_cloud=2548 stack_speaker=2640 stack_eth=3120 stack_tcpip=3344 stack_events=3288 stack_sys_event=3160 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=24404 heap_internal_block=19444
+slate.outcome: completed 49689e12937b58f9
+slate.reply: Seven plus five is twelve.
+slate.display.detail: Seven plus five is twelve.
+slate.reply.audio: 75520 bytes
+slate.state: 0
+slate.oled: 50 frames in 2000 ms (25.0 fps)
+slate.perf: render_us=1694/1732 spi_us=35371/35939 audio_us=2/3 heap_free=33440 heap_min=14824 heap_block=25588 heap_total=262760 stack_loop=4676 stack_control=3096 stack_oled=1904 stack_pdm=4984 stack_cloud=2548 stack_speaker=2640 stack_eth=3120 stack_tcpip=3344 stack_events=3288 stack_sys_event=3160 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=33440 heap_internal_block=25588

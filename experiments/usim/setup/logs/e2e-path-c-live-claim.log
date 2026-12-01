@@ -1,0 +1,65 @@
+INFO httpx: HTTP Request: POST https://sudarshan-1--slate-usim-setup-slate-serve.us-east.modal.run/api/owner/invites "HTTP/1.1 200 OK"
+INFO httpx: HTTP Request: POST https://sudarshan-1--slate-usim-setup-slate-serve.us-east.modal.run/api/owner/session "HTTP/1.1 204 No Content"
+INFO httpx: HTTP Request: POST https://sudarshan-1--slate-usim-setup-slate-serve.us-east.modal.run/api/devices/claims "HTTP/1.1 200 OK"
+INFO httpx: HTTP Request: POST https://sudarshan-1--slate-usim-setup-slate-serve.us-east.modal.run/api/devices/claim "HTTP/1.1 200 OK"
+INFO httpx: HTTP Request: POST https://sudarshan-1--slate-usim-setup-slate-serve.us-east.modal.run/api/devices/claim "HTTP/1.1 410 Gone"
+INFO httpx: HTTP Request: POST https://sudarshan-1--slate-usim-setup-slate-serve.us-east.modal.run/api/devices/claims "HTTP/1.1 200 OK"
+INFO httpx: HTTP Request: POST https://sudarshan-1--slate-usim-setup-slate-serve.us-east.modal.run/api/devices/claim "HTTP/1.1 202 Accepted"
+INFO httpx: HTTP Request: GET https://sudarshan-1--slate-usim-setup-slate-serve.us-east.modal.run/api/devices/claims/e892130df5253345 "HTTP/1.1 200 OK"
+INFO httpx: HTTP Request: POST https://sudarshan-1--slate-usim-setup-slate-serve.us-east.modal.run/api/devices/claims/e892130df5253345/confirm "HTTP/1.1 200 OK"
+INFO httpx: HTTP Request: GET https://sudarshan-1--slate-usim-setup-slate-serve.us-east.modal.run/api/places?q=West+Lafayette%2C+Indiana "HTTP/1.1 200 OK"
+INFO httpx: HTTP Request: PUT https://sudarshan-1--slate-usim-setup-slate-serve.us-east.modal.run/api/devices/7e01838dcd176fc0/home "HTTP/1.1 200 OK"
+INFO httpx: HTTP Request: GET https://sudarshan-1--slate-usim-setup-slate-serve.us-east.modal.run/api/devices/7e01838dcd176fc0 "HTTP/1.1 200 OK"
+INFO httpx: HTTP Request: DELETE https://sudarshan-1--slate-usim-setup-slate-serve.us-east.modal.run/api/devices/7e01838dcd176fc0 "HTTP/1.1 204 No Content"
+{
+  "qemu_portal_oom_crash": {
+    "crashed_on_live_https": true,
+    "crashed_on_local_http": true,
+    "baseline_check_portal_failed": true,
+    "heap_free_after_portal_start_bytes": 9656,
+    "heap_min_during_join_bytes": 2508,
+    "heap_block_during_join_bytes": 5876,
+    "symptom": "opencores.emac: no mem for receive buffer -> task_wdt abort -> SW_CPU_RESET",
+    "crash_log": "experiments/usim/setup/logs/e2e-path-c-https-oom-crash.log",
+    "baseline_log": "experiments/usim/setup/logs/baseline-check-portal.log"
+  },
+  "live_modal_claim_and_first_turn": {
+    "server": "https://sudarshan-1--slate-usim-setup-slate-serve.us-east.modal.run",
+    "live_claim_redeem": {
+      "status": 200,
+      "device_id": "7e01838dcd176fc0"
+    },
+    "live_claim_replay": {
+      "status": 410
+    },
+    "live_claim_relink": {
+      "redeem_status": 202,
+      "redeem_body": {
+        "status": "needs_replace"
+      },
+      "poll_status": "needs_replace",
+      "confirm_status": 200
+    },
+    "live_claimed_device_first_turn": {
+      "online": true,
+      "transcript": "What is seven plus five?",
+      "reply": "Seven plus five is twelve.",
+      "reply_audio_bytes": 81920,
+      "speaker_seconds": 2.26,
+      "elapsed_s": 25.46
+    }
+  },
+  "nvs_after_claim": {
+    "namespaces": {
+      "1": "slate-cloud"
+    },
+    "keys": [
+      "slate-cloud:mode(str)",
+      "slate-cloud:token(str)",
+      "slate-cloud:url(str)"
+    ]
+  },
+  "nvs_after_erase": {
+    "keys": []
+  }
+}

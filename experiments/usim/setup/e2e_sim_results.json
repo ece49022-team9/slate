@@ -1,0 +1,266 @@
+{
+  "origin": "https://sudarshan-1--slate-usim-setup-slate-serve.us-east.modal.run",
+  "started_at": 1796161161.869675,
+  "socket_refusal_probe": {
+    "missing_token": {
+      "opened": false,
+      "http_status": 500
+    },
+    "unknown_token": {
+      "opened": false,
+      "http_status": 500
+    },
+    "revoked_token": {
+      "opened": true,
+      "frames": [
+        "{\"type\": \"revoked\"}"
+      ],
+      "close_code": 1000,
+      "reason": ""
+    }
+  },
+  "path_a_ble": {
+    "path": "A_BLE",
+    "steps": {
+      "hello": {
+        "name": "Slate-3210",
+        "mac": "02:51:a7:e5:00:01",
+        "linked": false
+      },
+      "scan": {
+        "count": 5,
+        "end": "scan end 5"
+      },
+      "wifi_failures": {
+        "wrong_password": {
+          "replies": [
+            "joining",
+            "error join wrong_password"
+          ],
+          "elapsed_s": 4.31,
+          "screen": "slate.setup.screen: Joining Home"
+        },
+        "not_found": {
+          "replies": [
+            "joining",
+            "error join not_found"
+          ],
+          "elapsed_s": 2.26,
+          "screen": "slate.setup.screen: Joining Nowhere"
+        },
+        "weak_signal": {
+          "replies": [
+            "joining",
+            "error join weak_signal"
+          ],
+          "elapsed_s": 4.48,
+          "screen": "slate.setup.screen: Joining Far Away"
+        },
+        "eduroam_rejected": {
+          "replies": [
+            "joining",
+            "error join rejected"
+          ],
+          "elapsed_s": 1.88,
+          "screen": "slate.setup.screen: Joining eduroam"
+        },
+        "eduroam_domain_without_ca": {
+          "replies": [
+            "error invalid server domain needs a CA certificate"
+          ]
+        },
+        "captive_portal": {
+          "replies": [
+            "joining",
+            "joined 10.0.2.15",
+            "error portal"
+          ],
+          "ble_stayed_connected": true,
+          "screen": "slate.setup.screen: Joining Cafe Guest"
+        }
+      },
+      "link_register": {
+        "device_id": "c36b9b41cd4e3306",
+        "hardware_id": "0251a7e50001"
+      },
+      "join_unicode_hotspot": {
+        "ssid": "Sudarshan\u2019s iPhone",
+        "replies": [
+          "joining",
+          "joined 10.0.2.15",
+          "online"
+        ],
+        "ble_stopped": true,
+        "cloud_online": true
+      },
+      "home_location": {
+        "misspelled_count": 0,
+        "saved_city": "San Francisco",
+        "saved_tz": "America/Los_Angeles",
+        "device_tz_logs": [
+          "slate.cloud: ignored glance for another turn"
+        ]
+      },
+      "first_answer_weather": {
+        "transcript": "What time is it right now, and what is the weather like outside?",
+        "reply": "It\u2019s 1:40 PM in San Francisco. Outside, it\u2019s mostly sunny and 62 degrees Fahrenheit.",
+        "reply_audio_bytes": 214080,
+        "speaker_seconds": 6.36,
+        "elapsed_s": 27.94,
+        "api_turn": {
+          "online": true,
+          "turn_id": "d34fb90781e82891",
+          "transcript": "What time is it right now, and what is the weather like outside?",
+          "reply": "It\u2019s 1:40 PM in San Francisco. Outside, it\u2019s mostly sunny and 62 degrees Fahrenheit."
+        }
+      },
+      "nvs_after_ble": {
+        "namespaces": {
+          "1": "slate-cloud"
+        },
+        "keys": [
+          "slate-cloud:known0(blob)",
+          "slate-cloud:known0(blob_idx)",
+          "slate-cloud:known1(blob)",
+          "slate-cloud:known1(blob_idx)",
+          "slate-cloud:mode(str)",
+          "slate-cloud:token(str)",
+          "slate-cloud:url(str)",
+          "slate-cloud:wifi(blob)",
+          "slate-cloud:wifi(blob_idx)"
+        ]
+      },
+      "server_setup_frame_and_eduroam_rejoin": {
+        "hello_kept_wifi": true,
+        "hello_linked": true,
+        "eduroam_replies": [
+          "joining",
+          "joined 10.0.2.15",
+          "online",
+          "done"
+        ]
+      },
+      "relink_replace": {
+        "conflict_status": 409,
+        "conflict_detail": "already_linked",
+        "replace_status": 200,
+        "same_device_id": true,
+        "finish_replies": [
+          "done"
+        ]
+      },
+      "remove_device_live_modal": {
+        "delete_status": 204,
+        "erased_token": false,
+        "observed_lines": [
+          "slate.cloud: kept the token; the revoke ended with close 1000",
+          "slate.cloud: disconnected  close 1000",
+          "slate.cloud: kept the token; the revoke ended with close 1000",
+          "slate.cloud: disconnected  close 1000",
+          "slate.cloud: kept the token; the revoke ended with close 1000",
+          "slate.cloud: disconnected  close 1000"
+        ]
+      },
+      "serial_leak_audit": {
+        "secret_hits": [],
+        "verifier_hits": []
+      }
+    }
+  },
+  "finished_at": 1796161872.67664,
+  "path_b_serial": {
+    "path": "B_SERIAL",
+    "steps": {
+      "hello": {
+        "name": "Slate-3210",
+        "mac": "02:51:a7:e5:00:01"
+      },
+      "scan": {
+        "count": 5,
+        "end": "scan end 5"
+      },
+      "serial_overflow_check": {
+        "setup_error_length_emitted": false,
+        "raw_logs": [
+          "slate.net: provisioning command too long"
+        ]
+      },
+      "link_register": {
+        "device_id": "584c611de47c9192"
+      },
+      "join_home": {
+        "replies": [
+          "joining",
+          "joined 10.0.2.15",
+          "online",
+          "done"
+        ],
+        "cloud_online": true
+      },
+      "first_answer_math": {
+        "transcript": "What is seven plus five?",
+        "reply": "Seven plus five is twelve.",
+        "reply_audio_bytes": 75520,
+        "speaker_seconds": 2.07,
+        "elapsed_s": 28.42
+      },
+      "cleanup_delete": 204,
+      "serial_leak_audit": {
+        "secret_hits": [],
+        "verifier_hits": []
+      }
+    }
+  },
+  "path_c_portal": {
+    "qemu_portal_oom_crash": {
+      "crashed_on_live_https": true,
+      "crashed_on_local_http": true,
+      "baseline_check_portal_failed": true,
+      "heap_free_after_portal_start_bytes": 9656,
+      "heap_min_during_join_bytes": 2508,
+      "heap_block_during_join_bytes": 5876,
+      "symptom": "opencores.emac: no mem for receive buffer -> task_wdt abort -> SW_CPU_RESET",
+      "crash_log": "experiments/usim/setup/logs/e2e-path-c-https-oom-crash.log",
+      "baseline_log": "experiments/usim/setup/logs/baseline-check-portal.log"
+    },
+    "live_modal_claim_and_first_turn": {
+      "server": "https://sudarshan-1--slate-usim-setup-slate-serve.us-east.modal.run",
+      "live_claim_redeem": {
+        "status": 200,
+        "device_id": "7e01838dcd176fc0"
+      },
+      "live_claim_replay": {
+        "status": 410
+      },
+      "live_claim_relink": {
+        "redeem_status": 202,
+        "redeem_body": {
+          "status": "needs_replace"
+        },
+        "poll_status": "needs_replace",
+        "confirm_status": 200
+      },
+      "live_claimed_device_first_turn": {
+        "online": true,
+        "transcript": "What is seven plus five?",
+        "reply": "Seven plus five is twelve.",
+        "reply_audio_bytes": 81920,
+        "speaker_seconds": 2.26,
+        "elapsed_s": 25.46
+      }
+    },
+    "nvs_after_claim": {
+      "namespaces": {
+        "1": "slate-cloud"
+      },
+      "keys": [
+        "slate-cloud:mode(str)",
+        "slate-cloud:token(str)",
+        "slate-cloud:url(str)"
+      ]
+    },
+    "nvs_after_erase": {
+      "keys": []
+    }
+  }
+}

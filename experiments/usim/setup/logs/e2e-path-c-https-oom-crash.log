@@ -1,0 +1,161 @@
+ets Jul 29 2019 12:21:46
+
+rst:0x1 (POWERON_RESET),boot:0x12 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:4640
+load:0x40078000,len:15632
+load:0x40080400,len:3164
+entry 0x4008059c
+slate.pdm: I2S0 PDM capture on CLK=26 DATA=36 at 16000 Hz
+slate.boot: esp32-wroom-32 PDM mic on CLK=26 DATA=36
+slate.setup: ready
+slate.net: simulated Wi-Fi radio
+slate.ble: advertising Slate-3210
+slate.boot: OLED on CLK=18 MOSI=23 CS=5 DC=16 RESET=17 at 8000000 Hz
+slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, y or n to answer an approval, z to clear the display
+slate.state: 0
+slate.portal: ap Slate-3210 ready on simulated interface
+slate.portal: setup portal listening for Slate-3210
+slate.setup: portal ready
+slate.mic.check: left min=0 max=0 ac_rms=0.0 flat, right min=0 max=0 ac_rms=0.0 flat
+slate.oled: 51 frames in 2038 ms (25.0 fps)
+slate.perf: render_us=1824/2118 spi_us=35114/36127 audio_us=2/3 heap_free=9656 heap_min=8272 heap_block=9204 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=3392 stack_pdm=4984 stack_cloud=4356 stack_speaker=2768 stack_eth=3260 stack_tcpip=3392 stack_events=3288 stack_sys_event=3160 stack_wifi=0 stack_ble=2876 stack_ble_uart=1200 heap_internal_free=9656 heap_internal_block=9204
+slate.oled: 51 frames in 2039 ms (25.0 fps)
+slate.perf: render_us=1800/1878 spi_us=35063/35064 audio_us=2/2 heap_free=9656 heap_min=8272 heap_block=9204 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1904 stack_pdm=4984 stack_cloud=4356 stack_speaker=2768 stack_eth=3260 stack_tcpip=3392 stack_events=3288 stack_sys_event=3160 stack_wifi=0 stack_ble=2876 stack_ble_uart=1200 heap_internal_free=9656 heap_internal_block=9204
+slate.oled: 51 frames in 2039 ms (25.0 fps)
+slate.perf: render_us=1801/1939 spi_us=35063/35081 audio_us=2/2 heap_free=9656 heap_min=8272 heap_block=9204 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1904 stack_pdm=4984 stack_cloud=4356 stack_speaker=2768 stack_eth=3260 stack_tcpip=3392 stack_events=3288 stack_sys_event=3160 stack_wifi=0 stack_ble=2876 stack_ble_uart=1200 heap_internal_free=9656 heap_internal_block=9204
+slate.net: joining Home seen at -48 dBm
+slate.setup.screen: Joining Home
+slate.setup: joining
+slate.oled: 50 frames in 2006 ms (24.9 fps)
+slate.perf: render_us=1840/2664 spi_us=35693/40413 audio_us=2/3 heap_free=8404 heap_min=2508 heap_block=5876 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1904 stack_pdm=4984 stack_cloud=4356 stack_speaker=2768 stack_eth=3036 stack_tcpip=3360 stack_events=3288 stack_sys_event=3160 stack_wifi=0 stack_ble=2876 stack_ble_uart=1200 heap_internal_free=8404 heap_internal_block=5876
+slate.net: down reason=15
+slate.oled: 50 frames in 2004 ms (25.0 fps)
+slate.perf: render_us=1879/3491 spi_us=35882/37715 audio_us=2/3 heap_free=8396 heap_min=2508 heap_block=5876 heap_total=262760 stack_loop=5748 stack_control=3804 stack_oled=1904 stack_pdm=4984 stack_cloud=4356 stack_speaker=2768 stack_eth=3036 stack_tcpip=3360 stack_events=3288 stack_sys_event=3160 stack_wifi=0 stack_ble=2876 stack_ble_uart=1200 heap_internal_free=8396 heap_internal_block=5876
+slate.net: down reason=15
+slate.net: could not join Home: wrong_password; kept the previous network
+slate.setup: error join wrong_password
+slate.setup.screen: Wrong Wi-Fi password
+slate.net: joining Sudarshan’s iPhone seen at -55 dBm
+slate.setup.screen: Joining Sudarshan's iPhone
+slate.setup: joining
+slate.net: up 10.0.2.15 rssi=-55 dBm ssid=Sudarshan’s iPhone
+slate.net: saved Sudarshan’s iPhone as the last good network
+slate.net: saved Sudarshan’s iPhone
+slate.setup: joined 10.0.2.15
+slate.net: internet check http://connectivitycheck.gstatic.com:80/generate_204 answered 204
+slate.setup: online
+slate.setup.screen: Linking Slate
+E (13301) opencores.emac: no mem for receive buffer
+E (13301) opencores.emac: no mem for receive buffer
+E (13301) opencores.emac: no mem for receive buffer
+E (13301) opencores.emac: no mem for receive buffer
+E (13301) opencores.emac: no mem for receive buffer
+E (13302) opencores.emac: no mem for receive buffer
+E (13302) opencores.emac: no mem for receive buffer
+E (13302) opencores.emac: no mem for receive buffer
+E (13302) opencores.emac: no mem for receive buffer
+E (13302) opencores.emac: no mem for receive buffer
+E (13302) opencores.emac: no mem for receive buffer
+E (13302) opencores.emac: no mem for receive buffer
+E (13302) opencores.emac: no mem for receive buffer
+E (13302) opencores.emac: no mem for receive buffer
+E (13302) opencores.emac: no mem for receive buffer
+E (13302) opencores.emac: no mem for receive buffer
+E (13302) opencores.emac: no mem for receive buffer
+E (13302) opencores.emac: no mem for receive buffer
+E (13302) opencores.emac: no mem for receive buffer
+E (13302) opencores.emac: no mem for receive buffer
+E (13302) opencores.emac: no mem for receive buffer
+E (13302) opencores.emac: no mem for receive buffer
+E (13302) opencores.emac: no mem for receive buffer
+E (13302) opencores.emac: no mem for receive buffer
+E (13302) opencores.emac: no mem for receive buffer
+E (13302) opencores.emac: no mem for receive buffer
+E (13302) opencores.emac: no mem for receive buffer
+E (13302) opencores.emac: no mem for receive buffer
+E (13302) opencores.emac: no mem for receive buffer
+E (13302) opencores.emac: no mem for receive buffer
+... (119212 repeated opencores.emac OOM lines omitted) ...
+E (18298) opencores.emac: no mem for receive buffer
+E (18298) opencores.emac: no mem for receive buffer
+E (18299) opencores.emac: no mem for receive buffer
+E (18299) opencores.emac: no mem for receive buffer
+E (18299) opencores.emac: no mem for receive buffer
+E (18299) opencores.emac: no mem for receive buffer
+E (18299) opencores.emac: no mem for receive buffer
+E (18299) opencores.emac: no mem for receive buffer
+E (18299) opencores.emac: no mem for receive buffer
+E (18299) opencores.emac: no mem for receive buffer
+E (18299) opencores.emac: no mem for receive buffer
+E (18299) opencores.emac: no mem for receive buffer
+E (18299) opencores.emac: no mem for receive buffer
+E (18299) opencores.emac: no mem for receive buffer
+E (18299) opencores.emac: no mem for receive buffer
+E (18299) opencores.emac: no mem for receive buffer
+E (18299) opencores.emac: no mem for receive buffer
+E (18299) opencores.emac: no mem for receive buffer
+E (18299) opencores.emac: no mem for receive buffer
+E (18299) opencores.emac: no mem for receive buffer
+E (18299) opencores.emac: no mem for receive buffer
+E (18299) opencores.emac: no mem for receive buffer
+E (18299) opencores.emac: no mem for receive buffer
+E (18299) opencores.emac: no mem for receive buffer
+E (18299) opencores.emac: no mem for receive buffer
+E (18299) opencores.emac: no mem for receive buffer
+E (18299) opencores.emac: no mem for receive buffer
+E (18300) opencores.emac: no mem for receive buffer
+E (18300) opencores.emac: no mem for receive buffer
+E (18300) opencores.emac: no mem for receive buffer
+E (18300) opencores.emac: no mem for receive buffer
+E (18300) opencores.emac: no mem for receive buffer
+E (18300) opencores.emac: no mem for receive buffer
+E (18300) opencores.emac: no mem for receive buffer
+E (18300) opencores.emac: no mem for receive buffer
+E (18300) opencores.emac: no mem for receive buffer
+E (18300) opencores.emac: no mem for receive buffer
+E (18300) opencores.emac: no mem for receive buffer
+E (18300) opencores.emac: no mem for receive buffer
+E (18300) opencores.emac: no mem for receive buffer
+E (18300) opencores.emac: no mem for receive buffer
+E (18300) opencores.emac: no mem for receive buffer
+E (18300) opencores.emac: no mem for receive buffer
+E (18300) opencores.emac: no mem for receive buffer
+E (18300) opencores.emac: no mem for receive buffer
+E (18300) opencores.emac: no mem for receive buffer
+E (18300) opencores.emac: no mem for receive buffer
+E (18300) opencores.emac: no mem for receive buffer
+E (18300) opencores.emac: no mem for receive buffer
+E (18300) opencores.emac: no mem for receive buffer
+E (18300) opencores.emac: no mem for receive buffer
+E (18300) opencores.emac: no E (18301) task_wdt: Task watchdog got triggered. The following tasks/users did not reset the watchdog in time:
+E (18301) task_wdt:  - IDLE0 (CPU 0)
+E (18301) task_wdt: Tasks currently running:
+E (18301) task_wdt: CPU 0: emac_rx
+E (18301) task_wdt: CPU 1: OLED
+E (18301) task_wdt: Aborting.
+E (18301) task_wdt: Print CPU 0 (current core) backtrace
+
+
+
+
+Backtrace: 0x40100950:0x3fffa050 0x401013e2:0x3fffa080 0x40105799:0x3fffa0b0 0x4000bd83:0x3fffa0d0 0x4000182a:0x3fffa0f0 0x40104e0d:0x3fffa110 0x40105799:0x3fffa130 0x4016b3d9:0x3fffa150 0x4016a9cd:0x3fffa170 0x4016aa23:0x3fffa190 0x4016aff1:0x3fffa1b0 0x401779ff:0x3fffa1e0 0x401778ea:0x3fffa200 0x4016b459:0x3fffa520 0x4008d2f1:0x3fffa550 0x40138659:0x3fffa5b0 0x40087d49:0x3fffa5e0
+
+
+
+
+ELF file SHA256: 5517aac54
+
+Rebooting...
+ets Jul 29 2019 12:21:46
+
+rst:0xc (SW_CPU_RESET),boot:0x12 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:4640
+load:0x40078000,len:15632
+load:0x40080400,len:3164
+entry 0x4008059c
