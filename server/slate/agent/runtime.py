@@ -17,6 +17,7 @@ SOURCE = ROOT / ".local/hermes"
 PROFILE = Path(os.environ.get("SLATE_HERMES_HOME", ROOT / ".local/hermes-home"))
 CONFIG = ROOT / "experiments/agent.toml"
 GUARD = ROOT / "hermes/slate-guard"
+SEARCH_PLUGIN = ROOT / "hermes/slate-search"
 GUARD_HOOK_SECONDS = 600
 HERMES_APPROVAL_SECONDS = 30 * 86400
 BROWSER = ROOT / ".local/browser.json"
@@ -62,12 +63,16 @@ def search_environment() -> dict[str, str]:
 def configure_tools(config: dict) -> None:
     config.setdefault("platform_toolsets", {})["api_server"] = list(TOOLSETS)
     if searches_through_hermes():
-        config["web"] = {**config.get("web", {}), "search_backend": SEARCH_BACKEND}
+        config["web"] = {
+            **config.get("web", {}),
+            "search_backend": SEARCH_BACKEND,
+            "keyless_rescue": False,
+        }
     elif config.get("web", {}).get("search_backend") == SEARCH_BACKEND:
         config["web"] = {
             key: value
             for key, value in config["web"].items()
-            if key != "search_backend"
+            if key not in ("search_backend", "keyless_rescue")
         }
         if not config["web"]:
             del config["web"]
@@ -81,8 +86,9 @@ def configure_tools(config: dict) -> None:
     plugins = config.setdefault("plugins", {})
     plugins["hook_callback_timeout"] = GUARD_HOOK_SECONDS
     enabled = plugins.setdefault("enabled", [])
-    if "slate-guard" not in enabled:
-        enabled.append("slate-guard")
+    for name in ("slate-guard", "slate-search"):
+        if name not in enabled:
+            enabled.append(name)
     server = config.setdefault("mcp_servers", {}).setdefault("slate-device", {})
     server.update({"command": sys.executable, "args": ["-m", "slate.agent.device_mcp"]})
     env = server.setdefault("env", {})
@@ -124,6 +130,11 @@ def install_guard() -> None:
     shutil.copyfile(GUARD / "plugin.yaml", target / "plugin.yaml")
     shutil.copyfile(GUARD / "__init__.py", target / "__init__.py")
     shutil.copyfile(ROOT / "server/slate/agent/guard.py", target / "policy.py")
+    search = PROFILE / "plugins/slate-search"
+    search.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(SEARCH_PLUGIN / "plugin.yaml", search / "plugin.yaml")
+    shutil.copyfile(SEARCH_PLUGIN / "__init__.py", search / "__init__.py")
+    shutil.copyfile(ROOT / "server/slate/agent/search_cap.py", search / "cap.py")
 
 
 def write_profile(key: str, host: str = "127.0.0.1") -> None:

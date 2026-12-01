@@ -1,17 +1,15 @@
 import hashlib
 import json
 import logging
-import os
 import threading
 import time
 import urllib.request
 from urllib.parse import urlsplit
 
 from hermes_cli.config import load_config_readonly
-from plugins.web.parallel import provider as parallel_search
-from tools import browser_tool, browser_tool_lifecycle, browser_tool_session, web_tools
+from tools import browser_tool, browser_tool_lifecycle, browser_tool_session
 
-from .policy import SEARCH_SECONDS, bound_search, review
+from .policy import review
 
 logger = logging.getLogger("slate.guard")
 TAKEN = "taken over the browser"
@@ -198,8 +196,6 @@ def page(task_id: str, ref: str | None) -> tuple[str, str]:
 def guard(
     tool_name: str, args: dict | None = None, task_id: str = "", **_
 ) -> dict | None:
-    if tool_name == "web_search":
-        cap_search()
     if tool_name.startswith("browser_") and not tool_name.startswith(VAULT):
         try:
             directive = after_hand_back(tool_name, task_id)
@@ -230,18 +226,6 @@ def guard(
     logger.info("slate.guard: approval required for %s: %s", tool_name, reason)
     digest = hashlib.sha256(f"{tool_name}:{reason}".encode()).hexdigest()[:16]
     return {"action": "approve", "message": reason, "rule_key": f"slate-guard:{digest}"}
-
-
-def cap_search() -> None:
-    try:
-        key = os.getenv("PARALLEL_API_KEY")
-        if bound_search(web_tools, key, parallel_search._get_sync_client):
-            logger.info(
-                "slate.guard: capped Parallel search at %.0f s with no retries",
-                SEARCH_SECONDS,
-            )
-    except Exception:
-        logger.exception("slate.guard: could not cap Parallel search")
 
 
 def register(ctx) -> None:

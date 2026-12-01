@@ -617,7 +617,11 @@ class AgentRuntimeTests(unittest.TestCase):
             agent_runtime.configure_tools(config)
             self.assertEqual(
                 config["web"],
-                {"extract_backend": "firecrawl", "search_backend": "parallel"},
+                {
+                    "extract_backend": "firecrawl",
+                    "search_backend": "parallel",
+                    "keyless_rescue": False,
+                },
             )
             self.assertEqual(
                 agent_runtime.search_environment(),
@@ -626,7 +630,7 @@ class AgentRuntimeTests(unittest.TestCase):
 
     def test_removing_the_search_key_restores_the_default_search(self):
         with patch.dict("os.environ", {}, clear=True):
-            alone = {"web": {"search_backend": "parallel"}}
+            alone = {"web": {"search_backend": "parallel", "keyless_rescue": False}}
             agent_runtime.configure_tools(alone)
             self.assertNotIn("web", alone)
             shared = {"web": {"search_backend": "parallel", "extract_backend": "exa"}}
@@ -688,7 +692,7 @@ class AgentRuntimeTests(unittest.TestCase):
         )
         self.assertEqual(config["terminal"], {"backend": "modal"})
         self.assertEqual(config["bot_desktop"], {"placement": "gateway"})
-        self.assertEqual(config["plugins"]["enabled"], ["slate-guard"])
+        self.assertEqual(config["plugins"]["enabled"], ["slate-guard", "slate-search"])
         device = config["mcp_servers"]["slate-device"]
         self.assertEqual(device["command"], sys.executable)
         self.assertEqual(device["args"], ["-m", "slate.agent.device_mcp"])
