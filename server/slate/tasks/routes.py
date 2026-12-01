@@ -113,7 +113,7 @@ async def report_outcome(body: OutcomeReport, service: Service, token: Scoped) -
 
 @router.get("/tasks")
 async def list_tasks(request: Request, service: Service) -> dict:
-    require_device(request)
+    await require_device(request)
     return await service.snapshot()
 
 
@@ -121,7 +121,7 @@ async def list_tasks(request: Request, service: Service) -> dict:
 async def decide(
     request_id: str, body: ApprovalChoice, request: Request, service: Service
 ) -> dict:
-    require_device(request)
+    await require_device(request)
     try:
         approval = await service.decide(request_id, body.run_id, body.choice, "console")
     except MootError as error:

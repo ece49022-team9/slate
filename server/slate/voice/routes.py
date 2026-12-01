@@ -1,10 +1,17 @@
-import hmac
 import logging
-import os
+from urllib.parse import urlsplit
 
-from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi import (
+    APIRouter,
+    HTTPException,
+    Request,
+    WebSocket,
+    WebSocketDisconnect,
+)
+from fastapi.requests import HTTPConnection
 from pydantic import ValidationError
 
+from slate.access.devices import OWNER_COOKIE, Principal
 from slate.voice.client import STT, TTS
 from slate.voice.session import Hello
 
@@ -26,26 +33,38 @@ def credential(socket: WebSocket) -> tuple[str, str | None]:
     return "", None
 
 
-def device_token(token: str) -> bool:
-    expected = os.environ.get("SLATE_DEVICE_TOKEN", "")
-    return bool(expected) and hmac.compare_digest(token.encode(), expected.encode())
+async def principal(connection: HTTPConnection, token: str) -> Principal | None:
+    devices = connection.app.state.devices
+    found = await devices.authenticate(token)
+    if found is not None:
+        return found
+    session = connection.cookies.get(OWNER_COOKIE)
+    origin = connection.headers.get("origin")
+    host = connection.headers.get("host", "")
+    if origin is not None and urlsplit(origin).netloc != host:
+        return None
+    if await devices.owner(session):
+        return Principal("owner")
+    return None
 
 
-def require_device(request: Request) -> None:
+async def require_device(request: Request) -> Principal:
     scheme, _, token = request.headers.get("authorization", "").partition(" ")
-    if scheme.lower() != "bearer" or not device_token(token):
+    found = await principal(request, token if scheme.lower() == "bearer" else "")
+    if found is None:
         raise HTTPException(401, "Send the device token as a bearer token")
+    return found
 
 
 @router.get("/voice/engines")
 async def engines(request: Request) -> dict[str, str]:
-    require_device(request)
+    await require_device(request)
     return {"stt": STT, "tts": TTS}
 
 
 @router.get("/voice/reports")
 async def reports(request: Request) -> dict[str, dict]:
-    require_device(request)
+    await require_device(request)
     session = request.app.state.voice.current
     if session is None:
         return {}
@@ -58,8 +77,9 @@ async def reports(request: Request) -> dict[str, dict]:
 @router.websocket("/device/socket")
 async def device_socket(socket: WebSocket) -> None:
     token, protocol = credential(socket)
-    if not device_token(token):
-        logger.warning("Rejected device socket: missing or wrong device token")
+    found = await principal(socket, token)
+    if found is None:
+        logger.warning("Rejected device socket: missing, wrong or removed device token")
         await socket.close(4401, "Unauthorized device")
         return
     await socket.accept(subprotocol=protocol)
@@ -73,6 +93,9 @@ async def device_socket(socket: WebSocket) -> None:
         await socket.close(4400, "Send hello first")
         return
     session = await socket.app.state.voice.connect(socket, hello)
+    session.device_id = found.device_id
+    if found.device_id is not None:
+        await socket.app.state.devices.seen(found.device_id)
     logger.info(
         "Device %s connected at %s Hz with %s audio",
         session.id,

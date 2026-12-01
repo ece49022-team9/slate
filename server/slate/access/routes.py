@@ -1,0 +1,195 @@
+import logging
+import os
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from pydantic import BaseModel, ConfigDict, Field
+
+from slate.access.devices import OWNER_COOKIE, DeviceError, Devices
+
+logger = logging.getLogger("slate.access.api")
+router = APIRouter(tags=["devices"])
+SESSION_SECONDS = 365 * 86400
+REQUEST_HEADER = "x-slate-request"
+
+
+class Body(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class SignIn(Body):
+    invite: str = Field(min_length=1, max_length=256)
+
+
+class Register(Body):
+    verifier: str = Field(min_length=64, max_length=64)
+    hardware_id: str = Field(min_length=12, max_length=12)
+    name: str = Field(min_length=1, max_length=32)
+
+
+class Rename(Body):
+    name: str = Field(min_length=1, max_length=32)
+
+
+def devices(request: Request) -> Devices:
+    return request.app.state.devices
+
+
+Registry = Annotated[Devices, Depends(devices)]
+
+
+def failed(error: DeviceError) -> HTTPException:
+    return HTTPException(error.status, str(error))
+
+
+async def require_owner(request: Request, registry: Registry) -> None:
+    if (
+        request.method not in ("GET", "HEAD")
+        and request.headers.get(REQUEST_HEADER) != "1"
+    ):
+        raise HTTPException(403, "Send X-Slate-Request: 1 with changes")
+    if not await registry.owner(request.cookies.get(OWNER_COOKIE)):
+        raise HTTPException(401, "Open your Slate setup link to sign in")
+
+
+Owner = Depends(require_owner)
+
+
+def service_url(request: Request) -> str:
+    configured = os.getenv("SLATE_PUBLIC_URL", "").rstrip("/")
+    if configured:
+        return configured
+    scheme = request.headers.get("x-forwarded-proto", request.url.scheme)
+    return f"{scheme}://{request.headers.get('host', request.url.netloc)}"
+
+
+def session_of(request: Request, device_id: str):
+    session = request.app.state.voice.current
+    if (
+        session is not None
+        and not session.closed
+        and getattr(session, "device_id", None) == device_id
+    ):
+        return session
+    return None
+
+
+@router.post("/owner/session", status_code=204, response_class=Response)
+async def sign_in(body: SignIn, request: Request, registry: Registry) -> Response:
+    if request.headers.get(REQUEST_HEADER) != "1":
+        raise HTTPException(403, "Send X-Slate-Request: 1 with changes")
+    try:
+        session = await registry.sign_in(body.invite)
+    except DeviceError as error:
+        raise failed(error) from error
+    response = Response(status_code=204)
+    response.set_cookie(
+        OWNER_COOKIE,
+        session,
+        max_age=SESSION_SECONDS,
+        httponly=True,
+        secure=True,
+        samesite="strict",
+        path="/api",
+    )
+    return response
+
+
+@router.get("/owner")
+async def whoami(request: Request, registry: Registry) -> dict:
+    return {"signed_in": await registry.owner(request.cookies.get(OWNER_COOKIE))}
+
+
+@router.delete("/owner/session", status_code=204, response_class=Response)
+async def sign_out(request: Request, registry: Registry) -> Response:
+    session = request.cookies.get(OWNER_COOKIE)
+    if session:
+        await registry.sign_out(session)
+    response = Response(status_code=204)
+    response.delete_cookie(OWNER_COOKIE, path="/api")
+    return response
+
+
+@router.get("/service", dependencies=[Owner])
+async def service(request: Request) -> dict:
+    return {"origin": service_url(request)}
+
+
+@router.post("/devices", dependencies=[Owner])
+async def register(body: Register, request: Request, registry: Registry) -> dict:
+    try:
+        device_id = await registry.register(body.verifier, body.hardware_id, body.name)
+    except DeviceError as error:
+        raise failed(error) from error
+    device = await registry.device(device_id)
+    return {**device, "online": session_of(request, device_id) is not None}
+
+
+@router.get("/devices/{device_id}", dependencies=[Owner])
+async def one_device(device_id: str, request: Request, registry: Registry) -> dict:
+    device = await registry.device(device_id)
+    if device is None:
+        raise HTTPException(404, "No such Slate")
+    return {**device, "online": session_of(request, device_id) is not None}
+
+
+@router.get("/devices", dependencies=[Owner])
+async def list_devices(request: Request, registry: Registry) -> list[dict]:
+    found = await registry.list()
+    for device in found:
+        device["online"] = session_of(request, device["id"]) is not None
+    return found
+
+
+@router.patch("/devices/{device_id}", dependencies=[Owner])
+async def rename(device_id: str, body: Rename, registry: Registry) -> dict:
+    try:
+        return await registry.rename(device_id, body.name)
+    except DeviceError as error:
+        raise failed(error) from error
+
+
+@router.delete("/devices/{device_id}", status_code=204, dependencies=[Owner])
+async def forget(device_id: str, request: Request, registry: Registry) -> Response:
+    try:
+        await registry.revoke(device_id)
+    except DeviceError as error:
+        raise failed(error) from error
+    session = session_of(request, device_id)
+    if session is not None:
+        await session.send({"type": "revoked"})
+        await session.socket.close(4401, "Device removed")
+        await session.close()
+    return Response(status_code=204)
+
+
+@router.post("/devices/{device_id}/setup", status_code=202, dependencies=[Owner])
+async def reopen_setup(device_id: str, request: Request, registry: Registry) -> dict:
+    if await registry.device(device_id) is None:
+        raise HTTPException(404, "No such Slate")
+    session = session_of(request, device_id)
+    if session is None:
+        raise HTTPException(409, "Slate is offline")
+    await session.send({"type": "setup"})
+    logger.info("slate.access: asked %s to open Bluetooth setup", device_id)
+    return {"state": "opening"}
+
+
+@router.get("/devices/{device_id}/turn", dependencies=[Owner])
+async def latest_turn(device_id: str, request: Request, registry: Registry) -> dict:
+    if await registry.device(device_id) is None:
+        raise HTTPException(404, "No such Slate")
+    session = session_of(request, device_id)
+    if session is None:
+        return {"online": False}
+    if not session.reports:
+        return {"online": True}
+    turn_id, report = next(reversed(session.reports.items()))
+    if "transcript" not in report:
+        return {"online": True}
+    return {
+        "online": True,
+        "turn_id": turn_id,
+        "transcript": report["transcript"],
+        "reply": report.get("reply", ""),
+    }
