@@ -93,6 +93,10 @@ export function checkBuildBudgets(rootDir = ROOT) {
     if (!existsSync(`${full}.br`) || !existsSync(`${full}.gz`)) {
       failures.push(`Chunk ${jsFile} missing precompressed sidecar`)
     }
+    const code = readFileSync(full, 'utf8')
+    if (/assets\/[^"'`]+\.css/.test(code)) {
+      failures.push(`Chunk ${jsFile} references removed CSS asset`)
+    }
   }
 
   let criticalFonts = 0

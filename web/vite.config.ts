@@ -26,12 +26,22 @@ function inlineCss(): Plugin {
       const htmlAsset = bundle['index.html']
       if (!htmlAsset || htmlAsset.type !== 'asset' || typeof htmlAsset.source !== 'string') return
       let html = htmlAsset.source
+      const removed: string[] = []
       for (const [fileName, item] of Object.entries(bundle)) {
         if (item.type !== 'asset' || !fileName.endsWith('.css') || typeof item.source !== 'string') continue
         const tag = new RegExp(`<link[^>]+href="/${fileName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>`)
         if (tag.test(html)) {
           html = html.replace(tag, `<style>${item.source.trim()}</style>`)
           delete bundle[fileName]
+          removed.push(fileName)
+        }
+      }
+      if (removed.length > 0) {
+        for (const item of Object.values(bundle)) {
+          if (item.type !== 'chunk') continue
+          for (const cssFile of removed) {
+            item.code = item.code.replaceAll(JSON.stringify(cssFile), '""')
+          }
         }
       }
       htmlAsset.source = html
@@ -191,6 +201,9 @@ function slatePwa(): Plugin {
 
 export default defineConfig({
   plugins: [react(), inlineCss(), slatePwa(), precompress()],
+  build: {
+    cssCodeSplit: false,
+  },
   resolve: {
     alias: {
       react: 'preact/compat',
