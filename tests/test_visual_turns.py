@@ -53,6 +53,8 @@ class FakeMarket:
 
 
 def picture_server(request: httpx.Request) -> httpx.Response:
+    if "nominatim" in str(request.url):
+        return httpx.Response(503)
     if "geocoding" in str(request.url):
         place = Path(__file__).parent / "fixtures/weather/geocode-san-francisco.json"
         return httpx.Response(200, json=json.loads(place.read_text()))
@@ -231,6 +233,40 @@ class VisualTurnTests(unittest.TestCase):
         card = next(event for event in events if event["type"] == "card")
         self.assertEqual(card["data"]["title"], "San Francisco")
         self.assertEqual(card["data"]["source"], "OpenStreetMap contributors")
+
+    def test_a_landmark_map_is_centered_from_openstreetmap_search(self):
+        def server(request: httpx.Request) -> httpx.Response:
+            if "nominatim" in str(request.url):
+                spot = {
+                    "lat": "48.8582599",
+                    "lon": "2.2945006",
+                    "place_rank": 30,
+                    "name": "Tour Eiffel",
+                    "address": {"city": "Paris", "country": "France"},
+                }
+                return httpx.Response(200, json=[spot])
+            return picture_server(request)
+
+        call = (
+            "mcp_slate_device_show_picture",
+            "/api/visuals/picture",
+            {"kind": "map", "query": "Eiffel Tower"},
+        )
+        agent = CallsTools([call])
+        with (
+            cloud(agent) as client,
+            patch("slate.visuals.pictures.public_address", return_value=True),
+        ):
+            use_fakes(client)
+            client.app.state.visuals.pictures.client = httpx.AsyncClient(
+                transport=httpx.MockTransport(server)
+            )
+            events = spoken_turn(client)
+        status, told = agent.answers[0]
+        self.assertEqual(status, 200, told)
+        card = next(event for event in events if event["type"] == "card")
+        self.assertEqual(card["data"]["title"], "Tour Eiffel")
+        self.assertEqual(card["data"]["caption"], "Paris")
 
     def test_a_private_address_is_refused(self):
         link = (
