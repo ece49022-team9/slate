@@ -562,6 +562,122 @@ class JudgeProperties(unittest.TestCase):
         )
 
 
+WEEK = 7 * 86400
+
+
+class ExpiringStore(MemoryStore):
+    def __init__(self, clock: Clock) -> None:
+        super().__init__()
+        self.clock = clock
+        self.used: dict[str, float] = {}
+
+    def lapse(self) -> None:
+        for key, used in list(self.used.items()):
+            if self.clock() - used >= WEEK:
+                self.data.pop(key, None)
+                self.used.pop(key, None)
+
+    async def get(self, key: str) -> dict | None:
+        self.lapse()
+        if key in self.data:
+            self.used[key] = self.clock()
+        return await super().get(key)
+
+    async def put(self, key: str, value: dict) -> None:
+        self.lapse()
+        self.used[key] = self.clock()
+        await super().put(key, value)
+
+    async def put_new(self, key: str, value: dict) -> bool:
+        self.lapse()
+        if key in self.data:
+            return False
+        await self.put(key, value)
+        return True
+
+    async def items(self, prefix: str) -> list[tuple[str, dict]]:
+        self.lapse()
+        return await super().items(prefix)
+
+
+async def idle(agent, progress):
+    await asyncio.Event().wait()
+
+
+async def keep_for_a_month(restarts: set[int], touching: bool) -> set[str]:
+    clock = Clock()
+    store = ExpiringStore(clock)
+    first = Ledger(store, boot="b0", clock=clock)
+    weekly = await first.schedule(
+        title="Weekly",
+        request="r",
+        read_only=True,
+        at=clock.now + 20 * 86400,
+        every_seconds=WEEK,
+    )
+    later = await first.schedule(
+        title="Later", request="r", read_only=True, at=clock.now + 25 * 86400
+    )
+    waiting = await first.accept(title="Unheard", request="r", read_only=False)
+    await first.finish(waiting.id, Outcome(kind="finished", summary="Done."))
+    keys = {f"job/{weekly.id}", f"job/{later.id}", f"task/{waiting.id}"}
+    service = None
+    with patch(
+        "slate.tasks.service.TOUCH_SECONDS", 6 * 3600 if touching else float("inf")
+    ):
+        for hour in range(30 * 24):
+            if service is None or hour in restarts:
+                service = Tasks(
+                    Ledger(store, boot=f"b{hour}", clock=clock),
+                    lambda: ScriptedAgent(idle),
+                    clock=clock,
+                )
+            await service.tick()
+            clock.now += 3600
+    store.lapse()
+    return keys - set(store.data)
+
+
+class KeepAliveTests(unittest.IsolatedAsyncioTestCase):
+    async def test_the_expiry_model_would_lose_records_without_touches(self):
+        lost = await keep_for_a_month(set(), touching=False)
+        self.assertTrue(lost)
+
+    @settings(max_examples=40, deadline=None)
+    @given(
+        restarts=st.sets(st.integers(min_value=1, max_value=30 * 24 - 1), max_size=40)
+    )
+    def test_jobs_and_unheard_results_never_go_a_week_untouched(self, restarts):
+        self.assertEqual(run(keep_for_a_month(restarts, touching=True)), set())
+
+    async def test_touches_run_at_start_and_on_schedule_with_no_device(self):
+        clock = Clock()
+        store = ExpiringStore(clock)
+        ledger = Ledger(store, boot="b1", clock=clock)
+        job = await ledger.schedule(
+            title="Far", request="r", read_only=True, at=clock.now + 30 * 86400
+        )
+        key = f"job/{job.id}"
+        clock.now += 3600
+        tasks = Tasks(ledger, lambda: ScriptedAgent(idle), clock=clock)
+        with (
+            patch("slate.tasks.service.HEARTBEAT_SECONDS", 0.01),
+            patch("slate.tasks.service.TOUCH_SECONDS", 1800),
+        ):
+            await tasks.start()
+            self.assertIsNone(tasks.connection)
+            self.assertEqual(store.used[key], clock.now)
+            for _ in range(3):
+                clock.now += 3600
+                touched = clock.now
+                for _ in range(100):
+                    await asyncio.sleep(0.01)
+                    if store.used[key] == touched:
+                        break
+                self.assertEqual(store.used[key], touched)
+            await tasks.close()
+
+
 class TaskServiceTests(unittest.IsolatedAsyncioTestCase):
     def service(self, script, clock=None, store=None, boot=None):
         clock = clock or Clock()
