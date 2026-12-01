@@ -1,0 +1,17 @@
+94c8603
+uv run python scripts/check_portal.py
+slate.portal: ap Slate-3210 ready on simulated interface
+slate.portal: setup portal listening for Slate-3210
+heap_free=29384 heap_min=28000 heap_block=28660 heap_total=262760
+heap_free=29384 heap_min=28000 heap_block=28660 heap_total=262760
+heap_free=29384 heap_min=28000 heap_block=28660 heap_total=262760
+heap_free=28164 heap_min=19068 heap_block=25588 heap_total=262760
+heap_free=28164 heap_min=19068 heap_block=25588 heap_total=262760
+slate.net: could not join Home: wrong_password; kept the previous network
+slate.setup: error portal
+slate.setup: online
+slate.cloud: claimed link to ws://10.0.2.2:65212/api/device/socket (status 200)
+slate.portal: ap stopped
+slate.portal: setup portal stopped
+slate.setup: done
+portal check ok: device=b3d9697336ef8eb4 hardware=0251a7e50001 networks=5

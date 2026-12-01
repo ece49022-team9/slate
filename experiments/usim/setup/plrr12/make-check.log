@@ -1,0 +1,8 @@
+50b07f9
+make check
+Ran 582 tests in 109.998s
+OK
+ℹ tests 101
+ℹ pass 101
+ℹ fail 0
+slate.perf.budget ok: entry=44731B (14780B br), html=11423B (2914B br), fonts=19336B, wire=37030B, portal=5495B gz
