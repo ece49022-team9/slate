@@ -163,6 +163,16 @@ function slatePwa(): Plugin {
 
 export default defineConfig({
   plugins: [react(), inlineCss(), slatePwa(), precompress()],
+  resolve: {
+    alias: {
+      react: 'preact/compat',
+      'react-dom/test-utils': 'preact/test-utils',
+      'react-dom/client': 'preact/compat/client',
+      'react-dom': 'preact/compat',
+      'react/jsx-runtime': 'preact/jsx-runtime',
+      'react/jsx-dev-runtime': 'preact/jsx-dev-runtime',
+    },
+  },
   server: {
     host: '127.0.0.1',
     port: 5173,

@@ -1,7 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, type Device, type Turn } from '../api.ts'
-import { demoSlate } from '../setup/demo.ts'
-import { VoiceConnection, type VoiceState } from '../voice.ts'
+import type { VoiceConnection, VoiceState } from '../voice.ts'
+
+const loadVoice = () => import('../voice.ts')
+const loadDemo = () => import('../setup/demo.ts')
+
+function isDemoHardware(hardwareId: string): boolean {
+  try {
+    return sessionStorage.getItem('slate.demo.hardware') === hardwareId
+  } catch {
+    return false
+  }
+}
 
 function DemoMicrophone() {
   const connection = useRef<VoiceConnection | null>(null)
@@ -9,9 +19,10 @@ function DemoMicrophone() {
   const [error, setError] = useState('')
   useEffect(() => () => { void connection.current?.disconnect() }, [])
 
-  const start = () => {
+  const start = async () => {
     setError('')
-    const client = new VoiceConnection(setState, () => {}, () => {}, () => {}, setError, () => {}, () => {}, { url: demoSlate.socketUrl(), token: demoSlate.token })
+    const [{ VoiceConnection: Client }, { demoSlate }] = await Promise.all([loadVoice(), loadDemo()])
+    const client = new Client(setState, () => {}, () => {}, () => {}, setError, () => {}, () => {}, { url: demoSlate.socketUrl(), token: demoSlate.token })
     connection.current = client
     void client.connect()
   }
@@ -19,7 +30,7 @@ function DemoMicrophone() {
   if (state === 'offline') {
     return (
       <div className="actions">
-        <button type="button" className="pill" onClick={start}>Use this device’s microphone</button>
+        <button type="button" className="pill" onClick={() => void start()}>Use this device’s microphone</button>
         {error && <p className="error" role="alert">{error}</p>}
       </div>
     )
@@ -46,7 +57,7 @@ function DemoMicrophone() {
 export function FirstTurn({ device, onDone }: { device: Device; onDone: () => void }) {
   const [baseline, setBaseline] = useState<string | null | undefined>(undefined)
   const [turn, setTurn] = useState<Turn>()
-  const demo = device.hardware_id === demoSlate.hardwareId
+  const demo = isDemoHardware(device.hardware_id)
 
   useEffect(() => {
     let live = true

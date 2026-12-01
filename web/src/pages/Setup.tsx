@@ -1,12 +1,23 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError, NetworkError, api, type Claim, type Device } from '../api.ts'
-import { DemoTransport, demoSlate } from '../setup/demo.ts'
 import { SlateLink, SetupError, type JoinStep } from '../setup/link.ts'
 import type { Hello } from '../setup/protocol.ts'
 import { openBluetooth, openBridge, openSerial, support, type Support, type Transport } from '../setup/transports.ts'
-import { WifiStep, type Choice, type Failure } from '../setup/WifiStep.tsx'
+import type { Choice, Failure } from '../setup/WifiStep.tsx'
 import { Label, type Tone } from '../ui/Label.tsx'
-import { FirstTurn } from './FirstTurn.tsx'
+
+const loadDemo = () => import('../setup/demo.ts')
+const WifiStep = lazy(() => import('../setup/WifiStep.tsx').then(m => ({ default: m.WifiStep })))
+const FirstTurn = lazy(() => import('./FirstTurn.tsx').then(m => ({ default: m.FirstTurn })))
+
+function isDemoHardware(hardwareId?: string): boolean {
+  if (!hardwareId) return false
+  try {
+    return sessionStorage.getItem('slate.demo.hardware') === hardwareId
+  } catch {
+    return false
+  }
+}
 
 type Phase =
   | { name: 'connect' }
@@ -216,6 +227,7 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
     setError('')
     setSimulating(true)
     try {
+      const { demoSlate } = await loadDemo()
       if (wifiOnly && device) {
         demoSlate.goOffline()
         sawOffline.current = true
@@ -271,7 +283,7 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
       if (target.claimId) {
         const linked = await api.confirmClaim(target.claimId)
         setDevice(linked)
-        if (demoSlate.hardwareId === target.hardwareId && demoSlate.token) demoSlate.goOnline()
+        if (isDemoHardware(target.hardwareId)) void loadDemo().then(({ demoSlate }) => { if (demoSlate.token) demoSlate.goOnline() })
         if (linked.online) setPhase({ name: 'hello' })
         else setPhase({ name: 'reaching', network: 'your Wi-Fi', since: Date.now() })
         return
@@ -307,6 +319,7 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
       } else if (how === 'bridge') {
         transport = await openBridge(bridgeUrl()!, (slate, code) => setPhase({ name: 'pairing', slate, code, how }))
       } else {
+        const { DemoTransport, demoSlate } = await loadDemo()
         demoSlate.goOffline()
         const code = String(Math.floor(100000 + Math.random() * 900000))
         setPhase({ name: 'pairing', slate: demoSlate.name, code, how })
@@ -345,7 +358,7 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
         return
       }
       setPhase(current => current.name === 'reopening' ? { name: 'connect' } : current)
-    }, !device.online ? 0 : device.hardware_id === demoSlate.hardwareId ? 1500 : 9000)
+    }, !device.online ? 0 : isDemoHardware(device.hardware_id) ? 1500 : 9000)
   }
 
   const join = async (choice: Choice) => {
@@ -464,7 +477,7 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
             >
               Back
             </button>
-            {(!wifiOnly || device?.hardware_id === demoSlate.hardwareId) && (
+            {(!wifiOnly || isDemoHardware(device?.hardware_id)) && (
               <button
                 type="button"
                 className="text"
@@ -505,7 +518,9 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
         <>
           <h1>Choose Slate’s Wi-Fi</h1>
           <p className="quiet">{hello?.name ?? 'Slate'} found these networks.</p>
-          <WifiStep link={active} busy={false} failed={phase.failed} onJoin={choice => void join(choice)} />
+          <Suspense fallback={<p className="quiet">Looking for networks…</p>}>
+            <WifiStep link={active} busy={false} failed={phase.failed} onJoin={choice => void join(choice)} />
+          </Suspense>
         </>
       )}
       {(phase.name === 'joining' || phase.name === 'reaching') && (
@@ -537,7 +552,11 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
           <div className="actions"><button type="button" className="pill solid" onClick={() => setPhase(active && !active.closed ? { name: 'wifi' } : { name: 'connect' })}>Pick another network</button></div>
         </>
       )}
-      {phase.name === 'hello' && device && <FirstTurn device={device} onDone={() => setPhase({ name: 'finished' })} />}
+      {phase.name === 'hello' && device && (
+        <Suspense fallback={null}>
+          <FirstTurn device={device} onDone={() => setPhase({ name: 'finished' })} />
+        </Suspense>
+      )}
       {phase.name === 'finished' && (
         <>
           <h1>{device?.name ?? 'Slate'} is ready</h1>
@@ -592,7 +611,7 @@ function Connect({ abilities, wifiOnly, device, offline, onConnect, onHotspot, o
           Set up over Slate Wi-Fi
         </button>
       </div>
-      {(!wifiOnly || device?.hardware_id === demoSlate.hardwareId) && (
+      {(!wifiOnly || isDemoHardware(device?.hardware_id)) && (
         <p style={{ marginTop: '1.5rem' }}>
           <button type="button" className="text" onClick={() => onConnect('demo')}>
             {wifiOnly ? 'Connect the demo Slate' : 'Try it with a demo Slate'}

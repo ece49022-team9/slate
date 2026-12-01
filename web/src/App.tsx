@@ -1,12 +1,24 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { api, NetworkError } from './api.ts'
-import { demoSlate } from './setup/demo.ts'
-import { DevicePage } from './pages/DevicePage.tsx'
 import { Home } from './pages/Home.tsx'
-import { Setup } from './pages/Setup.tsx'
 import { SignIn } from './pages/SignIn.tsx'
 import { pwa, readCachedSignedIn, writeCachedSignedIn, type PwaState } from './pwa.ts'
 import { StatusBanners } from './ui/PwaBar.tsx'
+
+const loadSetup = () => import('./pages/Setup.tsx')
+const loadDevicePage = () => import('./pages/DevicePage.tsx')
+const loadDemo = () => import('./setup/demo.ts')
+
+const Setup = lazy(() => loadSetup().then(m => ({ default: m.Setup })))
+const DevicePage = lazy(() => loadDevicePage().then(m => ({ default: m.DevicePage })))
+
+function hasStoredDemo(): boolean {
+  try {
+    return Boolean(sessionStorage.getItem('slate.demo.token')) && sessionStorage.getItem('slate.demo.origin') === location.origin
+  } catch {
+    return false
+  }
+}
 
 type Route = { page: 'home' } | { page: 'setup' } | { page: 'device'; id: string } | { page: 'wifi'; id: string }
 
@@ -78,7 +90,7 @@ export default function App() {
       writeCachedSignedIn(owner)
       setSignedIn(owner)
       if (owner && !invite) setError('')
-      if (owner && demoSlate.token && demoSlate.origin === location.origin) demoSlate.goOnline()
+      if (owner && hasStoredDemo()) void loadDemo().then(({ demoSlate }) => demoSlate.goOnline())
     } catch (failure) {
       if (failure instanceof NetworkError && readCachedSignedIn()) {
         setSignedIn(true)
@@ -102,6 +114,20 @@ export default function App() {
     }
   }, [checkSession])
 
+  useEffect(() => {
+    if (!signedIn) return
+    const prefetch = () => {
+      void loadSetup()
+      void loadDevicePage()
+    }
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(prefetch, { timeout: 2000 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const id = setTimeout(prefetch, 300)
+    return () => clearTimeout(id)
+  }, [signedIn])
+
   const offline = !pwaState.online || !pwaState.reachable
 
   return (
@@ -114,9 +140,11 @@ export default function App() {
         <StatusBanners state={pwaState} onRetry={() => void checkSession()} />
         {signedIn === false && <SignIn error={error} offline={offline} onSignedIn={() => void checkSession()} />}
         {signedIn && where.page === 'home' && <Home offline={offline} pwaState={pwaState} />}
-        {signedIn && where.page === 'setup' && <Setup key="setup" offline={offline} />}
-        {signedIn && where.page === 'wifi' && <Setup key={`wifi-${where.id}`} deviceId={where.id} offline={offline} />}
-        {signedIn && where.page === 'device' && <DevicePage id={where.id} offline={offline} />}
+        <Suspense fallback={null}>
+          {signedIn && where.page === 'setup' && <Setup key="setup" offline={offline} />}
+          {signedIn && where.page === 'wifi' && <Setup key={`wifi-${where.id}`} deviceId={where.id} offline={offline} />}
+          {signedIn && where.page === 'device' && <DevicePage id={where.id} offline={offline} />}
+        </Suspense>
       </div>
     </main>
   )
