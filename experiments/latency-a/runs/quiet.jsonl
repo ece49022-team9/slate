@@ -1,0 +1,82 @@
+{"at": 1796160436.796289, "kind": "device", "what": "connected"}
+{"at": 1796160438.653792, "kind": "device", "what": "ignored", "type": "reply", "turn_id": "8d31859257214c7b9239b715b938d165"}
+{"at": 1796160439.010088, "kind": "device", "what": "ignored", "type": "cancelled", "turn_id": "8d31859257214c7b9239b715b938d165"}
+{"at": 1796160444.93462, "kind": "device", "what": "turn sent", "turn_id": "2d7605fb69a94c24"}
+{"at": 1796160458.785656, "kind": "device", "what": "turn ended", "turn_id": "2d7605fb69a94c24", "transcript": "In the background, look up the population of Fort Wayne, Indiana. This is red only.", "reply": "Started in the background: Fort Wayne population. I'll tell you when it's done. OK.", "outcome": "completed"}
+{"at": 1796160458.7858958, "kind": "asked", "reply": "Started in the background: Fort Wayne population. I'll tell you when it's done. OK."}
+{"at": 1796160460.150866, "kind": "device", "what": "ignored", "type": "reply", "turn_id": "76a2bb2b2aa146a391df57696fccd474"}
+{"at": 1796160460.46276, "kind": "device", "what": "ignored", "type": "cancelled", "turn_id": "76a2bb2b2aa146a391df57696fccd474"}
+{"at": 1796160462.430803, "kind": "device", "what": "turn sent", "turn_id": "599ef415e5424463"}
+{"at": 1796160468.16417, "kind": "device", "what": "delivery started", "delivery_id": "dtdb229e6f6451d29d7ac116773774256d-4", "turn_id": "9327c822ba1a4d9199c3ba8673855aef", "replay": true}
+{"at": 1796160468.164458, "kind": "device", "what": "turn ended", "turn_id": "599ef415e5424463", "transcript": "What is 2 plus 2?", "reply": "2 plus 2 is 4.", "outcome": "completed"}
+{"at": 1796160468.953831, "kind": "device", "what": "ignored", "type": "cancelled", "turn_id": "9327c822ba1a4d9199c3ba8673855aef"}
+{"at": 1796160470.95052, "kind": "device", "what": "turn sent", "turn_id": "9a5a2a39ee174862"}
+{"at": 1796160477.160575, "kind": "device", "what": "delivery started", "delivery_id": "djf893d849a5224aff7744702da9f4c7e-4", "turn_id": "c87a0b1df22a49be911a46153caa3946", "replay": true}
+{"at": 1796160477.160853, "kind": "device", "what": "turn ended", "turn_id": "9a5a2a39ee174862", "transcript": "What is 2 plus 2?", "reply": "2 plus 2 is 4.", "outcome": "completed"}
+{"at": 1796160477.979958, "kind": "device", "what": "ignored", "type": "cancelled", "turn_id": "c87a0b1df22a49be911a46153caa3946"}
+{"at": 1796160479.942571, "kind": "device", "what": "turn sent", "turn_id": "d6b1c680b6e342d4"}
+{"at": 1796160485.7669618, "kind": "device", "what": "delivery started", "delivery_id": "dt1e422fd07318787f060a59a154d4de49-4", "turn_id": "c6c6200e6e4244b5b41c0d176c5ff033", "replay": true}
+{"at": 1796160485.767833, "kind": "device", "what": "turn ended", "turn_id": "d6b1c680b6e342d4", "transcript": "What is 2 plus 2?", "reply": "2 plus 2 is 4.", "outcome": "completed"}
+{"at": 1796160486.614752, "kind": "device", "what": "ignored", "type": "cancelled", "turn_id": "c6c6200e6e4244b5b41c0d176c5ff033"}
+{"at": 1796160488.549698, "kind": "device", "what": "turn sent", "turn_id": "3c5d92c9925b40b6"}
+{"at": 1796160493.8134542, "kind": "device", "what": "turn ended", "turn_id": "3c5d92c9925b40b6", "transcript": "What is 2 plus 2?", "reply": "2 plus 2 is 4.", "outcome": "completed"}
+{"at": 1796160494.196498, "kind": "device", "what": "delivery started", "delivery_id": "dje44612d2eb32c21476ef68fda47fbe2-4", "turn_id": "caba50b51d2a4c7c880ee74c12df671b", "replay": true}
+{"at": 1796160494.512227, "kind": "device", "what": "ignored", "type": "cancelled", "turn_id": "caba50b51d2a4c7c880ee74c12df671b"}
+{"at": 1796160496.5951848, "kind": "device", "what": "turn sent", "turn_id": "e2d04af94d7547e8"}
+{"at": 1796160501.610519, "kind": "device", "what": "delivery started", "delivery_id": "dtf71120ab77a86f53f2c9ad390f193cef-3", "turn_id": "e77fe72cdb81439d8bed2811d8d23be4", "replay": true}
+{"at": 1796160501.611437, "kind": "device", "what": "turn ended", "turn_id": "e2d04af94d7547e8", "transcript": "What is 2 plus 2?", "reply": "2 plus 2 is 4.", "outcome": "completed"}
+{"at": 1796160502.4657001, "kind": "device", "what": "ignored", "type": "cancelled", "turn_id": "e77fe72cdb81439d8bed2811d8d23be4"}
+{"at": 1796160504.39302, "kind": "device", "what": "turn sent", "turn_id": "46861764b62a43f2"}
+{"at": 1796160510.128999, "kind": "device", "what": "delivery started", "delivery_id": "dta6d4b625d109ebcd8a46776ab07e44ac-3", "turn_id": "aa6f9dcb4cf34b188aa82722f6f68edc", "replay": true}
+{"at": 1796160510.133589, "kind": "device", "what": "turn ended", "turn_id": "46861764b62a43f2", "transcript": "What is 2 plus 2?", "reply": "2 plus 2 is 4.", "outcome": "completed"}
+{"at": 1796160510.991651, "kind": "device", "what": "ignored", "type": "cancelled", "turn_id": "aa6f9dcb4cf34b188aa82722f6f68edc"}
+{"at": 1796160512.915582, "kind": "device", "what": "turn sent", "turn_id": "5f9baa64b1b44447"}
+{"at": 1796160518.122709, "kind": "device", "what": "delivery started", "delivery_id": "dj1ed0879bc66e34cf0509fff4cb7af43-2", "turn_id": "90080fbf80aa435e8fa1628ae092c0ba", "replay": true}
+{"at": 1796160518.122934, "kind": "device", "what": "turn ended", "turn_id": "5f9baa64b1b44447", "transcript": "What is 2 plus 2?", "reply": "2 plus 2 is 4.", "outcome": "completed"}
+{"at": 1796160518.9415958, "kind": "device", "what": "ignored", "type": "cancelled", "turn_id": "90080fbf80aa435e8fa1628ae092c0ba"}
+{"at": 1796160520.90399, "kind": "device", "what": "turn sent", "turn_id": "eabb21b185714491"}
+{"at": 1796160525.942519, "kind": "device", "what": "delivery started", "delivery_id": "dt67162b3e5354dce3d1f81ebabd9aaece-2", "turn_id": "a950db02cc8549979c28c2ba8983f8b8", "replay": true}
+{"at": 1796160525.942623, "kind": "device", "what": "turn ended", "turn_id": "eabb21b185714491", "transcript": "What is 2 plus 2?", "reply": "2 plus 2 is 4.", "outcome": "completed"}
+{"at": 1796160526.7443159, "kind": "device", "what": "ignored", "type": "cancelled", "turn_id": "a950db02cc8549979c28c2ba8983f8b8"}
+{"at": 1796160528.724749, "kind": "device", "what": "turn sent", "turn_id": "e2778d4217fa49a7"}
+{"at": 1796160534.1260319, "kind": "device", "what": "delivery started", "delivery_id": "dt241bd08d7fbd381fabfa89d39b24b66f-2", "turn_id": "ad737890d96e48abbef43faeb2b49a80", "replay": true}
+{"at": 1796160534.1288729, "kind": "device", "what": "turn ended", "turn_id": "e2778d4217fa49a7", "transcript": "What is 2 plus 2?", "reply": "2 plus 2 is 4.", "outcome": "completed"}
+{"at": 1796160534.9284322, "kind": "device", "what": "ignored", "type": "cancelled", "turn_id": "ad737890d96e48abbef43faeb2b49a80"}
+{"at": 1796160536.9103081, "kind": "device", "what": "turn sent", "turn_id": "d61106fdac95412b"}
+{"at": 1796160542.5891972, "kind": "device", "what": "delivery started", "delivery_id": "dtd3903e85a792d389e9b2ab1005fd46b1-2", "turn_id": "c49e49e5c8eb442094bde5d949bd51f0", "replay": true}
+{"at": 1796160542.589757, "kind": "device", "what": "turn ended", "turn_id": "d61106fdac95412b", "transcript": "What is 2 plus 2?", "reply": "2 plus 2 is 4.", "outcome": "completed"}
+{"at": 1796160543.422388, "kind": "device", "what": "ignored", "type": "cancelled", "turn_id": "c49e49e5c8eb442094bde5d949bd51f0"}
+{"at": 1796160545.370888, "kind": "device", "what": "turn sent", "turn_id": "7b7dfca9f2d14411"}
+{"at": 1796160551.378624, "kind": "device", "what": "turn ended", "turn_id": "7b7dfca9f2d14411", "transcript": "What is 2 plus 2?", "reply": "2 plus 2 is 4.", "outcome": "completed"}
+{"at": 1796160554.160219, "kind": "device", "what": "turn sent", "turn_id": "7f93bd9ae3ca45e5"}
+{"at": 1796160560.559325, "kind": "device", "what": "delivery started", "delivery_id": "dtd39ec0da7cd22b7854b96dc6676e61a2-2", "turn_id": "6a52bb29eeef4d93b12d4cd2c03293cb", "replay": true}
+{"at": 1796160560.559407, "kind": "device", "what": "turn ended", "turn_id": "7f93bd9ae3ca45e5", "transcript": "What is 2 plus 2?", "reply": "2 plus 2 is 4.", "outcome": "completed"}
+{"at": 1796160561.380585, "kind": "device", "what": "ignored", "type": "cancelled", "turn_id": "6a52bb29eeef4d93b12d4cd2c03293cb"}
+{"at": 1796160563.340202, "kind": "device", "what": "turn sent", "turn_id": "bad08ab60d244a69"}
+{"at": 1796160568.373912, "kind": "device", "what": "delivery started", "delivery_id": "dj075433f8b8a02438233411cf32899a3-2", "turn_id": "65128f4154634ebd818dfb9a98b583cf", "replay": true}
+{"at": 1796160568.377517, "kind": "device", "what": "turn ended", "turn_id": "bad08ab60d244a69", "transcript": "What is 2 plus 2?", "reply": "2 plus 2 is 4.", "outcome": "completed"}
+{"at": 1796160569.4018629, "kind": "device", "what": "ignored", "type": "cancelled", "turn_id": "65128f4154634ebd818dfb9a98b583cf"}
+{"at": 1796160571.159858, "kind": "device", "what": "turn sent", "turn_id": "79dadfc4c1b6444c"}
+{"at": 1796160577.410725, "kind": "device", "what": "delivery started", "delivery_id": "dtdd6ea8b6d11f71d7d083dccf8c4eceb8-2", "turn_id": "1770daa36b11471380080b10e7b3b781", "replay": true}
+{"at": 1796160577.410806, "kind": "device", "what": "turn ended", "turn_id": "79dadfc4c1b6444c", "transcript": "What is 2 plus 2?", "reply": "2 plus 2 is 4.", "outcome": "completed"}
+{"at": 1796160578.2405918, "kind": "device", "what": "ignored", "type": "cancelled", "turn_id": "1770daa36b11471380080b10e7b3b781"}
+{"at": 1796160580.19249, "kind": "device", "what": "turn sent", "turn_id": "891e6c199e004008"}
+{"at": 1796160586.068115, "kind": "device", "what": "turn ended", "turn_id": "891e6c199e004008", "transcript": "What is 2 plus 2?", "reply": "2 plus 2 is 4.", "outcome": "completed"}
+{"at": 1796160586.2346911, "kind": "device", "what": "delivery started", "delivery_id": "dtd77bcf3eb98aa77944dae156a22a2703-2", "turn_id": "4eae5440b083458d922eb35d582fa9f0", "replay": true}
+{"at": 1796160586.934987, "kind": "device", "what": "ignored", "type": "cancelled", "turn_id": "4eae5440b083458d922eb35d582fa9f0"}
+{"at": 1796160588.85298, "kind": "device", "what": "turn sent", "turn_id": "30176af8d9854af7"}
+{"at": 1796160594.160241, "kind": "device", "what": "delivery started", "delivery_id": "dj6bce372c6f2e8aea0d3956d9f59636d-2", "turn_id": "bd61af35072d4400a8d81c38a86585be", "replay": true}
+{"at": 1796160594.1608498, "kind": "device", "what": "turn ended", "turn_id": "30176af8d9854af7", "transcript": "What is 2 plus 2?", "reply": "2 plus 2 is 4.", "outcome": "completed"}
+{"at": 1796160594.9720619, "kind": "device", "what": "ignored", "type": "cancelled", "turn_id": "bd61af35072d4400a8d81c38a86585be"}
+{"at": 1796160596.94138, "kind": "device", "what": "turn sent", "turn_id": "4719004f92b94703"}
+{"at": 1796160603.2240498, "kind": "device", "what": "delivery started", "delivery_id": "dt834397a63ccdf1ae3fe4cf1de3d8be0f-2", "turn_id": "d48ad1dd7e4f4e0aa652da22bcd123f6", "replay": true}
+{"at": 1796160603.231908, "kind": "device", "what": "turn ended", "turn_id": "4719004f92b94703", "transcript": "What is 2 plus 2?", "reply": "2 plus 2 is 4.", "outcome": "completed"}
+{"at": 1796160604.092791, "kind": "device", "what": "ignored", "type": "cancelled", "turn_id": "d48ad1dd7e4f4e0aa652da22bcd123f6"}
+{"at": 1796160606.013802, "kind": "device", "what": "turn sent", "turn_id": "313692e820c94746"}
+{"at": 1796160612.4774668, "kind": "device", "what": "delivery started", "delivery_id": "dj82607b9ee4ee4a5490978f78d2f3d34-2", "turn_id": "3de7daae838642d1a4d45c5c454008e9", "replay": true}
+{"at": 1796160612.4780622, "kind": "device", "what": "turn ended", "turn_id": "313692e820c94746", "transcript": "What is 2 plus 2?", "reply": "2 plus 2 is 4.", "outcome": "completed"}
+{"at": 1796160612.978183, "kind": "busy phase over", "turns": 18, "seconds": 153, "deliveries_started": ["dj075433f8b8a02438233411cf32899a3-2", "dj1ed0879bc66e34cf0509fff4cb7af43-2", "dj6bce372c6f2e8aea0d3956d9f59636d-2", "dj82607b9ee4ee4a5490978f78d2f3d34-2", "dje44612d2eb32c21476ef68fda47fbe2-4", "djf893d849a5224aff7744702da9f4c7e-4", "dt1e422fd07318787f060a59a154d4de49-4", "dt241bd08d7fbd381fabfa89d39b24b66f-2", "dt4b12930f374497bf06241af827022129-4", "dt5ab23881ecb1e0b9f5ec3c91ac40abfa-245", "dt67162b3e5354dce3d1f81ebabd9aaece-2", "dt834397a63ccdf1ae3fe4cf1de3d8be0f-2", "dta6d4b625d109ebcd8a46776ab07e44ac-3", "dtd3903e85a792d389e9b2ab1005fd46b1-2", "dtd39ec0da7cd22b7854b96dc6676e61a2-2", "dtd77bcf3eb98aa77944dae156a22a2703-2", "dtdb229e6f6451d29d7ac116773774256d-4", "dtdd6ea8b6d11f71d7d083dccf8c4eceb8-2", "dtf71120ab77a86f53f2c9ad390f193cef-3"]}
+{"at": 1796160617.699448, "kind": "device", "what": "delivery heard", "delivery_id": "dj82607b9ee4ee4a5490978f78d2f3d34-2", "text": "Scheduled task done: Check the oven. Remember to check the oven.", "outcome": "completed", "audio_seconds": 4.8}
+{"at": 1796160618.700659, "kind": "device", "what": "played sent", "delivery_id": "dj82607b9ee4ee4a5490978f78d2f3d34-2"}
+{"at": 1796160618.742145, "kind": "announced and played", "delivery_id": "dj82607b9ee4ee4a5490978f78d2f3d34-2", "text": "Scheduled task done: Check the oven. Remember to check the oven.", "seconds_after_quiet": 4.7}
+{"at": 1796160618.742205, "kind": "done", "deliveries": ["dj075433f8b8a02438233411cf32899a3-2", "dj1ed0879bc66e34cf0509fff4cb7af43-2", "dj6bce372c6f2e8aea0d3956d9f59636d-2", "dj82607b9ee4ee4a5490978f78d2f3d34-2", "dje44612d2eb32c21476ef68fda47fbe2-4", "djf893d849a5224aff7744702da9f4c7e-4", "dt1e422fd07318787f060a59a154d4de49-4", "dt241bd08d7fbd381fabfa89d39b24b66f-2", "dt4b12930f374497bf06241af827022129-4", "dt5ab23881ecb1e0b9f5ec3c91ac40abfa-245", "dt67162b3e5354dce3d1f81ebabd9aaece-2", "dt834397a63ccdf1ae3fe4cf1de3d8be0f-2", "dta6d4b625d109ebcd8a46776ab07e44ac-3", "dtd3903e85a792d389e9b2ab1005fd46b1-2", "dtd39ec0da7cd22b7854b96dc6676e61a2-2", "dtd77bcf3eb98aa77944dae156a22a2703-2", "dtdb229e6f6451d29d7ac116773774256d-4", "dtdd6ea8b6d11f71d7d083dccf8c4eceb8-2", "dtf71120ab77a86f53f2c9ad390f193cef-3"]}

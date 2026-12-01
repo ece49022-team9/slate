@@ -20,7 +20,7 @@ def log(kind, **fields):
 
 async def main():
     url, token = cloud()
-    device = ProtocolDevice(url, token, played=True, approve=False, log=lambda e: log("device", **{k: v for k, v in e.items() if k not in ("at",)}))
+    device = ProtocolDevice(url, token, played=True, approve=False, log=lambda e: log("device", **{("what" if k == "kind" else k): v for k, v in e.items() if k != "at"}))
     await device.connect()
     ask = spoken("In the background, look up the population of Fort Wayne, Indiana. This is read only.")
     events = await device.talk(ask, 300)

@@ -11,3 +11,6 @@ Scratch probes and raw run outputs behind the reports on lat/turn-latency, lat/f
 - runs/snap2.jsonl, ctl2.jsonl: cold starts with and without the snapshot.
 - runs/instr-*.txt: the instruction versions compared.
 - runs/applogs*.txt: Modal app logs from the experiment app around the runs.
+- runs/combined.jsonl: L's merged code plus lat/fast-search, lat/delivery-quiet and feat/weather-card, five runs of every turn type (46 turns, none over 10 s). runs/final-check.jsonl: the final branch heads, approval, news and home weather.
+- runs/quiet.jsonl, scratch/quiet_probe.py: live delivery-quiet probe, a background ask then 150 s of back-to-back turns, then quiet.
+- scratch/brief-review*.txt: the Opus and Neon review briefs.

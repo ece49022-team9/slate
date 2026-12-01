@@ -1,1 +1,63 @@
 env -u MODAL_TOKEN_ID -u MODAL_TOKEN_SECRET -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u http_proxy -u https_proxy -u all_proxy MODAL_PROFILE=sudarshan-1 SLATE_APP=slate-lat-exp PYTHONPATH=scripts uv run python -u -m scripts.profile_turns --runs 5 --output /tmp/lat-a/combined.jsonl
+quick: transcript 608 ms, first audio 2840 ms, '7 plus 5 is 12.'
+lookup: transcript 582 ms, first audio 3921 ms, 'It’s clear and 46 degrees Fahrenheit in West Lafayette right'
+home_weather: transcript 519 ms, first audio 4167 ms, 'It’s clear and 46 degrees Fahrenheit in West Lafayette. Toda'
+news: transcript 546 ms, first audio 3191 ms, 'The Seattle Seahawks won the most recent Super Bowl, beating'
+store: transcript 560 ms, first audio 3698 ms, 'Your bike lock code is saved.'
+device_action: transcript 589 ms, first audio 3917 ms, 'The orb is blue.'
+approval_action: transcript 510 ms, first audio 4054 ms, 'Slate needs your OK: Run a terminal command: python -c "from'
+background: transcript 491 ms, first audio 6124 ms, 'Started in the background: Texas three largest cities popula'
+schedule: transcript 531 ms, first audio 4169 ms, 'Scheduled: Stretch reminder. It runs in about 20 minutes. OK'
+quick: transcript 540 ms, first audio 2565 ms, '8 plus 9 is 17.'
+lookup: transcript 497 ms, first audio 3881 ms, 'It’s mostly clear and 43 degrees Fahrenheit in Chicago right'
+home_weather: transcript 537 ms, first audio 3468 ms, 'It’s clear and 46 degrees Fahrenheit in West Lafayette right'
+news: transcript 584 ms, first audio 3967 ms, 'Kimi Antonelli won the most recent Formula One race, the Qat'
+store: transcript 523 ms, first audio 3666 ms, 'Saved.'
+device_action: transcript 604 ms, first audio 4265 ms, 'The orb is green.'
+approval_action: transcript 534 ms, first audio 4232 ms, 'Slate needs your OK: Run a terminal command: python -c "from'
+background: transcript 601 ms, first audio 6024 ms, 'Started in the background: California largest cities populat'
+schedule: transcript 564 ms, first audio 5766 ms, 'Scheduled: Drink water reminder. It runs in about 21 minutes'
+quick: transcript 570 ms, first audio 2960 ms, '12 plus 4 is 16.'
+lookup: transcript 549 ms, first audio 3937 ms, 'It’s clear and 59 degrees Fahrenheit in Denver right now. To'
+home_weather: transcript 587 ms, first audio 3732 ms, 'It’s clear and 46 degrees Fahrenheit in West Lafayette right'
+news: transcript 511 ms, first audio 4019 ms, 'The Pacers lost to the Chicago Bulls, 108 to 107, on Novembe'
+store: transcript 560 ms, first audio 4427 ms, 'Saved.'
+device_action: transcript 580 ms, first audio 3711 ms, 'The orb is purple.'
+approval_action: transcript 571 ms, first audio 3927 ms, 'Slate needs your OK: Run a terminal command: python -c "from'
+background: transcript 502 ms, first audio 6078 ms, 'Started in the background: Florida largest cities population'
+schedule: transcript 580 ms, first audio 4299 ms, 'Scheduled: Check the oven reminder. It runs in about 22 minu'
+quick: transcript 563 ms, first audio 2928 ms, '6 plus 7 is 13.'
+lookup: transcript 560 ms, first audio 3755 ms, 'It’s clear and 40 degrees Fahrenheit in Boston right now. To'
+home_weather: transcript 589 ms, first audio 3707 ms, 'It’s clear and 46 degrees Fahrenheit in West Lafayette right'
+news: transcript 581 ms, first audio 9347 ms, 'The Seattle Seahawks won the most recent Super Bowl, beating'
+store: transcript 552 ms, first audio 3707 ms, 'Saved.'
+device_action: transcript 545 ms, first audio 3834 ms, 'The orb is orange.'
+approval_action: transcript 578 ms, first audio 4825 ms, 'Slate needs your OK: Run a terminal command: python -c "from'
+background: transcript 534 ms, first audio 5924 ms, 'Started in the background: Ohio largest cities population to'
+schedule: transcript 501 ms, first audio 4404 ms, 'Scheduled: Call Mom reminder. It runs in about 23 minutes. O'
+quick: transcript 504 ms, first audio 2905 ms, '15 plus 3 is 18.'
+lookup: transcript 535 ms, first audio 4036 ms, 'It’s partly cloudy and 48 degrees Fahrenheit in Seattle righ'
+home_weather: transcript 566 ms, first audio 3759 ms, 'It’s clear and 46 degrees Fahrenheit in West Lafayette right'
+news: transcript 664 ms, first audio 3260 ms, 'Kimi Antonelli won the most recent Formula One race, the Qat'
+store: transcript 552 ms, first audio 3838 ms, 'Saved.'
+device_action: transcript 547 ms, first audio 3272 ms, 'Did you mean make the orb red?'
+approval_action: transcript 479 ms, first audio 3842 ms, 'Slate needs your OK: Run a terminal command: python -c "from'
+background: transcript 500 ms, first audio 6522 ms, 'Started in the background: Illinois largest cities populatio'
+schedule: transcript 579 ms, first audio 4761 ms, 'Scheduled: Take a break reminder. It runs in about 24 minute'
+recall: transcript 541 ms, first audio 2840 ms, 'Your bike lock code is 8564.'
+recall: transcript 509 ms, first audio 2611 ms, 'Your gym locker number is 7828.'
+recall: transcript 533 ms, first audio 3101 ms, 'Your storage unit number is 9323.'
+recall: transcript 562 ms, first audio 2942 ms, 'Your mailbox number is 7774.'
+recall: transcript 555 ms, first audio 2764 ms, 'Your luggage lock code is 4417.'
+| Turn type | Runs | Transcript s | Agent first words s | First audio s | Over 10 s | Correct |
+|---|---|---|---|---|---|---|
+| quick | 5 | 0.6 (0.5 to 0.6) | 2.6 (2.2 to 2.6) | 2.9 (2.6 to 3.0) | 0 | 5/5 |
+| lookup | 5 | 0.5 (0.5 to 0.6) | 3.6 (3.4 to 3.7) | 3.9 (3.8 to 4.0) | 0 | 5/5 |
+| home_weather | 5 | 0.6 (0.5 to 0.6) | 3.4 (3.1 to 3.8) | 3.7 (3.5 to 4.2) | 0 | 5/5 |
+| news | 5 | 0.6 (0.5 to 0.7) | 3.6 (2.9 to 9.0) | 4.0 (3.2 to 9.3) | 0 | 5/5 |
+| store | 5 | 0.6 (0.5 to 0.6) | 3.4 (3.3 to 4.1) | 3.7 (3.7 to 4.4) | 0 | 5/5 |
+| device_action | 5 | 0.6 (0.5 to 0.6) | 3.5 (3.0 to 3.9) | 3.8 (3.3 to 4.3) | 0 | 4/5 |
+| approval_action | 5 | 0.5 (0.5 to 0.6) | 3.7 (3.5 to 4.5) | 4.1 (3.8 to 4.8) | 0 | 5/5 |
+| background | 5 | 0.5 (0.5 to 0.6) | 5.8 (5.5 to 6.2) | 6.1 (5.9 to 6.5) | 0 | 5/5 |
+| schedule | 5 | 0.6 (0.5 to 0.6) | 4.0 (3.8 to 5.4) | 4.4 (4.2 to 5.8) | 0 | 5/5 |
+| recall | 5 | 0.5 (0.5 to 0.6) | 2.4 (2.3 to 2.6) | 2.8 (2.6 to 3.1) | 0 | 5/5 |
