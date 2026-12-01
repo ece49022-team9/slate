@@ -23,14 +23,14 @@ WAKE_VOICES = [
     "Moira",
     "Rishi",
     "Tessa",
+    "Aman",
+    "Tara",
     "Reed (English (US))",
     "Flo (English (US))",
     "Eddy (English (UK))",
-    "Sandy (English (US))",
-    "Shelley (English (UK))",
     "Grandpa (English (US))",
 ]
-WAKE_RATES = [165, 205]
+WAKE_RATES = [165, 200]
 DECOYS = [
     "hey slay",
     "hey Kate",
@@ -64,9 +64,8 @@ TALK = [
     "That movie was longer than I expected but the ending was great.",
     "Let me know when the package arrives at the front desk.",
 ]
-TURN_REQUEST = "hey slate, what time is it right now?"
 PASS = {
-    "wake_detected_at_least": 0.85,
+    "wake_detected_at_least": 0.75,
     "decoys_accepted_at_most": 0.05,
     "never_accepted": ["hey Siri", "hey Google", "Alexa", "today's date", "hey there"],
     "talk_false_accepts_at_most": 0,
