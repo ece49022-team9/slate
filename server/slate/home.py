@@ -174,8 +174,12 @@ def stored(value: object) -> Place | None:
         return None
     try:
         return Place.model_validate(value)
-    except ValidationError:
-        logger.error("slate.home: ignored an unreadable saved home: %r", value)
+    except ValidationError as error:
+        logger.error(
+            "slate.home: ignored an unreadable saved home; bad fields: %s",
+            sorted({str(entry["loc"][0]) for entry in error.errors() if entry["loc"]})
+            or [type(value).__name__],
+        )
         return None
 
 

@@ -200,6 +200,13 @@ class PlaceTests(unittest.TestCase):
                 Place.model_validate({**good, **change})
 
     def test_a_damaged_saved_home_reads_as_no_home(self):
+        damaged = {**LAFAYETTE.model_dump(), "time_zone": "Mars/Olympus"}
+        damaged["latitude"] = 40.425869
+        with self.assertLogs("slate.home", "ERROR") as logs:
+            self.assertIsNone(stored(damaged))
+            self.assertIsNone(stored("not a home"))
+        self.assertNotIn("40.4", "\n".join(logs.output))
+        self.assertNotIn("Lafayette", "\n".join(logs.output))
         self.assertIsNone(stored({"city": "?"}))
         self.assertIsNone(stored(None))
         self.assertEqual(stored(LAFAYETTE.model_dump()), LAFAYETTE)
