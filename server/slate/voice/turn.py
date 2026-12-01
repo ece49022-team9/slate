@@ -13,9 +13,12 @@ class Turn:
         *,
         announcement: bool = False,
         id: str | None = None,
+        origin: str | None = None,
     ) -> None:
         self.id = id or uuid4().hex
         self.announcement = announcement
+        self.origin = origin
+        self.said = ""
         self.hint: str | None = None
         self.scope = uuid4().hex
         self.audio: asyncio.Queue[bytes | None] = asyncio.Queue()

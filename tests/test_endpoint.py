@@ -8,7 +8,9 @@ from slate.voice.endpoint import (
     Endpoint,
     EndpointSettings,
     dangling,
+    only_filler,
 )
+from slate.voice.session import asks
 
 
 def pause(step: int, head: float) -> Pause:
@@ -51,6 +53,22 @@ class TranscriptTests(unittest.TestCase):
     def test_terminal_punctuation_settles_a_trailing_number(self):
         self.assertTrue(dangling("Set an alarm for 6"))
         self.assertFalse(dangling("Set an alarm for 6."))
+
+    def test_filler_only_transcripts(self):
+        for text in ("", "Uh.", "Hmm", "okay", "Um, uh.", "Mm-hmm."):
+            with self.subTest(text=text):
+                self.assertTrue(only_filler(text))
+        for text in ("Yes.", "Okay, set it.", "Thanks", "Stop"):
+            with self.subTest(text=text):
+                self.assertFalse(only_filler(text))
+
+    def test_a_reply_asks_when_its_spoken_text_ends_in_a_question(self):
+        self.assertTrue(asks("It's 72 degrees. Want the hourly forecast?"))
+        self.assertTrue(asks('Should I call "Mom?"'))
+        self.assertTrue(asks("**Want me to book it?**"))
+        self.assertFalse(asks("It's 72 degrees."))
+        self.assertFalse(asks("Did it work? Yes, it did."))
+        self.assertFalse(asks(""))
 
 
 class EndpointTests(unittest.TestCase):

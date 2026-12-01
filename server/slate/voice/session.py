@@ -34,7 +34,7 @@ from slate.voice.client import (
     speech_backends,
     transcribe_stream,
 )
-from slate.voice.endpoint import Endpoint, Hint
+from slate.voice.endpoint import Endpoint, Hint, only_filler
 from slate.voice.live import LiveCall, Progress
 from slate.voice.reply import Sentences
 from slate.voice.turn import Turn
@@ -54,6 +54,7 @@ KEPT_REPORTS = 50
 DEVICE_FRAME_LIMIT = 8000
 KEEPALIVE_SECONDS = 30
 TURN_ID = re.compile(r"[0-9A-Za-z-]{1,64}")
+ORIGINS = ("wake", "button", "follow_up")
 DELIVERY_ID = re.compile(r"[0-9A-Za-z-]{1,80}")
 PLAYED_GRACE_SECONDS = 15
 TIME_ZONE_GLANCE_SECONDS = 60
@@ -116,6 +117,10 @@ def spoken_part(text: str, final: bool) -> tuple[str, bool]:
 
 def reads_only(tool: str) -> bool:
     return tool.endswith(READ_TOOLS)
+
+
+def asks(said: str) -> bool:
+    return said.rstrip(" \t\n\"'`)]}*_\u201d\u2019").endswith("?")
 
 
 def pieces(text: str) -> list[str]:
@@ -249,7 +254,7 @@ class VoiceSession:
     async def control(self, message: dict) -> None:
         kind = message.get("type")
         if kind == "start":
-            await self.start_turn(device_turn(message))
+            await self.start_turn(device_turn(message), device_origin(message))
         elif kind == "end":
             await self.end_turn(device_turn(message))
         elif kind == "cancel":
@@ -293,7 +298,9 @@ class VoiceSession:
             self.speaker.clear()
         return out.tobytes()
 
-    async def start_turn(self, turn_id: str | None = None) -> None:
+    async def start_turn(
+        self, turn_id: str | None = None, origin: str | None = None
+    ) -> None:
         self.last_turn = time.monotonic()
         async with self.turn_lock:
             if self.call is not None and self.call is not self.hanging_up:
@@ -311,8 +318,14 @@ class VoiceSession:
                 logger.info("Device %s talked while its call hung up", self.id)
                 await self.stop_call()
             await self._abort()
-            turn = Turn(id=turn_id)
+            turn = Turn(id=turn_id, origin=origin)
             self.turn = turn
+            logger.info(
+                "Turn %s started on device %s from %s",
+                turn.id,
+                self.id,
+                origin or "an unnamed origin",
+            )
             if self.resampler is not None:
                 self.resampler.clear()
             if self.speaker is not None:
@@ -661,6 +674,7 @@ class VoiceSession:
                 turn.timing.mark("agent_completed")
                 if held:
                     said, display, kind = self.settle(trace, answer, told)
+                    turn.said = " ".join([*told, said]).strip()
                     if said:
                         await self.publish(
                             turn, "reply", text=for_display(display), final=False
@@ -678,6 +692,7 @@ class VoiceSession:
                     )
                     restart()
                 streamed = final
+                turn.said = spoken_part(final, final=True)[0].strip()
                 if (shown or "").strip() != streamed:
                     shown = streamed
                     await self.publish(
@@ -728,7 +743,13 @@ class VoiceSession:
             logger.info("Transcription finished for turn %s", turn.id)
             await self.publish(turn, "transcript", text=text.strip(), final=True)
             turn.timing.mark("transcript_published")
-            if not text.strip():
+            if not text.strip() or (turn.origin == "follow_up" and only_filler(text)):
+                logger.info(
+                    "Turn %s from %s heard nothing to answer: %r",
+                    turn.id,
+                    turn.origin or "an unnamed origin",
+                    text.strip(),
+                )
                 await self.publish(turn, "cancelled", message="Nothing was heard")
             else:
                 stage = "assistant response"
@@ -747,11 +768,20 @@ class VoiceSession:
                     {
                         "transcript": text.strip(),
                         "reply": reply,
+                        "origin": turn.origin,
                         "endpoint": turn.hint,
                         "timing": timing,
                     },
                 )
                 fields = {"timing": timing} if self.send_timing else {}
+                if asks(turn.said):
+                    fields["expects_reply"] = True
+                logger.info(
+                    "Turn %s from %s answered%s",
+                    turn.id,
+                    turn.origin or "an unnamed origin",
+                    " with a question" if "expects_reply" in fields else "",
+                )
                 await self.publish(turn, "outcome", kind=kind)
                 await self.publish(
                     turn, "reply", text=for_display(reply), final=True, **fields
@@ -1123,6 +1153,14 @@ class VoiceSession:
                 await self.agent.close()
         finally:
             self.close_done.set()
+
+
+def device_origin(message: dict) -> str | None:
+    origin = message.get("origin")
+    if origin is None or origin in ORIGINS:
+        return origin
+    logger.warning("Ignored unknown turn origin %r", str(origin)[:40])
+    return None
 
 
 def device_turn(message: dict) -> str | None:

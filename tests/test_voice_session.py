@@ -208,6 +208,32 @@ class DeviceSocketTests(unittest.TestCase):
         self.assertEqual(transcript[0]["text"], "What is seven plus five?")
         self.assertEqual(events[-1], {**events[-1], "text": "Twelve.", "final": True})
 
+    def test_a_follow_up_turn_whose_answer_asks_back_tells_the_device(self):
+        agent, said = FakeAgent("Twelve. Want another sum?"), []
+        with cloud(agent, said=said) as client:
+            with client.websocket_connect("/api/device/socket", headers=AUTH) as socket:
+                socket.send_text(json.dumps({"type": "hello", "rate": 24000}))
+                socket.send_text(
+                    json.dumps(
+                        {"type": "start", "turn_id": "f1", "origin": "follow_up"}
+                    )
+                )
+                self.assertEqual(json.loads(socket.receive_text())["turn_id"], "f1")
+                socket.send_bytes(b"\x10\x00" * 480)
+                socket.send_text(json.dumps({"type": "end", "turn_id": "f1"}))
+                events, _ = receive_until_final(socket)
+        self.assertEqual(said, ["Twelve. Want another sum?"])
+        self.assertEqual(
+            events[-1],
+            {
+                "type": "reply",
+                "turn_id": "f1",
+                "text": "Twelve. Want another sum?",
+                "final": True,
+                "expects_reply": True,
+            },
+        )
+
     def test_background_result_survives_a_drop_and_is_spoken_once(self):
         release = asyncio.Event()
 
@@ -1051,11 +1077,11 @@ def pause(step, head):
 
 
 class TurnTakingTests(unittest.IsolatedAsyncioTestCase):
-    def session(self):
+    def session(self, origin=None):
         socket = Mock(send_text=AsyncMock(), send_bytes=AsyncMock(), close=AsyncMock())
         with patch("slate.voice.session.create_agent", return_value=FakeAgent()):
             session = VoiceSession(socket, Hello(type="hello", rate=SAMPLE_RATE))
-        session.turn = Turn(id="t1")
+        session.turn = Turn(id="t1", origin=origin)
         return session
 
     def events(self, session):
@@ -1087,7 +1113,7 @@ class TurnTakingTests(unittest.IsolatedAsyncioTestCase):
     async def test_endpoint_hints_follow_the_pause_head_and_change_only_on_changes(
         self,
     ):
-        session = self.session()
+        session = self.session("wake")
         await self.run_turn(
             session,
             [
@@ -1111,6 +1137,7 @@ class TurnTakingTests(unittest.IsolatedAsyncioTestCase):
                 for state in ("pending", "done", "pending", "done")
             ],
         )
+        self.assertEqual(session.reports["t1"]["origin"], "wake")
         self.assertEqual(session.reports["t1"]["endpoint"], "done")
 
     async def test_no_hint_reaches_the_device_once_it_ended_the_turn(self):
@@ -1146,6 +1173,71 @@ class TurnTakingTests(unittest.IsolatedAsyncioTestCase):
             ],
         )
         self.assertNotIn("expects_reply", self.events(session)[-1])
+
+    async def test_a_reply_that_asks_opens_the_longer_follow_up(self):
+        for said, expected in (
+            ("It's sunny. Want the hourly forecast?", True),
+            ("It's sunny.", False),
+            ("Is it sunny? Yes.", False),
+        ):
+            with self.subTest(said=said):
+                session = self.session()
+                await self.run_turn(session, [" Weather?"], said=said)
+                final = self.events(session)[-1]
+                self.assertEqual(final["type"], "reply")
+                self.assertTrue(final["final"])
+                self.assertEqual(final.get("expects_reply", False), expected)
+
+    async def test_follow_up_filler_is_cancelled_quietly(self):
+        for origin, heard, answered in (
+            ("follow_up", "", False),
+            ("follow_up", " Hmm.", False),
+            ("follow_up", " Uh, okay.", False),
+            ("follow_up", " Mm-hmm", False),
+            ("follow_up", " Yes.", True),
+            ("follow_up", " Okay, set it.", True),
+            ("wake", " Hmm.", True),
+            ("button", "", False),
+            (None, " Okay.", True),
+        ):
+            with self.subTest(origin=origin, heard=heard):
+                session = self.session(origin)
+                await self.run_turn(session, [heard] if heard else [])
+                events = self.events(session)
+                self.assertEqual(session.respond.await_count, int(answered))
+                if not answered:
+                    self.assertEqual(
+                        events[-1],
+                        {
+                            "type": "cancelled",
+                            "turn_id": "t1",
+                            "message": "Nothing was heard",
+                        },
+                    )
+                    self.assertFalse(any(e["type"] == "reply" for e in events))
+                    self.assertEqual(session.socket.send_bytes.await_count, 0)
+
+    async def test_start_reads_a_known_origin_and_drops_anything_else(self):
+        for origin, kept in (
+            ("wake", "wake"),
+            ("button", "button"),
+            ("follow_up", "follow_up"),
+            ("tv", None),
+            (7, None),
+            (None, None),
+        ):
+            with self.subTest(origin=origin):
+                session = self.session()
+                session.turn = None
+                session.transcribe = AsyncMock()
+                message = {"type": "start", "turn_id": "t2"}
+                if origin is not None:
+                    message["origin"] = origin
+                await session.control(message)
+                self.assertEqual(session.turn.id, "t2")
+                self.assertEqual(session.turn.origin, kept)
+                await session.turn_task
+                await session.close()
 
 
 if __name__ == "__main__":
