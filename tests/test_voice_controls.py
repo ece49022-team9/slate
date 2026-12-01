@@ -319,6 +319,7 @@ class SettingsRouteTests(unittest.TestCase):
                 {"mute": False},
                 {"volume": 101},
                 {"volume": -1},
+                {"volume": 5},
                 {"volume": "loud"},
                 {"volume": 50, "extra": 1},
             ):
@@ -327,19 +328,19 @@ class SettingsRouteTests(unittest.TestCase):
                     self.assertEqual(response.status_code, 422)
             self.assertEqual(
                 client.post(
-                    "/api/devices/nope/settings", json={"volume": 5}, headers=CHANGE
+                    "/api/devices/nope/settings", json={"volume": 50}, headers=CHANGE
                 ).status_code,
                 404,
             )
-            self.assertEqual(client.post(path, json={"volume": 5}).status_code, 403)
+            self.assertEqual(client.post(path, json={"volume": 50}).status_code, 403)
             client.cookies.clear()
             self.assertEqual(
-                client.post(path, json={"volume": 5}, headers=CHANGE).status_code, 401
+                client.post(path, json={"volume": 50}, headers=CHANGE).status_code, 401
             )
             self.assertEqual(
                 client.post(
                     path,
-                    json={"volume": 5},
+                    json={"volume": 50},
                     headers={**CHANGE, "Authorization": f"Bearer {token}"},
                 ).status_code,
                 401,

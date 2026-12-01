@@ -47,8 +47,9 @@ export function SoundTiles({ id, liveOnline, onError }: { id: string; liveOnline
     pending.current = setTimeout(() => void change({ volume: value }), 250)
   }
 
-  const ready = liveOnline && sound?.online === true && sound.supported
-  const note = !liveOnline || !sound?.online ? 'Slate is offline' : sound.supported ? '' : 'Needs a firmware update'
+  if (!sound?.supported) return null
+  const ready = liveOnline && sound.online === true
+  const note = 'Slate is offline'
 
   return (
     <>
@@ -58,7 +59,7 @@ export function SoundTiles({ id, liveOnline, onError }: { id: string; liveOnline
           <input
             id="volume"
             type="range"
-            min={0}
+            min={10}
             max={100}
             step={5}
             value={volume ?? 100}
