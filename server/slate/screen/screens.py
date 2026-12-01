@@ -82,7 +82,7 @@ OUTCOME_TEXT = {
         "CONNECTION DROPPED",
         "Request stopped",
         "The connection dropped before this finished, so it may not be done.",
-        "Check the Slate app before asking again",
+        "Check the Slate app",
     ),
 }
 TONES = {"info": "think", "ok": "done", "warn": "stuck"}

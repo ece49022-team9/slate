@@ -1045,7 +1045,7 @@ struct Screen {
         label = "CONNECTION DROPPED";
         title = "Request stopped";
         detail = "The connection dropped before this finished, so it may not be done.";
-        footer = "Check the Slate app before asking again";
+        footer = "Check the Slate app";
         break;
       default: break;
     }
