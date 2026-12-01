@@ -74,6 +74,23 @@ static void gate() {
   }
 }
 
+static void energy() {
+  EnergyGateSettings settings;
+  unsigned hangover, warmup, count;
+  if (scanf("%f %f %u %u %u", &settings.margin_db, &settings.floor_db, &hangover, &warmup,
+            &count) != 5) {
+    exit(2);
+  }
+  settings.hangover_frames = uint16_t(hangover);
+  settings.warmup_frames = uint16_t(warmup);
+  EnergyGate gate(settings);
+  for (unsigned i = 0; i < count; ++i) {
+    float level, noise;
+    if (scanf("%f %f", &level, &noise) != 2) exit(2);
+    printf("%d\n", int(gate.step(level, noise)));
+  }
+}
+
 static void level() {
   unsigned count;
   if (scanf("%u", &count) != 1) exit(2);
@@ -132,6 +149,7 @@ int main() {
     else if (name == "floor") floor_track();
     else if (name == "quantize") quantize();
     else if (name == "gate") gate();
+    else if (name == "energy") energy();
     else if (name == "level") level();
     else if (name == "features") features();
     else return 2;

@@ -71,7 +71,7 @@ class EndpointAction(Enum):
 
 @dataclass(frozen=True)
 class EndpointSettings:
-    margin_db: float = 12.0
+    margin_db: float = 8.0
     floor_db: float = -58.0
     grace_frames: int = 25
     speech_frames: int = 25
@@ -119,3 +119,56 @@ class Endpointer:
         if action is not EndpointAction.WAIT:
             self.active = False
         return action
+
+
+class EnergyState(Enum):
+    QUIET = 0
+    WAKE = 1
+    ACTIVE = 2
+
+
+@dataclass(frozen=True)
+class EnergyGateSettings:
+    margin_db: float = 5.0
+    floor_db: float = -64.0
+    hangover_frames: int = 250
+    warmup_frames: int = 150
+
+
+@dataclass
+class EnergyGate:
+    settings: EnergyGateSettings = field(default_factory=EnergyGateSettings)
+    warmup: int = 0
+    hangover: int = 0
+    sleeping: bool = False
+
+    def __post_init__(self) -> None:
+        self.reset()
+
+    def reset(self) -> None:
+        self.warmup = self.settings.warmup_frames
+        self.hangover = 0
+        self.sleeping = False
+
+    def step(self, level: float, noise: float) -> EnergyState:
+        threshold = max(noise + self.settings.margin_db, self.settings.floor_db)
+        loud = level >= threshold
+        if self.warmup > 0:
+            self.warmup -= 1
+            if loud:
+                self.hangover = self.settings.hangover_frames
+            elif self.hangover > 0:
+                self.hangover -= 1
+            self.sleeping = False
+            return EnergyState.ACTIVE
+        if loud:
+            waking = self.sleeping
+            self.sleeping = False
+            self.hangover = self.settings.hangover_frames
+            return EnergyState.WAKE if waking else EnergyState.ACTIVE
+        if self.hangover > 0:
+            self.hangover -= 1
+            self.sleeping = False
+            return EnergyState.ACTIVE
+        self.sleeping = True
+        return EnergyState.QUIET
