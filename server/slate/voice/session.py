@@ -6,6 +6,7 @@ import re
 import time
 from collections.abc import Callable, Coroutine
 from contextlib import aclosing
+from datetime import UTC, datetime
 from typing import Any, Literal
 from uuid import uuid4
 
@@ -19,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 from slate.access.events import EventBus, ObservableLatest
 from slate.agent import create_agent, create_task_agent
 from slate.device import DeviceCommand, DeviceSDK, agent_context
+from slate.home import Homes, Place, situation
 from slate.plain_text import PlainStream, for_display, for_speech
 from slate.screen.cards import verdict
 from slate.tasks import speech
@@ -128,8 +130,10 @@ class VoiceSession:
         hello: Hello,
         tasks: Tasks | None = None,
         latest: dict[str | None, tuple[str, dict]] | None = None,
+        homes: Homes | None = None,
     ) -> None:
         self.socket = socket
+        self.homes = homes
         self.latest = latest if latest is not None else {}
         self.tasks = tasks or Tasks.in_memory(create_task_agent)
         self.playouts: dict[str, asyncio.Future] = {}
@@ -171,6 +175,15 @@ class VoiceSession:
         self.call_output: soxr.ResampleStream | None = None
         self.playhead = 0.0
         self.last_turn = time.monotonic()
+
+    async def place(self) -> Place | None:
+        if self.homes is None:
+            return None
+        try:
+            return await self.homes(self.device_id)
+        except Exception:
+            logger.exception("Could not read the home of device %s", self.device_id)
+            return None
 
     def speech_wanted(self) -> bool:
         return time.monotonic() - self.last_turn < WARM_IDLE_SECONDS
@@ -392,7 +405,8 @@ class VoiceSession:
             )
 
     async def send_time_zone(self) -> None:
-        zone = device_time_zone()
+        place = await self.place()
+        zone = device_time_zone(place.time_zone if place else None)
         if zone is None:
             return
         frame = {"type": "glance", "tz": zone, "ttl_s": TIME_ZONE_GLANCE_SECONDS}
@@ -641,7 +655,10 @@ class VoiceSession:
             try:
                 turn.timing.mark("agent_requested")
                 answer = await self.agent.run(
-                    text, progress, device_context=agent_context(turn.scope)
+                    text,
+                    progress,
+                    device_context=agent_context(turn.scope),
+                    place=place,
                 )
                 turn.timing.mark("agent_completed")
                 if held:
@@ -674,8 +691,17 @@ class VoiceSession:
             finally:
                 await queue.put(None)
 
+        place = await self.place()
         self.tasks.open_scope(
-            turn.scope, Scope(kind="turn", trace=trace, notice=notice, turn_id=turn.id)
+            turn.scope,
+            Scope(
+                kind="turn",
+                trace=trace,
+                notice=notice,
+                turn_id=turn.id,
+                device_id=self.device_id,
+                place=place,
+            ),
         )
         try:
             async with asyncio.TaskGroup() as tasks:
@@ -777,7 +803,9 @@ class VoiceSession:
             await self._abort()
             rate = self.rate if self.rate in CALL_RATES else SAMPLE_RATE
             voice: asyncio.Queue[bytes] = asyncio.Queue()
+            place = await self.place()
             call = LiveCall(
+                situation=situation(place, datetime.now(UTC)),
                 delegate=self.handoff,
                 approve=self.live_approve,
                 speak=voice.put_nowait,
@@ -946,13 +974,25 @@ class VoiceSession:
                     await self.publish(turn, "tool", tool=event.get("tool", "tool"))
             await progress(event)
 
+        place = await self.place()
         self.tasks.open_scope(
-            turn.scope, Scope(kind="turn", trace=trace, notice=notice, turn_id=turn.id)
+            turn.scope,
+            Scope(
+                kind="turn",
+                trace=trace,
+                notice=notice,
+                turn_id=turn.id,
+                device_id=self.device_id,
+                place=place,
+            ),
         )
         try:
             await self.publish(turn, "tool", tool="slate agent")
             reply = await self.agent.run(
-                request, relay, device_context=agent_context(turn.scope)
+                request,
+                relay,
+                device_context=agent_context(turn.scope),
+                place=place,
             )
         finally:
             self.tasks.close_scope(turn.scope)
@@ -1129,18 +1169,22 @@ def fitted(event: dict) -> str:
 
 class VoiceSessions:
     def __init__(
-        self, tasks: Tasks | None = None, events: EventBus | None = None
+        self,
+        tasks: Tasks | None = None,
+        events: EventBus | None = None,
+        homes: Homes | None = None,
     ) -> None:
         self.latest: dict[str | None, tuple[str, dict]] = ObservableLatest(events)
         self.current: VoiceSession | None = None
         self.lock = asyncio.Lock()
         self.tasks = tasks or Tasks.in_memory(create_task_agent)
+        self.homes = homes
 
     async def connect(self, socket: WebSocket, hello: Hello) -> VoiceSession:
         async with self.lock:
             previous, self.current = (
                 self.current,
-                VoiceSession(socket, hello, self.tasks, self.latest),
+                VoiceSession(socket, hello, self.tasks, self.latest, self.homes),
             )
             if previous is not None and not previous.closed:
                 logger.warning("Device %s replaced by a new connection", previous.id)
