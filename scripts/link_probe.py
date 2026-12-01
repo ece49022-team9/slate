@@ -19,16 +19,20 @@ FREEZE = (
 )
 
 
-def modal(*arguments: str) -> str:
+def run_modal(*arguments: str) -> str:
     return subprocess.run(
         ["modal", *arguments], check=True, capture_output=True, text=True
     ).stdout
 
 
+async def modal(*arguments: str) -> str:
+    return await asyncio.to_thread(run_modal, *arguments)
+
+
 def containers() -> list[str]:
     return [
         entry["container_id"]
-        for entry in json.loads(modal("container", "list", "--json"))
+        for entry in json.loads(run_modal("container", "list", "--json"))
         if entry["app_name"] == APP
     ]
 
@@ -64,14 +68,13 @@ async def probe(mode: str, url: str, token: str) -> dict:
     say(started, f"connected to container {container}; keepalives arriving")
     await asyncio.sleep(12)
     say(started, f"still connected after 12 s; lost={device.lost}")
-    last_frame = device.silence.heard_at
+    cut_at = time.monotonic()
     if mode == "freeze":
-        modal("container", "exec", container, "--", "python", "-c", FREEZE)
+        await modal("container", "exec", container, "--", "python", "-c", FREEZE)
         say(started, "froze uvicorn with SIGSTOP inside the container")
     else:
-        modal("container", "stop", "-y", container)
+        await modal("container", "stop", "-y", container)
         say(started, "modal container stop returned")
-    cut_at = time.monotonic()
     try:
         await device.wait(lambda: device.receiver.done(), 120)
         outcome = "silent" if device.lost else "closed"
@@ -81,9 +84,10 @@ async def probe(mode: str, url: str, token: str) -> dict:
     except TimeoutError:
         outcome = "hung"
     noticed_at = time.monotonic()
+    last_frame = device.silence.heard_at
     say(started, f"client saw the link end: {outcome}")
     if mode == "freeze":
-        modal("container", "stop", "-y", container)
+        await modal("container", "stop", "-y", container)
         say(started, "stopped the frozen container")
     replacement, attempts = await connected(url, token, started, 300)
     back_at = time.monotonic()
@@ -95,8 +99,8 @@ async def probe(mode: str, url: str, token: str) -> dict:
         "mode": mode,
         "outcome": outcome,
         "last_frame_to_notice_s": round(noticed_at - last_frame, 2),
-        "cut_to_notice_s": round(noticed_at - cut_at, 2),
-        "cut_to_reconnect_s": round(back_at - cut_at, 2),
+        "cut_started_to_notice_s": round(noticed_at - cut_at, 2),
+        "cut_started_to_reconnect_s": round(back_at - cut_at, 2),
         "old_container": container,
         "new_containers": after,
     }
