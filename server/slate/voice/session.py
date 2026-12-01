@@ -1050,6 +1050,9 @@ class VoiceSession:
     async def hand_off(
         self, turn: Turn, text: str, run: "asyncio.Task[str]", agent: Any
     ) -> str | None:
+        entry = self.tasks.scope(turn.scope)
+        if entry is not None:
+            entry.notice = None
         try:
             task = await self.tasks.adopt(
                 request=text,
