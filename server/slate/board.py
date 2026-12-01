@@ -90,8 +90,8 @@ def check(board: dict, parts: dict) -> list[Problem]:
         if "rotation" in device and device["rotation"] not in (0, 2):
             report(
                 "error",
-                f"rotation {device['rotation']} is landscape; the enclosure is portrait, "
-                "so use 0 or 2",
+                f"rotation {device['rotation']} is landscape; "
+                "the enclosure is portrait, so use 0 or 2",
             )
         if "sample_hz" in device:
             clock = device["sample_hz"] * PDM_OVERSAMPLE

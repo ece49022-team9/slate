@@ -763,7 +763,9 @@ def glance_screen(cv, scene: Scene):
     weather = glance.get("weather")
     if weather:
         cv.fill(x, y + 96, width, 1, C["surface_line"])
-        cv.icon(x - 2, y + 102, ic[f"weather_{weather['sky']}_32"], weather_colors(C["bg"]))
+        cv.icon(
+            x - 2, y + 102, ic[f"weather_{weather['sky']}_32"], weather_colors(C["bg"])
+        )
         temp = degrees(weather["temp"])
         cv.text(fs["title"], x + 36, y + 106, temp, C["text"])
         tx = x + 36 + fs["title"].width(temp) + 8
