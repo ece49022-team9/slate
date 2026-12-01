@@ -1,0 +1,139 @@
+test_claim_expiry_and_cancel (tests.test_device_claims.ClaimRegistryTests.test_claim_expiry_and_cancel) ... INFO slate.devices: slate.devices: setup claim 6d56cdcfded8eb27 created
+INFO slate.devices: slate.devices: setup claim 0235206d0d54dd40 created
+INFO slate.devices: slate.devices: setup claim 0235206d0d54dd40 cancelled
+ok
+test_claim_single_use_and_hashed (tests.test_device_claims.ClaimRegistryTests.test_claim_single_use_and_hashed) ... INFO slate.devices: slate.devices: setup claim 6a1d3793d4d08fd7 created
+INFO slate.devices: slate.devices: Slate-1A2B linked as c0ec3140734d4e13
+INFO slate.devices: slate.devices: setup claim 6a1d3793d4d08fd7 linked c0ec3140734d4e13
+ok
+test_relink_needs_owner_confirmation (tests.test_device_claims.ClaimRegistryTests.test_relink_needs_owner_confirmation) ... INFO slate.devices: slate.devices: Slate-ABCD linked as ce282482a23c1ef8
+INFO slate.devices: slate.devices: setup claim d460ba4586041cce created
+INFO slate.devices: slate.devices: setup claim d460ba4586041cce waiting for relink confirmation
+INFO slate.devices: slate.devices: ce282482a23c1ef8 linked again with a new token
+INFO slate.devices: slate.devices: setup claim d460ba4586041cce confirmed relink ce282482a23c1ef8
+ok
+test_claim_relink_confirm_route_and_cancel_route (tests.test_device_claims.ClaimRoutesTests.test_claim_relink_confirm_route_and_cancel_route) ... WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot a23d51b6dec54790939b40ae9f489ccb
+INFO slate.devices: slate.devices: owner invite created
+INFO slate.devices: slate.devices: owner signed in with a setup link
+INFO httpx2: HTTP Request: POST https://slate.test/api/owner/session "HTTP/1.1 204 No Content"
+INFO slate.devices: slate.devices: Slate-1 linked as e6a21df7c2753695
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices "HTTP/1.1 200 OK"
+INFO slate.devices: slate.devices: setup claim 021ae4f91807a6b4 created
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices/claims "HTTP/1.1 200 OK"
+INFO slate.devices: slate.devices: setup claim 021ae4f91807a6b4 waiting for relink confirmation
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices/claim "HTTP/1.1 202 Accepted"
+INFO slate.devices: slate.devices: e6a21df7c2753695 linked again with a new token
+INFO slate.devices: slate.devices: setup claim 021ae4f91807a6b4 confirmed relink e6a21df7c2753695
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices/claims/021ae4f91807a6b4/confirm "HTTP/1.1 200 OK"
+INFO slate.devices: slate.devices: setup claim e4090da00f83c25b created
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices/claims "HTTP/1.1 200 OK"
+INFO slate.devices: slate.devices: setup claim e4090da00f83c25b cancelled
+INFO httpx2: HTTP Request: DELETE https://slate.test/api/devices/claims/e4090da00f83c25b "HTTP/1.1 204 No Content"
+INFO httpx2: HTTP Request: GET https://slate.test/api/devices/claims/e4090da00f83c25b "HTTP/1.1 200 OK"
+ok
+test_owner_creates_device_redeems_and_socket_connects (tests.test_device_claims.ClaimRoutesTests.test_owner_creates_device_redeems_and_socket_connects) ... WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 1b1e33c82714482bb3f8f3cf955c8dd0
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices/claims "HTTP/1.1 401 Unauthorized"
+INFO slate.devices: slate.devices: owner invite created
+INFO slate.devices: slate.devices: owner signed in with a setup link
+INFO httpx2: HTTP Request: POST https://slate.test/api/owner/session "HTTP/1.1 204 No Content"
+INFO slate.devices: slate.devices: setup claim ec10500db405a0ad created
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices/claims "HTTP/1.1 200 OK"
+INFO httpx2: HTTP Request: GET https://slate.test/api/devices/claims/ec10500db405a0ad "HTTP/1.1 200 OK"
+INFO slate.devices: slate.devices: Slate-4F12 linked as 898927f988ce4a44
+INFO slate.devices: slate.devices: setup claim ec10500db405a0ad linked 898927f988ce4a44
+INFO httpx2: HTTP Request: POST https://slate.test/api/devices/claim "HTTP/1.1 200 OK"
+INFO httpx2: HTTP Request: GET https://slate.test/api/devices/claims/ec10500db405a0ad "HTTP/1.1 200 OK"
+INFO slate.voice.api: Device 8cbfc328199b4a46bcbd9848f092e6aa connected at 16000 Hz with pcm audio
+INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+INFO httpx2: HTTP Request: GET https://slate.test/api/devices/claims/ec10500db405a0ad "HTTP/1.1 200 OK"
+INFO slate.voice.session: Device 8cbfc328199b4a46bcbd9848f092e6aa disconnected
+ok
+test_pwa_headers_and_http_cookie (tests.test_device_claims.ClaimRoutesTests.test_pwa_headers_and_http_cookie) ... INFO httpx2: HTTP Request: GET http://testserver/sw.js "HTTP/1.1 200 OK"
+INFO httpx2: HTTP Request: GET http://testserver/manifest.webmanifest "HTTP/1.1 200 OK"
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+WARNING slate.tasks.store: slate.tasks.store: ledger in memory; it will not survive
+INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+INFO slate.tasks: slate.tasks: started on boot 34c790bc58d349789a79b0e484fbab79
+INFO slate.devices: slate.devices: owner invite created
+INFO slate.devices: slate.devices: owner signed in with a setup link
+INFO httpx2: HTTP Request: POST http://127.0.0.1:8000/api/owner/session "HTTP/1.1 204 No Content"
+ok
+test_a_profile_without_a_server_name_is_not_supported (tests.test_eduroam.DirectoryTests.test_a_profile_without_a_server_name_is_not_supported) ... INFO httpx: HTTP Request: GET https://cat.eduroam.org/user/API.php?api_version=2&lang=en&action=listAllIdentityProviders "HTTP/1.1 200 OK"
+INFO httpx: HTTP Request: GET https://cat.eduroam.org/user/API.php?api_version=2&lang=en&action=listProfiles&idp=1180 "HTTP/1.1 200 OK"
+INFO httpx: HTTP Request: GET https://cat.eduroam.org/user/API.php?api_version=2&lang=en&action=downloadInstaller&device=eap-config&profile=2091 "HTTP/1.1 200 OK"
+ok
+test_realm_matches_a_directory_keyword_or_its_subdomain (tests.test_eduroam.DirectoryTests.test_realm_matches_a_directory_keyword_or_its_subdomain) ... INFO httpx: HTTP Request: GET https://cat.eduroam.org/user/API.php?api_version=2&lang=en&action=listAllIdentityProviders "HTTP/1.1 200 OK"
+INFO httpx: HTTP Request: GET https://cat.eduroam.org/user/API.php?api_version=2&lang=en&action=listProfiles&idp=1 "HTTP/1.1 200 OK"
+INFO httpx: HTTP Request: GET https://cat.eduroam.org/user/API.php?api_version=2&lang=en&action=downloadInstaller&device=eap-config&profile=2091 "HTTP/1.1 200 OK"
+INFO slate.access.eduroam: slate.eduroam: profile 2091 of Nicolaus Copernicus University fits Slate
+INFO httpx: HTTP Request: GET https://cat.eduroam.org/user/API.php?api_version=2&lang=en&action=listProfiles&idp=1 "HTTP/1.1 200 OK"
+INFO httpx: HTTP Request: GET https://cat.eduroam.org/user/API.php?api_version=2&lang=en&action=downloadInstaller&device=eap-config&profile=2091 "HTTP/1.1 200 OK"
+INFO slate.access.eduroam: slate.eduroam: profile 2091 of Nicolaus Copernicus University fits Slate
+INFO httpx: HTTP Request: GET https://cat.eduroam.org/user/API.php?api_version=2&lang=en&action=listProfiles&idp=1 "HTTP/1.1 200 OK"
+INFO httpx: HTTP Request: GET https://cat.eduroam.org/user/API.php?api_version=2&lang=en&action=downloadInstaller&device=eap-config&profile=2091 "HTTP/1.1 200 OK"
+INFO slate.access.eduroam: slate.eduroam: profile 2091 of Nicolaus Copernicus University fits Slate
+ok
+test_search_by_name_and_settings_by_institution (tests.test_eduroam.DirectoryTests.test_search_by_name_and_settings_by_institution) ... INFO httpx: HTTP Request: GET https://cat.eduroam.org/user/API.php?api_version=2&lang=en&action=listAllIdentityProviders "HTTP/1.1 200 OK"
+INFO httpx: HTTP Request: GET https://cat.eduroam.org/user/API.php?api_version=2&lang=en&action=listProfiles&idp=1180 "HTTP/1.1 200 OK"
+INFO httpx: HTTP Request: GET https://cat.eduroam.org/user/API.php?api_version=2&lang=en&action=downloadInstaller&device=eap-config&profile=2091 "HTTP/1.1 200 OK"
+INFO slate.access.eduroam: slate.eduroam: profile 2091 of Purdue University North Central fits Slate
+ok
+test_unsupported_methods_and_outages_say_so (tests.test_eduroam.DirectoryTests.test_unsupported_methods_and_outages_say_so) ... INFO httpx: HTTP Request: GET https://cat.eduroam.org/user/API.php?api_version=2&lang=en&action=listAllIdentityProviders "HTTP/1.1 200 OK"
+INFO httpx: HTTP Request: GET https://cat.eduroam.org/user/API.php?api_version=2&lang=en&action=listProfiles&idp=1180 "HTTP/1.1 200 OK"
+INFO httpx: HTTP Request: GET https://cat.eduroam.org/user/API.php?api_version=2&lang=en&action=downloadInstaller&device=eap-config&profile=2091 "HTTP/1.1 200 OK"
+INFO httpx: HTTP Request: GET https://cat.eduroam.org/user/API.php?api_version=2&lang=en&action=listAllIdentityProviders "HTTP/1.1 502 Bad Gateway"
+WARNING slate.access.eduroam: slate.eduroam: directory call {'action': 'listAllIdentityProviders'} failed: HTTPStatusError("Server error '502 Bad Gateway' for url 'https://cat.eduroam.org/user/API.php?api_version=2&lang=en&action=listAllIdentityProviders'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502")
+ok
+test_reads_peap_mschapv2_ca_server_name_and_outer_identity (tests.test_eduroam.ProfileTests.test_reads_peap_mschapv2_ca_server_name_and_outer_identity) ... ok
+test_skips_profiles_slate_cannot_join (tests.test_eduroam.ProfileTests.test_skips_profiles_slate_cannot_join) ... ok
+test_any_join_arguments_agree_with_the_reference (tests.test_setup_line.SetupLineTests.test_any_join_arguments_agree_with_the_reference) ... ok
+test_base64url_decoders_agree_on_any_text (tests.test_setup_line.SetupLineTests.test_base64url_decoders_agree_on_any_text) ... ok
+test_base64url_round_trips_any_bytes (tests.test_setup_line.SetupLineTests.test_base64url_round_trips_any_bytes) ... ok
+test_enterprise_joins_agree_with_the_reference (tests.test_setup_line.SetupLineTests.test_enterprise_joins_agree_with_the_reference) ... ok
+test_hello_lines_parse_back (tests.test_setup_line.SetupLineTests.test_hello_lines_parse_back) ... ok
+test_join_errors_never_carry_a_secret (tests.test_setup_line.SetupLineTests.test_join_errors_never_carry_a_secret) ... ok
+test_join_reasons_agree_with_the_reference (tests.test_setup_line.SetupLineTests.test_join_reasons_agree_with_the_reference) ... ok
+test_line_stream_matches_the_reference_at_any_chunking (tests.test_setup_line.SetupLineTests.test_line_stream_matches_the_reference_at_any_chunking) ... ok
+test_link_urls_agree_with_the_reference (tests.test_setup_line.SetupLineTests.test_link_urls_agree_with_the_reference) ... ok
+test_personal_joins_carry_any_bytes (tests.test_setup_line.SetupLineTests.test_personal_joins_carry_any_bytes) ... ok
+test_scan_lines_are_deduplicated_strongest_first_and_capped (tests.test_setup_line.SetupLineTests.test_scan_lines_are_deduplicated_strongest_first_and_capped) ... ok
+test_screen_names_are_printable_ascii (tests.test_setup_line.SetupLineTests.test_screen_names_are_printable_ascii) ... ok
+test_vectors_base64url (tests.test_setup_line.SetupLineTests.test_vectors_base64url) ... ok
+test_vectors_hello_link_and_screen (tests.test_setup_line.SetupLineTests.test_vectors_hello_link_and_screen) ... ok
+test_vectors_join (tests.test_setup_line.SetupLineTests.test_vectors_join) ... ok
+test_vectors_join_reasons (tests.test_setup_line.SetupLineTests.test_vectors_join_reasons) ... ok
+test_vectors_line_stream_and_replies (tests.test_setup_line.SetupLineTests.test_vectors_line_stream_and_replies) ... ok
+test_vectors_scan (tests.test_setup_line.SetupLineTests.test_vectors_scan) ... ok
+test_enterprise_command_drops_trailing_empty_fields (tests.test_wifi_login.WifiCommandTests.test_enterprise_command_drops_trailing_empty_fields) ... ok
+test_personal_command_keeps_the_old_shape (tests.test_wifi_login.WifiCommandTests.test_personal_command_keeps_the_old_shape) ... ok
+test_rejects_what_the_board_would_reject (tests.test_wifi_login.WifiCommandTests.test_rejects_what_the_board_would_reject) ... ok
+test_a_curly_apostrophe_network_survives_provisioning_and_a_reboot (tests.test_wifi_login.WifiLoginParserTests.test_a_curly_apostrophe_network_survives_provisioning_and_a_reboot) ... ok
+test_any_line_parses_to_bounded_fields_or_an_error (tests.test_wifi_login.WifiLoginParserTests.test_any_line_parses_to_bounded_fields_or_an_error) ... ok
+test_ca_commands_stage_every_line_the_board_accepts (tests.test_wifi_login.WifiLoginParserTests.test_ca_commands_stage_every_line_the_board_accepts) ... ok
+test_ca_keys_name_the_content (tests.test_wifi_login.WifiLoginParserTests.test_ca_keys_name_the_content) ... ok
+test_ca_lines_are_bounded_printable_and_capped (tests.test_wifi_login.WifiLoginParserTests.test_ca_lines_are_bounded_printable_and_capped) ... ok
+test_damaged_records_never_decode_out_of_bounds (tests.test_wifi_login.WifiLoginParserTests.test_damaged_records_never_decode_out_of_bounds) ... ok
+test_enterprise_commands_carry_identity_anonymous_and_domain (tests.test_wifi_login.WifiLoginParserTests.test_enterprise_commands_carry_identity_anonymous_and_domain) ... ok
+test_enterprise_commands_round_trip_or_fail_together (tests.test_wifi_login.WifiLoginParserTests.test_enterprise_commands_round_trip_or_fail_together) ... ok
+test_personal_commands_parse_as_before (tests.test_wifi_login.WifiLoginParserTests.test_personal_commands_parse_as_before) ... ok
+test_personal_commands_round_trip_or_fail_together (tests.test_wifi_login.WifiLoginParserTests.test_personal_commands_round_trip_or_fail_together) ... ok
+test_records_refuse_oversized_fields_and_damage (tests.test_wifi_login.WifiLoginParserTests.test_records_refuse_oversized_fields_and_damage) ... ok
+test_rejections_name_the_problem_without_echoing_secrets (tests.test_wifi_login.WifiLoginParserTests.test_rejections_name_the_problem_without_echoing_secrets) ... ok
+test_saved_records_round_trip (tests.test_wifi_login.WifiLoginParserTests.test_saved_records_round_trip) ... ok
+test_a_hotspot_back_after_a_minute_is_joined_on_the_next_scan (tests.test_wifi_login.WifiRetryTests.test_a_hotspot_back_after_a_minute_is_joined_on_the_next_scan) ... ok
+test_a_pending_join_is_never_restarted (tests.test_wifi_login.WifiRetryTests.test_a_pending_join_is_never_restarted) ... ok
+test_a_stale_driver_network_is_replaced_within_30_s (tests.test_wifi_login.WifiRetryTests.test_a_stale_driver_network_is_replaced_within_30_s) ... ok
+test_decisions (tests.test_wifi_login.WifiRetryTests.test_decisions) ... ok
+test_restarts_back_off_while_the_network_stays_away (tests.test_wifi_login.WifiRetryTests.test_restarts_back_off_while_the_network_stays_away) ... ok
+test_the_reported_boot_loop_never_ends_with_reconnect_alone (tests.test_wifi_login.WifiRetryTests.test_the_reported_boot_loop_never_ends_with_reconnect_alone) ... ok
+
+----------------------------------------------------------------------
+Ran 52 tests in 9.208s
+
+OK
