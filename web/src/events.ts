@@ -39,6 +39,10 @@ class EventStream {
     }
     source.onerror = () => {
       this.connected = false
+      if (source.readyState === EventSource.CLOSED && this.source === source) {
+        console.warn('slate.events: stream closed by the server or proxy; reopening once the service answers again')
+        this.source = null
+      }
     }
   }
 
@@ -57,6 +61,9 @@ class EventStream {
       else this.open()
     })
     window.addEventListener('online', () => this.open())
+    window.addEventListener('slate-network', event => {
+      if ((event as CustomEvent<boolean>).detail) this.open()
+    })
     window.addEventListener('offline', () => this.close())
     window.addEventListener('slate-signed-out', () => this.close())
   }

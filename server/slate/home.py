@@ -1,0 +1,311 @@
+import logging
+import re
+import zoneinfo
+from collections.abc import Awaitable, Callable
+from datetime import datetime
+
+import httpx
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from tzfpy import get_tz
+
+from slate.time_zone import default_zone
+
+logger = logging.getLogger("slate.home")
+SEARCH = "https://geocoding-api.open-meteo.com/v1/search"
+REVERSE = "https://nominatim.openstreetmap.org/reverse"
+USER_AGENT = "Slate/0.1 (home location lookup)"
+LOOKUP_SECONDS = 8
+RESULTS = 5
+CANDIDATES = 20
+QUERY_LIMIT = 100
+NAME_LIMIT = 80
+PLAIN = r"^[^\x00-\x1f\x7f]*$"
+TOWN_KEYS = ("city", "town", "village", "hamlet", "municipality", "suburb", "county")
+US_STATES = {
+    "al": "alabama",
+    "ak": "alaska",
+    "az": "arizona",
+    "ar": "arkansas",
+    "ca": "california",
+    "co": "colorado",
+    "ct": "connecticut",
+    "de": "delaware",
+    "dc": "district of columbia",
+    "fl": "florida",
+    "ga": "georgia",
+    "hi": "hawaii",
+    "id": "idaho",
+    "il": "illinois",
+    "in": "indiana",
+    "ia": "iowa",
+    "ks": "kansas",
+    "ky": "kentucky",
+    "la": "louisiana",
+    "me": "maine",
+    "md": "maryland",
+    "ma": "massachusetts",
+    "mi": "michigan",
+    "mn": "minnesota",
+    "ms": "mississippi",
+    "mo": "missouri",
+    "mt": "montana",
+    "ne": "nebraska",
+    "nv": "nevada",
+    "nh": "new hampshire",
+    "nj": "new jersey",
+    "nm": "new mexico",
+    "ny": "new york",
+    "nc": "north carolina",
+    "nd": "north dakota",
+    "oh": "ohio",
+    "ok": "oklahoma",
+    "or": "oregon",
+    "pa": "pennsylvania",
+    "ri": "rhode island",
+    "sc": "south carolina",
+    "sd": "south dakota",
+    "tn": "tennessee",
+    "tx": "texas",
+    "ut": "utah",
+    "vt": "vermont",
+    "va": "virginia",
+    "wa": "washington",
+    "wv": "west virginia",
+    "wi": "wisconsin",
+    "wy": "wyoming",
+}
+COUNTRY_WORDS = {
+    "usa": "us",
+    "us": "us",
+    "united states": "us",
+    "america": "us",
+    "uk": "gb",
+    "united kingdom": "gb",
+    "britain": "gb",
+    "england": "gb",
+}
+
+
+class PlaceError(Exception):
+    def __init__(self, status: int, message: str) -> None:
+        super().__init__(message)
+        self.status = status
+
+
+def clean(text: str) -> str:
+    return " ".join(str(text or "").split())
+
+
+def zone_at(latitude: float, longitude: float) -> str:
+    found = get_tz(longitude, latitude)
+    try:
+        zoneinfo.ZoneInfo(found)
+    except (zoneinfo.ZoneInfoNotFoundError, ValueError):
+        logger.error(
+            "slate.home: no usable time zone at %.4f, %.4f (got %r); using UTC",
+            latitude,
+            longitude,
+            found,
+        )
+        return "UTC"
+    return found
+
+
+class Spot(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    city: str = Field(min_length=1, max_length=NAME_LIMIT, pattern=PLAIN)
+    region: str = Field(default="", max_length=NAME_LIMIT, pattern=PLAIN)
+    country: str = Field(min_length=1, max_length=NAME_LIMIT, pattern=PLAIN)
+    latitude: float = Field(ge=-90, le=90, allow_inf_nan=False)
+    longitude: float = Field(ge=-180, le=180, allow_inf_nan=False)
+
+    def place(self) -> "Place":
+        return Place(
+            city=clean(self.city),
+            region=clean(self.region),
+            country=clean(self.country),
+            latitude=round(self.latitude, 4),
+            longitude=round(self.longitude, 4),
+            time_zone=zone_at(self.latitude, self.longitude),
+        )
+
+
+class Place(Spot):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    time_zone: str = Field(min_length=1, max_length=64)
+
+    @model_validator(mode="after")
+    def known_zone(self) -> "Place":
+        try:
+            zoneinfo.ZoneInfo(self.time_zone)
+        except (zoneinfo.ZoneInfoNotFoundError, ValueError) as error:
+            raise ValueError(f"Unknown time zone {self.time_zone!r}") from error
+        return self
+
+    @property
+    def label(self) -> str:
+        parts = [self.city]
+        if self.region and self.region != self.city:
+            parts.append(self.region)
+        parts.append(self.country)
+        return ", ".join(parts)
+
+
+Homes = Callable[[str | None], Awaitable[Place | None]]
+
+
+def stored(value: object) -> Place | None:
+    if value is None:
+        return None
+    try:
+        return Place.model_validate(value)
+    except ValidationError:
+        logger.error("slate.home: ignored an unreadable saved home: %r", value)
+        return None
+
+
+def clock_line(zone: str, now: datetime) -> str:
+    local = now.astimezone(zoneinfo.ZoneInfo(zone))
+    hour = local.hour % 12 or 12
+    return (
+        f"{local:%A}, {local:%B} {local.day}, {local.year}, "
+        f"{hour}:{local:%M} {'AM' if local.hour < 12 else 'PM'} {local.tzname()} "
+        f"({zone}, {local.isoformat(timespec='seconds')})"
+    )
+
+
+def situation(place: Place | None, now: datetime, fallback: str | None = None) -> str:
+    if place is None:
+        return (
+            "Current local date and time: "
+            + clock_line(fallback or default_zone(), now)
+            + ". That is Slate's default time zone, because this Slate has no home "
+            "location yet. If an answer depends on where the user is, such as the "
+            "weather, local time or places nearby, ask which city they are in, then "
+            "save it with the slate-device set_home_location tool so Slate knows "
+            "next time."
+        )
+    return (
+        "Current local date and time at this Slate: "
+        + clock_line(place.time_zone, now)
+        + f". This Slate's home is {place.label} (latitude {place.latitude:.4f}, "
+        f"longitude {place.longitude:.4f}). That is where the user is: use it for "
+        "the weather, the local time, places nearby, directions and reminders "
+        "whenever they don't name a place, and don't ask where they are. A place "
+        "they name always wins for that request. Give times in this time zone "
+        "unless they ask about another place. If they say they moved, or that "
+        "Slate now lives somewhere else, call the slate-device set_home_location "
+        "tool with the scope and the new city, then confirm the city it saved."
+    )
+
+
+def wanted(query: str) -> tuple[str, list[str]]:
+    query = clean(query)
+    if not 1 <= len(query) <= QUERY_LIMIT or not re.fullmatch(PLAIN, query):
+        raise PlaceError(400, "Type a city, like West Lafayette, Indiana")
+    name, *within = [part.strip() for part in query.split(",")]
+    if not name:
+        raise PlaceError(400, "Type a city, like West Lafayette, Indiana")
+    return name, [part.lower() for part in within if part]
+
+
+def fits(result: dict, within: list[str]) -> bool:
+    fields = {
+        clean(result.get(key, "")).lower()
+        for key in ("admin1", "admin2", "admin3", "country")
+    }
+    code = str(result.get("country_code", "")).lower()
+    for part in within:
+        region = US_STATES.get(part) if code == "us" else None
+        if part in fields or region in fields:
+            continue
+        if part == code or COUNTRY_WORDS.get(part) == code:
+            continue
+        if any(field.startswith(part) for field in fields if field):
+            continue
+        return False
+    return True
+
+
+class Places:
+    def __init__(self, client: httpx.AsyncClient | None = None) -> None:
+        self.client = client or httpx.AsyncClient(timeout=LOOKUP_SECONDS)
+
+    async def fetch(self, url: str, params: dict) -> dict:
+        try:
+            response = await self.client.get(
+                url, params=params, headers={"User-Agent": USER_AGENT}
+            )
+            response.raise_for_status()
+            return response.json()
+        except (httpx.HTTPError, ValueError) as error:
+            logger.warning("slate.home: lookup at %s failed: %r", url, error)
+            raise PlaceError(
+                502, "Couldn't look up places right now; try again"
+            ) from error
+
+    async def search(self, query: str) -> list[Place]:
+        name, within = wanted(query)
+        found = await self.fetch(
+            SEARCH,
+            {"name": name, "count": CANDIDATES, "language": "en", "format": "json"},
+        )
+        places: list[Place] = []
+        labels: set[str] = set()
+        for result in found.get("results") or []:
+            if not fits(result, within):
+                continue
+            try:
+                place = Spot(
+                    city=result.get("name", ""),
+                    region=result.get("admin1", ""),
+                    country=result.get("country") or result.get("country_code", ""),
+                    latitude=result["latitude"],
+                    longitude=result["longitude"],
+                ).place()
+            except (KeyError, TypeError, ValidationError):
+                logger.warning("slate.home: skipped an unreadable search result")
+                continue
+            if place.label in labels:
+                continue
+            labels.add(place.label)
+            places.append(place)
+            if len(places) == RESULTS:
+                break
+        return places
+
+    async def best(self, query: str) -> Place:
+        places = await self.search(query)
+        if not places:
+            raise PlaceError(404, f"Couldn't find a place called {clean(query)}")
+        return places[0]
+
+    async def near(self, latitude: float, longitude: float) -> Place:
+        try:
+            Spot(city="here", country="here", latitude=latitude, longitude=longitude)
+        except ValidationError as error:
+            raise PlaceError(400, "Those coordinates are not on Earth") from error
+        found = await self.fetch(
+            REVERSE,
+            {
+                "lat": f"{latitude:.4f}",
+                "lon": f"{longitude:.4f}",
+                "format": "jsonv2",
+                "zoom": 10,
+                "accept-language": "en",
+            },
+        )
+        address = found.get("address") or {}
+        city = next((address[key] for key in TOWN_KEYS if address.get(key)), "")
+        if not city or not address.get("country"):
+            raise PlaceError(404, "Couldn't name a city there; type one instead")
+        return Spot(
+            city=city,
+            region=address.get("state", ""),
+            country=address["country"],
+            latitude=latitude,
+            longitude=longitude,
+        ).place()
+
+    async def close(self) -> None:
+        await self.client.aclose()

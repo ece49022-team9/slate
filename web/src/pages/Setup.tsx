@@ -1,16 +1,20 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError, NetworkError, api, type Claim, type Device } from '../api.ts'
 import { events } from '../events.ts'
-import { readCachedOrigin, writeCachedOrigin } from '../pwa.ts'
+import { readCachedDevices, readCachedOrigin, writeCachedOrigin } from '../pwa.ts'
 import { SlateLink, SetupError, type JoinStep } from '../setup/link.ts'
 import type { Hello, Network } from '../setup/protocol.ts'
 import { openBluetooth, openBridge, openSerial, support, type Support, type Transport } from '../setup/transports.ts'
 import type { Choice, Failure } from '../setup/WifiStep.tsx'
+import { offlineHintFor } from '../setup/hints.ts'
+import { useOfflineHint } from '../ui/hint.ts'
 import { Label, type Tone } from '../ui/Label.tsx'
 
 const loadDemo = () => import('../setup/demo.ts')
 const loadWifiStep = () => import('../setup/WifiStep.tsx')
 const loadFirstTurn = () => import('./FirstTurn.tsx')
+const loadHomeStep = () => import('../setup/HomeStep.tsx')
+const HomeStep = lazy(() => loadHomeStep().then(m => ({ default: m.HomeStep })))
 const WifiStep = lazy(() => loadWifiStep().then(m => ({ default: m.WifiStep })))
 const FirstTurn = lazy(() => loadFirstTurn().then(m => ({ default: m.FirstTurn })))
 
@@ -35,6 +39,7 @@ type Phase =
   | { name: 'reaching'; network: string; since: number }
   | { name: 'unreached'; network: string; internet: boolean }
   | { name: 'portal'; network: string }
+  | { name: 'home' }
   | { name: 'hello' }
   | { name: 'finished' }
 
@@ -51,14 +56,16 @@ const stages: Record<Phase['name'], [Tone, string]> = {
   reaching: ['working', 'Connecting'],
   unreached: ['bad', 'No connection'],
   portal: ['bad', 'Sign-in page'],
+  home: ['good', 'Home'],
   hello: ['good', 'Online'],
   finished: ['good', 'Done'],
 }
 const progress: Record<Phase['name'], number> = {
-  connect: 1, reopening: 1, hotspot: 2, pairing: 1, linking: 1, relink: 1, wifi: 2, joining: 3, reaching: 3, unreached: 3, portal: 3, hello: 4, finished: 4,
+  connect: 1, reopening: 1, hotspot: 2, pairing: 1, linking: 1, relink: 1, wifi: 2, joining: 3, reaching: 3, unreached: 3, portal: 3, home: 4, hello: 5, finished: 5,
 }
 
 const LOCAL = ['127.0.0.1', 'localhost']
+const DROPPED = 'Linking stopped because the connection dropped.'
 
 function bridgeUrl(): string | null {
   const value = new URLSearchParams(location.search).get('bridge')
@@ -76,7 +83,7 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
   const [phase, setPhase] = useState<Phase>({ name: 'connect' })
   const [abilities, setAbilities] = useState<Support>()
   const [error, setError] = useState('')
-  const [device, setDevice] = useState<Device>()
+  const [device, setDevice] = useState<Device | undefined>(() => deviceId ? readCachedDevices()?.devices.find(item => item.id === deviceId) : undefined)
   const [hello, setHello] = useState<Hello>()
   const [copied, setCopied] = useState(false)
   const [simulating, setSimulating] = useState(false)
@@ -85,7 +92,9 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
   const [initialScan, setInitialScan] = useState<Promise<Network[]> | undefined>(undefined)
   const phaseRef = useRef(phase)
   const sawOffline = useRef(false)
+  const reachPause = useRef({ since: 0, at: 0, total: 0 })
   useEffect(() => { phaseRef.current = phase }, [phase])
+  useOfflineHint(offline ? offlineHintFor(phase, wifiOnly) : '')
 
   useEffect(() => { void support().then(setAbilities) }, [])
   useEffect(() => {
@@ -118,6 +127,16 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
 
   useEffect(() => {
     if (phase.name !== 'reaching' || !device) return
+    if (reachPause.current.since !== phase.since) reachPause.current = { since: phase.since, at: 0, total: 0 }
+    if (offline) {
+      if (!reachPause.current.at) reachPause.current.at = Date.now()
+      return
+    }
+    if (reachPause.current.at) {
+      reachPause.current.total += Date.now() - reachPause.current.at
+      reachPause.current.at = 0
+    }
+    const startedAt = phase.since + reachPause.current.total
     let live = true
     let timer: ReturnType<typeof setTimeout>
     const advance = (found: Device) => {
@@ -125,7 +144,7 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
       live = false
       clearTimeout(timer)
       setDevice(found)
-      setPhase(wifiOnly ? { name: 'finished' } : { name: 'hello' })
+      setPhase(wifiOnly ? { name: 'finished' } : { name: 'home' })
     }
     const check = async () => {
       if (!live) return
@@ -140,7 +159,7 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
         console.warn('slate.setup: device check failed', failure)
       }
       if (!live) return
-      if (Date.now() - phase.since > ONLINE_WAIT_MS) setPhase({ name: 'unreached', network: phase.network, internet: true })
+      if (Date.now() - startedAt > ONLINE_WAIT_MS) setPhase({ name: 'unreached', network: phase.network, internet: true })
       else timer = setTimeout(check, events.connected ? 3000 : 800)
     }
     const unsubscribe = events.subscribe(event => {
@@ -153,10 +172,10 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
     })
     const deadline = setTimeout(() => {
       if (live) setPhase({ name: 'unreached', network: phase.network, internet: true })
-    }, Math.max(0, ONLINE_WAIT_MS - (Date.now() - phase.since)))
+    }, Math.max(0, ONLINE_WAIT_MS - (Date.now() - startedAt)))
     void check()
     return () => { live = false; unsubscribe(); clearTimeout(timer); clearTimeout(deadline) }
-  }, [phase, device, wifiOnly])
+  }, [phase, device, wifiOnly, offline])
 
   const startHotspot = useCallback(async (alreadyReopened = false) => {
     setError('')
@@ -171,7 +190,7 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
       const claim = await api.createClaim()
       setPhase(now => now.name === 'hotspot' ? { ...now, claim, expired: false } : now)
     } catch (failure) {
-      setError(`Could not make a setup code: ${(failure as Error).message}`)
+      setError(failure instanceof NetworkError ? 'The setup code wasn’t made because the connection dropped.' : `Could not make a setup code: ${(failure as Error).message}`)
       setPhase({ name: 'connect' })
     }
   }, [wifiOnly, device?.online])
@@ -182,6 +201,7 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
     let timer: ReturnType<typeof setTimeout>
     const poll = async () => {
       if (!live) return
+      if (navigator.onLine === false) return
       try {
         if (wifiOnly && deviceId) {
           const found = await api.device(deviceId)
@@ -201,7 +221,7 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
           }
           if (status.status === 'claimed' && status.device) {
             setDevice(status.device)
-            if (status.device.online) setPhase({ name: 'hello' })
+            if (status.device.online) setPhase({ name: 'home' })
             else setPhase({ name: 'reaching', network: 'your Wi-Fi', since: Date.now() })
             return
           }
@@ -290,6 +310,7 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
   const attach = async (transport: Transport) => {
     void loadWifiStep()
     void loadFirstTurn()
+    void loadHomeStep()
     const current = new SlateLink(transport)
     link.current = current
     setActive(current)
@@ -338,7 +359,7 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
         const linked = await api.confirmClaim(target.claimId)
         setDevice(linked)
         if (isDemoHardware(target.hardwareId)) void loadDemo().then(({ demoSlate }) => { if (demoSlate.token) demoSlate.goOnline() })
-        if (linked.online) setPhase({ name: 'hello' })
+        if (linked.online) setPhase({ name: 'home' })
         else setPhase({ name: 'reaching', network: 'your Wi-Fi', since: Date.now() })
         return
       }
@@ -346,7 +367,7 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
       setDevice(await api.register(target.verifier, target.hardwareId, target.slateName ?? hello?.name ?? 'Slate', true))
       setPhase({ name: 'wifi' })
     } catch (failure) {
-      setError((failure as Error).message)
+      setError(failure instanceof NetworkError ? DROPPED : (failure as Error).message)
     }
   }
 
@@ -387,6 +408,7 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
       const message = (failure as Error).message ?? String(failure)
       if ((failure as Error).name === 'NotFoundError') setError('No Slate was chosen. Make sure it’s on and showing its name, then try again.')
       else if ((failure as Error).name === 'SecurityError') setError('The browser blocked the connection. Use the button again.')
+      else if (failure instanceof NetworkError) setError(DROPPED)
       else setError(failure instanceof SetupError ? message : `Couldn’t connect: ${message}`)
       setPhase({ name: 'connect' })
     }
@@ -455,9 +477,10 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
   }
 
   const [tone, word] = stages[phase.name]
+  const steps = wifiOnly ? 4 : 5
   return (
     <>
-      <Label tone={tone}>Step {progress[phase.name]} of 4 <span className="dim">{word}</span></Label>
+      <Label tone={tone}>Step {Math.min(progress[phase.name], steps)} of {steps} <span className="dim">{word}</span></Label>
       {phase.name === 'connect' && (
         <Connect
           abilities={abilities}
@@ -576,7 +599,7 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
           <h1>{phase.slateName ?? hello?.name ?? 'This Slate'} is already on your account</h1>
           <p className="quiet">Link it again only if you meant to, such as after a reset. The old link stops working.</p>
           <div className="actions">
-            <button type="button" className="pill solid" onClick={() => void relink(phase)}>Link it again</button>
+            <button type="button" className="pill solid" disabled={offline} onClick={() => void relink(phase)}>Link it again</button>
             <button type="button" className="pill" onClick={() => void cancelRelink(phase)}>Cancel</button>
           </div>
         </>
@@ -606,7 +629,7 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
           <h1>{phase.internet ? 'Slate can’t reach its service' : `${phase.network} has no internet`}</h1>
           <p className="quiet">{phase.internet ? 'Some networks block devices like Slate. Look at Slate’s screen for the reason. A phone hotspot usually works.' : 'Slate joined it, but nothing gets through. Check that the router is online, or use a phone hotspot.'}</p>
           <div className="actions">
-            {phase.internet && <button type="button" className="pill solid" onClick={() => setPhase({ name: 'reaching', network: phase.network, since: Date.now() })}>Check again</button>}
+            {phase.internet && <button type="button" className="pill solid" disabled={offline} onClick={() => setPhase({ name: 'reaching', network: phase.network, since: Date.now() })}>Check again</button>}
             <button type="button" className={phase.internet ? 'pill' : 'pill solid'} onClick={() => setPhase(active && !active.closed ? { name: 'wifi' } : { name: 'connect' })}>Pick another network</button>
           </div>
         </>
@@ -619,9 +642,25 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
           <div className="actions"><button type="button" className="pill solid" onClick={() => setPhase(active && !active.closed ? { name: 'wifi' } : { name: 'connect' })}>Pick another network</button></div>
         </>
       )}
+      {phase.name === 'home' && device && (
+        <Suspense fallback={null}>
+          <HomeStep
+            title={`Where does ${device.name} live?`}
+            intro="Slate uses its home for the weather, the time and places nearby, unless you name somewhere else. You can change it later."
+            current={device.home}
+            offline={offline}
+            saveLabel="Save and continue"
+            onSave={async place => {
+              setDevice({ ...await api.setHome(device.id, place), online: true })
+              setPhase({ name: 'hello' })
+            }}
+            onSkip={() => setPhase({ name: 'hello' })}
+          />
+        </Suspense>
+      )}
       {phase.name === 'hello' && device && (
         <Suspense fallback={null}>
-          <FirstTurn device={device} onDone={() => setPhase({ name: 'finished' })} />
+          <FirstTurn device={device} offline={offline} onDone={() => setPhase({ name: 'finished' })} />
         </Suspense>
       )}
       {phase.name === 'finished' && (
@@ -649,15 +688,17 @@ function Connect({ abilities, wifiOnly, device, offline, onConnect, onHotspot, o
   if (!abilities) return null
   const noDirectRadio = !abilities.bluetooth && !abilities.serial
   const hotspotPrimary = noDirectRadio && !bridge
+  const needsLink = !wifiOnly && offline
+  const reachable = Boolean(device?.online) && !offline
   return (
     <>
       {wifiOnly ? (
         <>
           <h1>Change {device?.name ?? 'Slate'}’s Wi-Fi</h1>
-          {device?.online
+          {reachable
             ? <p className="quiet">Slate restarts into setup and shows its setup code.</p>
             : <p className="quiet">Hold Slate’s BOOT button for five seconds, until it shows its setup code.</p>}
-          {device?.online && <div className="actions"><button type="button" className="pill solid" disabled={offline} onClick={onReopen}>Open setup on Slate</button></div>}
+          {reachable && <div className="actions"><button type="button" className="pill solid" onClick={onReopen}>Open setup on Slate</button></div>}
         </>
       ) : (
         <>
@@ -671,16 +712,16 @@ function Connect({ abilities, wifiOnly, device, offline, onConnect, onHotspot, o
         </div>
       )}
       <div className="actions">
-        {bridge && <button type="button" className="pill solid" onClick={() => onConnect('bridge')}>Pair simulated Slate</button>}
-        {abilities.bluetooth && <button type="button" className={bridge ? 'pill' : 'pill solid'} onClick={() => onConnect('bluetooth')}>Pair Bluetooth</button>}
-        {abilities.serial && <button type="button" className={abilities.bluetooth || bridge ? 'pill' : 'pill solid'} onClick={() => onConnect('serial')}>Use a USB cable</button>}
-        <button type="button" className={hotspotPrimary ? 'pill solid' : 'pill'} disabled={!wifiOnly && offline} onClick={onHotspot}>
+        {bridge && <button type="button" className="pill solid" disabled={needsLink} onClick={() => onConnect('bridge')}>Pair simulated Slate</button>}
+        {abilities.bluetooth && <button type="button" className={bridge ? 'pill' : 'pill solid'} disabled={needsLink} onClick={() => onConnect('bluetooth')}>Pair Bluetooth</button>}
+        {abilities.serial && <button type="button" className={abilities.bluetooth || bridge ? 'pill' : 'pill solid'} disabled={needsLink} onClick={() => onConnect('serial')}>Use a USB cable</button>}
+        <button type="button" className={hotspotPrimary ? 'pill solid' : 'pill'} disabled={needsLink} onClick={onHotspot}>
           Set up over Slate Wi-Fi
         </button>
       </div>
       {(!wifiOnly || isDemoHardware(device?.hardware_id)) && (
         <p style={{ marginTop: '1.5rem' }}>
-          <button type="button" className="text" onClick={() => onConnect('demo')}>
+          <button type="button" className="text" disabled={needsLink} onClick={() => onConnect('demo')}>
             {wifiOnly ? 'Connect the demo Slate' : 'Try it with a demo Slate'}
           </button>
         </p>

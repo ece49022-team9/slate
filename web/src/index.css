@@ -204,6 +204,8 @@ ol.howto li { margin-bottom: 0.55rem; line-height: 22px; font-size: 16px; }
 p + .tiles, h1 + .tiles { margin-top: 2rem; }
 .tile.danger { color: var(--danger-ink); }
 form + .tiles { margin-top: 2rem; }
+.home-results { margin-top: 1rem; }
+.tiles > li { min-width: 0; }
 
 .turn-card { margin: 1.5rem 0 0; padding: 20px 24px 22px; border-radius: 24px; background: var(--tile); max-width: 26rem; }
 .turn-card .card-label { margin-bottom: 0.75rem; }

@@ -6,6 +6,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from slate.access.routes import save_home
+from slate.home import QUERY_LIMIT, PlaceError
 from slate.tasks.ledger import LedgerError, MootError
 from slate.tasks.records import REQUEST_LIMIT, SUMMARY_LIMIT, TITLE_LIMIT
 from slate.tasks.service import Tasks
@@ -50,6 +52,10 @@ class OutcomeReport(Body):
 class WeatherRequest(Body):
     place: str = Field(min_length=1, max_length=120)
     unit: Literal["fahrenheit", "celsius"] = "fahrenheit"
+
+
+class HomeRequest(Body):
+    place: str = Field(min_length=1, max_length=QUERY_LIMIT)
 
 
 class ApprovalChoice(Body):
@@ -139,6 +145,31 @@ async def look_up_weather(
     except LedgerError as error:
         raise HTTPException(409, str(error)) from error
     return for_agent(forecast)
+
+
+@router.post("/home")
+async def set_home(
+    body: HomeRequest, request: Request, service: Service, token: Scoped
+) -> dict:
+    try:
+        entry = service.require_turn(token)
+    except LedgerError as error:
+        raise HTTPException(409, str(error)) from error
+    try:
+        place = await request.app.state.places.best(body.place)
+    except PlaceError as error:
+        raise HTTPException(error.status, str(error)) from error
+    await save_home(request.app.state, entry.device_id, place)
+    entry.place = place
+    logger.info(
+        "slate.tasks: turn %s moved its Slate to %s", entry.turn_id, place.label
+    )
+    return {
+        "saved": place.label,
+        "time_zone": place.time_zone,
+        "note": f"Saved. Slate's home is now {place.label}. Tell the user in a few "
+        "words, and if that is not the place they meant, ask which one.",
+    }
 
 
 @router.get("/tasks")

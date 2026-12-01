@@ -273,6 +273,7 @@ class CodeModeTests(DeviceFixture):
                         "run_python",
                         "start_background_task",
                         "schedule_task",
+                        "set_home_location",
                         "report_outcome",
                         "get_weather",
                     },
