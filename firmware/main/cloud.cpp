@@ -1851,7 +1851,6 @@ static void provision(char* line) {
     }
     if (!save_preference("url", url)) return;
     if (!save_preference("token", token)) return;
-    link_unproven = true;
     socket.disconnect();
     ready.store(false);
     configured = false;
