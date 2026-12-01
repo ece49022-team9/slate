@@ -14,8 +14,9 @@ from hypothesis import settings
 from hypothesis import strategies as st
 from hypothesis.stateful import RuleBasedStateMachine, invariant, rule
 from slate.access.devices import DeviceError, Devices
-from slate.app import app
+from slate.app import WebApp, app
 from slate.tasks.store import FileStore, MemoryStore
+from starlette.applications import Starlette
 from starlette.websockets import WebSocketDisconnect
 
 BENCH = "bench-token-for-tests"
@@ -482,3 +483,19 @@ class OperatorTests(unittest.TestCase):
                 "/api/owner/session", json={"invite": invite}, headers=CHANGE
             )
             self.assertEqual(response.status_code, 204)
+
+
+class WebAppTests(unittest.TestCase):
+    def test_pages_revalidate_and_hashed_assets_cache_for_a_year(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "assets").mkdir()
+            (root / "index.html").write_text("<!doctype html>")
+            (root / "assets/index-abc.js").write_text("1")
+            site = Starlette()
+            site.mount("/", WebApp(directory=root, html=True))
+            with TestClient(site) as client:
+                page = client.get("/")
+                self.assertEqual(page.headers["cache-control"], "no-cache")
+                asset = client.get("/assets/index-abc.js")
+                self.assertIn("immutable", asset.headers["cache-control"])
