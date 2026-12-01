@@ -1089,8 +1089,11 @@ class VoiceSession:
                     transcribe_stream(
                         turn.chunks(),
                         timings=stt_timing,
-                        pauses=hinted,
-                        flush_seconds=STT_FLUSH_SECONDS if hinted else None,
+                        **(
+                            {"pauses": True, "flush_seconds": STT_FLUSH_SECONDS}
+                            if hinted
+                            else {}
+                        ),
                     )
                 ) as stream:
                     async for piece in stream:
