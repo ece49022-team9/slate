@@ -12,6 +12,8 @@ from slate.voice.live import (
     BACK_ON_THE_LINE,
     BACKEND_CONTEXT,
     FAILED,
+    INSTRUCTIONS,
+    MOVED,
     NEEDS_PRESS,
     ON_THE_LINE,
     UNSAID,
@@ -76,7 +78,9 @@ class FakeLive:
         self.created: list[dict] = []
         self.commentary: list[dict] = []
         self.thinking: list[dict] = []
+        self.instructed: list[dict] = []
         self.session = SimpleNamespace(
+            instructions=SimpleNamespace(append=self.instruct),
             start=self.start,
             close=self.close,
             input_audio=SimpleNamespace(append=self.append),
@@ -127,6 +131,9 @@ class FakeLive:
             speech = event("session.output_audio.delta", delta=base64.b64encode(FILLER))
             asyncio.get_running_loop().call_later(0.35, self.events.put_nowait, speech)
 
+    async def instruct(self, *, content: str, delegation_id: str | None):
+        self.instructed.append({"delegation_id": delegation_id, "content": content})
+
     async def think(self, *, content: str, delegation_id: str | None):
         self.thinking.append({"delegation_id": delegation_id, "content": content})
 
@@ -151,6 +158,41 @@ class LiveCallTests(unittest.IsolatedAsyncioTestCase):
         )
         call.connection = live
         return call
+
+    async def test_a_new_home_reaches_a_running_call_and_its_reconnects(self):
+        live = FakeLive()
+        call = LiveCall(
+            delegate=AsyncMock(),
+            approve=AsyncMock(),
+            speak=Mock(),
+            send=AsyncMock(),
+            client=live.client(),
+            situation="Today is Tuesday at this Slate's home, Chicago.",
+        )
+        self.assertTrue(call.config()["instructions"].startswith(INSTRUCTIONS.rstrip()))
+        self.assertIn("Chicago", call.config()["instructions"])
+        self.assertIn("Chicago", call.media()["instructions"])
+        call.resituate("Today is Tuesday at this Slate's home, Phoenix.")
+        self.assertEqual(live.instructed, [])
+        call.connection = live
+        call.resituate("Today is Tuesday at this Slate's home, Denver.")
+        await self.settle(call)
+        self.assertEqual(
+            live.instructed,
+            [
+                {
+                    "delegation_id": None,
+                    "content": MOVED
+                    + "\nToday is Tuesday at this Slate's home, Denver.",
+                }
+            ],
+        )
+        self.assertIn("Denver", call.config()["instructions"])
+        self.assertNotIn("Chicago", call.config()["instructions"])
+        plain = LiveCall(
+            delegate=AsyncMock(), approve=AsyncMock(), speak=Mock(), send=AsyncMock()
+        )
+        self.assertEqual(plain.config()["instructions"], INSTRUCTIONS)
 
     async def settle(self, call: LiveCall) -> None:
         async with asyncio.timeout(5):
