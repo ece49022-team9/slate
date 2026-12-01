@@ -157,7 +157,8 @@ async def transcribe_stream(
             yield piece
 
 
-FEATURE_SECONDS = 300
+FEATURE_SECONDS = 60
+FEATURE_TIMEOUT = 2.0
 _features: dict[str, tuple[float, bool]] = {}
 
 
@@ -170,7 +171,9 @@ async def stt_pauses() -> bool:
         return cached[1]
     try:
         model = modal.Cls.from_name(STT_APP, "SpeechToText")()
-        found = "pauses" in await model.features.remote.aio()
+        found = "pauses" in await asyncio.wait_for(
+            model.features.remote.aio(), FEATURE_TIMEOUT
+        )
     except Exception as error:
         logger.warning(
             "slate.voice.stt: %s has no pause hints (%s); turns use the old path",
