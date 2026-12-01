@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import fc from 'fast-check'
-import { primaryWay } from '../src/setup/hints.ts'
+import { primaryWay, scanIntro } from '../src/setup/hints.ts'
 
 test('Change Wi-Fi on a reachable Slate makes Open setup on Slate the only primary button', () => {
   assert.equal(primaryWay({ reopen: true, bridge: false, bluetooth: true, serial: true }), 'reopen')
@@ -16,5 +16,16 @@ test('exactly one shown button is primary whatever the browser can do', () => {
     const shown = ['hotspot', ...(reopen ? ['reopen'] : []), ...(bridge ? ['bridge'] : []), ...(bluetooth ? ['bluetooth'] : []), ...(serial ? ['serial'] : [])]
     const primary = primaryWay({ reopen, bridge, bluetooth, serial })
     assert.equal(shown.filter(way => way === primary).length, 1)
+  }))
+})
+
+test('the Wi-Fi intro never claims networks were found while Slate is still scanning', () => {
+  assert.equal(scanIntro('Slate-334A', undefined, true), 'Slate-334A is looking for networks nearby…')
+  assert.equal(scanIntro('Slate-334A', 0, true), 'Slate-334A is looking for networks nearby…')
+  assert.equal(scanIntro('Slate-334A', 3, false), 'Slate-334A found these networks.')
+  assert.equal(scanIntro('Slate-334A', 0, false), 'Slate-334A didn’t find any networks.')
+  assert.equal(scanIntro('Slate-334A', undefined, false), '')
+  fc.assert(fc.property(fc.string(), fc.option(fc.nat(), { nil: undefined }), (name, found) => {
+    assert.doesNotMatch(scanIntro(name, found, true), /found these/)
   }))
 })

@@ -36,3 +36,9 @@ export function primaryWay({ reopen, bridge, bluetooth, serial }: { reopen: bool
   if (serial) return 'serial'
   return 'hotspot'
 }
+
+export function scanIntro(name: string, found: number | undefined, scanning: boolean): string {
+  if (scanning) return `${name} is looking for networks nearby…`
+  if (found === undefined) return ''
+  return found ? `${name} found these networks.` : `${name} didn’t find any networks.`
+}

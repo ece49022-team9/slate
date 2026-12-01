@@ -7,7 +7,7 @@ import { SlateLink, SetupError, type JoinStep } from '../setup/link.ts'
 import type { Hello, Network } from '../setup/protocol.ts'
 import { openBluetooth, openBridge, openSerial, support, type Support, type Transport } from '../setup/transports.ts'
 import type { Choice, Failure } from '../setup/WifiStep.tsx'
-import { offlineHintFor, primaryWay, type Way } from '../setup/hints.ts'
+import { offlineHintFor, primaryWay, scanIntro, type Way } from '../setup/hints.ts'
 import { homeApi } from '../setup/homeApi.ts'
 import { useOfflineHint } from '../ui/hint.ts'
 import { Label, type Tone } from '../ui/Label.tsx'
@@ -612,9 +612,8 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
       {phase.name === 'wifi' && active && (
         <>
           <h1>Choose Slate’s <span className="nowrap">Wi-Fi</span></h1>
-          <p className="quiet">{hello?.name ?? 'Slate'} found these networks.</p>
-          <Suspense fallback={<p className="quiet">Looking for networks…</p>}>
-            <WifiStep link={active} initialScan={initialScan} busy={false} failed={phase.failed} onJoin={choice => void join(choice)} />
+          <Suspense fallback={<p className="quiet">{scanIntro(hello?.name ?? 'Slate', undefined, true)}</p>}>
+            <WifiStep link={active} slateName={hello?.name ?? 'Slate'} initialScan={initialScan} busy={false} failed={phase.failed} onJoin={choice => void join(choice)} />
           </Suspense>
         </>
       )}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, type Eduroam, type Institution } from '../api.ts'
 import { Lock, Signal } from '../ui/Signal.tsx'
+import { scanIntro } from './hints.ts'
 import type { SlateLink } from './link.ts'
 import { failureText, type JoinFailure, type JoinRequest, type Network, type Security } from './protocol.ts'
 
@@ -239,7 +240,7 @@ function Other({ onJoin, busy }: { onJoin: (choice: Choice) => void; busy: boole
   )
 }
 
-export function WifiStep({ link, initialScan, onJoin, busy, failed }: { link: SlateLink; initialScan?: Promise<Network[]>; onJoin: (choice: Choice) => void; busy: boolean; failed?: Failure }) {
+export function WifiStep({ link, slateName = 'Slate', initialScan, onJoin, busy, failed }: { link: SlateLink; slateName?: string; initialScan?: Promise<Network[]>; onJoin: (choice: Choice) => void; busy: boolean; failed?: Failure }) {
   const [networks, setNetworks] = useState<Network[]>()
   const [scanning, setScanning] = useState(true)
   const [scanId, setScanId] = useState(0)
@@ -278,6 +279,7 @@ export function WifiStep({ link, initialScan, onJoin, busy, failed }: { link: Sl
     setScanId(id => id + 1)
   }
 
+  const intro = scanIntro(slateName, networks?.length, scanning)
   const toggle = (key: string) => setOpen(open === key ? '' : key)
   const problem = (name: string) => failed && failed.name === name && (
     <div className="note bad" role="alert">
@@ -287,7 +289,7 @@ export function WifiStep({ link, initialScan, onJoin, busy, failed }: { link: Sl
 
   return (
     <>
-      {!networks && scanning && <p className="quiet">Looking for networks…</p>}
+      {intro && <p className="quiet">{intro}</p>}
       {error && <p className="error" role="alert">{error}</p>}
       {networks && (
         <ul className="tiles">
