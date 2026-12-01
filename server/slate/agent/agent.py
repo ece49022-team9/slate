@@ -14,6 +14,8 @@ from slate.agent.runtime import settings
 from slate.board import ROOT
 from slate.home import Audience, Place, situation
 
+KEY_FILE = ROOT / ".local/hermes-home/api-key"
+
 logger = logging.getLogger("slate.agent")
 Progress = Callable[[dict], Awaitable[None]]
 SCREEN = (
@@ -68,6 +70,10 @@ INSTRUCTIONS = (
 )
 
 
+def agent_key(key_file: Path = KEY_FILE) -> str:
+    return os.getenv("SLATE_AGENT_KEY") or key_file.read_text().strip()
+
+
 class Agent:
     def __init__(
         self,
@@ -77,14 +83,11 @@ class Agent:
         model: str | None = None,
         provider: str | None = None,
         instructions: str = INSTRUCTIONS,
-        key_file: Path = ROOT / ".local/hermes-home/api-key",
+        key_file: Path = KEY_FILE,
     ) -> None:
         self.client = client or httpx.AsyncClient(
             base_url=os.getenv("SLATE_AGENT_URL", "http://127.0.0.1:8642"),
-            headers={
-                "Authorization": "Bearer "
-                + (os.getenv("SLATE_AGENT_KEY") or key_file.read_text().strip())
-            },
+            headers={"Authorization": "Bearer " + agent_key(key_file)},
             timeout=httpx.Timeout(30, read=30),
         )
         cfg = settings()
