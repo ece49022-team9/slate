@@ -28,6 +28,7 @@ TOUCH_SECONDS = 6 * 3600.0
 WRITE_RETRY_SECONDS = 30.0
 APPROVE_SECONDS = 10.0
 NOTES_KEPT = 5
+RECENT_KEPT = 5
 SPOKEN_END = "\n---"
 Notice = Callable[[str, dict], Awaitable[None]]
 TASK_INSTRUCTIONS = (
@@ -110,6 +111,35 @@ class Live:
 
 
 @dataclass
+class Activity:
+    started_at: float
+    step_at: float
+    step: str = ""
+    in_flight: int = 0
+    tools_run: int = 0
+    subagents_started: int = 0
+    subagents_finished: int = 0
+    subagents_failed: int = 0
+
+    def saw(self, event: dict, at: float) -> None:
+        kind = event.get("type")
+        if kind == "tool.started":
+            self.step = str(event.get("tool") or "tool")
+            self.step_at = at
+            self.in_flight += 1
+        elif kind == "tool.completed":
+            self.in_flight = max(0, self.in_flight - 1)
+            self.tools_run += 1
+            self.step_at = at
+        elif kind == "subagent.start":
+            self.subagents_started += 1
+        elif kind == "subagent.complete":
+            self.subagents_finished += 1
+            if event.get("status") != "completed":
+                self.subagents_failed += 1
+
+
+@dataclass
 class Connection:
     listener: Listener
     tries: dict[str, int] = field(default_factory=dict)
@@ -173,6 +203,7 @@ class Tasks:
         self.homes = homes
         self.scopes: dict[str, Scope] = {}
         self.live: dict[str, Live] = {}
+        self.activity: dict[str, Activity] = {}
         self.running: dict[str, asyncio.Task] = {}
         self.loops: list[asyncio.Task] = []
         self.wake = asyncio.Event()
@@ -414,6 +445,8 @@ class Tasks:
             task.attempts,
             task.read_only,
         )
+        now = self.clock()
+        self.activity[task.id] = Activity(started_at=now, step_at=now)
         try:
             try:
                 answer = await agent.run(
@@ -443,6 +476,7 @@ class Tasks:
             )
             self.kick()
         finally:
+            self.activity.pop(task.id, None)
             self.close_scope(token)
             for request_id, live in list(self.live.items()):
                 if live.task_id == task.id:
@@ -486,6 +520,8 @@ class Tasks:
         turn_id: str | None = None,
     ) -> None:
         kind = event.get("type")
+        if task_id is not None and (activity := self.activity.get(task_id)):
+            activity.saw(event, self.clock())
         if kind == "tool.started":
             trace.tool_started(str(event.get("tool") or ""))
         elif kind == "tool.completed":
@@ -764,3 +800,90 @@ class Tasks:
                 moot.model_dump(mode="json") for moot in await self.ledger.moots()
             ],
         }
+
+    async def status(self, token: str, label: Callable[[str], str]) -> dict:
+        entry = self.require_turn(token)
+        now = self.clock()
+        zone = entry.place.time_zone if entry.place else default_zone()
+        waiting = {
+            approval.task_id: approval.command
+            for approval in await self.ledger.open_approvals()
+            if approval.task_id
+        }
+        tasks = await self.ledger.tasks()
+        running = []
+        for task in tasks:
+            if task.terminal:
+                continue
+            activity = self.activity.get(task.id)
+            started = activity.started_at if activity else task.created_at
+            item = {
+                "task_id": task.id,
+                "title": task.title,
+                "kind": task.kind,
+                "state": task.state,
+                "elapsed_seconds": round(max(0.0, now - started)),
+                "current_step": stepped(activity, label),
+                "waiting_for_approval": waiting.get(task.id),
+            }
+            if activity is not None:
+                item["tools_run"] = activity.tools_run
+                if activity.subagents_started:
+                    item["parallel_parts"] = {
+                        "started": activity.subagents_started,
+                        "finished": activity.subagents_finished,
+                        "failed": activity.subagents_failed,
+                    }
+            running.append(item)
+        recent = []
+        for task in sorted(
+            (task for task in tasks if task.terminal), key=ended_at, reverse=True
+        ):
+            if task.outcome is None:
+                continue
+            recent.append(
+                {
+                    "task_id": task.id,
+                    "title": task.title,
+                    "outcome": task.outcome.kind,
+                    "summary": task.outcome.summary,
+                    "ended_seconds_ago": round(max(0.0, now - ended_at(task))),
+                    "told_user": task.spoken_at is not None,
+                }
+            )
+            if len(recent) == RECENT_KEPT:
+                break
+        jobs = sorted(
+            (job for job in await self.ledger.jobs() if job.enabled),
+            key=lambda job: job.next_at,
+        )
+        return {
+            "running": running,
+            "scheduled": [
+                {
+                    "job_id": job.id,
+                    "title": job.title,
+                    "next_run": when_text(job.next_at, now, zone),
+                    "repeats_every_seconds": job.every_seconds,
+                }
+                for job in jobs
+            ],
+            "recent": recent,
+        }
+
+
+def stepped(activity: Activity | None, label: Callable[[str], str]) -> str | None:
+    if activity is None:
+        return None
+    if not activity.step:
+        return "Getting started"
+    if activity.in_flight:
+        return label(activity.step)
+    return "Going over what it found"
+
+
+def ended_at(task: Task) -> float:
+    for event in reversed(task.history):
+        if event.event == task.state:
+            return event.at
+    return task.updated_at

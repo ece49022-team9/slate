@@ -13,6 +13,7 @@ from slate.tasks.ledger import LedgerError, MootError
 from slate.tasks.records import REQUEST_LIMIT, SUMMARY_LIMIT, TITLE_LIMIT
 from slate.tasks.service import Tasks
 from slate.voice.routes import require_current
+from slate.voice.session import tool_fields
 
 logger = logging.getLogger("slate.tasks.api")
 router = APIRouter(tags=["tasks"])
@@ -158,6 +159,25 @@ async def set_home(
         "time_zone": place.time_zone,
         "note": f"Saved. Slate's home is now {place.label}. Tell the user in a few "
         "words, and if that is not the place they meant, ask which one.",
+    }
+
+
+def step_label(tool: str) -> str:
+    return tool_fields(tool).get("label", "Using a tool")
+
+
+@router.get("/tasks/status")
+async def task_status(service: Service, token: Scoped) -> dict:
+    try:
+        status = await service.status(token, step_label)
+    except LedgerError as error:
+        raise HTTPException(409, str(error)) from error
+    return {
+        **status,
+        "note": "These are Slate's own records. Answer only from them: a running "
+        "task is not done yet, a task waiting for approval needs the user's OK, "
+        "only a finished outcome means it worked, and unverified means Slate "
+        "could not confirm it worked.",
     }
 
 
