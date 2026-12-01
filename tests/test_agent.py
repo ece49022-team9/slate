@@ -12,7 +12,8 @@ from unittest.mock import AsyncMock, Mock, patch
 
 import httpx
 from slate.agent import runtime as agent_runtime
-from slate.agent.agent import Agent
+from slate.agent.agent import INSTRUCTIONS, Agent
+from slate.tasks.service import TASK_INSTRUCTIONS
 from slate.voice.session import Hello, VoiceSession, reads_only, tool_fields
 from slate.voice.turn import Turn
 
@@ -676,6 +677,22 @@ class AgentRuntimeTests(unittest.TestCase):
             tool_fields("mcp_slate_device_list_tasks"),
             {"label": "Checking on your tasks"},
         )
+
+    def test_instructions_send_status_questions_to_the_ledger(self):
+        for phrase in (
+            "call list_tasks with the turn's scope",
+            "answer only from what it returns",
+            "never say something is done unless it shows finished",
+            "run those lookups in parallel with delegate_task",
+        ):
+            self.assertIn(phrase, INSTRUCTIONS)
+        for phrase in (
+            "run them at once with one delegate_task call",
+            "never in the background",
+            "Name every part that failed or could not be reached",
+            "never present partial results as complete",
+        ):
+            self.assertIn(phrase, TASK_INSTRUCTIONS)
 
     def test_profile_installs_the_plugin_that_joins_subagents_in_the_run(self):
         with (

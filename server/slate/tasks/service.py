@@ -41,7 +41,12 @@ TASK_INSTRUCTIONS = (
     "value you read back. Slate checks that quote against your tool results and "
     "tells the user the task is unconfirmed if it does not match. Read-only work "
     "that needed no tool may leave evidence empty. If you could not "
-    "finish, report failed and say why in the summary. Then end with the same "
+    "finish, report failed and say why in the summary. When the task has "
+    "several independent read-only lookups, run them at once with one "
+    "delegate_task call, one goal per lookup with everything it needs, never in "
+    "the background, then combine the results. Name every part that failed or "
+    "could not be reached in the summary and never present partial results as "
+    "complete. Keep the summary under 500 characters. Then end with the same "
     "summary as your final answer. Write plain sentences with no markdown, links "
     "or web addresses."
 )
