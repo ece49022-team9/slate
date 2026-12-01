@@ -24,6 +24,12 @@ export default function App() {
   const [where, setWhere] = useState(() => route(location.hash))
 
   useEffect(() => {
+    const signedOut = () => setSignedIn(false)
+    window.addEventListener('slate-signed-out', signedOut)
+    return () => window.removeEventListener('slate-signed-out', signedOut)
+  }, [])
+
+  useEffect(() => {
     const changed = () => setWhere(route(location.hash))
     window.addEventListener('hashchange', changed)
     return () => window.removeEventListener('hashchange', changed)

@@ -39,6 +39,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
+  if (response.status === 401 && path !== '/owner/session') window.dispatchEvent(new Event('slate-signed-out'))
   if (!response.ok) {
     let message = response.statusText
     try {
