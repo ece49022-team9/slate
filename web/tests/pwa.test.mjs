@@ -1,0 +1,146 @@
+import assert from 'node:assert/strict'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import test from 'node:test'
+import vm from 'node:vm'
+import { extractInvite } from '../src/pwa.ts'
+import { renderServiceWorker } from '../vite.config.ts'
+
+const WEB_ROOT = join(import.meta.dirname, '..')
+const DIST = join(WEB_ROOT, 'dist')
+
+test('extractInvite handles full URLs, query params, hash fragments, and raw codes', () => {
+  assert.equal(extractInvite('https://slate.example/#invite=abc123_XYZ'), 'abc123_XYZ')
+  assert.equal(extractInvite('https://slate.example/?invite=q987'), 'q987')
+  assert.equal(extractInvite('#invite=hashonly'), 'hashonly')
+  assert.equal(extractInvite('  rawToken42  '), 'rawToken42')
+  assert.equal(extractInvite('   '), '')
+})
+
+test('generated service worker purges stale caches, skips /api, and falls back offline on navigate', async () => {
+  const source = renderServiceWorker('v2hash123456', ['/', '/index.html', '/assets/app-v2.js'])
+  const listeners = new Map()
+  const stores = new Map([
+    ['slate-shell-old000000000', new Map()],
+  ])
+  let skipped = false
+  let claimed = false
+  let networkOnline = true
+
+  const makeCache = map => ({
+    async addAll(urls) {
+      for (const u of urls) map.set(u, { ok: true, status: 200, type: 'basic', url: u, clone() { return this } })
+    },
+    async put(req, res) {
+      const key = typeof req === 'string' ? req : new URL(req.url).pathname
+      map.set(key, res)
+    },
+  })
+
+  const context = {
+    URL,
+    self: {
+      location: { origin: 'https://slate.test' },
+      addEventListener(name, fn) { listeners.set(name, fn) },
+      skipWaiting() { skipped = true },
+      clients: { async claim() { claimed = true } },
+    },
+    caches: {
+      async open(name) {
+        if (!stores.has(name)) stores.set(name, new Map())
+        return makeCache(stores.get(name))
+      },
+      async keys() { return [...stores.keys()] },
+      async delete(name) { return stores.delete(name) },
+      async match(req) {
+        const key = typeof req === 'string' ? req : new URL(req.url).pathname
+        for (const map of stores.values()) {
+          if (map.has(key)) return map.get(key)
+        }
+        return undefined
+      },
+    },
+    async fetch(req) {
+      if (!networkOnline) throw new Error('offline')
+      const url = typeof req === 'string' ? req : req.url
+      return { ok: true, status: 200, type: 'basic', url, fromNetwork: true, clone() { return this } }
+    },
+  }
+  vm.runInNewContext(source, context)
+
+  let pending
+  listeners.get('install')({ waitUntil(p) { pending = p } })
+  await pending
+  assert.equal(stores.has('slate-shell-v2hash123456'), true)
+
+  listeners.get('activate')({ waitUntil(p) { pending = p } })
+  await pending
+  assert.equal(stores.has('slate-shell-old000000000'), false)
+  assert.equal(claimed, true)
+
+  listeners.get('message')({ data: { type: 'SKIP_WAITING' } })
+  assert.equal(skipped, true)
+
+  let responded = null
+  listeners.get('fetch')({
+    request: { method: 'GET', url: 'https://slate.test/api/devices', mode: 'cors' },
+    respondWith(p) { responded = p },
+  })
+  assert.equal(responded, null)
+
+  responded = null
+  listeners.get('fetch')({
+    request: { method: 'GET', url: 'https://slate.test/', mode: 'navigate' },
+    respondWith(p) { responded = p },
+  })
+  const freshHtml = await responded
+  assert.equal(freshHtml.fromNetwork, true)
+
+  networkOnline = false
+  responded = null
+  listeners.get('fetch')({
+    request: { method: 'GET', url: 'https://slate.test/', mode: 'navigate' },
+    respondWith(p) { responded = p },
+  })
+  const offlineHtml = await responded
+  assert.equal(offlineHtml.ok, true)
+
+  responded = null
+  listeners.get('fetch')({
+    request: { method: 'GET', url: 'https://slate.test/assets/app-v2.js', mode: 'no-cors' },
+    respondWith(p) { responded = p },
+  })
+  const cachedAsset = await responded
+  assert.equal(cachedAsset.ok, true)
+})
+
+test('built PWA artifacts include valid manifest, icons, viewport-fit, and precached assets', () => {
+  assert.equal(existsSync(join(DIST, 'index.html')), true)
+  assert.equal(existsSync(join(DIST, 'manifest.webmanifest')), true)
+  assert.equal(existsSync(join(DIST, 'sw.js')), true)
+
+  const html = readFileSync(join(DIST, 'index.html'), 'utf8')
+  assert.match(html, /viewport-fit=cover/)
+  assert.match(html, /rel="manifest" href="\/manifest\.webmanifest"/)
+  assert.match(html, /rel="apple-touch-icon"/)
+  assert.match(html, /prefers-color-scheme: dark/)
+
+  const manifest = JSON.parse(readFileSync(join(DIST, 'manifest.webmanifest'), 'utf8'))
+  assert.equal(manifest.display, 'standalone')
+  assert.equal(manifest.name, 'Slate')
+  const purposes = manifest.icons.map(icon => `${icon.sizes}:${icon.purpose}`)
+  assert.ok(purposes.includes('192x192:any'))
+  assert.ok(purposes.includes('512x512:any'))
+  assert.ok(purposes.includes('512x512:maskable'))
+  for (const icon of manifest.icons) {
+    const file = join(DIST, icon.src.replace(/^\//, ''))
+    assert.equal(existsSync(file), true, `Missing icon ${icon.src}`)
+    assert.ok(statSync(file).size > 500, `Icon too small: ${icon.src}`)
+  }
+
+  const sw = readFileSync(join(DIST, 'sw.js'), 'utf8')
+  assert.match(sw, /const CACHE_NAME = "slate-shell-[0-9a-f]{12}"/)
+  for (const asset of readdirSync(join(DIST, 'assets'))) {
+    assert.ok(sw.includes(`/assets/${asset}`), `sw.js missing precache entry for /assets/${asset}`)
+  }
+})
