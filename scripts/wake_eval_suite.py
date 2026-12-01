@@ -36,6 +36,18 @@ def stretch_pcm(pcm: np.ndarray, rate: float) -> np.ndarray:
     )
 
 
+def hf_shelf_float(pcm: np.ndarray, cut_db: float, f0: float = 3200.0) -> np.ndarray:
+    if abs(cut_db) < 1e-3 or len(pcm) < 32:
+        return pcm.astype(np.float64)
+    arr = pcm.astype(np.float64)
+    n = len(arr)
+    spec = np.fft.rfft(arr)
+    freqs = np.fft.rfftfreq(n, 1.0 / 16000.0)
+    weight = 1.0 / (1.0 + (freqs / f0) ** 2)
+    gain_lin = 10.0 ** ((cut_db * (1.0 - weight)) / 20.0)
+    return np.fft.irfft(spec * gain_lin, n)
+
+
 def apply_board_channel(
     clean_pcm: np.ndarray,
     rir_norm: np.ndarray,
@@ -250,9 +262,13 @@ def eval_heldout_and_stress(
             stress_hits += int(heard)
             stress_total += 1
 
+    heldout_cap_wakes = {"wake_02.wav", "wake_07.wav", "wake_13.wav", "wake_15.wav"}
+    heldout_cap_decoys = {"decoy_01.wav", "decoy_03.wav", "decoy_06.wav"}
     cap_wakes = sorted(board_capture_dir.glob("wake_*.wav"))
     cap_decoys = sorted(board_capture_dir.glob("decoy_*.wav"))
     cap_w_hits = 0
+    cap_ho_w_hits = 0
+    cap_ho_w_n = 0
     for p in cap_wakes:
         raw = read_wav_int16(p)
         padded = np.concatenate(
@@ -260,7 +276,12 @@ def eval_heldout_and_stress(
         )
         h_ok, _, _ = run_pcm_clip(host, padded, step_ms, mic_gain_scale)
         cap_w_hits += int(h_ok)
+        if p.name in heldout_cap_wakes:
+            cap_ho_w_hits += int(h_ok)
+            cap_ho_w_n += 1
     cap_d_hits = 0
+    cap_ho_d_hits = 0
+    cap_ho_d_n = 0
     for p in cap_decoys:
         raw = read_wav_int16(p)
         padded = np.concatenate(
@@ -268,6 +289,9 @@ def eval_heldout_and_stress(
         )
         h_ok, _, _ = run_pcm_clip(host, padded, step_ms, mic_gain_scale)
         cap_d_hits += int(h_ok)
+        if p.name in heldout_cap_decoys:
+            cap_ho_d_hits += int(h_ok)
+            cap_ho_d_n += 1
 
     decoy_safety_margin = (
         min(wake_avgs, default=0) - max(decoy_avgs, default=255)
@@ -283,7 +307,104 @@ def eval_heldout_and_stress(
         "stress96_recall": round(stress_hits / max(1, stress_total), 4),
         "capture16_recall": round(cap_w_hits / max(1, len(cap_wakes)), 4),
         "capture8_decoy_far": round(cap_d_hits / max(1, len(cap_decoys)), 4),
+        "capture_heldout4_recall": round(cap_ho_w_hits / max(1, cap_ho_w_n), 4),
+        "capture_heldout3_decoy_far": round(cap_ho_d_hits / max(1, cap_ho_d_n), 4),
     }
+
+
+def eval_board_stream_64(
+    host: ReplayHost,
+    manifest_path: Path,
+    board_capture_dir: Path,
+    step_ms: int,
+    mic_gain_scale: float = 1.0,
+) -> dict:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "wake_board_test_plan", ROOT / "scripts/wake_board_test.py"
+    )
+    assert spec is not None and spec.loader is not None
+    bt_mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bt_mod)
+    trials_plan = bt_mod.plan(4)
+
+    clips_dir = manifest_path.parent
+    rir = (
+        read_wav_int16(board_capture_dir / "board_rir.wav").astype(np.float64) / 32768.0
+    )
+    rir_norm = rir / (math.sqrt(float(np.sum(rir * rir))) + 1e-12)
+    noise_pool = read_wav_int16(board_capture_dir / "board_noise.wav").astype(
+        np.float64
+    )
+    hop_n = step_ms * 16
+
+    regimes = {
+        "nominal": (-23.0, -4.0),
+        "muffled": (-25.0, -9.0),
+    }
+    out: dict = {}
+    for name, (ch_gain_db, hf_cut_db) in regimes.items():
+        rng = np.random.default_rng(42)
+        gain = (10.0 ** (ch_gain_db / 20.0)) * mic_gain_scale
+        chunks = [noise_pool[:32000].copy()]
+        spans = []
+        cursor = 32000
+        for t in trials_plan:
+            src = read_wav_int16(clips_dir / t.file).astype(np.float64)
+            conv = hf_shelf_float(np.convolve(src, rir_norm), hf_cut_db) * gain
+            settle = int(1.9 * 16000)
+            pause = int(0.35 * 16000)
+            seg_len = len(conv) + settle + pause
+            off = int(rng.integers(0, max(1, len(noise_pool))))
+            bg = np.tile(np.roll(noise_pool, off), (seg_len // len(noise_pool)) + 2)[
+                :seg_len
+            ].copy()
+            bg[: len(conv)] += conv
+            chunks.append(bg)
+            spans.append((t, cursor // hop_n, (cursor + len(conv) + settle) // hop_n))
+            cursor += seg_len
+        full = np.clip(np.concatenate(chunks), -32768, 32767).astype(np.int16)
+        host.reset()
+        rep = host.replay_pcm(
+            [
+                (True, False, full[i : i + hop_n].tolist())
+                for i in range(0, len(full) - hop_n + 1, hop_n)
+            ]
+        )
+        wake_hits = 0
+        wake_scores = []
+        decoy_hits = 0
+        decoy_scores = []
+        sleigh_scores = []
+        forbidden = []
+        for t, h0, h1 in spans:
+            win = rep[h0:h1]
+            heard = any(r[5] for r in win)
+            sc = 255 if heard else max((r[4] for r in win), default=0)
+            if t.kind == "wake":
+                wake_hits += int(heard)
+                wake_scores.append(sc)
+            else:
+                decoy_hits += int(heard)
+                decoy_scores.append(sc)
+                if t.text in ("hey sleigh", "hey slay"):
+                    sleigh_scores.append(sc)
+                if heard and t.text in FORBIDDEN_DECOYS:
+                    forbidden.append(t.text)
+        out[f"stream_{name}_wake_recall"] = round(
+            wake_hits / max(1, len(wake_scores)), 4
+        )
+        out[f"stream_{name}_decoy_far"] = round(
+            decoy_hits / max(1, len(decoy_scores)), 4
+        )
+        out[f"stream_{name}_min_wake"] = round(min(wake_scores, default=0) / 255.0, 4)
+        out[f"stream_{name}_max_decoy"] = round(max(decoy_scores, default=0) / 255.0, 4)
+        out[f"stream_{name}_sleigh_max"] = round(
+            max(sleigh_scores, default=0) / 255.0, 4
+        )
+        out[f"stream_{name}_forbidden_hits"] = sorted(set(forbidden))
+    return out
 
 
 def eval_ambient_mmaps(
@@ -344,16 +465,12 @@ def estimate_board_cpu_pct(
     model_size: int,
     stride: int,
     step_ms: int,
-    frontend_us_per_hop: float = 605.0,
-    internal_ram_weights: bool | None = None,
+    frontend_us_per_hop: float = 550.0,
 ) -> float:
     hops_per_s = 1000.0 / step_ms
     inferences_per_s = hops_per_s / max(1, stride)
-    if internal_ram_weights is None:
-        internal_ram_weights = model_size <= 44000
-    weight_factor = 0.78 if internal_ram_weights else 1.0
-    size_ratio = model_size / 61496.0
-    est_infer_us = (420.0 + 2240.0 * size_ratio) * weight_factor
+    size_ratio = model_size / 61808.0
+    est_infer_us = 3230.0 * size_ratio
     total_us_per_s = hops_per_s * frontend_us_per_hop + inferences_per_s * est_infer_us
     return round(100.0 * total_us_per_s / 1_000_000.0, 2)
 
@@ -370,7 +487,7 @@ def main() -> None:
     parser.add_argument("--warmup", type=int)
     parser.add_argument("--step-ms", type=int)
     parser.add_argument("--mic-gain-scale", type=float, default=1.0)
-    parser.add_argument("--frontend-us", type=float, default=605.0)
+    parser.add_argument("--frontend-us", type=float, default=550.0)
     parser.add_argument(
         "--trace", type=Path, default=ROOT / ".local/sprint3/wake-feature-trace.jsonl"
     )
@@ -421,6 +538,9 @@ def main() -> None:
         held = eval_heldout_and_stress(
             host, args.clips, args.board_capture, step_ms, args.mic_gain_scale
         )
+        stream64 = eval_board_stream_64(
+            host, args.clips, args.board_capture, step_ms, args.mic_gain_scale
+        )
         ambient = (
             None
             if args.skip_ambient
@@ -435,20 +555,50 @@ def main() -> None:
         step_ms,
         frontend_us_per_hop=args.frontend_us,
     )
+    board_domain_margin = round(
+        min(
+            live["live_min_wake_score"],
+            stream64["stream_nominal_min_wake"],
+            stream64["stream_muffled_min_wake"],
+        )
+        - max(
+            live["live_max_decoy_score"],
+            stream64["stream_nominal_max_decoy"],
+            stream64["stream_muffled_max_decoy"],
+        ),
+        4,
+    )
     composite_recall = round(
-        0.5 * live["live_wake_recall"] + 0.5 * held["heldout24_recall"], 4
+        (
+            live["live_wake_recall"]
+            + held["heldout24_recall"]
+            + stream64["stream_nominal_wake_recall"]
+            + stream64["stream_muffled_wake_recall"]
+        )
+        / 4.0,
+        4,
     )
     ambient_ok = ambient is None or ambient["ambient_faph"] <= 0.50
     gates_pass = (
         live["arena_used"] <= BOARD_ARENA_LIMIT
-        and est_cpu < 20.0
-        and live["live_wake_recall"] >= 0.875
+        and est_cpu <= 16.0
+        and live["live_wake_recall"] >= 0.958
         and live["live_decoy_far"] == 0.0
         and not live["live_forbidden_hits"]
-        and held["heldout24_recall"] >= 0.85
+        and held["heldout24_recall"] >= 0.958
         and held["heldout40_decoy_far"] <= 0.025
         and not held["heldout_forbidden_hits"]
         and held["talk_false_accepts"] == 0
+        and held["capture16_recall"] >= 0.9375
+        and held["capture8_decoy_far"] == 0.0
+        and held["capture_heldout4_recall"] >= 0.75
+        and held["capture_heldout3_decoy_far"] == 0.0
+        and stream64["stream_nominal_wake_recall"] >= 0.958
+        and stream64["stream_nominal_decoy_far"] == 0.0
+        and not stream64["stream_nominal_forbidden_hits"]
+        and stream64["stream_muffled_wake_recall"] >= 0.916
+        and stream64["stream_muffled_decoy_far"] == 0.0
+        and not stream64["stream_muffled_forbidden_hits"]
         and ambient_ok
     )
 
@@ -465,10 +615,12 @@ def main() -> None:
             "lane1_estimated_cpu_pct": est_cpu,
             "lane2_composite_recall": composite_recall,
             "lane3_decoy_safety_margin": held["decoy_safety_margin"],
+            "board_domain_margin": board_domain_margin,
             "lane4_stress96_recall": held["stress96_recall"],
             "all_gates_pass": gates_pass,
         },
         "live_trace": live,
+        "board_stream_64": stream64,
         "heldout_and_stress": held,
         "ambient_18h": ambient,
         "seconds": round(time.time() - started, 2),
