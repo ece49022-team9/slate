@@ -8,7 +8,7 @@ from slate.screen import assets, eyes
 from slate.screen.draw import H, W
 from slate.screen.fixtures import SCENES
 from slate.screen.host import Host
-from slate.screen.screens import MARGIN, PAD, Outcome, Scene, render
+from slate.screen.screens import HINTS, MARGIN, PAD, Outcome, Scene, render
 
 HOST: Host | None = None
 PHASES = [0, 17, 30, 45, 60, 89, 101]
@@ -149,7 +149,7 @@ OUTCOMES = st.builds(
 def scenes(draw) -> Scene:
     content = draw(st.sampled_from(["", "", "note", "outcome", "card", "timer"]))
     scene = Scene(
-        state=draw(st.integers(0, 5)),
+        state=draw(st.integers(0, 6)),
         link=draw(st.sampled_from(["online", "online", "no_wifi", "no_cloud"])),
         mic_live=draw(st.booleans()),
         color=draw(st.one_of(st.none(), st.integers(0, 0xFFFFFF))),
@@ -170,6 +170,10 @@ def scenes(draw) -> Scene:
         tasks=draw(st.integers(0, 3)),
         glance=draw(st.one_of(st.none(), GLANCES)),
         timer=draw(st.one_of(st.none(), TIMERS)),
+        follow_ms=draw(st.sampled_from([0, 5000, 8000, 65000])),
+        follow_elapsed=draw(st.integers(0, 70_000)),
+        hint=draw(st.sampled_from(HINTS)),
+        hint_elapsed=draw(st.sampled_from([0, 1, 1999, 2000, 5000])),
     )
     if scene.color is None:
         scene = replace(scene, radius=27.0)

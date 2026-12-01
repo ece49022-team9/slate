@@ -32,6 +32,7 @@ constexpr uint16_t IDLE_COLOR = rgb(0xE9EDF3);
 constexpr uint16_t LISTEN_COLOR = rgb(0x2FD3E8);
 constexpr uint16_t THINK_COLOR = rgb(0x9B7BFF);
 constexpr uint16_t SPEAK_COLOR = rgb(0xFFC13B);
+constexpr uint16_t FOLLOW_COLOR = rgb(0x8AB4FF);
 constexpr uint16_t DONE_COLOR = rgb(0x3DDC84);
 constexpr uint16_t FAIL_COLOR = rgb(0xFF5A5F);
 constexpr uint16_t STUCK_COLOR = rgb(0xFF9F1C);
@@ -100,6 +101,7 @@ const Look IDLE_LOOK{"READY", IDLE_COLOR, IDLE_COLOR, TFT_EYES_NEUTRAL, false};
 const Look LISTEN_LOOK{"LISTENING", LISTEN_COLOR, LISTEN_COLOR, TFT_EYES_ATTENTIVE, false};
 const Look THINK_LOOK{"THINKING", THINK_COLOR, THINK_COLOR, TFT_EYES_CURIOUS, false};
 const Look SPEAK_LOOK{"SPEAKING", SPEAK_COLOR, SPEAK_COLOR, TFT_EYES_EXCITED, false};
+const Look FOLLOW_LOOK{"GO AHEAD", FOLLOW_COLOR, FOLLOW_COLOR, TFT_EYES_ATTENTIVE, false};
 const Look ERROR_LOOK{"ERROR", STUCK_COLOR, STUCK_COLOR, TFT_EYES_SCARED, false};
 const Look DONE_LOOK{"DONE", DONE_COLOR, DONE_COLOR, TFT_EYES_HAPPY, false};
 const Look FAIL_LOOK{"DIDN'T WORK", FAIL_COLOR, FAIL_COLOR, TFT_EYES_SAD, false};
@@ -913,10 +915,13 @@ struct Scene {
   int eye_pin_since;
   int eye_pin_from;
   int expression;
+  DisplayHint hint;
+  uint32_t follow_remaining;
+  uint32_t follow_total;
 };
 
 struct RingSpec {
-  enum Type : uint8_t { NONE, THINKING, JOINING, PROGRESS } type;
+  enum Type : uint8_t { NONE, THINKING, JOINING, PROGRESS, FOLLOW } type;
   uint32_t remaining;
   uint32_t total;
 };
@@ -1032,6 +1037,12 @@ struct Screen {
       b.arc(layout.cx, layout.cy, radius, thickness, -1440, 5760, TRACK, false, 0);
       int sweep = int((5760ull * spec.remaining) / std::max<uint32_t>(spec.total, 1));
       if (sweep) b.arc(layout.cx, layout.cy, radius, thickness, -1440, sweep, SPEAK_COLOR, false, 0);
+    } else if (spec.type == RingSpec::FOLLOW) {
+      int sweep = int((5760ull * spec.remaining) / std::max<uint32_t>(spec.total, 1));
+      if (sweep) {
+        b.arc(layout.cx, layout.cy, math.core + 9.0f * math.scale, 2.0f * math.scale, -1440, sweep,
+              FOLLOW_COLOR, false, 0);
+      }
     }
   }
 
@@ -1077,8 +1088,26 @@ struct Screen {
     }
   }
 
+  const char* hint_text() const {
+    switch (s.hint) {
+      case DisplayHint::HOLD_TO_TALK: return "Hold to talk";
+      case DisplayHint::DOUBLE_TO_UNMUTE: return "Double press to unmute";
+      case DisplayHint::OFFLINE: return "No connection";
+      case DisplayHint::POWER_OFF: return "Release to stay on";
+      case DisplayHint::NOT_APPROVED: return "Not approved";
+      default: return nullptr;
+    }
+  }
+
+  RingSpec follow_ring() const { return {RingSpec::FOLLOW, s.follow_remaining, s.follow_total}; }
+
   void stage(const Look& look, const char* sub, const char* sub2, uint16_t sub_color,
              RingSpec spec = {}, bool hollow = false, float dim = 1.0f) {
+    if (const char* hint = hint_text()) {
+      sub = hint;
+      sub2 = nullptr;
+      sub_color = TEXT;
+    }
     orb(STAGE, look, spec, hollow, dim);
     word(W / 2, STAGE_WORD_TOP, look.word, look.word_color, W - 2 * MARGIN);
     int top = STAGE_SUB_TOP;
@@ -1100,12 +1129,17 @@ struct Screen {
 
   void rail(const Look& look, RingSpec spec = {}) {
     orb(RAIL, look, spec);
+    const char* hint = hint_text();
+    char shout[32];
+    if (hint) upper(shout, sizeof(shout), hint);
+    const char* word = hint ? shout : look.word;
+    const uint16_t color = hint ? TEXT : look.word_color;
     const char* lines[4];
     unsigned lengths[4];
-    unsigned count = b.wrap(TFT_FONT_PIXEL, look.word, W - MARGIN - RAIL_WORD_X, 2, lines, lengths, 4);
+    unsigned count = b.wrap(TFT_FONT_PIXEL, word, W - MARGIN - RAIL_WORD_X, 2, lines, lengths, 4);
     const int top = RAIL.cy - 8 * int(count);
     for (unsigned i = 0; i < count; ++i) {
-      b.text(TFT_FONT_PIXEL, RAIL_WORD_X, top + 16 * int(i), lines[i], lengths[i], look.word_color);
+      b.text(TFT_FONT_PIXEL, RAIL_WORD_X, top + 16 * int(i), lines[i], lengths[i], color);
     }
   }
 
@@ -1171,6 +1205,8 @@ struct Screen {
       }
     } else if (s.state == SLATE_ERROR) {
       stage(ERROR_LOOK, "Something went wrong", "Press the button to try again", TEXT2);
+    } else if (s.state == SLATE_FOLLOW) {
+      stage(FOLLOW_LOOK, "Ask a follow-up", "No need to say \"Hey Slate\"", TEXT2, follow_ring());
     } else {
       stage(IDLE_LOOK, "Say \"Hey Slate\"", "or press the button", TEXT2);
     }
@@ -1186,6 +1222,7 @@ struct Screen {
   }
 
   const Look& content_look() const {
+    if (s.state == SLATE_FOLLOW) return FOLLOW_LOOK;
     if (s.config.outcome != TurnOutcome::NONE) return outcome_look();
     if (s.content == Content::CARD && s.extras->card.kind == CardKind::CONFIRM) return CONFIRM_LOOK;
     switch (s.state) {
@@ -1513,7 +1550,9 @@ struct Screen {
       const Look& look = content_look();
       RingSpec spec{};
       const bool timer_shown = s.content == Content::CARD && s.extras->card.kind == CardKind::TIMER;
-      if (timer_shown) {
+      if (s.state == SLATE_FOLLOW) {
+        spec = follow_ring();
+      } else if (timer_shown) {
         spec = {RingSpec::PROGRESS, s.timer_remaining, std::max<uint32_t>(1, s.extras->timer_card.total_s)};
       } else if (&look == &THINK_LOOK) {
         spec = {RingSpec::THINKING, 0, 0};
@@ -1597,6 +1636,9 @@ void make_scene(Scene& s, SlateState state, uint32_t frame, const DisplayExtras&
                   months[local.tm_mon % 12], local.tm_mday);
   }
   const uint64_t now = display_ms();
+  s.hint = display_hint_shown(s.config, now);
+  s.follow_remaining = display_follow_remaining(s.config, now);
+  s.follow_total = s.config.follow_total_ms;
   s.timer_remaining = 0;
   if (extras.timer) {
     uint64_t elapsed = elapsed_s(now, extras.timer_ms);

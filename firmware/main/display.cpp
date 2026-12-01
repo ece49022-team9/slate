@@ -10,6 +10,7 @@
 #include "freertos/FreeRTOS.h"
 #include "display.h"
 #include "display_card.h"
+#include "display_tft.h"
 #if __has_include("esp_timer.h")
 #include "esp_timer.h"
 #endif
@@ -26,7 +27,11 @@ static std::atomic<int> pinned_link{-1};
 static std::atomic<int64_t> pinned_device{-1};
 static portMUX_TYPE config_lock = portMUX_INITIALIZER_UNLOCKED;
 static constexpr DisplayConfig resting{false, 0xffffff, 27.0f, "", 0, LinkStatus::NO_WIFI,
-                                       TurnOutcome::NONE, false, false, 0};
+                                       TurnOutcome::NONE, false, false, 0, DisplayHint::NONE,
+                                       0, 0, 0};
+static constexpr uint32_t FOLLOW_GUARD_MS = 300;
+static constexpr uint32_t HINT_MS = 2000;
+static constexpr uint16_t FOLLOW_565 = 0x8dbf;
 static DisplayConfig config = resting;
 
 static void forget_turn();
@@ -96,6 +101,34 @@ void display_set_approval(bool pending) {
   portEXIT_CRITICAL(&config_lock);
 }
 
+void display_set_follow(uint32_t window_ms) {
+  const uint64_t now = display_ms();
+  portENTER_CRITICAL(&config_lock);
+  config.follow_ms = now;
+  config.follow_total_ms = FOLLOW_GUARD_MS + window_ms;
+  revision.fetch_add(1);
+  portEXIT_CRITICAL(&config_lock);
+}
+
+void display_set_hint(DisplayHint hint) {
+  const uint64_t now = display_ms();
+  portENTER_CRITICAL(&config_lock);
+  config.hint = hint;
+  config.hint_ms = now;
+  revision.fetch_add(1);
+  portEXIT_CRITICAL(&config_lock);
+}
+
+uint32_t display_follow_remaining(const DisplayConfig& settings, uint64_t now) {
+  const uint64_t elapsed = now > settings.follow_ms ? now - settings.follow_ms : 0;
+  return settings.follow_total_ms > elapsed ? uint32_t(settings.follow_total_ms - elapsed) : 0;
+}
+
+DisplayHint display_hint_shown(const DisplayConfig& settings, uint64_t now) {
+  if (settings.hint == DisplayHint::NONE || now < settings.hint_ms) return DisplayHint::NONE;
+  return now - settings.hint_ms < HINT_MS ? settings.hint : DisplayHint::NONE;
+}
+
 void display_clear() {
   portENTER_CRITICAL(&config_lock);
   reset_turn_look();
@@ -119,12 +152,12 @@ void display_set_state(SlateState state) {
   if (current_state.load() == state) return;
   audio_level.store(0);
   speaker_level.store(0);
-  if (state == SLATE_LISTEN) {
-    portENTER_CRITICAL(&config_lock);
-    reset_turn_look();
-    portEXIT_CRITICAL(&config_lock);
-    forget_turn();
-  }
+  portENTER_CRITICAL(&config_lock);
+  config.hint = DisplayHint::NONE;
+  if (state != SLATE_FOLLOW) config.follow_total_ms = 0;
+  if (state == SLATE_LISTEN) reset_turn_look();
+  portEXIT_CRITICAL(&config_lock);
+  if (state == SLATE_LISTEN) forget_turn();
   current_state.store(state);
   revision.fetch_add(1);
 }
@@ -134,10 +167,21 @@ DisplayStatus display_status(SlateState state, const DisplayConfig& settings) {
   constexpr uint16_t SKY = 0x5d1f, MAGENTA = 0xf81f, WHITE = 0xffff, GREY = 0x8410;
   constexpr uint16_t CYAN = 0x07ff;
   DisplayStatus status{{"", 0}, {"", 0}, settings.mic_live};
+  const DisplayHint hint = display_hint_shown(settings, display_ms());
   if (settings.link == LinkStatus::NO_WIFI) status.link = {"Wi-Fi offline", RED};
   else if (settings.link == LinkStatus::NO_CLOUD) status.link = {"Cloud offline", RED};
   else if (settings.mic_live) status.link = {"Mic live", CYAN};
-  if (state == SLATE_MUTE) {
+  if (hint == DisplayHint::HOLD_TO_TALK) {
+    status.label = {"Hold to talk", WHITE};
+  } else if (hint == DisplayHint::DOUBLE_TO_UNMUTE) {
+    status.label = {"Double press: unmute", WHITE};
+  } else if (hint == DisplayHint::OFFLINE) {
+    status.label = {"No connection", RED};
+  } else if (hint == DisplayHint::POWER_OFF) {
+    status.label = {"Release to stay on", AMBER};
+  } else if (hint == DisplayHint::NOT_APPROVED) {
+    status.label = {"Not approved", WHITE};
+  } else if (state == SLATE_MUTE) {
     status.label = {"Mic muted", WHITE};
   } else if (settings.approval) {
     status.label = {"Hold to approve", AMBER};
@@ -157,6 +201,8 @@ DisplayStatus display_status(SlateState state, const DisplayConfig& settings) {
     status.label = {"Responding", YELLOW};
   } else if (state == SLATE_ERROR) {
     status.label = {"Error", MAGENTA};
+  } else if (state == SLATE_FOLLOW) {
+    status.label = {"Go ahead", FOLLOW_565};
   } else if (state == IDLE && settings.link == LinkStatus::ONLINE) {
     status.label = {"Ready", GREY};
   }
@@ -368,6 +414,8 @@ void display_set_tasks(uint8_t count) {
   });
 }
 
+void display_set_background(uint8_t running) { display_set_tasks(running); }
+
 void display_set_glance(const DisplayGlance& glance, uint32_t ttl_s) {
   const uint64_t now_ms = display_ms();
   publish([&](DisplayExtras& e) {
@@ -424,7 +472,7 @@ static_assert(layout.incremental || layout.text_center_y == layout.center_y);
 static_assert(layout.center_x + layout.orb_half < DISPLAY_WIDTH);
 static_assert(layout.band_tops[1] + 8 * layout.band_glyph <= layout.band_rows);
 static_assert(layout.band_tops[0] + 8 * layout.band_glyph <= layout.band_tops[1]);
-static_assert(19 * 6 * layout.band_glyph <= DISPLAY_WIDTH);
+static_assert(20 * 6 * layout.band_glyph <= DISPLAY_WIDTH);
 static_assert(layout.band_rows <= layout.text_top);
 
 struct Box {
@@ -557,6 +605,17 @@ static void draw_band(uint16_t* pixels, const DisplayStatus& status) {
   }
 }
 
+static void draw_follow_bar(uint16_t* pixels, const DisplayConfig& settings) {
+  const uint32_t remaining = display_follow_remaining(settings, display_ms());
+  if (!remaining || !settings.follow_total_ms) return;
+  const unsigned span = DISPLAY_WIDTH - 8;
+  const unsigned width = unsigned(uint64_t(span) * remaining / settings.follow_total_ms);
+  const unsigned left = (DISPLAY_WIDTH - width) / 2;
+  for (unsigned row = layout.band_rows; row < layout.band_rows + 2; ++row) {
+    std::fill_n(pixels + row * DISPLAY_WIDTH + left, width, FOLLOW_565);
+  }
+}
+
 static bool same_status(const DisplayStatus& a, const DisplayStatus& b) {
   return a.link.color == b.link.color && a.label.color == b.label.color &&
          !std::strcmp(a.link.text, b.link.text) && !std::strcmp(a.label.text, b.label.text);
@@ -568,11 +627,12 @@ unsigned display_render(SlateState state, uint32_t frame, uint16_t* pixels, bool
   static unsigned drawn_center = layout.center_y;
   static char drawn_text[sizeof(DisplayConfig::text)] = "";
   static DisplayStatus drawn_status{{"", 0}, {"", 0}, false};
-  constexpr uint16_t colors[] = {0xffff, 0x07e0, 0x0000, 0x001f, 0xffe0, 0xf81f};
+  constexpr uint16_t colors[] = {0xffff, 0x07e0, 0x0000, 0x001f, 0xffe0, 0xf81f, FOLLOW_565};
+  static_assert(sizeof(colors) / sizeof(colors[0]) == SLATE_FOLLOW + 1);
   DisplayConfig settings;
   display_snapshot(settings);
   const DisplayStatus status = display_status(state, settings);
-  const bool lit = static_cast<unsigned>(state) <= SLATE_ERROR && state != SLATE_MUTE;
+  const bool lit = static_cast<unsigned>(state) <= SLATE_FOLLOW && state != SLATE_MUTE;
   const char* text = lit ? settings.text : "";
   constexpr float tau = 6.283185307179586f;
   float level = state == SLATE_LISTEN ? audio_level.load() / 1000.0f : 0.0f;
@@ -622,6 +682,7 @@ unsigned display_render(SlateState state, uint32_t frame, uint16_t* pixels, bool
   if (half) draw_orb(pixels, center_y, half, lit, color, radius);
   if (!layout.incremental || band_changed) draw_band(pixels, status);
   if (!layout.incremental && text_changed) draw_text(pixels, text);
+  if (state == SLATE_FOLLOW) draw_follow_bar(pixels, settings);
   if (layout.incremental && text_changed) area.bottom = std::min(area.bottom, layout.text_top);
   if (area.left < area.right && area.top < area.bottom) {
     changed[count++] = {uint16_t(area.left), uint16_t(area.top), uint16_t(area.right - area.left),

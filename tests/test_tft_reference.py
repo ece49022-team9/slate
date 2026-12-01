@@ -2,8 +2,8 @@ import unittest
 from dataclasses import replace
 
 from slate.screen.draw import H, W
-from slate.screen.fixtures import SCENES
-from slate.screen.screens import MARGIN, PAD, render
+from slate.screen.fixtures import FOLLOW_SCENE, RING_MS, SCENES
+from slate.screen.screens import MARGIN, PAD, C, render
 
 
 def problems(canvas) -> list[str]:
@@ -42,6 +42,23 @@ class ReferenceLayoutTests(unittest.TestCase):
         for level in (0, 1000):
             canvas = render(replace(scene, level=level, state=1))
             self.assertEqual(problems(canvas), [])
+
+    def test_the_follow_ring_shrinks_smoothly_to_nothing(self):
+        ended = render(replace(FOLLOW_SCENE, follow_elapsed=RING_MS)).pixels()
+        counts = []
+        for elapsed in range(0, RING_MS + 1, RING_MS // 100):
+            shown = render(replace(FOLLOW_SCENE, follow_elapsed=elapsed)).pixels()
+            counts.append(int((shown != ended).sum()))
+        self.assertEqual(counts[-1], 0)
+        self.assertGreater(counts[0], 400)
+        self.assertEqual(counts, sorted(counts, reverse=True))
+        steps = [a - b for a, b in zip(counts, counts[1:], strict=False)]
+        self.assertLess(max(steps), counts[0] // 20)
+
+    def test_the_follow_ring_is_not_the_mic_cyan(self):
+        shown = render(SCENES["51-follow-50"]).pixels()
+        self.assertIn(C["follow"], shown)
+        self.assertNotIn(C["listen"], shown)
 
 
 if __name__ == "__main__":

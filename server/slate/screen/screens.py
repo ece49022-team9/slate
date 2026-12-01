@@ -15,6 +15,7 @@ PALETTE = {
     "listen": "#2FD3E8",
     "think": "#9B7BFF",
     "speak": "#FFC13B",
+    "follow": "#8AB4FF",
     "done": "#3DDC84",
     "fail": "#FF5A5F",
     "stuck": "#FF9F1C",
@@ -43,13 +44,24 @@ STRIP_H = 26
 RING = 3
 DEGREE = assets.DEGREE
 
-IDLE, LISTEN, MUTE, TRANSCRIBE, RESPOND, ERROR = range(6)
+IDLE, LISTEN, MUTE, TRANSCRIBE, RESPOND, ERROR, FOLLOW = range(7)
+FOLLOW_GUARD_MS = 300
+HINT_MS = 2000
+HINTS = ["", "hold_to_talk", "double_to_unmute", "offline", "power_off", "not_approved"]
+HINT_TEXT = {
+    "hold_to_talk": "Hold to talk",
+    "double_to_unmute": "Double press to unmute",
+    "offline": "No connection",
+    "power_off": "Release to stay on",
+    "not_approved": "Not approved",
+}
 
 LOOKS = {
     "idle": ("READY", "idle", None),
     "listen": ("LISTENING", "listen", None),
     "think": ("THINKING", "think", None),
     "speak": ("SPEAKING", "speak", None),
+    "follow": ("GO AHEAD", "follow", None),
     "error": ("ERROR", "stuck", "bang"),
     "done": ("DONE", "done", "check"),
     "fail": ("DIDN'T WORK", "fail", "x"),
@@ -69,6 +81,7 @@ STATE_LOOKS = {
     TRANSCRIBE: "think",
     RESPOND: "speak",
     ERROR: "error",
+    FOLLOW: "follow",
 }
 OUTCOME_LOOKS = {
     "completed": "done",
@@ -127,6 +140,10 @@ class Scene:
     glance: dict | None = None
     timer: dict | None = None
     tasks: int = 0
+    follow_ms: int = 0
+    follow_elapsed: int = 0
+    hint: str = ""
+    hint_elapsed: int = 0
 
 
 DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
@@ -411,8 +428,39 @@ def progress_ring(remaining: int, total: int):
     return draw
 
 
+def hint_text(scene: Scene) -> str:
+    if scene.hint and scene.hint_elapsed < HINT_MS:
+        return HINT_TEXT[scene.hint]
+    return ""
+
+
+def follow_ring(scene: Scene):
+    total = FOLLOW_GUARD_MS + scene.follow_ms
+    remaining = max(0, total - max(0, scene.follow_elapsed))
+
+    def draw(cv, layout, core, scale):
+        sweep = (5760 * remaining) // max(total, 1)
+        if sweep:
+            cv.arc(
+                layout["cx"],
+                layout["cy"],
+                F(core + F(F(9.0) * scale)),
+                F(F(2.0) * scale),
+                -1440,
+                sweep,
+                C["follow"],
+                assets.atan_table(),
+                tail=False,
+            )
+
+    return draw
+
+
 def stage(cv, scene: Scene, name: str, sub: str, sub2: str = "", sub_color=None, **orb):
     fs = fonts()
+    hint = hint_text(scene)
+    if hint:
+        sub, sub2, sub_color = hint, "", C["text"]
     word, _, _, word_color = look_of(name)
     draw_orb(cv, STAGE, scene, name, **orb)
     state_word(cv, W // 2, STAGE_WORD_TOP, word, word_color, W - 2 * MARGIN)
@@ -428,6 +476,9 @@ def stage(cv, scene: Scene, name: str, sub: str, sub2: str = "", sub_color=None,
 def rail(cv, scene: Scene, name: str, word: str | None = None, ring=None):
     w, _, _, word_color = look_of(name)
     draw_orb(cv, RAIL, scene, name, ring=ring)
+    hint = hint_text(scene)
+    if hint:
+        word, word_color = hint.upper(), C["text"]
     font = fonts()["pixel"]
     width = W - MARGIN - RAIL_WORD_X
     lines = wrap(font, word or w, width, 2)
@@ -512,11 +563,22 @@ def stage_screen(cv, scene: Scene):
         stage(
             cv, scene, "error", "Something went wrong", "Press the button to try again"
         )
+    elif scene.state == FOLLOW:
+        stage(
+            cv,
+            scene,
+            "follow",
+            "Ask a follow-up",
+            'No need to say "Hey Slate"',
+            ring=follow_ring(scene),
+        )
     else:
         stage(cv, scene, "idle", 'Say "Hey Slate"', "or press the button")
 
 
 def content_look(scene: Scene) -> str:
+    if scene.state == FOLLOW:
+        return "follow"
     if scene.outcome.kind != "none":
         return OUTCOME_LOOKS[scene.outcome.kind]
     if scene.content == "card" and scene.card and scene.card["kind"] == "confirm":
@@ -865,7 +927,9 @@ def render(scene: Scene) -> Canvas:
         name = content_look(scene)
         ring = None
         word = None
-        if scene.content == "card" and scene.card["kind"] == "timer":
+        if scene.state == FOLLOW:
+            ring = follow_ring(scene)
+        elif scene.content == "card" and scene.card["kind"] == "timer":
             ring = progress_ring(
                 scene.timer["remaining_s"], max(1, scene.timer["total_s"])
             )

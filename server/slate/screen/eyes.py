@@ -60,6 +60,7 @@ EXPRESSIONS = {
 STATE_EXPRESSIONS = {
     "idle": "neutral",
     "listen": "attentive",
+    "follow": "attentive",
     "think": "curious",
     "speak": "excited",
     "done": "happy",

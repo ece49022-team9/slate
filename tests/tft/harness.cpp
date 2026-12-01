@@ -54,6 +54,14 @@ int main() {
       display_set_state(SlateState(doc["state"] | 0));
       continue;
     }
+    if (!std::strcmp(op, "follow")) {
+      display_set_follow(doc["window_ms"] | 0u);
+      continue;
+    }
+    if (!std::strcmp(op, "hint")) {
+      display_set_hint(DisplayHint(doc["hint"] | 0));
+      continue;
+    }
     if (!std::strcmp(op, "parse")) {
       JsonVariantConst message = doc["message"];
       char why[64] = "";

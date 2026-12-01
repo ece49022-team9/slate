@@ -9,7 +9,7 @@ import numpy as np
 
 from slate.screen.assets import ROOT
 from slate.screen.draw import H, W
-from slate.screen.screens import Scene
+from slate.screen.screens import HINTS, Scene
 
 FIRMWARE = ROOT / "firmware/main"
 HARNESS = ROOT / "tests/tft/harness.cpp"
@@ -141,6 +141,12 @@ class HostRenderer:
 
     def state(self, state: int) -> None:
         self.send({"op": "state", "state": state})
+
+    def follow(self, window_ms: int) -> None:
+        self.send({"op": "follow", "window_ms": window_ms})
+
+    def hint(self, name: str) -> None:
+        self.send({"op": "hint", "hint": HINTS.index(name)})
 
     def parse(self, message: dict) -> tuple[str, str]:
         self.send({"op": "parse", "message": message})

@@ -49,6 +49,7 @@ HEAVY = [
     "12-confirm",
     "28-set-orb",
     "31-loudest",
+    "51-follow-50",
 ]
 SCOPE = [
     "The firmware is the TFT image's display code, display.cpp, display_tft.cpp, "

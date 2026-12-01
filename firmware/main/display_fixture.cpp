@@ -34,6 +34,15 @@ static TurnOutcome outcome_of(const char* name) {
   return TurnOutcome::NONE;
 }
 
+static DisplayHint hint_of(const char* name) {
+  if (!std::strcmp(name, "hold_to_talk")) return DisplayHint::HOLD_TO_TALK;
+  if (!std::strcmp(name, "double_to_unmute")) return DisplayHint::DOUBLE_TO_UNMUTE;
+  if (!std::strcmp(name, "offline")) return DisplayHint::OFFLINE;
+  if (!std::strcmp(name, "power_off")) return DisplayHint::POWER_OFF;
+  if (!std::strcmp(name, "not_approved")) return DisplayHint::NOT_APPROVED;
+  return DisplayHint::NONE;
+}
+
 static DisplayCard card_of(JsonVariantConst data) {
   DisplayCard card{};
   const char* kind = data["kind"] | "";
@@ -180,4 +189,9 @@ void display_fixture(JsonDocument& doc) {
   const bool noted = !std::strcmp(content, "note") || (doc["approval"] | false);
   display_set_text(noted ? (doc["note"] | "") : "");
   display_set_outcome(outcome_of(outcome["kind"] | "none"));
+  display_pin_ms(int64_t(now) - int64_t(doc["follow_elapsed"] | 0));
+  display_set_follow(doc["follow_ms"] | 0u);
+  display_pin_ms(int64_t(now) - int64_t(doc["hint_elapsed"] | 0));
+  display_set_hint(hint_of(doc["hint"] | ""));
+  display_pin_ms(now);
 }

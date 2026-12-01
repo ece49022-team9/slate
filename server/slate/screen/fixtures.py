@@ -2,6 +2,8 @@ from dataclasses import replace
 
 from slate.screen.screens import (
     ERROR,
+    FOLLOW,
+    FOLLOW_GUARD_MS,
     LISTEN,
     MUTE,
     RESPOND,
@@ -89,6 +91,10 @@ GLANCE = {
     "next": {"at": "5:00 PM", "title": "Senior design review"},
 }
 NOTE = "Gate B14 closes at 6:05 PM. Boarding group 3, seat 21C."
+WINDOW_MS = 5000
+QUESTION_WINDOW_MS = 8000
+RING_MS = FOLLOW_GUARD_MS + WINDOW_MS
+FOLLOW_SCENE = replace(BASE, state=FOLLOW, follow_ms=WINDOW_MS)
 
 SCENES = {
     "01-idle": BASE,
@@ -172,4 +178,33 @@ SCENES = {
     "28-set-orb": replace(BASE, color=0xFF8000, radius=45.0),
     "29-idle-no-status": Scene(),
     "30-timer-pill-speaking": replace(BASE, state=RESPOND, timer=TIMER),
+    "50-follow-0": FOLLOW_SCENE,
+    "51-follow-50": replace(FOLLOW_SCENE, follow_elapsed=RING_MS // 2),
+    "52-follow-90": replace(FOLLOW_SCENE, follow_elapsed=RING_MS * 9 // 10),
+    "53-follow-ended": replace(FOLLOW_SCENE, follow_elapsed=RING_MS),
+    "54-follow-question": replace(
+        FOLLOW_SCENE, follow_ms=QUESTION_WINDOW_MS, follow_elapsed=1234
+    ),
+    "55-follow-card": replace(
+        FOLLOW_SCENE,
+        follow_elapsed=RING_MS // 4,
+        content="card",
+        card=ANSWER,
+        outcome=Outcome("completed"),
+    ),
+    "56-hint-hold": replace(BASE, hint="hold_to_talk"),
+    "57-hint-unmute": replace(BASE, state=MUTE, hint="double_to_unmute"),
+    "58-hint-offline": replace(BASE, link="no_wifi", hint="offline"),
+    "59-hint-card": replace(
+        BASE, content="card", card=ANSWER, hint="hold_to_talk", hint_elapsed=1999
+    ),
+    "60-hint-unmute-card": replace(
+        BASE, state=MUTE, content="note", note=NOTE, hint="double_to_unmute"
+    ),
+    "61-hint-expired": replace(BASE, hint="hold_to_talk", hint_elapsed=2000),
+    "62-hint-power-off": replace(BASE, state=LISTEN, mic_live=True, hint="power_off"),
+    "63-hint-not-approved": replace(BASE, hint="not_approved"),
+    "64-hint-power-off-card": replace(
+        BASE, content="card", card=ANSWER, hint="power_off", hint_elapsed=500
+    ),
 }

@@ -16,6 +16,8 @@ struct TftText {
   bool framed;
 };
 
+uint32_t display_follow_remaining(const DisplayConfig& settings, uint64_t now);
+DisplayHint display_hint_shown(const DisplayConfig& settings, uint64_t now);
 void display_pin_level(int level);
 void display_pin_eyes(int since, int from);
 int display_expression_index(const char* name);
