@@ -1,0 +1,15 @@
+c01	complete	Bella	Tell me the weather for tomorrow morning.	
+c02	complete	Brian	Set a timer for ten minutes.	
+c03	complete	Lily	Remind me to call my sister when I get home.	
+c04	complete	Charlie	Turn the living room lights off.	
+c05	complete	Sarah	Add milk and eggs to my shopping list.	
+q01	question	Daniel	What time does the pharmacy close today?	
+q02	question	Jessica	How far is it from here to Chicago?	
+q03	question	Roger	Can you read me my next calendar event?	
+q04	question	River	What is seven plus five?	
+p01	pause	Bella	Remind me to buy...	coffee beans on the way home.
+p02	pause	Brian	Send a message to Alex and...	tell him I'm running late.
+p03	pause	Lily	Set an alarm for...	six thirty tomorrow.
+p04	pause	Daniel	I want to know, um...	how long it takes to boil an egg.
+p05	pause	Jessica	The thing is...	I can't find my keys.
+p06	pause	Roger	Call my mom...	and tell her I'll be late.

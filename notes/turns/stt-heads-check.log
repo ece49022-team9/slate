@@ -1,0 +1,80 @@
+✓ Initialized. View run at 
+https://modal.com/apps/sudarshan-1/main/ap-1nFAYZPRhIErp73DnfYgBj
+✓ Created objects.
+├── 🔨 Created mount 
+│   /Users/sudarshan/.blob/worktrees/slate-b0b920a7/scripts/check_stt_heads.py
+├── 🔨 Created mount PythonPackage:slate
+├── 🔨 Created mount PythonPackage:slate
+├── 🔨 Created function compare_checkpoints.
+└── 🔨 Created function SpeechToText.*.
+INFO:slate.stt:Loading kyutai/stt-1b-en_fr-candle at 095e38f6242006a93c2541149b181988397f5c7c
+INFO:slate.stt:Model ready
+INFO:slate.stt:Transcribed 4.08 seconds
+INFO:slate.stt:Transcribed 4.08 seconds
+{
+  "model": "kyutai/stt-1b-en_fr-candle@095e38f6242006a93c2541149b181988397f5c7c",
+  "model_load_ms": 2925,
+  "checkpoints": {
+    "shared": 131,
+    "differing": [],
+    "missing": [],
+    "extra": [
+      "extra_heads.0.weight",
+      "extra_heads.1.weight",
+      "extra_heads.2.weight",
+      "extra_heads.3.weight"
+    ],
+    "shapes": {
+      "extra_heads.0.weight": [
+        [
+          6,
+          2048
+        ],
+        "torch.bfloat16"
+      ],
+      "extra_heads.1.weight": [
+        [
+          6,
+          2048
+        ],
+        "torch.bfloat16"
+      ],
+      "extra_heads.2.weight": [
+        [
+          6,
+          2048
+        ],
+        "torch.bfloat16"
+      ],
+      "extra_heads.3.weight": [
+        [
+          6,
+          2048
+        ],
+        "torch.bfloat16"
+      ]
+    },
+    "same_files": {
+      "mimi-pytorch-e351c8d8@125.safetensors": true,
+      "tokenizer_en_fr_audio_8000.model": true
+    }
+  },
+  "text": " What time does the pharmacy close today?",
+  "pause_items": 51,
+  "first_pause_step": 0,
+  "head2_min_during_speech": 0.0045,
+  "head2_max_after_speech": 0.9995,
+  "gpu": "NVIDIA A10",
+  "decode_gpu_ms_per_span": {
+    "step": 9.957,
+    "step_with_extra_heads": 4.74
+  },
+  "decode_wall_ms": {
+    "step": 1395.4,
+    "step_with_extra_heads": 665.0
+  },
+  "checked_at": "2026-12-01 12:53:48"
+}
+Stopping app - local entrypoint completed.
+✓ App completed. View run at 
+https://modal.com/apps/sudarshan-1/main/ap-1nFAYZPRhIErp73DnfYgBj

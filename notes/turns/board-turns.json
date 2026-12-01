@@ -1,0 +1,217 @@
+{
+ "echo": {
+  "measured": true,
+  "room_median_db": -42.1,
+  "tones": [
+   {
+    "amplitude": 2000,
+    "peak_db": -39.0,
+    "above_room_db": 3.1000000000000014,
+    "rise_ms": null,
+    "decay_after_tone_ms": 1
+   },
+   {
+    "amplitude": 8000,
+    "peak_db": -35.5,
+    "above_room_db": 6.600000000000001,
+    "rise_ms": 1246,
+    "decay_after_tone_ms": 8
+   },
+   {
+    "amplitude": 20000,
+    "peak_db": -34.9,
+    "above_room_db": 7.200000000000003,
+    "rise_ms": 49,
+    "decay_after_tone_ms": 17
+   }
+  ]
+ },
+ "turns": [
+  {
+   "name": "wake request",
+   "voice": "Bella",
+   "started": false,
+   "origin": "",
+   "speech_end_to_listening_s": null,
+   "speech_end_to_thinking_s": null,
+   "thinking_to_reply_audio_s": null,
+   "speech_end_to_reply_audio_s": null,
+   "follow_up_opened": false,
+   "notes": [
+    "never started listening"
+   ]
+  },
+  {
+   "name": "held request after a missed wake word",
+   "voice": "Bella",
+   "started": true,
+   "origin": "button",
+   "speech_end_to_listening_s": -2.7378464579996944,
+   "speech_end_to_thinking_s": 1.472601499999655,
+   "thinking_to_reply_audio_s": 6.2728265000005194,
+   "speech_end_to_reply_audio_s": 7.7454280000001745,
+   "follow_up_opened": false,
+   "notes": []
+  },
+  {
+   "name": "follow-up without the wake word",
+   "voice": "Bella",
+   "started": false,
+   "origin": "",
+   "speech_end_to_listening_s": null,
+   "speech_end_to_thinking_s": null,
+   "thinking_to_reply_audio_s": null,
+   "speech_end_to_reply_audio_s": null,
+   "follow_up_opened": false,
+   "notes": [
+    "never started listening"
+   ]
+  },
+  {
+   "name": "second Hey Slate right after an answer",
+   "voice": "Bella",
+   "started": true,
+   "origin": "wake",
+   "speech_end_to_listening_s": -1.075448542000231,
+   "speech_end_to_thinking_s": 0.7776438749988301,
+   "thinking_to_reply_audio_s": 6.779792375000397,
+   "speech_end_to_reply_audio_s": 7.557436249999228,
+   "follow_up_opened": false,
+   "notes": []
+  },
+  {
+   "name": "wake request",
+   "voice": "Daniel",
+   "started": false,
+   "origin": "",
+   "speech_end_to_listening_s": null,
+   "speech_end_to_thinking_s": null,
+   "thinking_to_reply_audio_s": null,
+   "speech_end_to_reply_audio_s": null,
+   "follow_up_opened": false,
+   "notes": [
+    "never started listening"
+   ]
+  },
+  {
+   "name": "held request after a missed wake word",
+   "voice": "Daniel",
+   "started": true,
+   "origin": "button",
+   "speech_end_to_listening_s": -2.7665613749995828,
+   "speech_end_to_thinking_s": 1.5679221659993345,
+   "thinking_to_reply_audio_s": 6.7913066250002885,
+   "speech_end_to_reply_audio_s": 8.359228790999623,
+   "follow_up_opened": false,
+   "notes": []
+  },
+  {
+   "name": "follow-up without the wake word",
+   "voice": "Daniel",
+   "started": false,
+   "origin": "",
+   "speech_end_to_listening_s": null,
+   "speech_end_to_thinking_s": null,
+   "thinking_to_reply_audio_s": null,
+   "speech_end_to_reply_audio_s": null,
+   "follow_up_opened": false,
+   "notes": [
+    "never started listening"
+   ]
+  },
+  {
+   "name": "second Hey Slate right after an answer",
+   "voice": "Daniel",
+   "started": false,
+   "origin": "",
+   "speech_end_to_listening_s": null,
+   "speech_end_to_thinking_s": null,
+   "thinking_to_reply_audio_s": null,
+   "speech_end_to_reply_audio_s": null,
+   "follow_up_opened": false,
+   "notes": [
+    "never started listening"
+   ]
+  },
+  {
+   "name": "wake request",
+   "voice": "River",
+   "started": true,
+   "origin": "wake",
+   "speech_end_to_listening_s": -0.7251514160016086,
+   "speech_end_to_thinking_s": 1.1311047919989505,
+   "thinking_to_reply_audio_s": 7.098495500000354,
+   "speech_end_to_reply_audio_s": 8.229600291999304,
+   "follow_up_opened": false,
+   "notes": []
+  },
+  {
+   "name": "follow-up without the wake word",
+   "voice": "River",
+   "started": false,
+   "origin": "",
+   "speech_end_to_listening_s": null,
+   "speech_end_to_thinking_s": null,
+   "thinking_to_reply_audio_s": null,
+   "speech_end_to_reply_audio_s": null,
+   "follow_up_opened": false,
+   "notes": [
+    "never started listening"
+   ]
+  },
+  {
+   "name": "second Hey Slate right after an answer",
+   "voice": "River",
+   "started": true,
+   "origin": "wake",
+   "speech_end_to_listening_s": -1.260505500000363,
+   "speech_end_to_thinking_s": 0.1675377909996314,
+   "thinking_to_reply_audio_s": 6.57890504200077,
+   "speech_end_to_reply_audio_s": 6.746442833000401,
+   "follow_up_opened": false,
+   "notes": []
+  }
+ ],
+ "window_close_s": [
+  null,
+  null,
+  null
+ ],
+ "mid_sentence": {
+  "held_turn_split_by_the_pause": true,
+  "release_to_thinking_s": -2.9004442080004083,
+  "speech_end_s": 1.82
+ },
+ "button": {
+  "measured": true,
+  "stop_s": 0.03884541699881083,
+  "back_to_idle": true
+ },
+ "muted": {
+  "wake_opened_mic_while_muted": false
+ },
+ "passed": false,
+ "checks": {
+  "every turn started": false,
+  "follow-up needed no wake word": false,
+  "end of turn fast": false,
+  "follow-up window closes": false,
+  "button stops speech": true,
+  "muted wake opens nothing": true,
+  "held turn survives a pause": false
+ },
+ "wake_word_heard": "1 of 3",
+ "speech_end_to_thinking_median_s": 1.1311047919989505,
+ "speech_end_to_reply_audio_median_s": 7.7454280000001745,
+ "criteria": {
+  "turns_started_every_time": true,
+  "speech_end_to_thinking_median_s": 0.9,
+  "speech_end_to_thinking_max_s": 1.6,
+  "follow_up_window_closes_between_s": [
+   5.0,
+   9.5
+  ],
+  "button_stop_s": 0.3,
+  "muted_wake_opens_nothing": true
+ }
+}

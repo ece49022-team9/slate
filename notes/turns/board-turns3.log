@@ -1,0 +1,297 @@
+  board: slate.wake: model hey slate 61496 bytes in flash, arena 22780 of 32768 bytes in internal RAM, stride 4, cutoff 242, window 4
+  board: slate.wake: listening for hey slate on the device only; w toggles it, q toggles test mode
+  board: slate.state: 0
+  board: slate.wake.perf: inferences=182 infer_us=3182/5930 frontend_us=618/911 cpu=11.98% skipped=310 floor_db=-47.0 dropped=0 stack=8516 psram_free=7913504 internal_free=46260
+  board: slate.state: 1
+  board: slate.state: 3
+  board: slate.state: 4
+  board: slate.wake.perf: inferences=226 infer_us=3409/9912 frontend_us=703/1828 cpu=14.74% skipped=215 floor_db=-49.3 dropped=0 stack=8516 psram_free=7853084 internal_free=45844
+  board: slate.state: 6
+  board: slate.state: 1
+  board: slate.state: 3
+  board: slate.wake.perf: inferences=214 infer_us=3662/10475 frontend_us=665/1938 cpu=14.49% skipped=254 floor_db=-48.7 dropped=0 stack=8516 psram_free=7853084 internal_free=45844
+  board: slate.state: 4
+  board: slate.state: 6
+  board: slate.state: 1
+  board: slate.wake.perf: inferences=107 infer_us=2936/5936 frontend_us=563/1836 cpu=8.77% skipped=651 floor_db=-47.5 dropped=0 stack=8516 psram_free=7848848 internal_free=45844
+  board: slate.state: 3
+  board: slate.state: 4
+  board: slate.wake.perf: inferences=132 infer_us=3971/8181 frontend_us=666/1956 cpu=11.89% skipped=514 floor_db=-48.6 dropped=0 stack=8516 psram_free=7824124 internal_free=45892
+  board: slate.state: 6
+slate.turn.test: Turn(name='wake request', voice='Bella', started=False, origin='', speech_end_to_listening_s=None, speech_end_to_thinking_s=None, thinking_to_reply_audio_s=None, speech_end_to_reply_audio_s=None, follow_up_opened=False, notes=['never started listening'])
+slate.turn.test: Turn(name='held request after a missed wake word', voice='Bella', started=True, origin='button', speech_end_to_listening_s=-2.8819852499982517, speech_end_to_thinking_s=0.11084783299884293, thinking_to_reply_audio_s=5.745059834000131, speech_end_to_reply_audio_s=5.855907666998974, follow_up_opened=True, notes=['released 0.15 s after speech ended'])
+slate.turn.test: Turn(name='follow-up without the wake word', voice='Bella', started=True, origin='follow_up', speech_end_to_listening_s=-0.8633561659989937, speech_end_to_thinking_s=0.8930085840001993, thinking_to_reply_audio_s=6.731498083001497, speech_end_to_reply_audio_s=7.624506667001697, follow_up_opened=True, notes=[])
+slate.turn.test: Turn(name='second Hey Slate right after an answer', voice='Bella', started=True, origin='follow_up', speech_end_to_listening_s=-1.4258561669994378, speech_end_to_thinking_s=0.7140092500012543, thinking_to_reply_audio_s=7.291798541999015, speech_end_to_reply_audio_s=8.005807792000269, follow_up_opened=True, notes=[])
+  board: slate.state: 0
+  board: slate.wake.perf: inferences=84 infer_us=2846/5518 frontend_us=609/1331 cpu=8.49% skipped=745 floor_db=-49.0 dropped=0 stack=8516 psram_free=7851704 internal_free=45844
+  board: slate.state: 1
+  board: slate.state: 3
+  board: slate.wake.perf: inferences=249 infer_us=3401/9839 frontend_us=704/1853 cpu=15.49% skipped=45 floor_db=-47.3 dropped=0 stack=8516 psram_free=7853116 internal_free=45892
+  board: slate.state: 0
+  board: slate.wake.perf: inferences=85 infer_us=2988/5242 frontend_us=577/852 cpu=8.32% skipped=702 floor_db=-48.6 dropped=0 stack=8516 psram_free=7853116 internal_free=45892
+  board: slate.wake.perf: inferences=67 infer_us=2762/3214 frontend_us=579/955 cpu=7.63% skipped=771 floor_db=-48.2 dropped=0 stack=8516 psram_free=7853116 internal_free=45892
+  board: slate.wake.perf: inferences=64 infer_us=2865/3808 frontend_us=581/844 cpu=7.65% skipped=784 floor_db=-48.8 dropped=0 stack=8516 psram_free=7853116 internal_free=45892
+  board: slate.wake: heard hey slate
+  board: slate.state: 1
+  board: slate.wake.perf: inferences=163 infer_us=3594/9757 frontend_us=673/1844 cpu=12.59% skipped=430 floor_db=-47.7 dropped=0 stack=8516 psram_free=7850292 internal_free=45552
+  board: slate.wake: request ended after 2.1 s
+  board: slate.state: 3
+  board: slate.state: 4
+  board: slate.wake.perf: inferences=45 infer_us=3146/7720 frontend_us=589/1594 cpu=7.32% skipped=861 floor_db=-48.4 dropped=0 stack=8516 psram_free=7853148 internal_free=45628
+  board: slate.state: 6
+slate.turn.test: Turn(name='wake request', voice='Daniel', started=False, origin='', speech_end_to_listening_s=None, speech_end_to_thinking_s=None, thinking_to_reply_audio_s=None, speech_end_to_reply_audio_s=None, follow_up_opened=False, notes=['never started listening'])
+slate.turn.test: Turn(name='held request after a missed wake word', voice='Daniel', started=True, origin='button', speech_end_to_listening_s=-2.9143637909983227, speech_end_to_thinking_s=0.10887462499886169, thinking_to_reply_audio_s=None, speech_end_to_reply_audio_s=None, follow_up_opened=False, notes=['no reply audio', 'released 0.15 s after speech ended'])
+slate.turn.test: Turn(name='follow-up without the wake word', voice='Daniel', started=False, origin='', speech_end_to_listening_s=None, speech_end_to_thinking_s=None, thinking_to_reply_audio_s=None, speech_end_to_reply_audio_s=None, follow_up_opened=False, notes=['never started listening'])
+slate.turn.test: Turn(name='second Hey Slate right after an answer', voice='Daniel', started=True, origin='wake', speech_end_to_listening_s=-1.5315888330005691, speech_end_to_thinking_s=0.6527427919972979, thinking_to_reply_audio_s=6.467530292000447, speech_end_to_reply_audio_s=7.120273083997745, follow_up_opened=True, notes=[])
+  board: slate.state: 0
+  board: slate.wake: heard hey slate
+  board: slate.state: 1
+  board: slate.wake: request ended after 1.8 s
+  board: slate.state: 3
+  board: slate.wake.perf: inferences=146 infer_us=3629/9691 frontend_us=659/1832 cpu=11.88% skipped=457 floor_db=-47.3 dropped=0 stack=8516 psram_free=7853148 internal_free=45580
+  board: slate.state: 4
+  board: slate.state: 6
+  board: slate.wake.perf: inferences=80 infer_us=3079/4860 frontend_us=567/1058 cpu=8.14% skipped=719 floor_db=-45.9 dropped=0 stack=8516 psram_free=7853148 internal_free=45628
+  board: slate.state: 1
+  board: slate.state: 3
+  board: slate.state: 4
+  board: slate.wake.perf: inferences=194 infer_us=3591/9818 frontend_us=658/1980 cpu=13.56% skipped=343 floor_db=-46.2 dropped=0 stack=8516 psram_free=7853148 internal_free=45628
+  board: slate.state: 6
+  board: slate.state: 1
+  board: slate.state: 3
+  board: slate.wake.perf: inferences=85 infer_us=4603/10089 frontend_us=706/1847 cpu=10.98% skipped=702 floor_db=-45.7 dropped=0 stack=8516 psram_free=7853148 internal_free=45580
+  board: slate.state: 4
+  board: slate.state: 6
+slate.turn.test: Turn(name='wake request', voice='River', started=True, origin='wake', speech_end_to_listening_s=-0.7747185000007448, speech_end_to_thinking_s=0.9957344169997668, thinking_to_reply_audio_s=6.336652707999747, speech_end_to_reply_audio_s=7.332387124999514, follow_up_opened=True, notes=[])
+slate.turn.test: Turn(name='follow-up without the wake word', voice='River', started=True, origin='follow_up', speech_end_to_listening_s=-1.0987357090016303, speech_end_to_thinking_s=0.7717094999970868, thinking_to_reply_audio_s=5.343529165998916, speech_end_to_reply_audio_s=6.115238665996003, follow_up_opened=True, notes=[])
+slate.turn.test: Turn(name='second Hey Slate right after an answer', voice='River', started=True, origin='follow_up', speech_end_to_listening_s=-1.6535067920012807, speech_end_to_thinking_s=0.7346943329976057, thinking_to_reply_audio_s=5.987609458999941, speech_end_to_reply_audio_s=6.722303791997547, follow_up_opened=True, notes=[])
+  board: slate.wake.perf: inferences=55 infer_us=2847/4525 frontend_us=574/1169 cpu=7.32% skipped=818 floor_db=-47.2 dropped=0 stack=8516 psram_free=7853148 internal_free=45628
+  board: slate.state: 0
+  board: slate.state: 1
+  board: slate.wake.perf: inferences=152 infer_us=4715/9773 frontend_us=817/1966 cpu=15.32% skipped=475 floor_db=-44.7 dropped=0 stack=8516 psram_free=7853156 internal_free=45580
+  board: slate.state: 3
+  board: slate.state: 4
+  board: slate.state: 0
+  board: slate.state: 2
+  board: slate.state: 4
+  board: slate.wake.perf: inferences=179 infer_us=3327/9720 frontend_us=615/1749 cpu=11.93% skipped=276 floor_db=-46.5 dropped=0 stack=8516 psram_free=7853148 internal_free=45548
+  board: slate.state: 0
+  board: slate.state: 4
+  board: slate.state: 0
+{
+ "echo": {
+  "measured": true,
+  "room_median_db": -42.849999999999994,
+  "tones": [
+   {
+    "amplitude": 2000,
+    "peak_db": -37.4,
+    "above_room_db": 5.449999999999996,
+    "rise_ms": null,
+    "decay_after_tone_ms": 22
+   },
+   {
+    "amplitude": 8000,
+    "peak_db": -39.1,
+    "above_room_db": 3.749999999999993,
+    "rise_ms": null,
+    "decay_after_tone_ms": 0
+   },
+   {
+    "amplitude": 20000,
+    "peak_db": -39.6,
+    "above_room_db": 3.249999999999993,
+    "rise_ms": null,
+    "decay_after_tone_ms": 21
+   }
+  ]
+ },
+ "turns": [
+  {
+   "name": "wake request",
+   "voice": "Bella",
+   "started": false,
+   "origin": "",
+   "speech_end_to_listening_s": null,
+   "speech_end_to_thinking_s": null,
+   "thinking_to_reply_audio_s": null,
+   "speech_end_to_reply_audio_s": null,
+   "follow_up_opened": false,
+   "notes": [
+    "never started listening"
+   ]
+  },
+  {
+   "name": "held request after a missed wake word",
+   "voice": "Bella",
+   "started": true,
+   "origin": "button",
+   "speech_end_to_listening_s": -2.8819852499982517,
+   "speech_end_to_thinking_s": 0.11084783299884293,
+   "thinking_to_reply_audio_s": 5.745059834000131,
+   "speech_end_to_reply_audio_s": 5.855907666998974,
+   "follow_up_opened": true,
+   "notes": [
+    "released 0.15 s after speech ended"
+   ]
+  },
+  {
+   "name": "follow-up without the wake word",
+   "voice": "Bella",
+   "started": true,
+   "origin": "follow_up",
+   "speech_end_to_listening_s": -0.8633561659989937,
+   "speech_end_to_thinking_s": 0.8930085840001993,
+   "thinking_to_reply_audio_s": 6.731498083001497,
+   "speech_end_to_reply_audio_s": 7.624506667001697,
+   "follow_up_opened": true,
+   "notes": []
+  },
+  {
+   "name": "second Hey Slate right after an answer",
+   "voice": "Bella",
+   "started": true,
+   "origin": "follow_up",
+   "speech_end_to_listening_s": -1.4258561669994378,
+   "speech_end_to_thinking_s": 0.7140092500012543,
+   "thinking_to_reply_audio_s": 7.291798541999015,
+   "speech_end_to_reply_audio_s": 8.005807792000269,
+   "follow_up_opened": true,
+   "notes": []
+  },
+  {
+   "name": "wake request",
+   "voice": "Daniel",
+   "started": false,
+   "origin": "",
+   "speech_end_to_listening_s": null,
+   "speech_end_to_thinking_s": null,
+   "thinking_to_reply_audio_s": null,
+   "speech_end_to_reply_audio_s": null,
+   "follow_up_opened": false,
+   "notes": [
+    "never started listening"
+   ]
+  },
+  {
+   "name": "held request after a missed wake word",
+   "voice": "Daniel",
+   "started": true,
+   "origin": "button",
+   "speech_end_to_listening_s": -2.9143637909983227,
+   "speech_end_to_thinking_s": 0.10887462499886169,
+   "thinking_to_reply_audio_s": null,
+   "speech_end_to_reply_audio_s": null,
+   "follow_up_opened": false,
+   "notes": [
+    "no reply audio",
+    "released 0.15 s after speech ended"
+   ]
+  },
+  {
+   "name": "follow-up without the wake word",
+   "voice": "Daniel",
+   "started": false,
+   "origin": "",
+   "speech_end_to_listening_s": null,
+   "speech_end_to_thinking_s": null,
+   "thinking_to_reply_audio_s": null,
+   "speech_end_to_reply_audio_s": null,
+   "follow_up_opened": false,
+   "notes": [
+    "never started listening"
+   ]
+  },
+  {
+   "name": "second Hey Slate right after an answer",
+   "voice": "Daniel",
+   "started": true,
+   "origin": "wake",
+   "speech_end_to_listening_s": -1.5315888330005691,
+   "speech_end_to_thinking_s": 0.6527427919972979,
+   "thinking_to_reply_audio_s": 6.467530292000447,
+   "speech_end_to_reply_audio_s": 7.120273083997745,
+   "follow_up_opened": true,
+   "notes": []
+  },
+  {
+   "name": "wake request",
+   "voice": "River",
+   "started": true,
+   "origin": "wake",
+   "speech_end_to_listening_s": -0.7747185000007448,
+   "speech_end_to_thinking_s": 0.9957344169997668,
+   "thinking_to_reply_audio_s": 6.336652707999747,
+   "speech_end_to_reply_audio_s": 7.332387124999514,
+   "follow_up_opened": true,
+   "notes": []
+  },
+  {
+   "name": "follow-up without the wake word",
+   "voice": "River",
+   "started": true,
+   "origin": "follow_up",
+   "speech_end_to_listening_s": -1.0987357090016303,
+   "speech_end_to_thinking_s": 0.7717094999970868,
+   "thinking_to_reply_audio_s": 5.343529165998916,
+   "speech_end_to_reply_audio_s": 6.115238665996003,
+   "follow_up_opened": true,
+   "notes": []
+  },
+  {
+   "name": "second Hey Slate right after an answer",
+   "voice": "River",
+   "started": true,
+   "origin": "follow_up",
+   "speech_end_to_listening_s": -1.6535067920012807,
+   "speech_end_to_thinking_s": 0.7346943329976057,
+   "thinking_to_reply_audio_s": 5.987609458999941,
+   "speech_end_to_reply_audio_s": 6.722303791997547,
+   "follow_up_opened": true,
+   "notes": []
+  }
+ ],
+ "window_close_s": [
+  35.905146249999234,
+  5.353003625001293,
+  5.353003625001293
+ ],
+ "mid_sentence": {
+  "held_turn_split_by_the_pause": false,
+  "release_to_thinking_s": 0.05927320800037705,
+  "speech_end_s": 1.82
+ },
+ "button": {
+  "measured": true,
+  "stop_s": 0.0850218749983469,
+  "back_to_idle": true
+ },
+ "muted": {
+  "wake_opened_mic_while_muted": false
+ },
+ "passed": false,
+ "checks": {
+  "every turn started": false,
+  "follow-up needed no wake word": false,
+  "end of turn fast": true,
+  "held turn ends on release": true,
+  "follow-up window closes": false,
+  "button stops speech": true,
+  "muted wake opens nothing": true,
+  "held turn survives a pause": true
+ },
+ "wake_word_heard": "1 of 3",
+ "speech_end_to_thinking_median_s": 0.7532019164973462,
+ "speech_end_to_reply_audio_median_s": 7.120273083997745,
+ "criteria": {
+  "turns_started_every_time": true,
+  "speech_end_to_thinking_median_s": 0.9,
+  "speech_end_to_thinking_max_s": 1.6,
+  "follow_up_window_closes_between_s": [
+   5.0,
+   9.5
+  ],
+  "button_stop_s": 0.3,
+  "muted_wake_opens_nothing": true
+ }
+}

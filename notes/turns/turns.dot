@@ -1,0 +1,64 @@
+digraph turns {
+  graph [rankdir=LR, fontname="Helvetica", nodesep=0.45, ranksep=0.8, pad=0.3, bgcolor="white", compound=true,
+         label="Slate states v3 (workstream T)\nquick press = stop / dismiss    hold = talk while held    second press within 400 ms = also mute    say \"Hey Slate\" = new turn", labelloc=t, fontsize=18];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=12, penwidth=1.4, margin="0.16,0.08"];
+  edge [fontname="Helvetica", fontsize=10, color="#555555", arrowsize=0.7];
+
+  subgraph cluster_life {
+    label="Device life cycle"; fontsize=14; style="rounded,dashed"; color="#999999";
+    OFF   [label="OFF", fillcolor="#dddddd", color="#555555"];
+    BOOT  [label="BOOT\njoin Wi-Fi", fillcolor="#eeeeee", color="#777777"];
+    SETUP [label="SETUP\nBLE, serial, hotspot", fillcolor="#eef7ff", color="#4a7fb5"];
+    UPDATE[label="UPDATING\nmic closed, wake off", fillcolor="#eef7ff", color="#4a7fb5"];
+    SLEEP [label="DEEP SLEEP\nbutton wakes", fillcolor="#dddddd", color="#555555"];
+  }
+
+  subgraph cluster_run {
+    label="Running: turn machine (status bar always shows mute, battery, charging, background tasks)"; fontsize=14; style="rounded"; color="#13a8c4";
+    IDLE      [label="IDLE\nwake word armed\nannouncements play here", fillcolor="#eef2f7", color="#7a8ca5"];
+    LISTENING [label="LISTENING\nmic sent, cyan ring\nheld: until release", fillcolor="#dff7fb", color="#13a8c4"];
+    THINKING  [label="THINKING\nmic closed\nhands off to background at 8 s", fillcolor="#f2ecff", color="#8a63d2"];
+    SPEAKING  [label="SPEAKING\nmic closed, wake off\n(no echo canceller yet)", fillcolor="#e8f7e8", color="#3c9a46"];
+    FOLLOW    [label="FOLLOW-UP\n5 s, 8 s after a question\nnothing sent until near speech\nshrinking ring, no sound", fillcolor="#fff6dc", color="#d6a21e"];
+    APPROVAL  [label="APPROVAL\nhold: ring fills over 1 s\nrelease 1 to 3 s approves\nspeech never approves", fillcolor="#fde9e2", color="#d0643c"];
+    MUTED     [label="MUTED\nmic and wake off\nannouncements still play", fillcolor="#eeeeee", color="#777777"];
+    ERROR     [label="ERROR / OFFLINE\n1.5 s, never shown as done", fillcolor="#fde2e2", color="#c43c3c"];
+    LIVE      [label="LIVE CALL", fillcolor="#e6f0ff", color="#3c6fd0"];
+  }
+
+  OFF -> BOOT [label="power press or USB"];
+  BOOT -> IDLE [label="ready", lhead=cluster_run];
+  BOOT -> SETUP [label="no network or token"];
+  IDLE -> SETUP [label="BOOT held 5 s silent,\nor server asks", ltail=cluster_run];
+  SETUP -> BOOT [label="finished"];
+  IDLE -> UPDATE [label="update offered while idle", ltail=cluster_run];
+  UPDATE -> BOOT [label="reboot"];
+  IDLE -> SLEEP [label="battery 5% and not charging", ltail=cluster_run];
+  SLEEP -> BOOT [label="power press"];
+  IDLE -> OFF [label="power held 6 s silent\n(sleep instead on USB\nuntil D3 is fitted)", ltail=cluster_run];
+
+  IDLE -> LISTENING [label="wake word, or hold"];
+  IDLE -> MUTED [label="double press, voice\n\"stop listening\", web app"];
+  IDLE -> SPEAKING [label="announcement\n(queued while busy)"];
+  IDLE -> LIVE [label="call"];
+  LISTENING -> THINKING [label="end of turn: 300 ms after a done sentence,\n800 ms default, 2 s mid-sentence;\nor release of a hold"];
+  LISTENING -> IDLE [label="quick press, no speech 5 s,\nnothing transcribed"];
+  THINKING -> SPEAKING [label="first reply audio"];
+  THINKING -> IDLE [label="quick press (cancel)"];
+  THINKING -> LISTENING [label="wake word or hold"];
+  SPEAKING -> FOLLOW [label="last sample played\n+ 360 ms guard; skipped\nin a noisy room"];
+  SPEAKING -> APPROVAL [label="played, approval pending"];
+  SPEAKING -> LISTENING [label="hold: stop and talk\n(later: spoken \"stop\")"];
+  SPEAKING -> IDLE [label="button down stops at once;\nquick press: dismiss;\nannouncement done"];
+  FOLLOW -> LISTENING [label="near speech 160 ms at the user's level\n(300 ms pre-roll), wake word, or hold"];
+  FOLLOW -> IDLE [label="window ends quiet,\nquick press"];
+  APPROVAL -> IDLE [label="quick press or early release: decline\nrelease after the ring fills: approve\nlink lost: dropped, server asks again"];
+  APPROVAL -> LISTENING [label="wake word"];
+  MUTED -> IDLE [label="double press"];
+  MUTED -> LISTENING [label="hold: one turn,\nthen muted again"];
+  LISTENING -> ERROR [label="link lost, error"];
+  THINKING -> ERROR [label="link lost, error"];
+  SPEAKING -> ERROR [label="link lost"];
+  ERROR -> IDLE [label="1.5 s, or quick press"];
+  LIVE -> IDLE [label="any press, call ends"];
+}
