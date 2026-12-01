@@ -1,0 +1,13 @@
+{"t": 35.01, "kind": "screenshot", "name": "0-idle"}
+{"t": 50.83, "kind": "said", "clip": "chart_request"}
+{"t": 77.64, "kind": "screenshot", "name": "voice-1-window"}
+{"t": 82.79, "kind": "tv played quietly", "gain": 0.05}
+{"t": 91.79, "kind": "screenshot", "name": "voice-2-after-tv"}
+{"t": 91.79, "kind": "after tv", "lines": []}
+{"t": 106.72, "kind": "said", "clip": "chart_request"}
+{"t": 133.13, "kind": "screenshot", "name": "voice-3-window"}
+{"t": 135.88, "kind": "said in the window", "clip": "yes_casual"}
+{"t": 144.29, "kind": "screenshot", "name": "voice-4-approved"}
+{"t": 144.3, "kind": "audio", "name": "voice-approved", "seconds": 11.2}
+{"t": 144.3, "kind": "answer turn", "lines": ["slate.turn: APPROVAL -> LISTENING origin=approval", "slate.approval: listening for a spoken answer to 70c5f197bca7434bbd4716c049981d3a", "slate.turn: sent 100 ms of audio from before speech started", "slate.turn: LISTENING -> THINKING origin=approval", 
+exit 0

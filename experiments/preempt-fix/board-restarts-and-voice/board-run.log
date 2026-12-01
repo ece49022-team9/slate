@@ -1,0 +1,32 @@
+{"t": 28.32, "kind": "screenshot", "name": "0-idle"}
+{"t": 44.08, "kind": "said", "clip": "chart_request"}
+{"t": 65.69, "kind": "screenshot", "name": "approval-1-card"}
+{"t": 65.72, "kind": "audio", "name": "approval-question", "seconds": 37.4}
+{"t": 66.82, "kind": "container stop", "container": "ta-01M8SZPHQMBHNSEBGBZETRRFQR"}
+{"t": 70.07, "kind": "screenshot", "name": "approval-2-restarting"}
+{"t": 75.27, "kind": "screenshot", "name": "approval-3-offline"}
+{"t": 132.5, "kind": "reconnected"}
+{"t": 165.92, "kind": "announcement", "line": "slate.reply: Your request was interrupted: Open the Yahoo Finance Chart for ANT and switch it to the 5-day view. Slate restarted while it waited for your OK to click close on finance.yahoo.com, so nothing was done. Ask me again if you still want it."}
+{"t": 167.52, "kind": "screenshot", "name": "approval-4-interrupted-told"}
+{"t": 167.61, "kind": "audio", "name": "approval-after-restart", "seconds": 99.5}
+{"t": 247.22, "kind": "said", "clip": "weather_request"}
+{"t": 249.32, "kind": "screenshot", "name": "turn-1-thinking"}
+{"t": 250.4, "kind": "container stop", "container": "ta-01M8T06DPFQ30S85J1QPQ1M59R"}
+{"t": 253.49, "kind": "screenshot", "name": "turn-2-restarting"}
+{"t": 262.3, "kind": "screenshot", "name": "turn-3-offline"}
+{"t": 319.73, "kind": "reconnected"}
+{"t": 330.93, "kind": "announcement", "line": "slate.reply: Your request was interrupted: Compare this weekend's weather in West Lafayette and Chicago, day by day,... Slate restarted before it finished. Ask me again if you still want it."}
+{"t": 332.34, "kind": "screenshot", "name": "turn-4-interrupted-told"}
+{"t": 332.49, "kind": "audio", "name": "turn-after-restart", "seconds": 167.1}
+{"t": 346.97, "kind": "said", "clip": "chart_request"}
+{"t": 408.99, "kind": "screenshot", "name": "voice-1-window"}
+{"t": 414.14, "kind": "tv played quietly", "gain": 0.05}
+{"t": 423.14, "kind": "screenshot", "name": "voice-2-after-tv"}
+{"t": 423.14, "kind": "after tv", "lines": []}
+{"t": 438.26, "kind": "said", "clip": "chart_request"}
+{"t": 466.68, "kind": "screenshot", "name": "voice-3-window"}
+{"t": 469.42, "kind": "said in the window", "clip": "yes_casual"}
+{"t": 477.63, "kind": "screenshot", "name": "voice-4-approved"}
+{"t": 477.64, "kind": "audio", "name": "voice-approved", "seconds": 11.0}
+{"t": 477.64, "kind": "answer turn", "lines": ["slate.turn: APPROVAL -> LISTENING origin=approval", "slate.approval: listening for a spoken answer to a6db83289e164937864ab950fb98f9a1", "slate.turn: sent 100 ms of audio from before speech started", "slate.turn: LISTENING -> THINKING origin=approval",
+exit 0

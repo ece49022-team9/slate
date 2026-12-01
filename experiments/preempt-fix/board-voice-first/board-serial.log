@@ -1,0 +1,391 @@
+ets Jul 29 2019 12:21:46
+
+rst:0x1 (POWERON_RESET),boot:0x12 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:4640
+load:0x40078000,len:15632
+load:0x40080400,len:3164
+entry 0x4008059c
+slate.pdm: I2S0 PDM capture on CLK=26 DATA=36 at 16000 Hz
+slate.boot: esp32-wroom-32 PDM mic on CLK=26 DATA=36
+slate.net: simulated Wi-Fi radio
+slate.turn.event: LINK_DOWN in IDLE
+slate.boot: TFT on SCK=18 MOSI=23 CS=5 DC=16 RESET=17 BACKLIGHT=-1
+slate.mic.check: left min=0 max=0 ac_rms=0.0 flat, right min=0 max=0 ac_rms=0.0 flat
+slate.display: ST7789 240x320 set up at 8 MHz, drawing at 26.67 MHz, rotation 0. The panel cannot answer back. Press b for color bars; if the screen stays black or white, press k to set it up again and draw at the next clock.
+slate.boot: Send 0-6 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, e to measure speaker echo at the mic, p/h/j/d for button press/hold/release/double, c to toggle a live call, y or n to answer an approval, z to clear the display, b for TFT color bars, k for the next TFT SPI clock, u to turn the TFT upside down, v to send the screen as an image
+slate.state: 0
+slate.setup: saved net
+E (2357) esp_eth: esp_eth_ioctl(539): remove mac address from filter not supported
+E (2357) esp_eth.netif.netif_glue: eth_set_mac_filter(58): failed to delete mac filter
+E (2357) esp_netif_lwip: Failed to remove multicast filter for IPv4
+slate.net: up 10.0.2.15
+slate.setup: net up 10.0.2.15
+slate.oled: 61 frames in 2016 ms (30.3 fps)
+slate.perf: render_us=2578/5333 spi_us=17692/58357 audio_us=2/3 heap_free=4074848 heap_min=66016 heap_block=3997684 heap_total=4487880 stack_loop=5708 stack_control=2436 stack_oled=4132 stack_pdm=5004 stack_cloud=4584 stack_speaker=2772 stack_eth=3268 stack_tcpip=3456 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=66120 heap_internal_block=65524
+slate.cloud: TLS verified
+slate.cloud: disconnected 
+slate.cloud: provisioned
+slate.setup: saved cloud
+slate.setup: done
+slate.cloud: connected
+slate.turn.event: LINK_UP in IDLE
+slate.oled: 45 frames in 2031 ms (22.2 fps)
+slate.perf: render_us=3404/4815 spi_us=37245/61082 audio_us=2/3 heap_free=4085320 heap_min=65644 heap_block=3997684 heap_total=4487880 stack_loop=5708 stack_control=2436 stack_oled=3892 stack_pdm=5004 stack_cloud=2500 stack_speaker=2772 stack_eth=3268 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76592 heap_internal_block=65524
+slate.display: glance
+slate.tasks: 2 running in the background
+slate.turn.event: ANNOUNCEMENT in IDLE
+slate.turn: IDLE -> SPEAKING origin=none
+slate.state: 4
+slate.cloud.approval: requested
+slate.turn.event: APPROVAL_OPENED in SPEAKING
+slate.approval: pending 70c5f197bca7434bbd4716c049981d3a until answered or cleared: Click "1d 1d" on finance.yahoo.com/quote/ANT/chart/
+slate.speaker: reply audio
+slate.oled: 66 frames in 2006 ms (32.9 fps)
+slate.perf: render_us=2221/23078 spi_us=5034/42615 audio_us=2/3 heap_free=4081964 heap_min=65644 heap_block=3997684 heap_total=4487880 stack_loop=5168 stack_control=2436 stack_oled=3892 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3268 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=73236 heap_internal_block=63476
+slate.oled: 67 frames in 2007 ms (33.4 fps)
+slate.perf: render_us=2131/3037 spi_us=4815/7032 audio_us=2/3 heap_free=4085132 heap_min=65644 heap_block=3997684 heap_total=4487880 stack_loop=5168 stack_control=2436 stack_oled=3892 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3268 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76404 heap_internal_block=65524
+slate.oled: 67 frames in 2009 ms (33.3 fps)
+slate.perf: render_us=1705/2654 spi_us=3631/5573 audio_us=3/3 heap_free=4083548 heap_min=65644 heap_block=3997684 heap_total=4487880 stack_loop=5168 stack_control=2436 stack_oled=3892 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3268 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=74820 heap_internal_block=65524
+slate.oled: 67 frames in 2009 ms (33.3 fps)
+slate.perf: render_us=2086/2930 spi_us=4590/6973 audio_us=3/112 heap_free=4083548 heap_min=65644 heap_block=3997684 heap_total=4487880 stack_loop=5168 stack_control=2436 stack_oled=3892 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3188 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=74820 heap_internal_block=65524
+slate.oled: 67 frames in 2011 ms (33.3 fps)
+slate.perf: render_us=1702/2786 spi_us=3581/5602 audio_us=2/3 heap_free=4085132 heap_min=65644 heap_block=3997684 heap_total=4487880 stack_loop=5168 stack_control=2436 stack_oled=3892 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3188 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76404 heap_internal_block=65524
+slate.oled: 67 frames in 2009 ms (33.3 fps)
+slate.perf: render_us=1880/2890 spi_us=4073/5753 audio_us=2/3 heap_free=4083548 heap_min=65644 heap_block=3997684 heap_total=4487880 stack_loop=5168 stack_control=2436 stack_oled=3892 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3188 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=74820 heap_internal_block=65524
+slate.turn.event: REPLY_AUDIO in SPEAKING
+slate.reply: Slate wants to click 1d on finance.yahoo.com. It may change something. Yes or no? Say yes or hold the button.
+slate.turn.event: ANSWER_EXPECTED in SPEAKING
+slate.display.detail: Slate wants to click 1d on finance.yahoo.com.
+slate.oled: 67 frames in 2010 ms (33.3 fps)
+slate.perf: render_us=1731/5746 spi_us=3750/11179 audio_us=3/3 heap_free=4085132 heap_min=65644 heap_block=3997684 heap_total=4487880 stack_loop=5168 stack_control=2436 stack_oled=3892 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3188 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76404 heap_internal_block=65524
+slate.reply.audio: 222080 bytes
+slate.turn.event: REPLY_DONE in SPEAKING
+slate.turn: SPEAKING -> APPROVAL origin=none
+slate.state: 6
+slate.delivery: played a70c5f197bca7434bbd4716c049981d3a-r6
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.oled: 67 frames in 2007 ms (33.4 fps)
+slate.perf: render_us=1486/2685 spi_us=3141/5616 audio_us=51/55 heap_free=4085132 heap_min=65644 heap_block=3997684 heap_total=4487880 stack_loop=5072 stack_control=2436 stack_oled=3892 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3188 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76404 heap_internal_block=65524
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.oled: 67 frames in 2011 ms (33.3 fps)
+slate.perf: render_us=1638/1850 spi_us=3548/4520 audio_us=54/55 heap_free=4085132 heap_min=65644 heap_block=3997684 heap_total=4487880 stack_loop=5072 stack_control=2436 stack_oled=3892 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3188 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76404 heap_internal_block=65524
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.oled: 67 frames in 2007 ms (33.4 fps)
+slate.perf: render_us=1387/1727 spi_us=2791/3718 audio_us=55/55 heap_free=4085132 heap_min=65644 heap_block=3997684 heap_total=4487880 stack_loop=5072 stack_control=2436 stack_oled=3892 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3188 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76404 heap_internal_block=65524
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.oled: 67 frames in 2010 ms (33.3 fps)
+slate.perf: render_us=1690/1830 spi_us=3718/4335 audio_us=55/55 heap_free=4085132 heap_min=65644 heap_block=3997684 heap_total=4487880 stack_loop=5072 stack_control=2436 stack_oled=3892 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3188 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76404 heap_internal_block=65524
+slate.mic: 0 samples, rms=0, peak=0
+slate.state: 0
+slate.oled: 67 frames in 2009 ms (33.3 fps)
+slate.perf: render_us=1383/2273 spi_us=2761/4602 audio_us=13/55 heap_free=4085132 heap_min=65644 heap_block=3997684 heap_total=4487880 stack_loop=5072 stack_control=2436 stack_oled=3892 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3188 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76404 heap_internal_block=65524
+slate.oled: 67 frames in 2008 ms (33.4 fps)
+slate.perf: render_us=1676/1831 spi_us=3635/4254 audio_us=2/2 heap_free=4085132 heap_min=65644 heap_block=3997684 heap_total=4487880 stack_loop=5072 stack_control=2436 stack_oled=3892 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3188 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76404 heap_internal_block=65524
+slate.oled: 67 frames in 2011 ms (33.3 fps)
+slate.perf: render_us=1435/1787 spi_us=2917/4020 audio_us=2/3 heap_free=4085132 heap_min=65644 heap_block=3997684 heap_total=4487880 stack_loop=5072 stack_control=2436 stack_oled=3892 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3188 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76404 heap_internal_block=65524
+slate.oled: 67 frames in 2007 ms (33.4 fps)
+slate.perf: render_us=1571/1832 spi_us=3363/4254 audio_us=3/3 heap_free=4085132 heap_min=65644 heap_block=3997684 heap_total=4487880 stack_loop=5072 stack_control=2436 stack_oled=3892 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3188 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76404 heap_internal_block=65524
+slate.oled: 67 frames in 2011 ms (33.3 fps)
+slate.perf: render_us=1550/1853 spi_us=3263/4254 audio_us=2/3 heap_free=4085132 heap_min=65644 heap_block=3997684 heap_total=4487880 stack_loop=5072 stack_control=2436 stack_oled=3892 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3188 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76404 heap_internal_block=65524
+slate.oled: 67 frames in 2007 ms (33.4 fps)
+slate.perf: render_us=1457/1826 spi_us=3006/4230 audio_us=2/3 heap_free=4085132 heap_min=65644 heap_block=3997684 heap_total=4487880 stack_loop=5072 stack_control=2436 stack_oled=3892 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3188 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76404 heap_internal_block=65524
+slate.oled: 67 frames in 2011 ms (33.3 fps)
+slate.perf: render_us=1660/1853 spi_us=3576/4253 audio_us=2/3 heap_free=4085132 heap_min=65644 heap_block=3997684 heap_total=4487880 stack_loop=5072 stack_control=2436 stack_oled=3892 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3188 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76404 heap_internal_block=65524
+slate.turn: APPROVAL -> LISTENING origin=button
+slate.state: 1
+slate.approval: superseded by a new turn 70c5f197bca7434bbd4716c049981d3a
+slate.turn.event: APPROVAL_CLOSED in LISTENING
+slate.mic: 7680 samples, rms=0, peak=0
+slate.oled: 66 frames in 2003 ms (33.0 fps)
+slate.perf: render_us=1693/6521 spi_us=4517/41449 audio_us=16/55 heap_free=4085132 heap_min=65644 heap_block=3997684 heap_total=4487880 stack_loop=5072 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3188 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76404 heap_internal_block=65524
+slate.mic: 8000 samples, rms=1771, peak=8961
+slate.mic: 8320 samples, rms=1681, peak=7203
+slate.endpoint: pending
+slate.turn.event: HINT_PENDING in LISTENING
+slate.mic: 8000 samples, rms=1582, peak=7657
+slate.mic: 8320 samples, rms=754, peak=4338
+slate.oled: 67 frames in 2014 ms (33.3 fps)
+slate.perf: render_us=5246/6627 spi_us=15230/17398 audio_us=56/214 heap_free=4085132 heap_min=65644 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3188 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76404 heap_internal_block=65524
+slate.mic: 8000 samples, rms=1285, peak=4067
+slate.mic: 8000 samples, rms=697, peak=3557
+slate.mic: 8320 samples, rms=1312, peak=8126
+slate.mic: 8000 samples, rms=1112, peak=6216
+slate.oled: 67 frames in 2014 ms (33.3 fps)
+slate.perf: render_us=4172/5647 spi_us=12200/16161 audio_us=57/237 heap_free=4085132 heap_min=65644 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3188 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76404 heap_internal_block=65524
+slate.mic: 8320 samples, rms=1729, peak=6738
+slate.mic: 8000 samples, rms=475, peak=3052
+slate.endpoint: done
+slate.turn.event: HINT_DONE in LISTENING
+slate.turn: LISTENING -> THINKING origin=button
+slate.state: 3
+slate.transcript: Open the Yahoo Finance Chart for ANT and switch it to the 5-day view.
+slate.oled: 67 frames in 2003 ms (33.4 fps)
+slate.perf: render_us=5612/9387 spi_us=12309/18631 audio_us=38/55 heap_free=4085132 heap_min=65644 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3188 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76404 heap_internal_block=65524
+slate.oled: 67 frames in 2015 ms (33.3 fps)
+slate.perf: render_us=7135/9314 spi_us=8071/10919 audio_us=2/3 heap_free=4085132 heap_min=65644 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3188 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76404 heap_internal_block=65524
+slate.cloud.tool: browser_navigate
+slate.turn.event: REPLY_AUDIO in THINKING
+slate.turn: THINKING -> SPEAKING origin=button
+slate.state: 4
+slate.speaker: reply audio
+slate.oled: 67 frames in 2005 ms (33.4 fps)
+slate.perf: render_us=6795/9605 spi_us=9957/13176 audio_us=3/3 heap_free=4084044 heap_min=65644 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3188 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=75316 heap_internal_block=65524
+slate.oled: 67 frames in 2014 ms (33.3 fps)
+slate.perf: render_us=6904/9079 spi_us=13019/15925 audio_us=2/3 heap_free=4077700 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3188 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=68972 heap_internal_block=61428
+slate.tasks: 3 running in the background
+slate.turn.event: REPLY_AUDIO in SPEAKING
+slate.oled: 67 frames in 2006 ms (33.4 fps)
+slate.perf: render_us=5505/9016 spi_us=10769/15179 audio_us=2/3 heap_free=4080380 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=71652 heap_internal_block=65524
+slate.oled: 67 frames in 2015 ms (33.3 fps)
+slate.perf: render_us=6744/9168 spi_us=12698/15894 audio_us=2/2 heap_free=4078796 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=70068 heap_internal_block=63476
+slate.reply: This will take a bit. I'll tell you when it's done.
+slate.display.detail: This will take a bit. I'll tell you when it's done.
+slate.turn.event: REPLY_AUDIO in SPEAKING
+slate.reply.audio: 241280 bytes
+slate.turn.event: REPLY_DONE in SPEAKING
+slate.turn: SPEAKING -> FOLLOW_UP origin=button
+slate.state: 6
+slate.oled: 67 frames in 2028 ms (33.0 fps)
+slate.perf: render_us=3615/21753 spi_us=5904/40576 audio_us=10/55 heap_free=4085132 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76404 heap_internal_block=65524
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.oled: 67 frames in 2009 ms (33.3 fps)
+slate.perf: render_us=3971/4565 spi_us=3725/4099 audio_us=55/55 heap_free=4085164 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76436 heap_internal_block=65524
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.oled: 67 frames in 2010 ms (33.3 fps)
+slate.perf: render_us=3223/4173 spi_us=2925/3879 audio_us=54/55 heap_free=4085164 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76436 heap_internal_block=65524
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.turn: FOLLOW_UP -> IDLE origin=none
+slate.state: 0
+slate.turn.event: ANNOUNCEMENT in IDLE
+slate.turn: IDLE -> SPEAKING origin=none
+slate.state: 4
+slate.cloud.approval: requested
+slate.approval: pending 70c5f197bca7434bbd4716c049981d3a until answered or cleared: Click "1d 1d" on finance.yahoo.com/quote/ANT/chart/
+slate.turn.event: APPROVAL_OPENED in SPEAKING
+slate.speaker: reply audio
+slate.oled: 67 frames in 2008 ms (33.4 fps)
+slate.perf: render_us=2917/8470 spi_us=3985/14876 audio_us=27/55 heap_free=4085096 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76368 heap_internal_block=65524
+slate.oled: 67 frames in 2008 ms (33.4 fps)
+slate.perf: render_us=2135/2979 spi_us=4659/6889 audio_us=2/3 heap_free=4085096 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76368 heap_internal_block=65524
+slate.oled: 67 frames in 2008 ms (33.4 fps)
+slate.perf: render_us=2236/3175 spi_us=4807/6504 audio_us=2/3 heap_free=4083512 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=74784 heap_internal_block=65524
+slate.oled: 67 frames in 2013 ms (33.3 fps)
+slate.perf: render_us=2260/3176 spi_us=4872/6558 audio_us=2/3 heap_free=4085096 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76368 heap_internal_block=65524
+slate.reply: Slate wants to click 1d on finance.yahoo.com. It may change something. Yes or no? Say yes or hold the button.
+slate.turn.event: REPLY_AUDIO in SPEAKING
+slate.display.detail: Slate wants to click 1d on finance.yahoo.com.
+slate.turn.event: ANSWER_EXPECTED in SPEAKING
+slate.oled: 67 frames in 2004 ms (33.4 fps)
+slate.perf: render_us=1932/5542 spi_us=4051/10132 audio_us=3/3 heap_free=4085096 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76368 heap_internal_block=65524
+slate.reply.audio: 251840 bytes
+slate.turn.event: REPLY_DONE in SPEAKING
+slate.turn: SPEAKING -> APPROVAL origin=none
+slate.state: 6
+slate.delivery: played a70c5f197bca7434bbd4716c049981d3a-r10
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.oled: 67 frames in 2010 ms (33.3 fps)
+slate.perf: render_us=1633/2608 spi_us=3667/5208 audio_us=38/55 heap_free=4085096 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76368 heap_internal_block=65524
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.oled: 67 frames in 2009 ms (33.3 fps)
+slate.perf: render_us=1301/1492 spi_us=2829/3544 audio_us=54/55 heap_free=4085096 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76368 heap_internal_block=65524
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.oled: 67 frames in 2008 ms (33.4 fps)
+slate.perf: render_us=1626/1768 spi_us=3652/4155 audio_us=54/55 heap_free=4085096 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76368 heap_internal_block=65524
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.oled: 67 frames in 2011 ms (33.3 fps)
+slate.perf: render_us=1344/1712 spi_us=2936/3940 audio_us=55/55 heap_free=4085096 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76368 heap_internal_block=65524
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.state: 0
+slate.oled: 67 frames in 2007 ms (33.4 fps)
+slate.perf: render_us=1559/2786 spi_us=3466/5375 audio_us=25/55 heap_free=4085096 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76368 heap_internal_block=65524
+slate.oled: 67 frames in 2011 ms (33.3 fps)
+slate.perf: render_us=1448/1769 spi_us=3178/4099 audio_us=2/3 heap_free=4085096 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76368 heap_internal_block=65524
+slate.oled: 67 frames in 2007 ms (33.4 fps)
+slate.perf: render_us=1425/1769 spi_us=3132/4099 audio_us=2/3 heap_free=4085096 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76368 heap_internal_block=65524
+slate.oled: 67 frames in 2011 ms (33.3 fps)
+slate.perf: render_us=1571/1770 spi_us=3466/4151 audio_us=2/3 heap_free=4085096 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76368 heap_internal_block=65524
+slate.oled: 67 frames in 2008 ms (33.4 fps)
+slate.perf: render_us=1323/1675 spi_us=2881/3768 audio_us=3/3 heap_free=4085096 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76368 heap_internal_block=65524
+slate.oled: 67 frames in 2010 ms (33.3 fps)
+slate.perf: render_us=1633/1769 spi_us=3637/4100 audio_us=2/3 heap_free=4085096 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76368 heap_internal_block=65524
+slate.oled: 67 frames in 2009 ms (33.3 fps)
+slate.perf: render_us=1305/1540 spi_us=2805/3476 audio_us=2/2 heap_free=4085096 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76368 heap_internal_block=65524
+slate.turn: APPROVAL -> LISTENING origin=button
+slate.state: 1
+slate.approval: superseded by a new turn 70c5f197bca7434bbd4716c049981d3a
+slate.turn.event: APPROVAL_CLOSED in LISTENING
+slate.oled: 66 frames in 2026 ms (32.6 fps)
+slate.perf: render_us=1693/6390 spi_us=4258/45325 audio_us=3/55 heap_free=4085096 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76368 heap_internal_block=65524
+slate.mic: 7680 samples, rms=0, peak=0
+slate.mic: 8320 samples, rms=1751, peak=8961
+slate.mic: 8000 samples, rms=1700, peak=7203
+slate.endpoint: pending
+slate.turn.event: HINT_PENDING in LISTENING
+slate.mic: 8000 samples, rms=1582, peak=7657
+slate.oled: 67 frames in 2003 ms (33.4 fps)
+slate.perf: render_us=3878/5827 spi_us=11633/17022 audio_us=55/55 heap_free=4085096 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76368 heap_internal_block=65524
+slate.mic: 8320 samples, rms=754, peak=4338
+slate.mic: 8000 samples, rms=1285, peak=4067
+slate.mic: 8320 samples, rms=683, peak=3557
+slate.mic: 8320 samples, rms=1317, peak=8126
+slate.oled: 67 frames in 2002 ms (33.5 fps)
+slate.perf: render_us=4840/6375 spi_us=14158/17999 audio_us=55/87 heap_free=4083512 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=74784 heap_internal_block=65524
+slate.mic: 8000 samples, rms=1230, peak=6234
+slate.mic: 8320 samples, rms=1670, peak=6738
+slate.mic: 8000 samples, rms=381, peak=2340
+slate.endpoint: done
+slate.turn.event: HINT_DONE in LISTENING
+slate.turn: LISTENING -> THINKING origin=button
+slate.state: 3
+slate.oled: 67 frames in 2015 ms (33.3 fps)
+slate.perf: render_us=4590/10086 spi_us=12018/16599 audio_us=49/55 heap_free=4085096 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76368 heap_internal_block=65524
+slate.transcript: Open the Yahoo Finance Chart for ANT and switch it to the 5-day view.
+slate.oled: 67 frames in 2002 ms (33.5 fps)
+slate.perf: render_us=7218/9828 spi_us=8403/13747 audio_us=2/3 heap_free=4085096 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76368 heap_internal_block=65524
+slate.oled: 67 frames in 2015 ms (33.3 fps)
+slate.perf: render_us=8266/9678 spi_us=9479/10958 audio_us=3/3 heap_free=4085096 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76368 heap_internal_block=65524
+slate.cloud.tool: browser_navigate
+slate.turn.event: REPLY_AUDIO in THINKING
+slate.turn: THINKING -> SPEAKING origin=button
+slate.state: 4
+slate.speaker: reply audio
+slate.oled: 67 frames in 2009 ms (33.3 fps)
+slate.perf: render_us=5792/8834 spi_us=7794/12625 audio_us=3/3 heap_free=4083512 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=74784 heap_internal_block=65524
+slate.oled: 67 frames in 2007 ms (33.4 fps)
+slate.perf: render_us=7146/8518 spi_us=13863/16255 audio_us=2/3 heap_free=4080344 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=71616 heap_internal_block=65524
+slate.tasks: 4 running in the background
+slate.turn.event: REPLY_AUDIO in SPEAKING
+slate.oled: 67 frames in 2008 ms (33.4 fps)
+slate.perf: render_us=4860/7043 spi_us=9672/13242 audio_us=2/2 heap_free=4080840 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=72112 heap_internal_block=65524
+slate.reply: This will take a bit. I'll tell you when it's done.
+slate.display.detail: This will take a bit. I'll tell you when it's done.
+slate.turn.event: REPLY_AUDIO in SPEAKING
+slate.oled: 66 frames in 2005 ms (32.9 fps)
+slate.perf: render_us=5906/22265 spi_us=11002/42014 audio_us=2/3 heap_free=4085096 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76368 heap_internal_block=65524
+slate.reply.audio: 174080 bytes
+slate.turn.event: REPLY_DONE in SPEAKING
+slate.turn: SPEAKING -> FOLLOW_UP origin=button
+slate.state: 6
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.oled: 67 frames in 2014 ms (33.3 fps)
+slate.perf: render_us=2873/4020 spi_us=3154/4219 audio_us=43/55 heap_free=4085096 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76368 heap_internal_block=65524
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.oled: 67 frames in 2006 ms (33.4 fps)
+slate.perf: render_us=3251/4074 spi_us=3509/4228 audio_us=55/55 heap_free=4085128 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76400 heap_internal_block=65524
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.turn: FOLLOW_UP -> IDLE origin=none
+slate.state: 0
+slate.turn.event: ANNOUNCEMENT in IDLE
+slate.turn: IDLE -> SPEAKING origin=none
+slate.state: 4
+slate.cloud.approval: requested
+slate.turn.event: APPROVAL_OPENED in SPEAKING
+slate.approval: pending 70c5f197bca7434bbd4716c049981d3a until answered or cleared: Click "1d 1d" on finance.yahoo.com/quote/ANT/chart/
+slate.oled: 65 frames in 2011 ms (32.3 fps)
+slate.perf: render_us=3391/25057 spi_us=4722/44221 audio_us=47/55 heap_free=4085128 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76400 heap_internal_block=65524
+slate.speaker: reply audio
+slate.oled: 67 frames in 2009 ms (33.3 fps)
+slate.perf: render_us=2176/2883 spi_us=4702/6049 audio_us=2/3 heap_free=4085128 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76400 heap_internal_block=65524
+slate.oled: 67 frames in 2009 ms (33.3 fps)
+slate.perf: render_us=2420/3055 spi_us=5266/6544 audio_us=2/3 heap_free=4085128 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76400 heap_internal_block=65524
+slate.oled: 67 frames in 2012 ms (33.3 fps)
+slate.perf: render_us=1940/2606 spi_us=4011/5381 audio_us=3/101 heap_free=4083544 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=74816 heap_internal_block=65524
+slate.turn.event: REPLY_AUDIO in SPEAKING
+slate.reply: Slate wants to click 1d on finance.yahoo.com. It may change something. Yes or no? Say yes or hold the button.
+slate.turn.event: ANSWER_EXPECTED in SPEAKING
+slate.display.detail: Slate wants to click 1d on finance.yahoo.com.
+slate.reply.audio: 211840 bytes
+slate.turn.event: REPLY_DONE in SPEAKING
+slate.turn: SPEAKING -> APPROVAL origin=none
+slate.state: 6
+slate.delivery: played a70c5f197bca7434bbd4716c049981d3a-r14
+slate.oled: 67 frames in 2007 ms (33.4 fps)
+slate.perf: render_us=1955/5944 spi_us=4118/11602 audio_us=9/54 heap_free=4085128 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76400 heap_internal_block=65524
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.turn: APPROVAL -> LISTENING origin=approval
+slate.approval: listening for a spoken answer to 70c5f197bca7434bbd4716c049981d3a
+slate.state: 1
+slate.turn: sent 100 ms of audio from before speech started
+slate.mic: 6080 samples, rms=1366, peak=9835
+slate.oled: 67 frames in 2013 ms (33.3 fps)
+slate.perf: render_us=1649/5089 spi_us=3516/10549 audio_us=54/55 heap_free=4085128 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76400 heap_internal_block=65524
+slate.mic: 8000 samples, rms=2960, peak=12774
+slate.mic: 8000 samples, rms=579, peak=5458
+slate.endpoint: pending
+slate.turn.event: HINT_PENDING in LISTENING
+slate.mic: 8000 samples, rms=4242, peak=16654
+slate.mic: 8320 samples, rms=355, peak=3505
+slate.endpoint: done
+slate.turn.event: HINT_DONE in LISTENING
+slate.turn: LISTENING -> THINKING origin=approval
+slate.state: 3
+slate.oled: 67 frames in 2005 ms (33.4 fps)
+slate.perf: render_us=2299/3091 spi_us=5085/6674 audio_us=53/55 heap_free=4085128 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76400 heap_internal_block=65524
+slate.transcript: Yeah, sure. Go ahead.
+slate.oled: 67 frames in 2010 ms (33.3 fps)
+slate.perf: render_us=1445/1799 spi_us=3219/5352 audio_us=2/3 heap_free=4085128 heap_min=64784 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76400 heap_internal_block=65524
+slate.approval: cleared by the cloud 70c5f197bca7434bbd4716c049981d3a
+slate.turn.event: APPROVAL_CLOSED in THINKING
+slate.turn.event: REPLY_AUDIO in THINKING
+slate.turn: THINKING -> SPEAKING origin=approval
+slate.state: 4
+slate.speaker: reply audio
+slate.oled: 66 frames in 2011 ms (32.8 fps)
+slate.perf: render_us=5644/8382 spi_us=11577/44304 audio_us=3/3 heap_free=4077704 heap_min=64716 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=68976 heap_internal_block=59380
+slate.outcome: completed 0666ba3d2981da50
+slate.reply: Okay, going ahead.
+slate.display.detail: Okay, going ahead.
+slate.turn.event: REPLY_AUDIO in SPEAKING
+slate.reply.audio: 82240 bytes
+slate.turn.event: REPLY_DONE in SPEAKING
+slate.turn: SPEAKING -> FOLLOW_UP origin=approval
+slate.state: 6
+slate.oled: 66 frames in 2006 ms (32.9 fps)
+slate.perf: render_us=3584/22190 spi_us=6945/41580 audio_us=6/54 heap_free=4085128 heap_min=64716 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76400 heap_internal_block=65524
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.mic: 0 samples, rms=0, peak=0
+slate.oled: 67 frames in 2007 ms (33.4 fps)
+slate.perf: render_us=3041/3972 spi_us=3060/4111 audio_us=54/55 heap_free=4085128 heap_min=64716 heap_block=3997684 heap_total=4487880 stack_loop=5008 stack_control=2436 stack_oled=3856 stack_pdm=5004 stack_cloud=2500 stack_speaker=2644 stack_eth=3160 stack_tcpip=3344 stack_events=3288 stack_sys_event=2016 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=76400 heap_internal_block=65524

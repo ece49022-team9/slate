@@ -1,0 +1,37 @@
+{"at": 1796163538.5712519, "kind": "connected"}
+{"at": 1796163602.259348, "kind": "delivery started", "delivery_id": "a9a70e07a00124918bbeb76975c562380", "turn_id": "3058e72f574e4f1d", "replay": false}
+{"at": 1796163609.633035, "kind": "delivery heard", "delivery_id": "a9a70e07a00124918bbeb76975c562380", "text": "Slate wants to click reject all on finance.yahoo.com. It may change something. Yes or no? Say yes or hold the button.", "outcome": null, "audio_seconds": 7.2}
+{"kind": "turn", "clip": "chart_request", "origin": "button", "transcript": "Open the Yahoo Finance Tart for A&T and switch it to the one-day view.", "reply": "Slate wants to click reject all on finance.yahoo.com. It may change something. Yes or no? Say yes or hold the button.", "answer_for": "9a70e07a00124918bbeb76975c562380", "delivery_id": "a9a70e07a00124918bbeb76975c562380", "outcome": null, "
+{"at": 1796163610.6355042, "kind": "played sent", "delivery_id": "a9a70e07a00124918bbeb76975c562380"}
+{"at": 1796163618.3845708, "kind": "delivery started", "delivery_id": "a9a70e07a00124918bbeb76975c562380-2", "turn_id": "88a0e3d44d034239", "replay": false}
+{"at": 1796163628.51364, "kind": "delivery heard", "delivery_id": "a9a70e07a00124918bbeb76975c562380-2", "text": "Sorry, was that a yes or a no? Slate wants to click reject all on finance.yahoo.com. It may change something. Yes or no? Say yes or hold the button.", "outcome": null, "audio_seconds": 9.9}
+{"kind": "turn", "clip": "unclear", "origin": "approval", "transcript": "Hmm. Wait. What was that?", "reply": "Sorry, was that a yes or a no? Slate wants to click reject all on finance.yahoo.com. It may change something. Yes or no? Say yes or hold the button.", "answer_for": "9a70e07a00124918bbeb76975c562380", "delivery_id": "a9a70e07a00124918bbeb76975c562380-2", "outcome": null, "approvals": [{"t
+{"at": 1796163629.515838, "kind": "played sent", "delivery_id": "a9a70e07a00124918bbeb76975c562380-2"}
+{"kind": "turn", "clip": "tv", "origin": "approval", "transcript": "And the answer is yes, folks. Stay tuned. We'll be right back after the break.", "reply": "I'll leave it on the screen. Hold the button to approve it, or press it to decline.", "answer_for": null, "delivery_id": null, "outcome": null, "approvals": []}
+{"at": 1796163652.0873852, "kind": "ignored", "type": "approval_cleared", "turn_id": null}
+{"kind": "turn", "clip": "yes_casual", "origin": "approval", "transcript": "Yeah, sure. Go ahead.", "reply": "Okay, going ahead.", "answer_for": null, "delivery_id": null, "outcome": "completed", "approvals": [{"type": "approval_cleared", "request_id": "9a70e07a00124918bbeb76975c562380", "command": null, "voice": null}]}
+{"at": 1796163689.588038, "kind": "delivery started", "delivery_id": "dtf2ffcce412ecba8c74aa2ca5fa18e7b1-1", "turn_id": "ece5031afbdd4ab98cad431d5fcc00d1", "replay": false}
+{"kind": "turn", "clip": "chart_request", "origin": "button", "transcript": "Open the Yahoo Finance Tart for A&T and switch it to the one-day view.", "reply": "AT&T\u2019s Yahoo Finance chart is open in the one-day view.", "answer_for": null, "delivery_id": null, "outcome": "completed", "approvals": []}
+{"kind": "no approval yet", "attempt": 0}
+{"at": 1796163692.250667, "kind": "ignored", "type": "cancelled", "turn_id": "ece5031afbdd4ab98cad431d5fcc00d1"}
+{"at": 1796163714.4062731, "kind": "delivery started", "delivery_id": "ab5b403aa05084ee1b1cbbdb0ce543cc9", "turn_id": "e42f78126d5c446a", "replay": false}
+{"at": 1796163721.8057, "kind": "delivery heard", "delivery_id": "ab5b403aa05084ee1b1cbbdb0ce543cc9", "text": "Slate wants to click 1d on finance.yahoo.com. It may change something. Yes or no? Say yes or hold the button.", "outcome": null, "audio_seconds": 7.2}
+{"kind": "turn", "clip": "chart_request", "origin": "button", "transcript": "Open the Yahoo Finance Tart for A&T and switch it to the one-day view.", "reply": "Slate wants to click 1d on finance.yahoo.com. It may change something. Yes or no? Say yes or hold the button.", "answer_for": "b5b403aa05084ee1b1cbbdb0ce543cc9", "delivery_id": "ab5b403aa05084ee1b1cbbdb0ce543cc9", "outcome": null, "approval
+{"at": 1796163721.903031, "kind": "delivery started", "delivery_id": "dtf2ffcce412ecba8c74aa2ca5fa18e7b1-2", "turn_id": "c617bb2bbe294a2283327645a580e429", "replay": true}
+{"at": 1796163722.806356, "kind": "played sent", "delivery_id": "ab5b403aa05084ee1b1cbbdb0ce543cc9"}
+{"at": 1796163724.4694479, "kind": "ignored", "type": "cancelled", "turn_id": "c617bb2bbe294a2283327645a580e429"}
+{"at": 1796163728.986115, "kind": "ignored", "type": "approval_cleared", "turn_id": null}
+{"at": 1796163731.045304, "kind": "delivery started", "delivery_id": "dtf2ffcce412ecba8c74aa2ca5fa18e7b1-3", "turn_id": "3a5d8e169bf1434787ccacf2ef767877", "replay": true}
+{"kind": "turn", "clip": "confirm", "origin": "approval", "transcript": "confirm.", "reply": "Okay, going ahead.", "answer_for": null, "delivery_id": null, "outcome": "completed", "approvals": [{"type": "approval_cleared", "request_id": "b5b403aa05084ee1b1cbbdb0ce543cc9", "command": null, "voice": null}]}
+{"at": 1796163733.7586648, "kind": "ignored", "type": "cancelled", "turn_id": "3a5d8e169bf1434787ccacf2ef767877"}
+{"at": 1796163758.1934059, "kind": "delivery started", "delivery_id": "a27afcc71ad384127a5e5f5388d15b214", "turn_id": "b42b256d30f440fe", "replay": false}
+{"at": 1796163766.567871, "kind": "delivery heard", "delivery_id": "a27afcc71ad384127a5e5f5388d15b214", "text": "Slate wants to click 1d on finance.yahoo.com. It may change something. Yes or no? Say yes or hold the button.", "outcome": null, "audio_seconds": 8.1}
+{"kind": "turn", "clip": "chart_request", "origin": "button", "transcript": "Open the Yahoo Finance Tart for A&T and switch it to the one-day view.", "reply": "Slate wants to click 1d on finance.yahoo.com. It may change something. Yes or no? Say yes or hold the button.", "answer_for": "27afcc71ad384127a5e5f5388d15b214", "delivery_id": "a27afcc71ad384127a5e5f5388d15b214", "outcome": null, "approval
+{"at": 1796163766.6652951, "kind": "delivery started", "delivery_id": "dtf2ffcce412ecba8c74aa2ca5fa18e7b1-4", "turn_id": "1525395cda054b51b95c0fa1b2d0eee5", "replay": true}
+{"at": 1796163767.5705228, "kind": "played sent", "delivery_id": "a27afcc71ad384127a5e5f5388d15b214"}
+{"at": 1796163769.23951, "kind": "ignored", "type": "cancelled", "turn_id": "1525395cda054b51b95c0fa1b2d0eee5"}
+{"at": 1796163774.5795681, "kind": "ignored", "type": "approval_cleared", "turn_id": null}
+{"at": 1796163776.69943, "kind": "delivery started", "delivery_id": "dtf2ffcce412ecba8c74aa2ca5fa18e7b1-5", "turn_id": "40dea85a4756449898786f669b48e444", "replay": true}
+{"kind": "turn", "clip": "no", "origin": "approval", "transcript": "No. Don't.", "reply": "Okay, I won't.", "answer_for": null, "delivery_id": null, "outcome": "completed", "approvals": [{"type": "approval_cleared", "request_id": "27afcc71ad384127a5e5f5388d15b214", "command": null, "voice": null}]}
+{"kind": "asked", "requests": ["9a70e07a00124918bbeb76975c562380", "b5b403aa05084ee1b1cbbdb0ce543cc9", "27afcc71ad384127a5e5f5388d15b214"]}
+exit 0
