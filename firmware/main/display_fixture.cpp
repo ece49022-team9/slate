@@ -1,5 +1,8 @@
 #include <ArduinoJson.h>
+#include <cstdio>
 #include <cstring>
+#include "bitmap.h"
+#include "card_parse.h"
 #include "display.h"
 #include "display_card.h"
 #include "display_fixture.h"
@@ -34,8 +37,37 @@ static TurnOutcome outcome_of(const char* name) {
   return TurnOutcome::NONE;
 }
 
+static bool visual_of(JsonVariantConst data, DisplayCard& card) {
+  static const char* const kinds[] = {"chart", "stat", "score", "table", "image"};
+  const char* kind = data["kind"] | "";
+  bool visual = false;
+  for (const char* name : kinds) visual |= !std::strcmp(kind, name);
+  if (!visual) return false;
+  JsonDocument message;
+  message["kind"] = kind;
+  message["ttl_s"] = data["ttl_s"] | 60;
+  JsonObject fields = message["data"].to<JsonObject>();
+  for (JsonPairConst pair : data.as<JsonObjectConst>()) {
+    if (std::strcmp(pair.key().c_str(), "kind") && std::strcmp(pair.key().c_str(), "elapsed_ms")) {
+      fields[pair.key()] = pair.value();
+    }
+  }
+  char why[64];
+  card = DisplayCard{};
+  if (card_parse(message.as<JsonVariantConst>(), card, why, sizeof(why)) != CardVerdict::SHOW) {
+    std::fprintf(stderr, "slate.display.fixture: rejected a %s card: %s\n", kind, why);
+    card = DisplayCard{};
+    return true;
+  }
+  if (card.kind == CardKind::IMAGE && !bitmap_attach(card.image, why, sizeof(why))) {
+    std::fprintf(stderr, "slate.display.fixture: dropped an image card: %s\n", why);
+  }
+  return true;
+}
+
 static DisplayCard card_of(JsonVariantConst data) {
   DisplayCard card{};
+  if (visual_of(data, card)) return card;
   const char* kind = data["kind"] | "";
   card.ttl_s = data["ttl_s"] | 0;
   if (!std::strcmp(kind, "answer")) {
@@ -171,6 +203,9 @@ void display_fixture(JsonDocument& doc) {
       if (card.kind == CardKind::CONFIRM) {
         uint32_t remaining = doc["card"]["remaining_s"] | 120u;
         display_pin_ms(int64_t(now) - int64_t(card.confirm.expires_in_s - remaining) * 1000);
+      }
+      if (doc["card"]["elapsed_ms"].is<uint32_t>()) {
+        display_pin_ms(int64_t(now) - doc["card"]["elapsed_ms"].as<uint32_t>());
       }
       display_set_card(card);
       display_pin_ms(now);
