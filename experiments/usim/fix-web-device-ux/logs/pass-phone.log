@@ -1,0 +1,27 @@
+✗ Evaluation error: TypeError: Failed to execute 'fetch' on 'Window': Failed to parse URL from /api/owner/session
+    at <anonymous>:2:1
+✗ Evaluation error: TypeError: Failed to execute 'fetch' on 'Window': Failed to parse URL from /api/owner/session
+    at <anonymous>:2:1
+✗ Evaluation error: SecurityError: Failed to read the 'localStorage' property from 'Window': Access is denied for this document.
+✗ Wait timed out after 6000ms
+signin text: undefined
+phone-signin-used-link overflow=0
+0
+phone-home-empty overflow=0
+phone-home-one-online overflow=0
+phone-home-approval overflow=0
+phone-device-approval overflow=0
+phone-device-approved overflow=0
+solid pills: "Open setup on Slate"
+h1 lines: "2 Change Slate-phone’s Wi-Fi"
+phone-change-wifi overflow=0
+phone-device-offline-just-now overflow=0
+phone-device-500 overflow=0
+phone-device-404 overflow=0
+home after remove: "SLATE / NEW SLATE / Set up your Slate / Turn Slate on and keep it nearby. It takes about two minutes. / Set up a Slate"
+phone-home-after-remove overflow=0
+phone-setup-connect overflow=0
+console: 0 unexpected warnings/errors
+[warning] slate.device: could not load 5dd408a5cc8085f5 500 Internal Server Error
+[warning] slate.device: could not load ffffffffffffffff 404 No such Slate
+page errors: 0
