@@ -210,6 +210,7 @@ class Tasks:
         self.inflight: set[str] = set()
         self.workers: dict[str | None, asyncio.Task] = {}
         self.again: set[str | None] = set()
+        self.waiting: set[str | None] = set()
         self.writes: set[asyncio.Task] = set()
         self.removed: Callable[[str], Awaitable[bool]] = never_removed
         self.running_owners: dict[str, str | None] = {}
@@ -931,11 +932,12 @@ class Tasks:
                 if connection.tries.get(item.key, 0) < CONNECTION_TRIES
                 and self.route(item.owner) is connection
             ]
+            if any(item.key in self.inflight for item in items):
+                self.waiting.add(connection.device_id)
+            items = [item for item in items if item.key not in self.inflight]
             if not items:
                 return
             item = items[0]
-            if item.key in self.inflight:
-                return
             self.inflight.add(item.key)
             try:
                 if not await self.still_pending(item):
@@ -944,8 +946,14 @@ class Tasks:
                 result = await self.deliver_one(connection, item)
             finally:
                 self.inflight.discard(item.key)
+                self.wake_waiting(connection.device_id)
             if result in ("busy", "closed", "cancelled"):
                 return
+
+    def wake_waiting(self, slot: str | None) -> None:
+        waiting, self.waiting = self.waiting - {slot}, self.waiting & {slot}
+        for other in waiting:
+            self.start_worker(other)
 
     async def still_pending(self, item: Delivery) -> bool:
         if item.approval is not None:
