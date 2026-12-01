@@ -12,6 +12,7 @@ from uuid import uuid4
 import numpy as np
 import soxr
 import websockets
+from websockets.protocol import State
 
 from slate.device import command_error, rejection
 from slate.stack import SETTINGS
@@ -20,6 +21,44 @@ from slate.voice.timing import Timeline
 
 CLOUD = SETTINGS
 DEVICE_RATE = 16_000
+LINK_SILENCE_SECONDS = 15.0
+
+
+class LinkSilent(ConnectionError):
+    pass
+
+
+class Silence:
+    def __init__(self, socket, limit: float | None = None) -> None:
+        self.socket = socket
+        self.limit = LINK_SILENCE_SECONDS if limit is None else limit
+        self.armed = False
+        self.heard_at = time.monotonic()
+        self.silent_for: float | None = None
+
+    def heard(self, event: dict | None = None) -> None:
+        self.heard_at = time.monotonic()
+        if (
+            event is not None
+            and event.get("type") == "keepalive"
+            and not event.get("turn_id")
+        ):
+            self.armed = True
+
+    def error(self) -> LinkSilent:
+        return LinkSilent(
+            f"slate.device: no frame from the service for {self.silent_for:.1f} s; "
+            "the link is dead"
+        )
+
+    async def watch(self) -> None:
+        while self.socket.state is not State.CLOSED:
+            quiet = time.monotonic() - self.heard_at
+            if self.armed and quiet >= self.limit:
+                self.silent_for = quiet
+                self.socket.transport.abort()
+                return
+            await asyncio.sleep(max(0.05, min(1.0, self.limit - quiet)))
 
 
 @dataclass
@@ -119,16 +158,33 @@ async def converse(
     ) as socket:
         timing.mark("connected")
         await socket.send(
-            json.dumps({"type": "hello", "rate": DEVICE_RATE, "profile": profile})
+            json.dumps(
+                {
+                    "type": "hello",
+                    "rate": DEVICE_RATE,
+                    "profile": profile,
+                    "keepalive": True,
+                }
+            )
         )
+        silence = Silence(socket)
+        watcher = asyncio.create_task(silence.watch())
         await asyncio.sleep(pause)
         timing.mark("turn_requested")
         await socket.send(json.dumps({"type": "start"}))
         while True:
-            message = await socket.recv()
+            try:
+                message = await socket.recv()
+            except websockets.ConnectionClosed as closed:
+                watcher.cancel()
+                if silence.silent_for is not None:
+                    raise silence.error() from closed
+                raise
             if isinstance(message, bytes):
+                silence.heard()
                 continue
             turn = json.loads(message)
+            silence.heard(turn)
             if turn.get("type") == "turn":
                 break
         if turn.get("type") != "turn":
@@ -138,6 +194,7 @@ async def converse(
         async def receive() -> str:
             nonlocal transcript, server_timing
             async for message in socket:
+                silence.heard()
                 if isinstance(message, bytes):
                     reply_frames.append([time.monotonic_ns(), len(message)])
                     timing.mark("reply_first_frame")
@@ -149,6 +206,7 @@ async def converse(
                     reply_audio.extend(message)
                     continue
                 event = json.loads(message)
+                silence.heard(event)
                 kind = event["type"]
                 if kind == "command":
                     commands.append(event)
@@ -187,7 +245,12 @@ async def converse(
                     await asyncio.sleep(max(0, started + sent - clock()))
             timing.mark("end_requested")
             await socket.send(json.dumps({"type": "end"}))
-            reply = await asyncio.wait_for(receiver, timeout=600)
+            try:
+                reply = await asyncio.wait_for(receiver, timeout=600)
+            except websockets.ConnectionClosed as closed:
+                if silence.silent_for is not None:
+                    raise silence.error() from closed
+                raise
             if reply:
                 await asyncio.sleep(0.5)
                 timing.mark("receive_drain_done")
@@ -195,7 +258,8 @@ async def converse(
                     raise RuntimeError("Slate replied, but no reply audio arrived")
         finally:
             receiver.cancel()
-            await asyncio.gather(receiver, return_exceptions=True)
+            watcher.cancel()
+            await asyncio.gather(receiver, watcher, return_exceptions=True)
     return VoiceResult(
         transcript,
         reply,
@@ -266,6 +330,9 @@ class ProtocolDevice:
         self.audio: dict[str, int] = {}
         self.changed = asyncio.Event()
         self.drop_on_audio: str | None = None
+        self.silence: Silence | None = None
+        self.watcher: asyncio.Task | None = None
+        self.lost: LinkSilent | None = None
 
     def note(self, kind: str, **fields) -> None:
         entry = {"at": time.time(), "kind": kind, **fields}
@@ -278,14 +345,26 @@ class ProtocolDevice:
             compression=None,
             max_size=None,
         )
-        await self.socket.send(json.dumps({"type": "hello", "rate": DEVICE_RATE}))
+        await self.socket.send(
+            json.dumps({"type": "hello", "rate": DEVICE_RATE, "keepalive": True})
+        )
         self.active = None
+        self.lost = None
+        self.silence = Silence(self.socket)
         self.receiver = asyncio.create_task(self.receive())
+        self.watcher = asyncio.create_task(self.silence.watch())
         self.note("connected")
+
+    async def stop_watching(self) -> None:
+        if self.watcher is not None:
+            self.watcher.cancel()
+            await asyncio.gather(self.watcher, return_exceptions=True)
+            self.watcher = None
 
     async def drop(self) -> None:
         if self.socket is None:
             return
+        await self.stop_watching()
         self.socket.transport.abort()
         if self.receiver is not None:
             await asyncio.gather(self.receiver, return_exceptions=True)
@@ -294,6 +373,7 @@ class ProtocolDevice:
         self.note("dropped")
 
     async def close(self) -> None:
+        await self.stop_watching()
         if self.socket is not None:
             await self.socket.close()
         if self.receiver is not None:
@@ -301,18 +381,28 @@ class ProtocolDevice:
         self.socket = None
 
     async def receive(self) -> None:
+        silence = self.silence
         try:
             async for message in self.socket:
+                silence.heard()
                 if isinstance(message, bytes):
                     self.on_audio(message)
                     continue
                 event = json.loads(message)
+                silence.heard(event)
+                if event.get("type") == "keepalive":
+                    continue
                 event["received_at"] = time.time()
                 self.events.append(event)
                 await self.on_event(event)
                 self.changed.set()
         except websockets.ConnectionClosed as closed:
             self.note("socket closed", code=closed.code)
+        if silence.silent_for is not None:
+            self.lost = silence.error()
+            self.note("silent", seconds=round(silence.silent_for, 1))
+            self.socket = None
+            self.active = None
         self.changed.set()
 
     def on_audio(self, pcm: bytes) -> None:
@@ -394,6 +484,8 @@ class ProtocolDevice:
     async def wait(self, check: Callable[[], object], seconds: float) -> object:
         deadline = time.monotonic() + seconds
         while not (found := check()):
+            if self.lost is not None:
+                raise self.lost
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 raise TimeoutError("slate.device: waited too long")
