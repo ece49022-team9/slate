@@ -1,5 +1,7 @@
 import asyncio
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -11,6 +13,7 @@ from unittest.mock import AsyncMock, Mock, patch
 import httpx
 from slate.agent import runtime as agent_runtime
 from slate.agent.agent import Agent
+from slate.board import ROOT
 from slate.voice.session import Hello, VoiceSession
 from slate.voice.turn import Turn
 
@@ -631,6 +634,29 @@ class AgentRuntimeTests(unittest.TestCase):
             chosen = {"web": {"backend": "tavily"}}
             agent_runtime.configure_tools(chosen)
             self.assertEqual(chosen["web"], {"backend": "tavily"})
+
+    def test_the_spoken_preamble_covers_web_search_only_when_hermes_searches(self):
+        script = (
+            "from slate.agent.agent import INSTRUCTIONS; "
+            "start = INSTRUCTIONS.index('When a request needs'); "
+            "print(INSTRUCTIONS[start:start + 60])"
+        )
+        base = {
+            key: value for key, value in os.environ.items() if key != "PARALLEL_API_KEY"
+        }
+        base["PYTHONPATH"] = str(ROOT / "server")
+        seen = {}
+        for name, extra in (("native", {}), ("hermes", {"PARALLEL_API_KEY": "k"})):
+            done = subprocess.run(
+                [sys.executable, "-c", script],
+                capture_output=True,
+                text=True,
+                check=True,
+                env={**base, **extra},
+            )
+            seen[name] = done.stdout
+        self.assertIn("a tool other than a web search", seen["native"])
+        self.assertIn("When a request needs a tool, first say", seen["hermes"])
 
     def test_device_mcp_config_preserves_credentials_and_other_servers(self):
         config = {

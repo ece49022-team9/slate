@@ -10,11 +10,14 @@ from uuid import uuid4
 
 import httpx
 
-from slate.agent.runtime import settings
+from slate.agent.runtime import searches_through_hermes, settings
 from slate.board import ROOT
 
 logger = logging.getLogger("slate.agent")
 Progress = Callable[[dict], Awaitable[None]]
+PREAMBLE_TOOLS = (
+    "a tool" if searches_through_hermes() else "a tool other than a web search"
+)
 INSTRUCTIONS = (
     "You are Slate, a personal voice assistant. Use tools when you need them, and "
     "report what they actually returned. Before you say a message was sent or an "
@@ -27,7 +30,7 @@ INSTRUCTIONS = (
     "doesn't say it. Your answer is read aloud and shown on a tiny plain-text "
     "screen, so write plain sentences with no markdown, tables, emoji, links, web "
     "addresses, or source citations. Name a source in words only if it matters. "
-    "When a request needs a tool other than a web search, first say one short "
+    "When a request needs " + PREAMBLE_TOOLS + ", first say one short "
     'sentence the user hears while you work, like "Turning the orb blue now." or, '
     'for something to remember, "Got it, I\'ll remember your locker is 281.", '
     "then call the "
