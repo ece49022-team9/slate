@@ -205,3 +205,4 @@ p + .tiles, h1 + .tiles { margin-top: 2rem; }
 .tile.danger { color: var(--danger-ink); }
 form + .tiles { margin-top: 2rem; }
 .home-results { margin-top: 1rem; }
+.tiles > li { min-width: 0; }

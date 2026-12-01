@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { api, NetworkError, type Device } from '../api.ts'
-import { localTime, placeLabel } from '../setup/home.ts'
+import { localTime } from '../setup/home.ts'
 import { events } from '../events.ts'
 import { readCachedDevices } from '../pwa.ts'
 import { Label } from '../ui/Label.tsx'
@@ -112,7 +112,7 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
       )}
 
       <ul className="tiles">
-        <li><button type="button" className="tile" disabled={offline} onClick={() => setMoving(true)}><span className="grow">{device.home ? `Home: ${placeLabel(device.home)}` : 'Set where Slate lives'}</span><span className="meta">{offline ? 'Needs internet' : device.home ? localTime(device.home.time_zone) : 'For weather and time'}</span></button></li>
+        <li><button type="button" className="tile" disabled={offline} onClick={() => setMoving(true)}><span className="grow">{device.home ? `Home: ${device.home.city}` : 'Set where Slate lives'}</span><span className="meta">{offline ? 'Needs internet' : device.home ? localTime(device.home.time_zone) : 'For weather and time'}</span></button></li>
         <li><button type="button" className="tile" onClick={() => { location.hash = `#/device/${device.id}/wifi` }}><span className="grow">Change or add Wi-Fi</span><span className="meta">Up to four networks</span></button></li>
         {!renaming && <li><button type="button" className="tile" disabled={offline} onClick={() => { setName(device.name); setRenaming(true) }}><span className="grow">Rename</span>{offline && <span className="meta">Needs internet</span>}</button></li>}
         {!confirming && <li><button type="button" className="tile danger" disabled={offline} onClick={() => setConfirming(true)}><span className="grow">Remove from your account</span>{offline && <span className="meta">Needs internet</span>}</button></li>}
