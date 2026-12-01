@@ -207,6 +207,7 @@ class VoiceSession:
         self.call_output: soxr.ResampleStream | None = None
         self.playhead = 0.0
         self.last_turn = time.monotonic()
+        self.dismissed = False
 
     async def place(self) -> Place | None:
         if self.homes is None:
@@ -219,6 +220,11 @@ class VoiceSession:
 
     def speech_wanted(self) -> bool:
         return time.monotonic() - self.last_turn < WARM_IDLE_SECONDS
+
+    def quiet_seconds(self) -> float:
+        if self.turn is not None or self.call is not None:
+            return 0.0
+        return time.monotonic() - self.last_turn
 
     def spawn(self, work: Coroutine[Any, Any, None]) -> asyncio.Task:
         task = asyncio.create_task(work)
@@ -303,6 +309,8 @@ class VoiceSession:
         elif kind == "end":
             await self.end_turn(device_turn(message))
         elif kind == "cancel":
+            self.last_turn = time.monotonic()
+            self.dismissed = self.turn is not None and self.turn.announcement
             await self.abort()
         elif kind == "live":
             await self.live(message.get("sdp"))
@@ -901,6 +909,7 @@ class VoiceSession:
             turn.finish()
             if self.turn is turn:
                 self.turn = None
+            self.last_turn = time.monotonic()
             self.tasks.kick()
 
     async def live(self, offer: object) -> None:
@@ -925,6 +934,7 @@ class VoiceSession:
             )
 
     async def start_call(self, offer: str | None = None) -> LiveCall | None:
+        self.last_turn = time.monotonic()
         async with self.turn_lock:
             if self.call is not None:
                 logger.warning("Device %s asked for a live call during one", self.id)
@@ -1036,6 +1046,7 @@ class VoiceSession:
                 ended["report"] = report
             await self.send(ended)
             logger.info("Live call %s ended after %.1fs", call.id, call.seconds)
+            self.last_turn = time.monotonic()
             self.tasks.kick()
 
     async def speak_call(self, call: LiveCall, voice: asyncio.Queue[bytes]) -> None:
@@ -1154,10 +1165,11 @@ class VoiceSession:
             turn = Turn(announcement=True)
             turn.finish()
             self.turn = turn
+            self.dismissed = False
             work = self.turn_task = self.spawn(self.announce(turn, item))
         await asyncio.wait({work})
         if work.cancelled():
-            return "cancelled"
+            return "dismissed" if self.dismissed else "cancelled"
         if work.exception() is not None:
             return "failed"
         return work.result()

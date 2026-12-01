@@ -388,6 +388,55 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
             for call in session.socket.send_text.await_args_list
         ]
 
+    async def test_quiet_seconds_count_from_the_last_turn_and_stop_during_one(self):
+        session = self.session()
+        self.assertEqual(session.quiet_seconds(), 0.0)
+        session.turn = None
+        session.last_turn = time.monotonic() - 12
+        self.assertGreaterEqual(session.quiet_seconds(), 12)
+        session.call = Mock()
+        self.assertEqual(session.quiet_seconds(), 0.0)
+
+    async def test_dismissing_an_announcement_restarts_the_quiet_clock(self):
+        session = self.session()
+        session.turn = None
+        session.last_turn = time.monotonic() - 60
+        await session.control({"type": "cancel"})
+        self.assertLess(session.quiet_seconds(), 1)
+
+    async def test_a_cancel_during_an_announcement_marks_it_dismissed(self):
+        session = self.session()
+        session.turn = Turn(announcement=True)
+        await session.control({"type": "cancel"})
+        self.assertTrue(session.dismissed)
+        session.turn = Turn()
+        await session.control({"type": "cancel"})
+        self.assertFalse(session.dismissed)
+
+    async def test_starting_a_live_call_restarts_the_quiet_clock(self):
+        session = self.session()
+        session.turn = None
+        session.last_turn = time.monotonic() - 60
+        with patch.object(session, "_abort", AsyncMock(side_effect=RuntimeError)):
+            with self.assertRaises(RuntimeError):
+                await session.start_call("offer")
+        self.assertLess(time.monotonic() - session.last_turn, 1)
+
+    async def test_a_finished_turn_restarts_the_quiet_clock(self):
+        session = self.session()
+        session.last_turn = time.monotonic() - 60
+
+        async def no_speech(chunks, *, timings):
+            async for _ in chunks:
+                pass
+            return
+            yield
+
+        session.turn.finish()
+        with patch("slate.voice.session.transcribe_stream", no_speech):
+            await session.transcribe(session.turn)
+        self.assertLess(session.quiet_seconds(), 1)
+
     async def test_streams_speech_before_generation_completes_without_duplicates(
         self,
     ):

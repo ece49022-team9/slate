@@ -22,6 +22,8 @@ GATED_TOOL = re.compile(r"<([\w.-]+)>")
 TICK_SECONDS = 1.0
 RETRY_SECONDS = 30.0
 CONNECTION_TRIES = 1
+QUIET_SECONDS = 10.0
+LONGEST_QUIET_SECONDS = 120.0
 HEARTBEAT_SECONDS = 5.0
 RECOVER_SECONDS = 15.0
 TOUCH_SECONDS = 6 * 3600.0
@@ -74,6 +76,8 @@ class Listener(Protocol):
 
     async def clear(self, request_id: str) -> bool: ...
 
+    def quiet_seconds(self) -> float: ...
+
 
 @dataclass
 class Delivery:
@@ -113,6 +117,22 @@ class Live:
 class Connection:
     listener: Listener
     tries: dict[str, int] = field(default_factory=dict)
+    talked_over: dict[str, int] = field(default_factory=dict)
+    waking: asyncio.TimerHandle | None = None
+
+    def held(self, item: "Delivery") -> float:
+        times = self.talked_over.get(item.key, 0)
+        if not times:
+            return 0.0
+        if item.approval is not None and getattr(self.listener, "call", None):
+            return 0.0
+        needed = min(QUIET_SECONDS * 2 ** (times - 1), LONGEST_QUIET_SECONDS)
+        return max(0.0, needed - self.listener.quiet_seconds())
+
+    def rest(self) -> None:
+        if self.waking is not None:
+            self.waking.cancel()
+            self.waking = None
 
 
 def gated_tool(event: dict) -> str | None:
@@ -270,6 +290,8 @@ class Tasks:
                 )
 
     async def close(self) -> None:
+        if self.connection is not None:
+            self.connection.rest()
         work = [*self.loops, *self.running.values()]
         for task in work:
             task.cancel()
@@ -281,12 +303,15 @@ class Tasks:
         self.wake.set()
 
     def connect(self, listener: Listener) -> None:
+        if self.connection is not None:
+            self.connection.rest()
         self.connection = Connection(listener)
         logger.info("slate.tasks: a device connected; replaying unspoken results")
         self.kick()
 
     def disconnect(self, listener: Listener) -> None:
         if self.connection is not None and self.connection.listener is listener:
+            self.connection.rest()
             self.connection = None
 
     def open_scope(self, scope: str, entry: Scope) -> None:
@@ -706,13 +731,20 @@ class Tasks:
         await self.flush_clears()
         while (connection := self.connection) is not None:
             if connection.listener.closed:
+                connection.rest()
                 self.connection = None
                 return
-            items = [
+            waiting = [
                 item
                 for item in await self.pending_deliveries()
                 if connection.tries.get(item.key, 0) < CONNECTION_TRIES
             ]
+            holds = {item.key: connection.held(item) for item in waiting}
+            items = [item for item in waiting if not holds[item.key]]
+            if any(holds.values()):
+                self.wake_after(
+                    connection, min(hold for hold in holds.values() if hold)
+                )
             if not items:
                 return
             item = items[0]
@@ -722,6 +754,9 @@ class Tasks:
             logger.info("slate.tasks: delivery %s ended %s", item.delivery_id, result)
             if result in ("busy", "closed"):
                 connection.tries.pop(item.key, None)
+                return
+            if result in ("cancelled", "dismissed"):
+                await self.talked_over(connection, item, result)
                 return
             if item in self.notes:
                 self.notes.remove(item)
@@ -737,9 +772,42 @@ class Tasks:
                     item.task_id,
                     task.unconfirmed,
                 )
-            if result == "cancelled":
-                connection.tries.pop(item.key, None)
+
+    async def talked_over(
+        self, connection: Connection, item: Delivery, result: str
+    ) -> None:
+        connection.tries.pop(item.key, None)
+        connection.talked_over[item.key] = connection.talked_over.get(item.key, 0) + 1
+        if result == "dismissed" and item in self.notes:
+            self.notes.remove(item)
+            logger.info("slate.tasks: %s was dismissed; dropped the note", item.key)
+            return
+        if item.task_id is not None:
+            task = await self.ledger.note_delivery(item.task_id, result)
+            if task is not None and task.given_up_at is not None:
+                logger.error(
+                    "slate.tasks: gave up speaking %s after %d deliveries the user "
+                    "dismissed or did not confirm; it stays in the ledger unspoken",
+                    item.task_id,
+                    task.unconfirmed,
+                )
                 return
+        wait = connection.held(item) or QUIET_SECONDS
+        logger.info(
+            "slate.tasks: %s was talked over %d times; it waits for %.0f s of quiet",
+            item.key,
+            connection.talked_over[item.key],
+            wait,
+        )
+        self.wake_after(connection, wait)
+
+    def wake_after(self, connection: Connection, seconds: float) -> None:
+        if connection is not self.connection or connection.listener.closed:
+            return
+        connection.rest()
+        connection.waking = asyncio.get_running_loop().call_later(
+            seconds, self.wake.set
+        )
 
     async def played(self, delivery_id: str) -> None:
         task_id = owner(delivery_id)
