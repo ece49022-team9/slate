@@ -2,6 +2,7 @@ from slate.plain_text import for_speech
 from slate.tasks.records import Approval, Moot, Outcome, Task
 
 UNCONFIRMED = "Slate could not confirm it worked. Check before trying again."
+HANDOFF = "This will take a bit. I'll tell you when it's done."
 REASONS = {
     "approval_expired": (
         "the OK it needed expired after two minutes, so nothing was done"

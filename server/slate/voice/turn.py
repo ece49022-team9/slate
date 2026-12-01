@@ -20,6 +20,7 @@ class Turn:
         self.origin = origin
         self.said = ""
         self.hint: str | None = None
+        self.background_task: str | None = None
         self.scope = uuid4().hex
         self.audio: asyncio.Queue[bytes | None] = asyncio.Queue()
         self.receiving = True

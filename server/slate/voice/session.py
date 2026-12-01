@@ -61,6 +61,7 @@ DELIVERY_ID = re.compile(r"[0-9A-Za-z-]{1,80}")
 PLAYED_GRACE_SECONDS = 15
 TIME_ZONE_GLANCE_SECONDS = 60
 MAX_SHOWN_TASKS = 99
+HANDOFF_SECONDS = 8.0
 READ_TOOLS = (
     "web_search",
     "web_extract",
@@ -618,7 +619,10 @@ class VoiceSession:
         return prose, answer, "completed"
 
     async def respond(self, turn: Turn, text: str, tts_timing: list) -> tuple[str, str]:
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + HANDOFF_SECONDS
         queue: asyncio.Queue[str | None] = asyncio.Queue()
+        agent = self.agent
         trace = turn.trace
         told: list[str] = []
         sentences = Sentences()
@@ -627,7 +631,14 @@ class VoiceSession:
         spoken = ""
         speaking = True
         held = False
+        spoke = False
         shown: str | None = None
+        gate = asyncio.Lock()
+
+        async def utter(piece: str) -> None:
+            nonlocal spoke
+            spoke = True
+            await queue.put(piece)
 
         async def say(sentence: str) -> None:
             nonlocal held
@@ -641,7 +652,7 @@ class VoiceSession:
             )
             turn.timing.mark("reply_text_published")
             for piece in pieces(sentence):
-                await queue.put(piece)
+                await utter(piece)
 
         async def stream(text: str, final: bool) -> int:
             nonlocal spoken, speaking
@@ -655,7 +666,7 @@ class VoiceSession:
             spoken = visible
             speaking = not ended
             for piece in found:
-                await queue.put(piece)
+                await utter(piece)
             return len(found)
 
         def restart() -> None:
@@ -669,10 +680,19 @@ class VoiceSession:
         notice = self.turn_notices(turn, say)
 
         async def progress(event: dict) -> None:
+            async with gate:
+                if turn.background_task is not None:
+                    await self.tasks.observe(
+                        event, agent, trace, None, turn.background_task
+                    )
+                    return
+                await follow(event)
+
+        async def follow(event: dict) -> None:
             nonlocal streamed, held, shown
             if self.turn is not turn:
                 return
-            await self.tasks.observe(event, self.agent, trace, notice, None, turn.id)
+            await self.tasks.observe(event, agent, trace, notice, None, turn.id)
             kind = event["type"]
             if kind == "tool.started":
                 tool = str(event.get("tool") or "tool")
@@ -710,13 +730,41 @@ class VoiceSession:
                     )
                     turn.timing.mark("reply_text_published")
 
+        async def wait_or_hand_off(run: "asyncio.Task[str]") -> bool:
+            await asyncio.wait({run}, timeout=max(0, deadline - loop.time()))
+            if run.done():
+                return False
+            async with gate:
+                if spoke or run.done():
+                    return False
+                turn.background_task = await self.hand_off(turn, text, run, agent)
+            if turn.background_task is None:
+                return False
+            turn.timing.mark("handed_off")
+            turn.said = speech.HANDOFF
+            await self.publish(
+                turn, "reply", text=for_display(speech.HANDOFF), final=False
+            )
+            for piece in pieces(speech.HANDOFF):
+                await utter(piece)
+            return True
+
         async def generate() -> tuple[str, str]:
             nonlocal streamed, shown
             try:
                 turn.timing.mark("agent_requested")
-                answer = await self.agent.run(
-                    text, progress, device_context=agent_context(turn.scope)
+                run = asyncio.create_task(
+                    agent.run(text, progress, device_context=agent_context(turn.scope))
                 )
+                try:
+                    if self.resting is not None and await wait_or_hand_off(run):
+                        return speech.HANDOFF, "completed"
+                    answer = await run
+                except BaseException:
+                    if turn.background_task is None and not run.done():
+                        run.cancel()
+                        await asyncio.gather(run, return_exceptions=True)
+                    raise
                 turn.timing.mark("agent_completed")
                 if held:
                     said, display, kind = self.settle(trace, answer, told)
@@ -727,7 +775,7 @@ class VoiceSession:
                         )
                         turn.timing.mark("reply_text_published")
                         for piece in pieces(said):
-                            await queue.put(piece)
+                            await utter(piece)
                     return display, kind
                 final = answer.strip()
                 if not final.startswith(streamed.strip()):
@@ -758,9 +806,37 @@ class VoiceSession:
                 reply = tasks.create_task(generate())
                 tasks.create_task(self.voice(turn, queue, tts_timing))
         finally:
-            self.tasks.close_scope(turn.scope)
-            await self.tasks.release(trace)
+            if turn.background_task is None:
+                self.tasks.close_scope(turn.scope)
+                await self.tasks.release(trace)
         return reply.result()
+
+    async def hand_off(
+        self, turn: Turn, text: str, run: "asyncio.Task[str]", agent: Any
+    ) -> str | None:
+        try:
+            task = await self.tasks.adopt(
+                request=text,
+                turn_id=turn.id,
+                scope=turn.scope,
+                trace=turn.trace,
+                agent=agent,
+                run=run,
+            )
+        except Exception:
+            logger.exception(
+                "Turn %s could not move to the background; it keeps waiting", turn.id
+            )
+            return None
+        if self.agent is agent:
+            self.agent = create_agent()
+        logger.info(
+            "Turn %s had nothing to say after %.0f s; %s carries it in the background",
+            turn.id,
+            HANDOFF_SECONDS,
+            task.id,
+        )
+        return task.id
 
     async def transcribe(self, turn: Turn) -> None:
         text = ""
@@ -804,26 +880,27 @@ class VoiceSession:
                 await self.publish(turn, "cancelled", message="Nothing was heard")
             else:
                 stage = "assistant response"
+                agent = self.agent
                 reply, kind = await self.respond(turn, text.strip(), tts_timing)
                 logger.info("Speech played for turn %s", turn.id)
                 timing = {
                     "server": turn.timing.snapshot(),
-                    "agent": self.agent.timings,
-                    "agent_runtime": self.agent.last_run.get("runtime"),
-                    "agent_usage": self.agent.last_run.get("usage"),
+                    "agent": agent.timings,
+                    "agent_runtime": agent.last_run.get("runtime"),
+                    "agent_usage": agent.last_run.get("usage"),
                     "stt": stt_timing,
                     "tts": {"segments": tts_timing},
                 }
-                self.remember(
-                    turn.id,
-                    {
-                        "transcript": text.strip(),
-                        "reply": reply,
-                        "origin": turn.origin,
-                        "endpoint": turn.hint,
-                        "timing": timing,
-                    },
-                )
+                report = {
+                    "transcript": text.strip(),
+                    "reply": reply,
+                    "origin": turn.origin,
+                    "endpoint": turn.hint,
+                    "timing": timing,
+                }
+                if turn.background_task is not None:
+                    report["background_task"] = turn.background_task
+                self.remember(turn.id, report)
                 fields = {"timing": timing} if self.send_timing else {}
                 if asks(turn.said):
                     fields["expects_reply"] = True

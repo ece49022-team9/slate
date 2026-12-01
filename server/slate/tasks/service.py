@@ -10,8 +10,8 @@ from uuid import uuid4
 
 from slate.tasks import speech
 from slate.tasks.judge import RunTrace, clipped, judge
-from slate.tasks.ledger import MOOT_WHY, Ledger, LedgerError, MootError
-from slate.tasks.records import Approval, Job, Outcome, Task
+from slate.tasks.ledger import MOOT_WHY, Ledger, LedgerError, MootError, digest
+from slate.tasks.records import REQUEST_LIMIT, TITLE_LIMIT, Approval, Job, Outcome, Task
 from slate.tasks.store import MemoryStore, Store
 
 logger = logging.getLogger("slate.tasks")
@@ -133,6 +133,21 @@ def owner(delivery_id: str) -> str | None:
 
 def spoken(answer: str) -> str:
     return answer.partition(SPOKEN_END)[0].strip()
+
+
+def carried(trace: RunTrace, answer: str, status: str, error: str) -> Outcome:
+    prose = spoken(answer)
+    outcome = judge(trace, status=status, answer=prose, error=error)
+    if outcome is not None and (status != "completed" or trace.sensitive or not prose):
+        return outcome
+    return Outcome(kind="finished", summary=clipped(prose))
+
+
+def short_title(request: str) -> str:
+    text = " ".join(request.split()).rstrip(".!?")
+    if len(text) <= TITLE_LIMIT:
+        return text
+    return text[: TITLE_LIMIT - 3].rsplit(" ", 1)[0] + "..."
 
 
 def when_text(at: float, now: float) -> str:
@@ -348,6 +363,104 @@ class Tasks:
             lambda done, task_id=task_id: self.finished(task_id, done)
         )
         self.tally()
+
+    async def adopt(
+        self,
+        *,
+        request: str,
+        turn_id: str | None,
+        scope: str,
+        trace: RunTrace,
+        agent: Agent,
+        run: "asyncio.Task[str]",
+    ) -> Task:
+        key = f"handoff:{scope}"
+        saved: asyncio.Future[Task] = asyncio.get_running_loop().create_future()
+        self.track(
+            "t" + digest(key),
+            asyncio.create_task(
+                self.carry(key, request, turn_id, scope, trace, agent, run, saved)
+            ),
+        )
+        return await saved
+
+    async def carry(
+        self,
+        key: str,
+        request: str,
+        turn_id: str | None,
+        scope: str,
+        trace: RunTrace,
+        agent: Agent,
+        run: "asyncio.Task[str]",
+        saved: "asyncio.Future[Task]",
+    ) -> None:
+        try:
+            task = await self.ledger.accept(
+                title=short_title(request),
+                request=request[:REQUEST_LIMIT],
+                read_only=False,
+                turn_id=turn_id,
+                key=key,
+            )
+            task = await self.ledger.begin(task.id)
+        except Exception as error:
+            logger.exception("slate.tasks: could not save turn %s as a task", turn_id)
+            if not saved.done():
+                saved.set_exception(error)
+            return
+        if saved.cancelled():
+            logger.warning(
+                "slate.tasks: turn %s was cancelled as it moved to the background; "
+                "%s ends unspoken",
+                turn_id,
+                task.id,
+            )
+            await self.save_outcome(
+                task.id,
+                Outcome(
+                    kind="interrupted", summary="It was cancelled.", reason="cancel"
+                ),
+            )
+            await self.ledger.mark_spoken(task.id, f"{task.delivery_id}-0")
+            return
+        saved.set_result(task)
+        self.open_scope(
+            scope, Scope(kind="turn", trace=trace, turn_id=turn_id, task_id=task.id)
+        )
+        logger.info(
+            "slate.tasks: %s carries turn %s in the background", task.id, turn_id
+        )
+        try:
+            try:
+                answer = await run
+                status, error = "completed", ""
+            except asyncio.CancelledError:
+                current = asyncio.current_task()
+                if not run.cancelled() or (current and current.cancelling()):
+                    raise
+                logger.warning("slate.tasks: the run behind %s was stopped", task.id)
+                answer, status, error = (
+                    "",
+                    "failed",
+                    "It was stopped before it finished",
+                )
+            except Exception as failure:
+                logger.exception("slate.tasks: carried run for %s failed", task.id)
+                answer, status, error = "", "failed", str(failure)
+            outcome = carried(trace, answer, status, error)
+            await self.save_outcome(task.id, outcome)
+            logger.info(
+                "slate.tasks: %s ended %s (%s)", task.id, outcome.kind, outcome.reason
+            )
+            self.kick()
+        finally:
+            self.close_scope(scope)
+            for request_id, live in list(self.live.items()):
+                if live.task_id == task.id or live.trace is trace:
+                    self.live.pop(request_id, None)
+                    await self.cancel_approval(request_id, "run ended")
+            await agent.close()
 
     def finished(self, task_id: str, worker: asyncio.Task) -> None:
         if self.running.get(task_id) is worker:
