@@ -9,6 +9,8 @@ from unittest.mock import AsyncMock, Mock, patch
 import httpx
 import numpy as np
 from fastapi.testclient import TestClient
+from hypothesis import HealthCheck, given, settings
+from hypothesis import strategies as st
 from opuslib_next import APPLICATION_VOIP, Encoder
 from pydantic import ValidationError
 from slate.agent.guard import review
@@ -160,24 +162,130 @@ def receive_until_final(socket, receipt=None):
             return events, audio
 
 
-class DeviceSocketTests(unittest.TestCase):
-    def test_rejects_missing_or_wrong_device_token(self):
-        for headers in ({}, {"Authorization": "Bearer wrong"}):
-            with self.subTest(headers=headers), cloud(FakeAgent()) as client:
-                with self.assertRaises(WebSocketDisconnect) as caught:
-                    with client.websocket_connect(
-                        "/api/device/socket", headers=headers
-                    ):
-                        pass
-                self.assertEqual(caught.exception.code, 4401)
+HEADER_TEXT = st.text(st.characters(min_codepoint=33, max_codepoint=126), max_size=80)
 
-    def test_requires_hello_before_anything_else(self):
+
+class DeviceSocketRefusalProperties(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.context = cloud(FakeAgent())
+        cls.client = cls.context.__enter__()
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.context.__exit__(None, None, None)
+
+    def ending(self, **options) -> tuple[str | None, int, str]:
+        with self.client.websocket_connect("/api/device/socket", **options) as socket:
+            accepted = socket.accepted_subprotocol
+            with self.assertRaises(WebSocketDisconnect) as caught:
+                socket.receive_text()
+        return accepted, caught.exception.code, caught.exception.reason
+
+    @settings(
+        max_examples=150, deadline=None, suppress_health_check=[HealthCheck.too_slow]
+    )
+    @given(
+        scheme=st.sampled_from(["Bearer", "bearer", "Basic", "Token", ""]),
+        token=HEADER_TEXT.filter(lambda text: text != TOKEN),
+        protocols=st.lists(
+            HEADER_TEXT.filter(lambda text: "," not in text), max_size=3
+        ),
+        browser=st.booleans(),
+        origin=st.sampled_from([None, "https://evil.test", "http://testserver"]),
+    )
+    def test_every_unknown_credential_completes_the_handshake_then_ends_4403(
+        self, scheme, token, protocols, browser, origin
+    ):
+        headers = {"Authorization": f"{scheme} {token}".strip()} if scheme else {}
+        if origin is not None:
+            headers["Origin"] = origin
+        offered = (["slate", token] if browser else protocols) or None
+        accepted, code, reason = self.ending(headers=headers, subprotocols=offered)
+        self.assertEqual(code, 4403)
+        self.assertIn(reason, ("Missing device token", "Unknown device token"))
+        if offered and "slate" in offered:
+            self.assertEqual(accepted, "slate")
+
+    @settings(
+        max_examples=150, deadline=None, suppress_health_check=[HealthCheck.too_slow]
+    )
+    @given(
+        first=st.one_of(
+            st.binary(max_size=400),
+            st.text(max_size=200),
+            st.dictionaries(
+                st.sampled_from(["type", "rate", "codec", "speaker_rate", "mcu"]),
+                st.one_of(st.integers(), st.text(max_size=10), st.none()),
+            ).map(json.dumps),
+        )
+    )
+    def test_any_first_frame_that_is_not_a_hello_ends_4400(self, first):
+        try:
+            Hello.model_validate_json(first)
+        except ValueError:
+            pass
+        else:
+            return
+        with self.client.websocket_connect(
+            "/api/device/socket", headers=AUTH
+        ) as socket:
+            if isinstance(first, bytes):
+                socket.send_bytes(first)
+            else:
+                socket.send_text(first)
+            with self.assertRaises(WebSocketDisconnect) as caught:
+                socket.receive_text()
+        self.assertEqual(
+            (caught.exception.code, caught.exception.reason), (4400, "Send hello first")
+        )
+
+
+class DeviceSocketTests(unittest.TestCase):
+    def test_refuses_missing_or_wrong_device_token_after_the_handshake(self):
+        for headers, reason in (
+            ({}, "Missing device token"),
+            ({"Authorization": "Bearer wrong"}, "Unknown device token"),
+            ({"Authorization": "Bearer " + "x" * 300}, "Unknown device token"),
+        ):
+            with self.subTest(headers=headers), cloud(FakeAgent()) as client:
+                with client.websocket_connect(
+                    "/api/device/socket", headers=headers
+                ) as socket:
+                    with self.assertRaises(WebSocketDisconnect) as caught:
+                        socket.receive_text()
+                self.assertEqual(caught.exception.code, 4403)
+                self.assertEqual(caught.exception.reason, reason)
+
+    def test_refusing_a_browser_still_selects_its_subprotocol(self):
         with cloud(FakeAgent()) as client:
-            with client.websocket_connect("/api/device/socket", headers=AUTH) as socket:
-                socket.send_text(json.dumps({"type": "start"}))
+            with client.websocket_connect(
+                "/api/device/socket", subprotocols=["slate", "wrong"]
+            ) as socket:
+                self.assertEqual(socket.accepted_subprotocol, "slate")
                 with self.assertRaises(WebSocketDisconnect) as caught:
                     socket.receive_text()
-        self.assertEqual(caught.exception.code, 4400)
+        self.assertEqual(caught.exception.code, 4403)
+
+    def test_requires_hello_before_anything_else(self):
+        for first in (
+            json.dumps({"type": "start"}),
+            "hello",
+            json.dumps({"type": "hello", "codec": "opus", "rate": 11025}),
+            b"\x00" * 320,
+        ):
+            with self.subTest(first=first[:20]), cloud(FakeAgent()) as client:
+                with client.websocket_connect(
+                    "/api/device/socket", headers=AUTH
+                ) as socket:
+                    if isinstance(first, bytes):
+                        socket.send_bytes(first)
+                    else:
+                        socket.send_text(first)
+                    with self.assertRaises(WebSocketDisconnect) as caught:
+                        socket.receive_text()
+                self.assertEqual(caught.exception.code, 4400)
+                self.assertEqual(caught.exception.reason, "Send hello first")
 
     def test_browser_can_authenticate_with_a_subprotocol(self):
         with cloud(FakeAgent()) as client:

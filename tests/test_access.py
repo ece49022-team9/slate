@@ -365,13 +365,14 @@ class SocketAuthTests(unittest.TestCase):
                 headers={"Origin": "https://slate.test"},
             ) as socket:
                 socket.send_text(HELLO)
-            with self.assertRaises(WebSocketDisconnect) as caught:
-                with client.websocket_connect(
-                    "wss://slate.test/api/device/socket",
-                    headers={"Origin": "https://evil.test"},
-                ):
-                    pass
-            self.assertEqual(caught.exception.code, 4401)
+            with client.websocket_connect(
+                "wss://slate.test/api/device/socket",
+                headers={"Origin": "https://evil.test"},
+            ) as socket:
+                with self.assertRaises(WebSocketDisconnect) as caught:
+                    socket.receive_text()
+            self.assertEqual(caught.exception.code, 4403)
+            self.assertEqual(caught.exception.reason, "Missing device token")
 
     def test_engines_accept_device_tokens_and_refuse_strangers(self):
         with service() as client:
