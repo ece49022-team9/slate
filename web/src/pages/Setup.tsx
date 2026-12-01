@@ -115,7 +115,7 @@ export function Setup({ deviceId }: { deviceId?: string }) {
     setActive(current)
     current.onClose(reason => {
       const now = phaseRef.current.name
-      if (now === 'wifi' || now === 'linking' || now === 'pairing') {
+      if (reason !== 'closed' && (now === 'wifi' || now === 'linking' || now === 'pairing')) {
         setError(`${transport.name} disconnected: ${reason}. Connect again to continue.`)
         setPhase({ name: 'connect' })
       }
@@ -167,12 +167,12 @@ export function Setup({ deviceId }: { deviceId?: string }) {
       }
       await attach(transport)
     } catch (failure) {
+      await link.current?.close()
+      link.current = null
       const message = (failure as Error).message ?? String(failure)
       if ((failure as Error).name === 'NotFoundError') setError('No Slate was chosen. Make sure it’s on and showing its name, then try again.')
       else if ((failure as Error).name === 'SecurityError') setError('The browser blocked the connection. Use the button again.')
       else setError(failure instanceof SetupError ? message : `Couldn’t connect: ${message}`)
-      await link.current?.close()
-      link.current = null
       setPhase({ name: 'connect' })
     }
   }
