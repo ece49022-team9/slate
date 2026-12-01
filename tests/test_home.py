@@ -510,6 +510,19 @@ class Clock:
 
 
 class StorageTests(unittest.IsolatedAsyncioTestCase):
+    async def test_a_home_saved_at_street_level_before_is_shown_at_city_level(self):
+        devices = Devices(MemoryStore(), Clock())
+        first = await devices.register("a" * 64, "0" * 12, "Desk")
+        key = f"device:{first}"
+        record = await devices.store.get(key)
+        precise = {**LAFAYETTE.model_dump(), "latitude": 40.4259, "longitude": -86.9081}
+        await devices.store.put(key, {**record, "home": precise})
+        shown = (await devices.device(first))["home"]
+        self.assertEqual((shown["latitude"], shown["longitude"]), (40.43, -86.91))
+        await devices.store.put(key, {**record, "home": {"city": "?"}})
+        with self.assertLogs("slate.home", "ERROR"):
+            self.assertIsNone((await devices.device(first))["home"])
+
     async def test_each_device_keeps_its_own_home_on_the_server(self):
         clock = Clock()
         devices = Devices(MemoryStore(), clock)
