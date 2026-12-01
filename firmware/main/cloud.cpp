@@ -739,13 +739,13 @@ static void begin_wifi() {
 }
 
 static void connect_network() {
-  use_ethernet.store(mode == "eth");
+  bool was_ethernet = use_ethernet.exchange(mode == "eth");
   socket.disconnect();
   configured = false;
   ready.store(false);
   network_up.store(false);
   radio_off();
-  ethernet_stop();
+  if (was_ethernet) ethernet_stop();
   if (mode == "eth") {
     ethernet_start();
   } else if (mode == "wifi" && wifi.ssid.length()) {

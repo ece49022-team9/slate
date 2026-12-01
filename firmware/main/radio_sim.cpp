@@ -72,11 +72,7 @@ static void stop_failing() {
 
 void radio_off() {
   stop_failing();
-  if (joined.exchange(-1) >= 0) {
-    bool was_up = up.exchange(false);
-    ethernet_stop();
-    if (was_up && listener) listener(RadioEvent::DOWN, 8);
-  }
+  if (joined.exchange(-1) >= 0 && up.exchange(false) && listener) listener(RadioEvent::DOWN, 8);
 }
 
 int radio_scan(SetupNetwork* networks, int capacity) {
@@ -118,7 +114,9 @@ static void attempt() {
   }
   joined.store(index);
   if (listener) listener(RadioEvent::ASSOCIATED, 0);
-  ethernet_start();
+  char address[16];
+  if (!ethernet_address(address, sizeof(address))) ethernet_start();
+  else if (!up.exchange(true) && listener) listener(RadioEvent::UP, 0);
 }
 
 bool radio_join(const RadioLogin& login) {
