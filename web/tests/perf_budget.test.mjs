@@ -22,10 +22,10 @@ test('lighthouse budget check passes fast reports and fails regressions', () => 
   assert.equal(good.ok, true)
 
   const slow = checkLighthouseReport({
-    categories: { performance: { score: 0.85 } },
+    categories: { performance: { score: 0.93 } },
     audits: {
-      'first-contentful-paint': { numericValue: 1100 },
-      'largest-contentful-paint': { numericValue: 1700 },
+      'first-contentful-paint': { numericValue: 1692 },
+      'largest-contentful-paint': { numericValue: 3098 },
       'cumulative-layout-shift': { numericValue: 0.15 },
     },
   })

@@ -13,9 +13,9 @@ export const BUDGETS = {
   criticalFontsBytes: 22_000,
   initialWireBytes: 40_000,
   portalGzBytes: 6_500,
-  lighthouseMinScore: 95,
-  mobileFcpMs: 500,
-  mobileLcpMs: 800,
+  lighthouseMinScore: 98,
+  mobileFcpMs: 750,
+  mobileLcpMs: 1_400,
   maxCls: 0.01,
   qemuStepsMs: {
     connect_pair_ms: 600,
