@@ -555,6 +555,9 @@ static void drop_turn() {
   turn_id = "";
   finish_at = end_at = 0;
   reply_bytes = 0;
+#ifdef SLATE_TFT
+  bitmap_reset();
+#endif
 }
 
 static void finish_reply() {
@@ -604,7 +607,7 @@ static void receive_card(JsonDocument& document, size_t length, const char* inco
     console_printf("slate.display: dropped a card for another turn %s\n", incoming_turn);
     return;
   }
-  DisplayCard card;
+  static DisplayCard card;
   char why[64] = "frame is over its size limit";
   CardVerdict verdict = length > card_frame_limit(document.as<JsonVariantConst>())
                             ? CardVerdict::REJECT
