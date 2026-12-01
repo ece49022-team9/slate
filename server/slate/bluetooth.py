@@ -94,6 +94,7 @@ class Bluetooth:
         self.host_flow = False
         self.host_credits = 0
         self.held: deque[bytes] = deque()
+        self.supervision_timeout_ms = 2000
 
     def random(self, size: int) -> bytes:
         self.random_count += 1
@@ -285,6 +286,9 @@ class Bluetooth:
             self.smp.put_nowait(packet)
         elif cid == 5 and packet[0] == 0x12:
             self.send(5, bytes([0x13, packet[1]]) + b"\x02\x00\x00\x00")
+            _, interval, latency, timeout = struct.unpack_from("<HHHH", packet, 4)
+            self.supervision_timeout_ms = timeout * 10
+            self.le_event(3, struct.pack("<BHHHH", 0, 1, interval, latency, timeout))
         else:
             log.warning("slate.bluetooth: unhandled L2CAP channel %04x", cid)
 
@@ -300,9 +304,9 @@ class Bluetooth:
             )
         return response
 
-    async def exchange_mtu(self) -> int:
-        response = await self.request(b"\x02\x00\x01")
-        self.mtu = min(256, struct.unpack_from("<H", response, 1)[0])
+    async def exchange_mtu(self, mtu: int = 256) -> int:
+        response = await self.request(struct.pack("<BH", 2, mtu))
+        self.mtu = min(mtu, struct.unpack_from("<H", response, 1)[0])
         return self.mtu
 
     async def discover(self) -> dict[UUID, int]:
