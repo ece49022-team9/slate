@@ -220,6 +220,31 @@ class DeviceLinkTests(unittest.TestCase):
             ) as socket:
                 socket.send_text(HELLO)
 
+    def test_repeating_a_relink_never_closes_the_session_on_the_new_token(self):
+        with service() as client:
+            signed_in(client)
+            hardware_id = hardware()
+            link(client, hardware_id)
+            new = secrets.token_urlsafe(32)
+            relink = {
+                "verifier": verifier(new),
+                "hardware_id": hardware_id,
+                "name": "Slate-A42F",
+                "replace": True,
+            }
+            first = client.post("/api/devices", json=relink, headers=CHANGE)
+            self.assertEqual(first.status_code, 200, first.text)
+            with client.websocket_connect(
+                "/api/device/socket", headers={"Authorization": f"Bearer {new}"}
+            ) as socket:
+                socket.send_text(HELLO)
+                again = client.post("/api/devices", json=relink, headers=CHANGE)
+                self.assertEqual(again.status_code, 200, again.text)
+                self.assertEqual(again.json()["id"], first.json()["id"])
+                self.assertTrue(again.json()["online"])
+                socket.send_text(json.dumps({"type": "approve"}))
+                self.assertEqual(json.loads(socket.receive_text())["type"], "error")
+
     def test_forgetting_a_device_tells_it_closes_it_and_refuses_it_after(self):
         with service() as client:
             signed_in(client)

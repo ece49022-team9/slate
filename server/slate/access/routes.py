@@ -87,6 +87,15 @@ def session_of(request: Request, device_id: str):
     return None
 
 
+async def close_replaced(request: Request, registry: Devices, device_id: str) -> None:
+    current = await registry.verifier(device_id)
+    stale = session_of(request, device_id)
+    if stale is None or getattr(stale, "verifier", None) == current:
+        return
+    await stale.socket.close(4401, "Linked again")
+    await stale.close()
+
+
 @router.post("/owner/invites")
 async def invite(request: Request, registry: Registry) -> dict:
     expected = os.environ.get("SLATE_OWNER_KEY", "")
@@ -205,10 +214,7 @@ async def register(body: Register, request: Request, registry: Registry) -> dict
     except DeviceError as error:
         raise failed(error) from error
     if body.replace:
-        stale = session_of(request, device_id)
-        if stale is not None:
-            await stale.socket.close(4401, "Linked again")
-            await stale.close()
+        await close_replaced(request, registry, device_id)
     device = await registry.device(device_id)
     publish_event(request, {"type": "devices"})
     return {**device, "online": session_of(request, device_id) is not None}
@@ -249,10 +255,7 @@ async def confirm_claim(claim_id: str, request: Request, registry: Registry) -> 
         device_id = await registry.confirm_claim(claim_id)
     except DeviceError as error:
         raise failed(error) from error
-    stale = session_of(request, device_id)
-    if stale is not None:
-        await stale.socket.close(4401, "Linked again")
-        await stale.close()
+    await close_replaced(request, registry, device_id)
     device = await registry.device(device_id)
     publish_event(request, {"type": "claim", "id": claim_id, "status": "claimed"})
     publish_event(request, {"type": "devices"})

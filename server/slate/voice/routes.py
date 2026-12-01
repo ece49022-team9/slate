@@ -11,7 +11,7 @@ from fastapi import (
 from fastapi.requests import HTTPConnection
 from pydantic import ValidationError
 
-from slate.access.devices import OWNER_COOKIE, Principal
+from slate.access.devices import OWNER_COOKIE, Principal, digest
 from slate.voice.client import STT, TTS
 from slate.voice.session import Hello
 
@@ -130,6 +130,7 @@ async def device_socket(socket: WebSocket) -> None:
         return
     session = await socket.app.state.voice.connect(socket, hello)
     session.device_id = found.device_id
+    session.verifier = digest(token) if found.device_id is not None else None
     if found.device_id is not None:
         await socket.app.state.devices.seen(found.device_id)
         events = getattr(socket.app.state, "events", None)
