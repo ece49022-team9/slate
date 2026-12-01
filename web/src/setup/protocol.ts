@@ -176,10 +176,10 @@ export class LineBuffer {
   }
 }
 
-export function chunks(line: string, size: number): Uint8Array[] {
+export function chunks(line: string, size: number): Uint8Array<ArrayBuffer>[] {
   const bytes = new TextEncoder().encode(`${line}\n`)
   if (bytes.length > LINE_MAX + 1) throw new Error(`A setup line is over ${LINE_MAX} bytes`)
-  const parts: Uint8Array[] = []
+  const parts: Uint8Array<ArrayBuffer>[] = []
   for (let offset = 0; offset < bytes.length; offset += size) parts.push(bytes.slice(offset, offset + size))
   return parts
 }
