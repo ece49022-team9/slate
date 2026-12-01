@@ -435,11 +435,80 @@ def weather(kind: str, size: int) -> Icon:
     return Icon(f"weather_{kind}_{size}", size, size, layers)
 
 
+MATERIAL = {
+    "trending_up": 0xE8E5,
+    "trending_down": 0xE8E3,
+    "trending_flat": 0xE8E4,
+    "show_chart": 0xE6E1,
+    "bar_chart": 0xE26B,
+    "leaderboard": 0xF20C,
+    "insights": 0xF092,
+    "savings": 0xE2EB,
+    "attach_money": 0xE227,
+    "currency_bitcoin": 0xEBC5,
+    "account_balance": 0xE84F,
+    "sports_soccer": 0xEA2F,
+    "sports_basketball": 0xEA26,
+    "sports_football": 0xEA29,
+    "sports_baseball": 0xEA51,
+    "sports_hockey": 0xEA2B,
+    "sports_tennis": 0xEA32,
+    "sports_cricket": 0xEA27,
+    "sports_golf": 0xEA2A,
+    "sports_motorsports": 0xEA2D,
+    "emoji_events": 0xEA23,
+    "stadium": 0xEB90,
+    "schedule": 0xE8B5,
+    "calendar_today": 0xE935,
+    "place": 0xE55F,
+    "map": 0xE55B,
+    "public": 0xE80B,
+    "flag": 0xE153,
+    "image": 0xE3F4,
+    "photo_camera": 0xE412,
+    "palette": 0xE40A,
+    "brush": 0xE3AE,
+    "music_note": 0xE405,
+    "album": 0xE019,
+    "star": 0xE838,
+    "favorite": 0xE87D,
+    "local_fire_department": 0xEF55,
+    "bolt": 0xEA0B,
+    "thermostat": 0xF076,
+    "water_drop": 0xE798,
+    "directions_car": 0xE531,
+    "flight": 0xE539,
+    "home": 0xE88A,
+    "restaurant": 0xE56C,
+    "shopping_cart": 0xE8CC,
+    "pets": 0xE91D,
+    "newspaper": 0xEB81,
+    "timer": 0xE425,
+}
+MATERIAL_FILE = "MaterialIcons-Regular.ttf"
+MATERIAL_SIZES = (16, 32)
+
+
+def material(name: str, size: int) -> Icon:
+    from PIL import ImageFont
+
+    face = ImageFont.truetype(str(FONTS / MATERIAL_FILE), size * SUPERSAMPLE)
+    glyph = chr(MATERIAL[name])
+
+    def draw(canvas, s):
+        canvas.text(
+            (size * s // 2, size * s // 2), glyph, font=face, fill=255, anchor="mm"
+        )
+
+    return Icon(f"mi_{name}_{size}", size, size, [(coverage(size, size, draw), 0)])
+
+
 ICON_NAMES = (
     ["wifi_16", "wifi_14", "mic", "battery", "bluetooth"]
     + [f"{kind}_{size}" for size in (24, 40) for kind in ("check", "x", "bang")]
     + ["wifi_off_24", "wifi_off_40", "check_14"]
     + [f"weather_{kind}_{size}" for size in (48, 32) for kind in WEATHER]
+    + [f"mi_{name}_{size}" for size in MATERIAL_SIZES for name in MATERIAL]
 )
 
 
@@ -465,6 +534,9 @@ def icons() -> dict[str, Icon]:
     for size in (48, 32):
         for kind in WEATHER:
             found[f"weather_{kind}_{size}"] = weather(kind, size)
+    for size in MATERIAL_SIZES:
+        for name in MATERIAL:
+            found[f"mi_{name}_{size}"] = material(name, size)
     return {name: found[name] for name in ICON_NAMES}
 
 
@@ -559,6 +631,11 @@ def render_header() -> str:
     lines.append(f"extern const TftIcon* const TFT_WEATHER_32[{len(WEATHER)}];")
     lines.append(f"constexpr uint8_t TFT_WEATHER_KINDS = {len(WEATHER)};")
     lines.append(f"constexpr uint8_t TFT_WEATHER_CUT_ROLE = {WEATHER_ROLES['cut']};")
+    lines.append(f"constexpr uint8_t TFT_MATERIAL_COUNT = {len(MATERIAL)};")
+    for size in MATERIAL_SIZES:
+        lines.append(
+            f"extern const TftIcon* const TFT_MATERIAL_{size}[{len(MATERIAL)}];"
+        )
     lines.append("extern const uint16_t TFT_ATAN16[257];")
     lines.append("extern const float TFT_BREATH[120];")
     lines += eyes_header()
@@ -707,6 +784,11 @@ def render_source() -> str:
         )
         lines.append(
             f"const TftIcon* const TFT_WEATHER_{size}[{len(WEATHER)}] = {{{items}}};"
+        )
+    for size in MATERIAL_SIZES:
+        items = ", ".join(f"&TFT_ICON_MI_{name.upper()}_{size}" for name in MATERIAL)
+        lines.append(
+            f"const TftIcon* const TFT_MATERIAL_{size}[{len(MATERIAL)}] = {{{items}}};"
         )
     breath = [f"{value.hex()}f" for value in breath_table()]
     lines.append("const float TFT_BREATH[120] = {")
