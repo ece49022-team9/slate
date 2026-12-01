@@ -44,6 +44,24 @@ LABEL_WORDS = 8
 OWN_TOOLS = ("mcp__slate_device__", "mcp_slate_device_", "kanban_")
 BROWSER_ACTIONS = ("browser_click", "browser_press", "browser_type")
 FOCUSED = ":focus"
+POINT = "point:"
+SCRIPT_TOOLS = ("browser_console", "browser_exec")
+SCRIPT_ACTION = re.compile(
+    r"\b(click|submit|requestSubmit|request_submit|dispatchEvent|dispatch_event|"
+    r"press|tap)\s*\(|\bnew\s+(Mouse|Keyboard|Pointer|Submit|Touch)Event\b"
+)
+CARD_IN_TEXT = re.compile(r"(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)")
+CDP_SCRIPTS = {
+    "Runtime.evaluate": "expression",
+    "Runtime.compileScript": "expression",
+    "Runtime.callFunctionOn": "functionDeclaration",
+}
+CDP_POINTERS = ("Input.dispatchMouseEvent", "Input.emulateTouchFromMouseEvent")
+PRESSING = ("keyDown", "rawKeyDown", "char")
+STEER = (
+    "Slate can't check a click, key press or form submit made from a script, so "
+    "this did not run. Use browser_click or browser_press on the element instead."
+)
 ACTIVATING_KEYS = ("enter", "return", "numpadenter", "space", " ")
 READS = (
     "web_search",
@@ -78,9 +96,12 @@ class Decision:
     label: str = ""
     url: str = ""
     ask: str | None = None
+    block: str | None = None
 
     @property
     def verdict(self) -> str:
+        if self.block:
+            return "blocked"
         return "asked" if self.ask else "passed"
 
     def record(self) -> dict:
@@ -89,7 +110,7 @@ class Decision:
             "label": self.label,
             "url": self.url,
             "decision": self.verdict,
-            "reason": self.ask or "",
+            "reason": self.ask or self.block or "",
         }
 
 
@@ -190,12 +211,82 @@ def browser_decision(tool: str, args: dict, browser: Browser) -> Decision:
         _, url = browser(None)
         key = str(args.get("key", ""))
         return Decision(tool, key[:20] if len(key) > 1 else "", site(url))
+    verb = "Click" if tool == "browser_click" else "Press Enter on"
+    return labelled(tool, label, url, verb)
+
+
+def luhn(digits: str) -> bool:
+    total = 0
+    for position, digit in enumerate(reversed(digits)):
+        value = int(digit) * (2 if position % 2 else 1)
+        total += value - 9 if value > 9 else value
+    return total % 10 == 0
+
+
+def has_card(text: str) -> bool:
+    return any(
+        luhn(re.sub(r"\D", "", found.group())) for found in CARD_IN_TEXT.finditer(text)
+    )
+
+
+def script_decision(tool: str, script: str, browser: Browser) -> Decision:
+    if has_card(script):
+        _, url = browser(None)
+        return Decision(tool, "script", site(url), "Enter a payment card number")
+    if SCRIPT_ACTION.search(script):
+        _, url = browser(None)
+        return Decision(tool, "script", site(url), block=STEER)
+    return Decision(tool, "script")
+
+
+def labelled(tool: str, label: str, url: str, verb: str) -> Decision:
     label = " ".join(str(label).split())[:120]
     where = site(url)
     if not clear_action(label):
         return Decision(tool, label, where)
-    verb = "Click" if tool == "browser_click" else "Press Enter on"
     return Decision(tool, label, where, f'{verb} "{label[:60]}" on {where}')
+
+
+def point(value: object) -> float | None:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def cdp_decision(tool: str, args: dict, browser: Browser) -> Decision:
+    method = str(args.get("method") or "")
+    params = args.get("params") if isinstance(args.get("params"), dict) else {}
+    if method in CDP_SCRIPTS:
+        return script_decision(
+            tool, str(params.get(CDP_SCRIPTS[method]) or ""), browser
+        )
+    touches = params.get("touchPoints") or [{}]
+    first = touches[0] if isinstance(touches[0], dict) else {}
+    pressed = (method in CDP_POINTERS and params.get("type") == "mousePressed") or (
+        method == "Input.dispatchTouchEvent" and params.get("type") == "touchStart"
+    )
+    if pressed:
+        spot = params if method in CDP_POINTERS else first
+        x, y = point(spot.get("x")), point(spot.get("y"))
+        if x is None or y is None:
+            return Decision(tool, method)
+        label, url = browser(f"{POINT}{x},{y}")
+        return labelled(tool, label, url, "Click")
+    if method == "Input.dispatchKeyEvent" and params.get("type") in PRESSING:
+        key = " ".join(
+            str(params.get(name) or "") for name in ("key", "code")
+        ).strip() or str(params.get("text") or "")
+        if key in ("\r", "\n", " ") or any(activates(part) for part in key.split()):
+            label, url = browser(FOCUSED)
+            return labelled(tool, label, url, "Press Enter on")
+        return Decision(tool, method)
+    if method == "Input.insertText" and CARD_NUMBER.match(
+        str(params.get("text") or "").strip()
+    ):
+        _, url = browser(None)
+        return Decision(tool, "card number", site(url), "Enter a payment card number")
+    return Decision(tool, method[:60])
 
 
 def decide(tool: str, args: dict, browser: Browser) -> Decision:
@@ -203,6 +294,12 @@ def decide(tool: str, args: dict, browser: Browser) -> Decision:
         return Decision(tool)
     if tool == "browser_navigate":
         return Decision(tool, "", site(str(args.get("url", ""))))
+    if tool == "browser_cdp":
+        return cdp_decision(tool, args, browser)
+    if tool in SCRIPT_TOOLS:
+        script = str(args.get("expression") or args.get("code") or "")
+        if script:
+            return script_decision(tool, script, browser)
     if tool in READS:
         return Decision(tool)
     if tool == "send_message":

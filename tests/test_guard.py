@@ -2,7 +2,7 @@ import unittest
 
 from hypothesis import given
 from hypothesis import strategies as st
-from slate.agent.guard import FOCUSED, READ_PREFIXES, READS, decide, review
+from slate.agent.guard import FOCUSED, POINT, READ_PREFIXES, READS, decide, review
 
 YAHOO_CHART = "https://finance.yahoo.com/quote/ANT/chart/"
 INVITING = {"attendees": ["a@b.c"], "send_updates": "all"}
@@ -152,6 +152,158 @@ class InviteTests(unittest.TestCase):
         self.assertIn("2 other people", ask)
 
 
+def cdp(method, **params):
+    return {"method": method, "params": params}
+
+
+class RawBrowserTests(unittest.TestCase):
+    def test_a_cdp_click_on_a_buy_button_asks(self):
+        lookup = page("Place order", "https://shop.example/checkout")
+        decision = decide(
+            "browser_cdp",
+            cdp("Input.dispatchMouseEvent", type="mousePressed", x=412, y=630.5),
+            lookup,
+        )
+        self.assertEqual(decision.verdict, "asked")
+        self.assertEqual(lookup.asked, [f"{POINT}412.0,630.5"])
+        touch = decide(
+            "browser_cdp",
+            cdp(
+                "Input.dispatchTouchEvent",
+                type="touchStart",
+                touchPoints=[{"x": 5, "y": 6}],
+            ),
+            page("Pay now"),
+        )
+        self.assertEqual(touch.verdict, "asked")
+
+    def test_a_cdp_click_on_anything_else_passes(self):
+        for label in ("1D", "Continue", "", "Accept cookies"):
+            with self.subTest(label=label):
+                decision = decide(
+                    "browser_cdp",
+                    cdp("Input.dispatchMouseEvent", type="mousePressed", x=1, y=2),
+                    page(label, YAHOO_CHART),
+                )
+                self.assertIsNone(decision.ask)
+                self.assertIsNone(decision.block)
+        released = page("Buy now")
+        decision = decide(
+            "browser_cdp",
+            cdp("Input.dispatchMouseEvent", type="mouseReleased", x=1, y=2),
+            released,
+        )
+        self.assertIsNone(decision.ask)
+        self.assertEqual(released.asked, [])
+
+    def test_a_cdp_enter_on_a_send_button_asks(self):
+        for params in (
+            {"type": "keyDown", "key": "Enter", "code": "Enter"},
+            {"type": "rawKeyDown", "code": "NumpadEnter"},
+            {"type": "char", "text": "\r"},
+            {"type": "keyDown", "key": " ", "code": "Space"},
+        ):
+            with self.subTest(params=params):
+                lookup = page("Send", "https://mail.example/compose")
+                decision = decide(
+                    "browser_cdp", cdp("Input.dispatchKeyEvent", **params), lookup
+                )
+                self.assertEqual(decision.verdict, "asked")
+                self.assertEqual(lookup.asked, [FOCUSED])
+        letter = decide(
+            "browser_cdp",
+            cdp("Input.dispatchKeyEvent", type="keyDown", key="a"),
+            no_browser,
+        )
+        self.assertIsNone(letter.ask)
+
+    def test_a_card_number_inserted_or_scripted_asks(self):
+        inserted = decide(
+            "browser_cdp",
+            cdp("Input.insertText", text="4242 4242 4242 4242"),
+            page(""),
+        )
+        self.assertEqual(inserted.verdict, "asked")
+        scripted = decide(
+            "browser_cdp",
+            cdp(
+                "Runtime.evaluate",
+                expression="document.querySelector('#cc').value='4242424242424242'",
+            ),
+            page(""),
+        )
+        self.assertEqual(scripted.verdict, "asked")
+        self.assertNotIn("4242", str(scripted.record()))
+
+    def test_scripted_clicks_and_submits_are_sent_back_to_browser_click(self):
+        for tool, args in (
+            (
+                "browser_cdp",
+                cdp("Runtime.evaluate", expression="document.forms[0].submit()"),
+            ),
+            ("browser_cdp", cdp("Runtime.evaluate", expression="btn.click()")),
+            (
+                "browser_cdp",
+                cdp(
+                    "Runtime.callFunctionOn",
+                    functionDeclaration="function(){this.requestSubmit()}",
+                ),
+            ),
+            (
+                "browser_cdp",
+                cdp(
+                    "Runtime.evaluate",
+                    expression="el.dispatchEvent(new MouseEvent('click'))",
+                ),
+            ),
+            (
+                "browser_console",
+                {
+                    "expression": "[...document.querySelectorAll('button')]"
+                    ".find(b => b.innerText == 'Buy').click()"
+                },
+            ),
+            ("browser_exec", {"code": "await page.click('#place-order')"}),
+        ):
+            with self.subTest(tool=tool, args=args):
+                decision = decide(tool, args, page(""))
+                self.assertEqual(decision.verdict, "blocked")
+                self.assertIn("browser_click", decision.block)
+                self.assertIsNone(decision.ask)
+
+    def test_scripts_that_only_read_or_fill_pass(self):
+        for tool, args in (
+            ("browser_console", {}),
+            ("browser_console", {"expression": "document.title"}),
+            ("browser_console", {"expression": "Date.now() - 1733091234567"}),
+            (
+                "browser_cdp",
+                cdp(
+                    "Runtime.evaluate",
+                    expression="document.querySelector('#q').value='weather'",
+                ),
+            ),
+            ("browser_cdp", cdp("Page.navigate", url="https://shop.example")),
+            ("browser_cdp", cdp("Target.getTargets")),
+            ("browser_cdp", cdp("DOM.getDocument")),
+        ):
+            with self.subTest(tool=tool, args=args):
+                decision = decide(tool, args, page(""))
+                self.assertEqual(decision.verdict, "passed")
+
+    @given(
+        x=st.floats(allow_nan=False, allow_infinity=False, width=32),
+        y=st.floats(allow_nan=False, allow_infinity=False, width=32),
+        kind=st.sampled_from(["mousePressed", "mouseReleased", "mouseMoved"]),
+    )
+    def test_cdp_clicks_ask_exactly_when_the_element_says_buy(self, x, y, kind):
+        lookup = page("Buy now")
+        decision = decide(
+            "browser_cdp", cdp("Input.dispatchMouseEvent", type=kind, x=x, y=y), lookup
+        )
+        self.assertEqual(decision.verdict == "asked", kind == "mousePressed")
+
+
 class PassesTests(unittest.TestCase):
     def test_the_yahoo_chart_range_click_passes(self):
         for label in ("1d", "5d", "1M", "YTD", "Max", "Line", "Indicators"):
@@ -214,6 +366,7 @@ class PassesTests(unittest.TestCase):
             ("mcp__gmail__create_draft", {}),
             ("browser_dialog", {"accept": True}),
             ("browser_cdp", {}),
+            ("browser_cdp", {"method": "Page.handleJavaScriptDialog", "params": {}}),
             ("browser_vault_list", {}),
             ("browser_vault_list", {"site": "amazon.com"}),
             ("manage_connections", {"action": "execute", "tool": "gmail_list"}),
