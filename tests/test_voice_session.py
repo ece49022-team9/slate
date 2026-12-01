@@ -15,6 +15,7 @@ from slate.agent.guard import review
 from slate.app import app
 from slate.device import DeviceRejected, OrbRequest
 from slate.screen.cards import verdict
+from slate.tasks import speech
 from slate.tasks.service import Delivery
 from slate.voice.audio import MAX_AUDIO_SECONDS, SAMPLE_BYTES, SAMPLE_RATE
 from slate.voice.client import Pause
@@ -1208,11 +1209,27 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
 
         session.agent.run = generate
         session.agent.approve = AsyncMock()
-        with patch("slate.voice.session.speak_stream", speak):
+        session.agent.close = AsyncMock()
+        with (
+            patch("slate.voice.session.speak_stream", speak),
+            patch("slate.voice.session.create_agent", return_value=Mock()),
+        ):
             _, kind = await session.respond(session.turn, "request", [])
+            async with asyncio.timeout(3):
+                while not any(
+                    task.terminal for task in await session.tasks.ledger.tasks()
+                ):
+                    await asyncio.sleep(0.01)
+        self.assertIsNone(kind)
+        self.assertIn(
+            "Slate wants to click Send on mail.example. This sends it as you. "
+            "Yes or no?",
+            " ".join(spoken),
+        )
         self.assertNotIn("I sent it to Sam.", " ".join(spoken))
-        self.assertIn("I couldn't confirm that worked", " ".join(spoken))
-        self.assertEqual(kind, "unsuccessful")
+        task = (await session.tasks.ledger.tasks())[0]
+        self.assertEqual(task.outcome.kind, "unverified")
+        self.assertNotIn("I sent it to Sam", speech.result(task))
 
 
 def pause(step, head):

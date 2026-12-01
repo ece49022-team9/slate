@@ -1,5 +1,6 @@
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
+from typing import Any
 from uuid import uuid4
 
 from slate.tasks.judge import RunTrace
@@ -21,6 +22,11 @@ class Turn:
         self.said = ""
         self.hint: str | None = None
         self.background_task: str | None = None
+        self.parked: Any = None
+        self.park: Callable[[str], Awaitable[bool]] | None = None
+        self.answer_for: str | None = None
+        self.delivery_id: str | None = None
+        self.record_id: str | None = None
         self.scope = uuid4().hex
         self.audio: asyncio.Queue[bytes | None] = asyncio.Queue()
         self.receiving = True
