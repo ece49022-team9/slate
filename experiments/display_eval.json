@@ -5,7 +5,7 @@
     {"id": "multiply", "group": "math", "say": "What's seventeen times twenty three?", "expect": "show", "want": ["answer", "note"]},
     {"id": "ounces", "group": "math", "say": "How many ounces are in two and a half pounds?", "expect": "show", "want": ["answer", "note"]},
     {"id": "celsius", "group": "math", "say": "What's thirty seven celsius in fahrenheit?", "expect": "show", "want": ["answer", "note"]},
-    {"id": "split", "group": "math", "say": "Split a hundred and twenty four dollars between three people.", "expect": "show", "want": ["answer", "note"]},
+    {"id": "split", "group": "math", "say": "Split a hundred and twenty four dollars between three people.", "expect": "show", "want": ["answer", "list", "note"]},
     {"id": "root", "group": "math", "say": "What's the square root of two to five decimal places?", "expect": "show", "want": ["answer", "note"]},
     {"id": "everest", "group": "fact", "say": "How tall is Mount Everest?", "expect": "show", "want": ["answer", "note"]},
     {"id": "japan", "group": "fact", "say": "What's the population of Japan?", "expect": "show", "want": ["answer", "note"]},
