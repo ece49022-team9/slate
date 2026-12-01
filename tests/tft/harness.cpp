@@ -4,6 +4,7 @@
 #include <cstring>
 #include <iostream>
 #include <string>
+#include "bitmap.h"
 #include "display.h"
 #include "display_card.h"
 #include "card_parse.h"
@@ -54,14 +55,27 @@ int main() {
       display_set_state(SlateState(doc["state"] | 0));
       continue;
     }
+    if (!std::strcmp(op, "bitmap")) {
+      static BitmapChunk chunk;
+      char why[64] = "";
+      if (!bitmap_chunk_parse(doc["message"], chunk, why, sizeof(why)) ||
+          !bitmap_add(chunk, why, sizeof(why))) {
+        std::fprintf(stderr, "harness: bitmap chunk refused: %s\n", why);
+      }
+      continue;
+    }
     if (!std::strcmp(op, "parse")) {
       JsonVariantConst message = doc["message"];
       char why[64] = "";
       uint32_t verdict = 2;
       std::string raw;
       serializeJson(message, raw);
-      if (raw.size() > CARD_FRAME_LIMIT) {
+      const bool chunk = !std::strcmp(message["type"] | "", "bitmap");
+      if (raw.size() > (chunk ? BITMAP_FRAME_LIMIT : CARD_FRAME_LIMIT)) {
         verdict = 2;
+      } else if (chunk) {
+        static BitmapChunk parsed;
+        verdict = bitmap_chunk_parse(message, parsed, why, sizeof(why)) ? 0 : 2;
       } else if (!std::strcmp(message["type"] | "", "glance")) {
         GlanceUpdate update;
         verdict = glance_parse(message, update, why, sizeof(why)) ? 0 : 2;
