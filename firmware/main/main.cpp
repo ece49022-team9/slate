@@ -107,7 +107,8 @@ void setup() {
 
 #ifdef SLATE_BOARD_S3
 static void read_boot_button() {
-  static bool armed = false, pressed = false, raw = false, answered = false, pending = false;
+  static bool armed = false, pressed = false, raw = false, answered = false, pending = false,
+              reopened = false;
   static uint32_t changed_at = 0, pressed_at = 0;
   uint32_t now = millis();
   bool level = digitalRead(CONSOLE_BOOT) == LOW;
@@ -125,7 +126,7 @@ static void read_boot_button() {
     pressed = raw;
     if (pressed) {
       pressed_at = now;
-      answered = false;
+      answered = reopened = false;
       pending = cloud_approval_pending();
     } else if (pending && !answered && cloud_approval_pending()) {
       cloud_answer_approval(false);
@@ -135,6 +136,11 @@ static void read_boot_button() {
       cloud_approval_pending()) {
     answered = true;
     cloud_answer_approval(true);
+  }
+  if (pressed && !pending && !reopened && now - pressed_at >= 5000 && !cloud_approval_pending()) {
+    reopened = true;
+    Serial.println("slate.button: BOOT held 5 s; opening setup");
+    cloud_provision("setup");
   }
 }
 #endif
