@@ -310,6 +310,26 @@ static void latch_outcome(TurnOutcome outcome, const char* turn, const char* why
                 turn, *why ? " " : "", why);
 }
 
+static constexpr size_t KNOWN_TURNS = 4;
+static String known_turns[KNOWN_TURNS];
+static size_t known_next;
+
+static void know_turn(const String& turn, bool fresh) {
+  if (fresh) {
+    for (String& known : known_turns) known = "";
+    known_next = 0;
+  }
+  known_turns[known_next] = turn;
+  known_next = (known_next + 1) % KNOWN_TURNS;
+}
+
+static bool known_turn(const char* turn) {
+  for (const String& known : known_turns) {
+    if (known.length() && known == turn) return true;
+  }
+  return false;
+}
+
 static bool was_interrupted(const char* turn) {
   for (const String& interrupted : interrupted_turns) {
     if (interrupted.length() && interrupted == turn) return true;
@@ -344,9 +364,10 @@ static void receive_outcome(JsonDocument& document) {
                 (document["verified"].isNull() || document["verified"].is<bool>());
   if (outcome == TurnOutcome::NONE || !*turn || !fields) {
     Serial.printf("slate.outcome: ignored kind=%s turn=%s\n", kind, turn);
-  } else if ((active_turn && turn_id != turn) ||
+  } else if ((active_turn && turn_id != turn) || (!active_turn && !known_turn(turn)) ||
              (!active_turn && slate_get_state() == SLATE_LISTEN)) {
-    Serial.printf("slate.outcome: ignored %s for another turn\n", kind);
+    Serial.printf("slate.outcome: ignored %s for turn %s, which this board did not run\n",
+                  kind, turn);
   } else if (was_interrupted(turn) && outcome != TurnOutcome::INTERRUPTED) {
     Serial.printf("slate.outcome: ignored %s for interrupted turn %s\n", kind, turn);
   } else {
@@ -470,6 +491,7 @@ static void begin_turn() {
   close_approval("superseded by a new turn");
   flush_speech();
   turn_id = id;
+  know_turn(turn_id, true);
   active_turn = recording = true;
   replying = text_shown = false;
   turn_heard_at = millis();
@@ -637,6 +659,7 @@ static void receive_text(uint8_t* payload, size_t length) {
       incoming_turn[0]) {
     active_turn = true;
     turn_id = incoming_turn;
+    know_turn(turn_id, false);
     text_shown = false;
     display_set_outcome(TurnOutcome::NONE);
 #ifdef SLATE_TFT
