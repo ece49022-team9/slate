@@ -24,6 +24,8 @@ from slate.weather import (
     condition,
     for_agent,
     forecast_from,
+    glance,
+    glance_text,
     hour_label,
     weather_card,
 )
@@ -288,6 +290,67 @@ class EmitterProperties(unittest.TestCase):
                 [item["lead"] for item in card["data"]["items"]],
                 [f"{each.temp}F" for each in shown[:3]],
             )
+
+
+class GlanceProperties(unittest.TestCase):
+    def setUp(self):
+        self.renderer = HOST.renderer()
+
+    def tearDown(self):
+        self.renderer.close()
+
+    @settings(
+        max_examples=120, deadline=None, suppress_health_check=[HealthCheck.too_slow]
+    )
+    @given(open_meteo(), st.sampled_from(["fahrenheit", "celsius"]))
+    def test_any_home_forecast_gives_a_glance_the_device_takes(self, answer, unit):
+        place, data = answer
+        forecast = forecast_from(place, data, unit)
+        frame = glance(forecast, "EST5EDT,M3.2.0,M11.1.0", 1800)
+        self.assertEqual(verdict(frame), "show")
+        got, why = self.renderer.parse(frame)
+        self.assertEqual(got, "show", why)
+        if -99 <= forecast.temp <= 199:
+            self.assertEqual(frame["weather"]["temp"], forecast.temp)
+            self.assertLessEqual(len(frame["weather"]["text"]), 24)
+        else:
+            self.assertNotIn("weather", frame)
+
+    @settings(
+        max_examples=40, deadline=None, suppress_health_check=[HealthCheck.too_slow]
+    )
+    @given(open_meteo())
+    def test_the_device_draws_any_glance_weather_like_the_reference(self, answer):
+        place, data = answer
+        frame = glance(forecast_from(place, data, "fahrenheit"), None, 1800)
+        if "weather" not in frame:
+            return
+        scene = replace(BASE, glance={"weather": frame["weather"]})
+        self.renderer.set(scene)
+        rendered = self.renderer.render(scene.frame, full=True)
+        self.assertTrue((rendered.pixels == render(scene).pixels()).all())
+
+    def test_without_weather_the_glance_is_todays_time_zone_frame(self):
+        self.assertEqual(
+            glance(None, "EST5EDT,M3.2.0,M11.1.0", 60),
+            {"type": "glance", "tz": "EST5EDT,M3.2.0,M11.1.0", "ttl_s": 60},
+        )
+
+    def test_coming_rain_joins_the_condition_when_it_fits(self):
+        dry = replace(
+            recorded("Lafayette"),
+            hours=[
+                Hour("5PM", "cloudy", "Cloudy", 45),
+                Hour("6PM", "rain", "Rain", 44),
+            ],
+        )
+        self.assertEqual(glance_text(dry), "Clear, rain at 6PM")
+        wet = replace(dry, sky="rain", text="Rain")
+        self.assertEqual(glance_text(wet), "Rain")
+        long = replace(dry, text="Thunderstorm, hail", sky="cloudy")
+        self.assertEqual(glance_text(long), "Thunderstorm, hail")
+        storm = replace(dry, hours=[Hour("7PM", "storm", "Thunderstorm", 50)])
+        self.assertEqual(glance_text(storm), "Clear, storms at 7PM")
 
 
 def recorded(name: str, temp: float = 57.2) -> Forecast:

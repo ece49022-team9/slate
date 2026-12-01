@@ -25,6 +25,7 @@ LIST_SUB_LIMIT = 28
 TEMP = (-99, 199)
 CITY_DECIMALS = 2
 FAHRENHEIT_COUNTRIES = ("united states", "us", "liberia", "myanmar", "belize", "palau")
+WET = {"rain": "rain", "snow": "snow", "storm": "storms"}
 Unit = Literal["fahrenheit", "celsius"]
 CONDITIONS = {
     0: ("clear", "Clear"),
@@ -441,3 +442,30 @@ def home_unit(home: Place) -> Unit:
     country = home.country.strip().lower()
     return "fahrenheit" if country in FAHRENHEIT_COUNTRIES else "celsius"
 
+
+def glance_text(forecast: Forecast) -> str:
+    text = clipped(forecast.text, TEXT_LIMIT)
+    if forecast.sky in WET:
+        return text
+    coming = next((hour for hour in forecast.hours if hour.sky in WET), None)
+    if coming is None:
+        return text
+    longer = f"{text}, {WET[coming.sky]} at {coming.at}"
+    return longer if len(longer) <= TEXT_LIMIT else text
+
+
+def glance(forecast: Forecast | None, zone: str | None, ttl_s: int) -> dict | None:
+    frame: dict = {"type": "glance"}
+    if zone:
+        frame["tz"] = zone
+    frame["ttl_s"] = ttl_s
+    if forecast is not None and fits(forecast.temp):
+        frame["weather"] = {
+            "temp": forecast.temp,
+            "sky": forecast.sky,
+            "text": glance_text(forecast),
+        }
+    if verdict(frame) != "show":
+        logger.error("slate.weather: built a glance the device would reject: %s", frame)
+        return None
+    return frame
