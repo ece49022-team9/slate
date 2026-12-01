@@ -99,18 +99,8 @@ def preferred_encoding(scope: dict, available: tuple[str, ...]) -> str | None:
     return best_coding
 
 
-PRELOAD_FONTS = (
-    "/fonts/InterTight-500.woff2",
-    "/fonts/InterTight-400.woff2",
-    "/fonts/FragmentMono-400.woff2",
-)
-
-
 def parse_preload_links(html_path: Path) -> str:
-    links = [
-        f"<{font}>; rel=preload; as=font; type=font/woff2; crossorigin"
-        for font in PRELOAD_FONTS
-    ]
+    links: list[str] = []
     if html_path.is_file():
         html = html_path.read_text(encoding="utf-8", errors="ignore")
         for script in PRELOAD_SCRIPTS.findall(html):

@@ -18,7 +18,7 @@ test('extractInvite handles full URLs, query params, hash fragments, and raw cod
 })
 
 test('generated service worker purges stale caches, skips /api, serves shell cache-first, and precaches clean shell', async () => {
-  const source = renderServiceWorker('v2hash123456', ['/index.html', '/assets/app-v2.js', '/fonts/InterTight-500.woff2'])
+  const source = renderServiceWorker('v2hash123456', ['/index.html', '/assets/index-v2.js', '/assets/Setup-v2.js', '/fonts/InterTight-500.woff2'])
   const listeners = new Map()
   const stores = new Map([
     ['slate-shell-old000000000', new Map()],
@@ -91,8 +91,10 @@ test('generated service worker purges stale caches, skips /api, serves shell cac
 
   listeners.get('activate')({ waitUntil(p) { pending = p } })
   await pending
+  await new Promise(resolve => setImmediate(resolve))
   assert.equal(stores.has('slate-shell-old000000000'), false)
   assert.equal(claimed, true)
+  assert.equal(stores.get('slate-shell-v2hash123456').has('/assets/Setup-v2.js'), true)
 
   listeners.get('message')({ data: { type: 'SKIP_WAITING' } })
   assert.equal(skipped, true)
@@ -116,7 +118,7 @@ test('generated service worker purges stale caches, skips /api, serves shell cac
 
   responded = null
   listeners.get('fetch')({
-    request: { method: 'GET', url: 'https://slate.test/assets/app-v2.js', mode: 'no-cors' },
+    request: { method: 'GET', url: 'https://slate.test/assets/index-v2.js', mode: 'no-cors' },
     respondWith(p) { responded = p },
   })
   const cachedAsset = await responded
