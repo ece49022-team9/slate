@@ -1,0 +1,28 @@
+running '/tmp/x-gate/heapmin.sh'
+Bisecting: 7 revisions left to test after this (roughly 3 steps)
+[028f08ebc169664a6728438c8373e57c4d1978a2] Merge cloud deploys with API keys loaded, and the final live simulator run log
+running '/tmp/x-gate/heapmin.sh'
+Bisecting: 3 revisions left to test after this (roughly 2 steps)
+[2f89645c9f9760a79b38b61016362bbcb49de1e0] Log the live long-answer probe after the speech limit fix
+running '/tmp/x-gate/heapmin.sh'
+Bisecting: 3 revisions left to test after this (roughly 2 steps)
+[fe155c77cee11eccb23b3ef4a6281cf9ddbe0949] Merge clean speech and screen text: no citations, links or markup spoken, text kept as the agent wrote it
+running '/tmp/x-gate/heapmin.sh'
+Bisecting: 3 revisions left to test after this (roughly 2 steps)
+[1be504dec8849f6f687543159fdb65b7fc81749a] Merge Gemini's own 60 s speech limit and CSM's 30 s limit so long answers finish
+running '/tmp/x-gate/heapmin.sh'
+Bisecting: 1 revision left to test after this (roughly 1 step)
+[1d44936987df98a451354f4cb7ce46844cfb01a6] Merge the sim-only 16-buffer emulated Ethernet setting
+running '/tmp/x-gate/heapmin.sh'
+1d44936987df98a451354f4cb7ce46844cfb01a6 is the first bad commit
+commit 1d44936987df98a451354f4cb7ce46844cfb01a6
+Merge: a225f08 8019551
+Author: sdrshn.nmbr <sdrshnnmbr@gmail.com>
+Date:   Sat Nov 28 02:48:47 2026 -0500
+
+    Merge the sim-only 16-buffer emulated Ethernet setting
+
+ firmware/platformio.ini | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+bisect found first bad commit
+DONE

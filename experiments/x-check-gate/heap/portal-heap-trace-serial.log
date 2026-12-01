@@ -1,0 +1,79 @@
+ets Jul 29 2019 12:21:46
+
+rst:0x1 (POWERON_RESET),boot:0x12 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:4640
+load:0x40078000,len:15632
+load:0x40080400,len:3164
+entry 0x4008059c
+slate.pdm: I2S0 PDM capture on CLK=26 DATA=36 at 16000 Hz
+slate.boot: esp32-wroom-32 PDM mic on CLK=26 DATA=36
+slate.setup: ready
+slate.net: simulated Wi-Fi radio
+slate.heapdbg: free=57908 min=57908 block=57332 ble-setup-tx=2224 ble-setup-rx=3000 nimble_host=3588 hci_uart_rx_tas=1208 Cloud=4548 tiT=3984 sys_evt=3948 arduino_events=3288
+slate.ble: advertising Slate-3210
+slate.boot: OLED on CLK=18 MOSI=23 CS=5 DC=16 RESET=17 at 8000000 Hz
+slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, y or n to answer an approval, z to clear the display
+slate.state: 0
+slate.heapdbg: free=53180 min=53180 block=51188 ble-setup-tx=2224 ble-setup-rx=3000 nimble_host=2868 hci_uart_rx_tas=1208 Cloud=4548 tiT=3984 sys_evt=3948 arduino_events=3288
+slate.heapdbg: free=32244 min=32244 block=31732 ble-setup-tx=2224 ble-setup-rx=3000 nimble_host=2868 hci_uart_rx_tas=1208 Cloud=4548 tiT=3984 emac_rx=3556 sys_evt=3948 arduino_events=3288
+slate.portal: ap Slate-3210 ready on simulated interface
+slate.portal: setup portal listening for Slate-3210
+slate.setup: portal ready
+slate.mic.check: left min=0 max=0 ac_rms=0.0 flat, right min=0 max=0 ac_rms=0.0 flat
+slate.heapdbg: free=20072 min=20072 block=19444 ble-setup-tx=2224 ble-setup-rx=3000 nimble_host=2868 hci_uart_rx_tas=1208 Cloud=4356 httpd=5192 tiT=3392 emac_rx=3268 sys_evt=3148 arduino_events=3288
+slate.oled: 51 frames in 2037 ms (25.0 fps)
+slate.perf: render_us=1665/2984 spi_us=35251/36469 audio_us=2/3 heap_free=19872 heap_min=18456 heap_block=19444 heap_total=262760 stack_loop=5748 stack_control=3796 stack_oled=3400 stack_pdm=4972 stack_cloud=4356 stack_speaker=2776 stack_eth=3268 stack_tcpip=3392 stack_events=3288 stack_sys_event=3148 stack_wifi=0 stack_ble=2868 stack_ble_uart=1208 heap_internal_free=19872 heap_internal_block=19444
+slate.oled: 51 frames in 2039 ms (25.0 fps)
+slate.perf: render_us=1616/1690 spi_us=35181/35251 audio_us=2/3 heap_free=19872 heap_min=18456 heap_block=19444 heap_total=262760 stack_loop=5748 stack_control=3796 stack_oled=1880 stack_pdm=4972 stack_cloud=4356 stack_speaker=2776 stack_eth=3268 stack_tcpip=3392 stack_events=3288 stack_sys_event=3148 stack_wifi=0 stack_ble=2868 stack_ble_uart=1208 heap_internal_free=19872 heap_internal_block=19444
+slate.oled: 51 frames in 2039 ms (25.0 fps)
+slate.perf: render_us=1621/1938 spi_us=35178/35246 audio_us=2/2 heap_free=19872 heap_min=18456 heap_block=19444 heap_total=262760 stack_loop=5748 stack_control=3796 stack_oled=1880 stack_pdm=4972 stack_cloud=4356 stack_speaker=2776 stack_eth=3268 stack_tcpip=3392 stack_events=3288 stack_sys_event=3148 stack_wifi=0 stack_ble=2868 stack_ble_uart=1208 heap_internal_free=19872 heap_internal_block=19444
+slate.heapdbg: free=17768 min=15924 block=13812 ble-setup-tx=2224 ble-setup-rx=3000 nimble_host=2868 hci_uart_rx_tas=1208 Cloud=4356 httpd=4428 tiT=3360 emac_rx=3268 sys_evt=3148 arduino_events=3288
+slate.heapdbg: free=16700 min=9568 block=15860 ble-setup-tx=2224 ble-setup-rx=3000 nimble_host=2868 hci_uart_rx_tas=1208 Cloud=4356 httpd=3656 tiT=3360 emac_rx=3156 sys_evt=3148 arduino_events=3288
+slate.net: joining Home seen at -48 dBm
+slate.setup.screen: Joining Home
+slate.setup: joining
+slate.oled: 50 frames in 2012 ms (24.9 fps)
+slate.perf: render_us=1792/3625 spi_us=35804/43168 audio_us=2/3 heap_free=18620 heap_min=9568 heap_block=15860 heap_total=262760 stack_loop=5748 stack_control=3796 stack_oled=1880 stack_pdm=4972 stack_cloud=4356 stack_speaker=2776 stack_eth=3156 stack_tcpip=3360 stack_events=3288 stack_sys_event=3148 stack_wifi=0 stack_ble=2868 stack_ble_uart=1208 heap_internal_free=18620 heap_internal_block=15860
+slate.net: down reason=15
+slate.heapdbg: free=14848 min=9568 block=12788 ble-setup-tx=2224 ble-setup-rx=3000 nimble_host=2868 hci_uart_rx_tas=1208 Cloud=4356 httpd=3656 tiT=3360 emac_rx=3156 sys_evt=3148 arduino_events=3288
+slate.oled: 50 frames in 2003 ms (25.0 fps)
+slate.perf: render_us=1806/1821 spi_us=35603/38232 audio_us=2/3 heap_free=18620 heap_min=9568 heap_block=15860 heap_total=262760 stack_loop=5748 stack_control=3796 stack_oled=1880 stack_pdm=4972 stack_cloud=4356 stack_speaker=2776 stack_eth=3092 stack_tcpip=3360 stack_events=3288 stack_sys_event=3148 stack_wifi=0 stack_ble=2868 stack_ble_uart=1208 heap_internal_free=18620 heap_internal_block=15860
+slate.net: down reason=15
+slate.net: could not join Home: wrong_password; kept the previous network
+slate.setup: error join wrong_password
+slate.setup.screen: Wrong Wi-Fi password
+slate.net: joining Cafe Guest seen at -70 dBm
+slate.setup.screen: Joining Cafe Guest
+slate.setup: joining
+slate.net: up 10.0.2.15 rssi=-70 dBm ssid=Cafe Guest
+slate.net: saved Cafe Guest as the last good network
+slate.net: saved Cafe Guest
+slate.setup: joined 10.0.2.15
+slate.net: internet check http://connectivitycheck.gstatic.com:80/generate_204 answered 302
+slate.setup.screen: Joined, no internet
+slate.setup: error portal
+slate.net: joining Home seen at -48 dBm
+slate.setup.screen: Joining Home
+slate.setup: joining
+slate.net: down reason=8
+slate.net: saved Home as the last good network
+slate.net: saved Home
+slate.setup: joined 10.0.2.15
+slate.net: internet check http://10.0.2.2:60545/api/health answered 204
+slate.setup: online
+slate.setup.screen: Linking Slate
+slate.cloud: claimed link to ws://10.0.2.2:60545/api/device/socket (status 200)
+slate.setup.screen: Online
+slate.portal: ap stopped
+slate.portal: setup portal stopped
+slate.setup: done
+slate.heapdbg: free=29012 min=8468 block=12788 ble-setup-tx=2224 ble-setup-rx=3000 nimble_host=2868 hci_uart_rx_tas=1208 Cloud=3648 tiT=3360 emac_rx=3092 sys_evt=3148 arduino_events=3288
+slate.ble: setup done
+slate.ble: stopped
+slate.heapdbg: free=75936 min=8468 block=38900 Cloud=3648 tiT=3360 emac_rx=3092 sys_evt=3148 arduino_events=3288
+slate.cloud: connected
+slate.cloud: ignored glance for another turn
+slate.heapdbg: free=74292 min=8468 block=38900 Cloud=2900 tiT=3360 emac_rx=3092 sys_evt=3148 arduino_events=3288

@@ -1,0 +1,65 @@
+a live call, y or n to answer an approval, z to clear the display, b for TFT color bars, k for the next TFT SPI clock, u to turn the TFT upside down, v to send the screen as an image, w to toggle the wake word, q to toggle wake word test mode
+slate.state: 0
+slate.net: down reason=201
+slate.net: rejoining Sudarshan’s iPhone after 15 s quiet
+slate.net: down reason=36
+slate.oled: 65 frames in 2013 ms (32.3 fps)
+slate.perf: render_us=4656/24561 spi_us=12413/84520 audio_us=10/17 heap_free=7958176 heap_min=66068 heap_block=7864308 heap_total=8709568 stack_loop=5436 stack_control=3576 stack_oled=4004 stack_pdm=4692 stack_cloud=3712 stack_speaker=2572 stack_eth=0 stack_tcpip=3428 stack_events=1728 stack_sys_event=3236 stack_wifi=4260 stack_ble=0 stack_ble_uart=0 heap_internal_free=66232 heap_internal_block=31732
+slate.oled: 67 frames in 2018 ms (33.2 fps)
+slate.perf: render_us=4425/5368 spi_us=11344/16319 audio_us=11/12 heap_free=7958176 heap_min=65788 heap_block=7864308 heap_total=8709568 stack_loop=5436 stack_control=3576 stack_oled=3684 stack_pdm=4692 stack_cloud=3712 stack_speaker=2572 stack_eth=0 stack_tcpip=3428 stack_events=1728 stack_sys_event=3236 stack_wifi=4260 stack_ble=0 stack_ble_uart=0 heap_internal_free=66232 heap_internal_block=31732
+slate.net: down reason=201
+slate.net: down reason=36
+slate.oled: 67 frames in 2001 ms (33.5 fps)
+slate.perf: render_us=3852/5509 spi_us=9660/15977 audio_us=11/17 heap_free=7958176 heap_min=65620 heap_block=7864308 heap_total=8709568 stack_loop=5436 stack_control=3576 stack_oled=3684 stack_pdm=4692 stack_cloud=3712 stack_speaker=2572 stack_eth=0 stack_tcpip=3428 stack_events=1728 stack_sys_event=3236 stack_wifi=4260 stack_ble=0 stack_ble_uart=0 heap_internal_free=66232 heap_internal_block=31732
+slate.net: down reason=201
+slate.net: down reason=36
+slate.oled: 67 frames in 2011 ms (33.3 fps)
+slate.perf: render_us=4732/5326 spi_us=12018/16160 audio_us=11/17 heap_free=7958176 heap_min=65620 heap_block=7864308 heap_total=8709568 stack_loop=5436 stack_control=3576 stack_oled=3684 stack_pdm=4692 stack_cloud=3712 stack_speaker=2572 stack_eth=0 stack_tcpip=3428 stack_events=1728 stack_sys_event=3236 stack_wifi=4260 stack_ble=0 stack_ble_uart=0 heap_internal_free=66232 heap_internal_block=31732
+slate.net: down reason=201
+slate.net: down reason=36
+slate.oled: 67 frames in 2008 ms (33.4 fps)
+slate.perf: render_us=3726/6556 spi_us=9023/13257 audio_us=11/14 heap_free=7958176 heap_min=65560 heap_block=7864308 heap_total=8709568 stack_loop=5436 stack_control=3576 stack_oled=3684 stack_pdm=4692 stack_cloud=3712 stack_speaker=2572 stack_eth=0 stack_tcpip=3428 stack_events=1728 stack_sys_event=3236 stack_wifi=4260 stack_ble=0 stack_ble_uart=0 heap_internal_free=66232 heap_internal_block=31732
+slate.wake.perf: inferences=196 infer_us=1978/2935 frontend_us=512/1137 cpu=8.99% skipped=258 floor_db=-52.7 dropped=0 stack=8828 psram_free=7891944 internal_free=66232
+slate.net: down reason=201
+slate.net: down reason=36
+slate.oled: 67 frames in 2007 ms (33.4 fps)
+slate.net: down reason=201
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4037f5ae
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+slate.pdm: I2S0 PDM capture on CLK=4 DATA=5 at 16000 Hz
+slate.speaker: PCM5102 explicit 32-bit PCM, LRCLK=16000 BCLK=1024000; GPIO16 untouched
+slate.boot: esp32-s3-wroom-1-n16r8 PDM mic on CLK=4 DATA=5
+slate.net: saved network Sudarshan’s iPhone, 20 bytes, personal
+slate.net: down
+slate.boot: TFT on SCK=12 MOSI=11 CS=10 DC=14 RESET=21 BACKLIGHT=-1
+slate.mic.check: left min=-30935 max=5438 ac_rms=2009.2 moving, right min=-32768 max=26828 ac_rms=16085.0 moving
+slate.display: ST7789 240x320 set up at 8 MHz, drawing at 26.67 MHz, rotation 0. The panel cannot answer back. Press b for color bars; if the screen stays black or white, press k to set it up again and draw at the next clock.
+slate.wake: model hey slate 61496 bytes in internal RAM, arena 22780 of 32768 bytes in PSRAM, stride 4, cutoff 242, window 4
+slate.wake: listening for hey slate on the device only; w toggles it, q toggles test mode
+slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, y or n to answer an approval, z to clear the display, b for TFT color bars, k for the next TFT SPI clock, u to turn the TFT upside down, v to send the screen as an image, w to toggle the wake word, q to toggle wake word test mode
+slate.state: 0
+slate.net: joining eduroam
+[   886][E][STA.cpp:346] connect(): STA config failed
+slate.net: down reason=36
+slate.net: down
+slate.net: signing in to eduroam as nambias@purdue.edu with PEAP and MSCHAPv2
+slate.net: warning: eduroam server certificate not checked; provision its CA certificate so a look-alike network cannot take the sign-in
+slate.cloud: provisioned
+slate.oled: 38 frames in 2021 ms (18.8 fps)
+slate.perf: render_us=4450/24334 spi_us=32612/761513 audio_us=10/101 heap_free=7947908 heap_min=15852 heap_block=7864308 heap_total=8709568 stack_loop=5528 stack_control=3576 stack_oled=3816 stack_pdm=4692 stack_cloud=3712 stack_speaker=2556 stack_eth=0 stack_tcpip=3076 stack_events=1760 stack_sys_event=2692 stack_wifi=4060 stack_ble=0 stack_ble_uart=0 heap_internal_free=56956 heap_internal_block=17396
+slate.net: up 10.186.125.163 rssi=-48 dBm ssid=eduroam
+slate.net: saved eduroam
+slate.oled: 67 frames in 2015 ms (33.3 fps)
+slate.perf: render_us=4603/5673 spi_us=11610/16670 audio_us=11/17 heap_free=7944840 heap_min=15852 heap_block=7864308 heap_total=8709568 stack_loop=5528 stack_control=3576 stack_oled=3716 stack_pdm=4692 stack_cloud=3712 stack_speaker=2556 stack_eth=0 stack_tcpip=2932 stack_events=1728 stack_sys_event=2692 stack_wifi=4060 stack_ble=0 stack_ble_uart=0 heap_internal_free=54140 heap_internal_block=17396
+slate.oled: 67 frames in 2012 ms (33.3 fps)
+slate.perf: render_us=4103/5840 spi_us=8618/16602 audio_us=11/17 heap_free=7905084 heap_min=13180 heap_block=7864308 heap_total=8709568 stack_loop=5528 stack_control=3576 stack_oled=3684 stack_pdm=4692 stack_cloud=3712 stack_speaker=2556 stack_eth=0 stack_tcpip=2740 stack_events=1728 stack_sys_event=2692 stack_wifi=4060 stack_ble=0 stack_ble_uart=0 heap_internal_free=17052 heap_internal_block=7924
+slate.cloud: TLS verified
+slate.cloud: connected

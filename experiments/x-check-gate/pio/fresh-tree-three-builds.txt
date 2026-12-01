@@ -1,0 +1,4 @@
+build=1 exit=0 fw=1bf8eba6de40 boot=02d0f0dce18a arduino=66505be3702b
+build=2 exit=0 fw=fa64ca51ca29 boot=02d0f0dce18a arduino=e25df3685e9e
+build=3 exit=0 fw=fa64ca51ca29 boot=02d0f0dce18a arduino=e25df3685e9e
+DONE

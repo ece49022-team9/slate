@@ -1,0 +1,9 @@
+cbc485d check_exit=1 heap_min= max_free= total=
+a225f08 check_exit=0 heap_min=34092 max_free=69444 total=251816
+646bc1f check_exit=1 heap_min= max_free= total=
+acb7415 check_exit=1 heap_min=18804 max_free=53856 total=249920
+028f08e check_exit=1 heap_min=20716 max_free=56068 total=251816
+2f89645 check_exit=1 heap_min= max_free= total=
+fe155c7 check_exit=1 heap_min= max_free= total=
+1be504d check_exit=1 heap_min=20716 max_free=56068 total=251816
+1d44936 check_exit=1 heap_min=20716 max_free=56068 total=251816

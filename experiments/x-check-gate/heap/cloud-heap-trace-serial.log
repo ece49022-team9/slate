@@ -1,0 +1,221 @@
+ets Jul 29 2019 12:21:46
+
+rst:0x1 (POWERON_RESET),boot:0x12 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:4640
+load:0x40078000,len:15632
+load:0x40080400,len:3164
+entry 0x4008059c
+slate.pdm: I2S0 PDM capture on CLK=26 DATA=36 at 16000 Hz
+slate.boot: esp32-wroom-32 PDM mic on CLK=26 DATA=36
+slate.setup: ready
+slate.net: simulated Wi-Fi radio
+slate.heapdbg: free=57908 min=57908 block=57332 ble-setup-tx=2224 ble-setup-rx=3000 nimble_host=3588 hci_uart_rx_tas=1208 Cloud=4548 tiT=3984 sys_evt=3948 arduino_events=3288
+slate.ble: advertising Slate-3210
+slate.boot: OLED on CLK=18 MOSI=23 CS=5 DC=16 RESET=17 at 8000000 Hz
+slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, y or n to answer an approval, z to clear the display
+slate.state: 0
+slate.heapdbg: free=53180 min=53180 block=51188 ble-setup-tx=2224 ble-setup-rx=3000 nimble_host=2868 hci_uart_rx_tas=1208 Cloud=4548 tiT=3984 sys_evt=3948 arduino_events=3288
+slate.setup: saved net
+slate.heapdbg: free=31980 min=31980 block=31732 ble-setup-tx=2224 ble-setup-rx=3000 nimble_host=2868 hci_uart_rx_tas=1208 Cloud=4548 tiT=3984 emac_rx=3548 sys_evt=3948 arduino_events=3288
+slate.mic.check: left min=0 max=0 ac_rms=0.0 flat, right min=0 max=0 ac_rms=0.0 flat
+slate.net: up 10.0.2.15
+slate.setup: net up 10.0.2.15
+slate.cloud: provisioned
+slate.setup: saved cloud
+slate.setup: done
+slate.ble: setup done
+slate.ble: stopped
+slate.heapdbg: free=76632 min=29108 block=38900 Cloud=4544 tiT=3392 emac_rx=3260 sys_evt=3148 arduino_events=3288
+slate.cloud: connected
+slate.device.rejected: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa turn_expired
+slate.device:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa {"request_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ok":false,"error":{"code":"turn_expired"}}
+slate.state: 1
+slate.device:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa {"request_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ok":true,"operation":"set_orb","revision":8,"state":1,"color":"#0000ff","radius":12,"custom":true,"text_hex":""}
+slate.device.rejected: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa invalid_params
+slate.device:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa {"request_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ok":false,"error":{"code":"invalid_params"}}
+slate.heapdbg: free=74892 min=29108 block=38900 Cloud=2496 tiT=3392 emac_rx=3260 sys_evt=3148 arduino_events=3288
+slate.device.rejected: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa invalid_params
+slate.device:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa {"request_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ok":false,"error":{"code":"invalid_params"}}
+slate.device.rejected: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa invalid_params
+slate.device:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa {"request_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ok":false,"error":{"code":"invalid_params"}}
+slate.device.rejected: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa invalid_params
+slate.device:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa {"request_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ok":false,"error":{"code":"invalid_params"}}
+slate.device.rejected: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa unsupported
+slate.device:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa {"request_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ok":false,"error":{"code":"unsupported"}}
+slate.heapdbg: free=72580 min=29108 block=38900 Cloud=2496 tiT=3392 emac_rx=3036 sys_evt=3148 arduino_events=3288
+slate.device.rejected: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa turn_expired
+slate.device:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa {"request_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ok":false,"error":{"code":"turn_expired"}}
+slate.device:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa {"request_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ok":true,"operation":"show_text","revision":9,"state":1,"color":"#0000ff","radius":12,"custom":true,"text_hex":"41"}
+slate.state: 3
+slate.transcript: Tone captured
+slate.state: 4
+slate.speaker: reply audio
+slate.heapdbg: free=70140 min=29108 block=38900 Cloud=2496 tiT=3392 emac_rx=3036 sys_evt=3148 arduino_events=3288
+slate.oled: 50 frames in 2011 ms (24.9 fps)
+slate.perf: render_us=1675/2984 spi_us=35898/43054 audio_us=11/199 heap_free=73036 heap_min=29108 heap_block=38900 heap_total=262760 stack_loop=5208 stack_control=3088 stack_oled=3400 stack_pdm=4972 stack_cloud=2496 stack_speaker=2648 stack_eth=3036 stack_tcpip=3360 stack_events=3288 stack_sys_event=3148 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=73036 heap_internal_block=38900
+slate.heapdbg: free=76204 min=29108 block=38900 Cloud=2496 tiT=3360 emac_rx=3036 sys_evt=3148 arduino_events=3288
+slate.reply: Hello Slate
+slate.reply.audio: 8000 bytes
+slate.state: 0
+slate.delivery: played delivery-1
+slate.outcome: completed 66e87cf9575b7c5d
+slate.heapdbg: free=72772 min=29108 block=38900 Cloud=2496 tiT=3168 emac_rx=3036 sys_evt=3148 arduino_events=3288
+slate.outcome: ignored completed for turn other-0, which this board did not run
+slate.outcome: ignored unsuccessful for turn other-1, which this board did not run
+slate.outcome: ignored unable_to_continue for turn other-2, which this board did not run
+slate.outcome: ignored interrupted for turn other-3, which this board did not run
+slate.outcome: ignored completed for turn other-4, which this board did not run
+slate.outcome: ignored unsuccessful for turn other-5, which this board did not run
+slate.outcome: ignored unable_to_continue for turn other-6, which this board did not run
+slate.outcome: ignored interrupted for turn other-7, which this board did not run
+slate.outcome: ignored completed for turn other-8, which this board did not run
+slate.outcome: ignored unsuccessful for turn other-9, which this board did not run
+slate.outcome: ignored unable_to_continue for turn other-10, which this board did not run
+slate.outcome: ignored interrupted for turn other-11, which this board did not run
+slate.outcome: ignored completed for turn other-12, which this board did not run
+slate.outcome: ignored unsuccessful for turn other-13, which this board did not run
+slate.outcome: ignored unable_to_continue for turn other-14, which this board did not run
+slate.outcome: ignored interrupted for turn other-15, which this board did not run
+slate.outcome: ignored completed for turn other-16, which this board did not run
+slate.outcome: ignored unsuccessful for turn other-17, which this board did not run
+slate.outcome: ignored unable_to_continue for turn other-18, which this board did not run
+slate.outcome: ignored interrupted for turn other-19, which this board did not run
+slate.outcome: ignored completed for turn other-20, which this board did not run
+slate.outcome: ignored unsuccessful for turn other-21, which this board did not run
+slate.outcome: ignored unable_to_continue for turn other-22, which this board did not run
+slate.outcome: ignored interrupted for turn other-23, which this board did not run
+slate.outcome: ignored completed for turn other-24, which this board did not run
+slate.outcome: ignored unsuccessful for turn other-25, which this board did not run
+slate.outcome: ignored unable_to_continue for turn other-26, which this board did not run
+slate.outcome: ignored interrupted for turn other-27, which this board did not run
+slate.outcome: ignored completed for turn other-28, which this board did not run
+slate.outcome: ignored unsuccessful for turn other-29, which this board did not run
+slate.outcome: ignored unable_to_continue for turn other-30, which this board did not run
+slate.outcome: ignored interrupted for turn other-31, which this board did not run
+slate.outcome: ignored completed for turn other-32, which this board did not run
+slate.outcome: ignored unsuccessful for turn other-33, which this board did not run
+slate.outcome: ignored unable_to_continue for turn other-34, which this board did not run
+slate.outcome: ignored interrupted for turn other-35, which this board did not run
+slate.outcome: ignored completed for turn other-36, which this board did not run
+slate.outcome: ignored unsuccessful for turn other-37, which this board did not run
+slate.outcome: ignored unable_to_continue for turn other-38, which this board did not run
+slate.outcome: ignored interrupted for turn other-39, which this board did not run
+slate.oled: 51 frames in 2038 ms (25.0 fps)
+slate.perf: render_us=1710/1738 spi_us=35457/36542 audio_us=2/2 heap_free=75940 heap_min=29108 heap_block=38900 heap_total=262760 stack_loop=5208 stack_control=3088 stack_oled=1912 stack_pdm=4972 stack_cloud=2496 stack_speaker=2648 stack_eth=3036 stack_tcpip=3168 stack_events=3288 stack_sys_event=3148 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=75940 heap_internal_block=38900
+slate.delivery: delivery-1 already played; not playing it again
+slate.delivery: played delivery-1
+slate.heapdbg: free=69596 min=29108 block=38900 Cloud=2352 tiT=3168 emac_rx=3036 sys_evt=3148 arduino_events=3288
+slate.heapdbg: free=75932 min=29108 block=38900 Cloud=2352 tiT=3168 emac_rx=3036 sys_evt=3148 arduino_events=3288
+slate.reply: Hello Slate
+slate.reply.audio: 0 bytes
+slate.heapdbg: free=69608 min=29108 block=38900 Cloud=2352 tiT=3168 emac_rx=3036 sys_evt=3148 arduino_events=3288
+slate.state: 4
+slate.speaker: reply audio
+slate.heapdbg: free=75944 min=29108 block=38900 Cloud=2352 tiT=3168 emac_rx=3036 sys_evt=3148 arduino_events=3288
+slate.outcome: completed replay-1
+slate.heapdbg: free=74360 min=29108 block=38900 Cloud=2352 tiT=3168 emac_rx=3036 sys_evt=3148 arduino_events=3288
+slate.reply: It’s 54° and sunny in West Lafayette. Rain arrives after six tonight.
+slate.display.detail: It's 54 and sunny in West Lafayette.
+slate.oled: 51 frames in 2039 ms (25.0 fps)
+slate.perf: render_us=1709/1740 spi_us=35402/37358 audio_us=2/2 heap_free=75944 heap_min=29108 heap_block=38900 heap_total=262760 stack_loop=5208 stack_control=3088 stack_oled=1912 stack_pdm=4972 stack_cloud=2352 stack_speaker=2648 stack_eth=3036 stack_tcpip=3168 stack_events=3288 stack_sys_event=3148 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=75944 heap_internal_block=38900
+slate.reply.audio: 8000 bytes
+slate.state: 0
+slate.delivery: played delivery-2
+slate.oled: 51 frames in 2039 ms (25.0 fps)
+slate.perf: render_us=1739/1740 spi_us=35168/35485 audio_us=2/3 heap_free=75944 heap_min=29108 heap_block=38900 heap_total=262760 stack_loop=5208 stack_control=3088 stack_oled=1912 stack_pdm=4972 stack_cloud=2352 stack_speaker=2648 stack_eth=3036 stack_tcpip=3168 stack_events=3288 stack_sys_event=3148 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=75944 heap_internal_block=38900
+slate.outcome: ignored kind=done turn=replay-1
+slate.outcome: ignored kind=completed turn=
+slate.outcome: ignored kind=unsuccessful turn=replay-1
+slate.cloud.approval: requested
+slate.approval: pending request-approve-1 until answered or cleared: Send Mom: I'll be home by six
+slate.approval: approved request-approve-1
+slate.reply: Okay.
+slate.display.detail: Okay.
+slate.state: 4
+slate.reply.audio: 0 bytes
+slate.state: 0
+slate.cloud.approval: requested
+slate.approval: pending request-approve-2 until answered or cleared: Send Mom: I'll be home by six
+slate.approval: declined request-approve-2
+slate.reply: Okay.
+slate.display.detail: Okay.
+slate.state: 4
+slate.oled: 51 frames in 2039 ms (25.0 fps)
+slate.perf: render_us=1718/1740 spi_us=35276/36517 audio_us=2/3 heap_free=75944 heap_min=29108 heap_block=38900 heap_total=262760 stack_loop=5208 stack_control=3088 stack_oled=1912 stack_pdm=4972 stack_cloud=2352 stack_speaker=2648 stack_eth=3036 stack_tcpip=3168 stack_events=3288 stack_sys_event=3148 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=75944 heap_internal_block=38900
+slate.reply.audio: 0 bytes
+slate.state: 0
+slate.cloud.approval: requested
+slate.approval: pending request-approve-3 until answered or cleared: Send Mom: I'll be home by six
+slate.oled: 51 frames in 2039 ms (25.0 fps)
+slate.perf: render_us=1727/1739 spi_us=35180/35783 audio_us=2/2 heap_free=75984 heap_min=29108 heap_block=38900 heap_total=262760 stack_loop=5208 stack_control=3088 stack_oled=1912 stack_pdm=4972 stack_cloud=2352 stack_speaker=2648 stack_eth=3036 stack_tcpip=3168 stack_events=3288 stack_sys_event=3148 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=75984 heap_internal_block=38900
+slate.approval: cleared by the cloud request-approve-3
+slate.approval: nothing is waiting for approval
+slate.oled: 51 frames in 2039 ms (25.0 fps)
+slate.perf: render_us=1738/1739 spi_us=35160/35486 audio_us=2/3 heap_free=75984 heap_min=29108 heap_block=38900 heap_total=262760 stack_loop=5208 stack_control=3088 stack_oled=1912 stack_pdm=4972 stack_cloud=2352 stack_speaker=2648 stack_eth=3036 stack_tcpip=3168 stack_events=3288 stack_sys_event=3148 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=75984 heap_internal_block=38900
+slate.reply: Okay.
+slate.display.detail: Okay.
+slate.state: 4
+slate.reply.audio: 0 bytes
+slate.state: 0
+slate.oled: 51 frames in 2039 ms (25.0 fps)
+slate.perf: render_us=1720/1730 spi_us=35187/35763 audio_us=3/3 heap_free=75984 heap_min=29108 heap_block=38900 heap_total=262760 stack_loop=5208 stack_control=3088 stack_oled=1912 stack_pdm=4972 stack_cloud=2352 stack_speaker=2648 stack_eth=3036 stack_tcpip=3168 stack_events=3288 stack_sys_event=3148 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=75984 heap_internal_block=38900
+slate.cloud.approval: requested
+slate.approval: pending request-approve-4 until answered or cleared: Send Mom: I'll be home by six
+slate.state: 1
+slate.approval: superseded by a new turn request-approve-4
+slate.state: 0
+slate.approval: nothing is waiting for approval
+slate.cloud.approval: requested
+slate.approval: pending request-approve-5 until answered or cleared: Send Mom: I'll be home by six
+slate.approval: moot request-approve-5
+slate.approval: moot request-approve-5: That answer came too late, so nothing was done.
+slate.approval: nothing is waiting for approval
+slate.oled: 51 frames in 2039 ms (25.0 fps)
+slate.perf: render_us=1667/1745 spi_us=35309/35812 audio_us=3/54 heap_free=75984 heap_min=29108 heap_block=38900 heap_total=262760 stack_loop=5208 stack_control=3088 stack_oled=1912 stack_pdm=4972 stack_cloud=2352 stack_speaker=2648 stack_eth=3036 stack_tcpip=3168 stack_events=3288 stack_sys_event=3148 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=75984 heap_internal_block=38900
+slate.reply: Okay.
+slate.display.detail: Okay.
+slate.state: 4
+slate.reply.audio: 0 bytes
+slate.state: 0
+slate.cloud: ignored reply for another turn
+slate.oled: 51 frames in 2039 ms (25.0 fps)
+slate.perf: render_us=1720/1800 spi_us=35305/35794 audio_us=2/2 heap_free=75984 heap_min=29108 heap_block=38900 heap_total=262760 stack_loop=5208 stack_control=3088 stack_oled=1912 stack_pdm=4972 stack_cloud=2352 stack_speaker=2648 stack_eth=3036 stack_tcpip=3168 stack_events=3288 stack_sys_event=3148 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=75984 heap_internal_block=38900
+slate.state: 1
+slate.state: 0
+slate.audio: streaming
+slate.live: requested
+slate.live: started live-fixture
+slate.state: 1
+slate.speaker: reply audio
+slate.live.heard: Hello live
+slate.live.said: Hello back
+slate.cloud.tool: fixture_tool
+slate.cloud.approval: requested
+slate.approval: ignored a malformed approval request
+slate.cloud.error: fixture live error
+slate.state: 3
+slate.mic: 8000 samples, rms=6586, peak=12327
+slate.mic: 8320 samples, rms=0, peak=0
+slate.mic: 8320 samples, rms=0, peak=0
+slate.state: 2
+slate.oled: 51 frames in 2038 ms (25.0 fps)
+slate.perf: render_us=1590/1710 spi_us=35962/37451 audio_us=41/55 heap_free=75712 heap_min=29108 heap_block=38900 heap_total=262760 stack_loop=4676 stack_control=3088 stack_oled=1912 stack_pdm=4972 stack_cloud=2352 stack_speaker=2648 stack_eth=3036 stack_tcpip=3168 stack_events=3288 stack_sys_event=3148 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=75712 heap_internal_block=38900
+slate.live: started live-fixture
+slate.state: 1
+slate.live: hangup
+slate.live: ended 1.25s
+slate.state: 0
+slate.state: 1
+slate.live: requested
+slate.live: started idle-fixture
+slate.state: 0
+slate.live: hangup
+slate.live: ended 0.50s error=fixture ended
+slate.oled: 50 frames in 2001 ms (25.0 fps)
+slate.perf: render_us=793/1612 spi_us=35249/37186 audio_us=8/54 heap_free=75712 heap_min=29108 heap_block=38900 heap_total=262760 stack_loop=4676 stack_control=3088 stack_oled=1912 stack_pdm=4972 stack_cloud=2352 stack_speaker=2648 stack_eth=3036 stack_tcpip=3168 stack_events=3288 stack_sys_event=3148 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=75712 heap_internal_block=38900
+slate.audio: off
+slate.oled: 51 frames in 2038 ms (25.0 fps)
+slate.perf: render_us=1601/1608 spi_us=35328/35599 audio_us=2/3 heap_free=75712 heap_min=29108 heap_block=38900 heap_total=262760 stack_loop=4676 stack_control=3088 stack_oled=1912 stack_pdm=4972 stack_cloud=2352 stack_speaker=2648 stack_eth=3036 stack_tcpip=3168 stack_events=3288 stack_sys_event=3148 stack_wifi=0 stack_ble=0 stack_ble_uart=0 heap_internal_free=75712 heap_internal_block=38900

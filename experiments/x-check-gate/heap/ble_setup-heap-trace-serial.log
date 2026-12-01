@@ -1,0 +1,735 @@
+ets Jul 29 2019 12:21:46
+
+rst:0x1 (POWERON_RESET),boot:0x12 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:4640
+load:0x40078000,len:15632
+load:0x40080400,len:3164
+entry 0x4008059c
+slate.pdm: I2S0 PDM capture on CLK=26 DATA=36 at 16000 Hz
+slate.boot: esp32-wroom-32 PDM mic on CLK=26 DATA=36
+slate.setup: ready
+slate.net: simulated Wi-Fi radio
+slate.heapdbg: free=57908 min=57908 block=57332 ble-setup-tx=2224 ble-setup-rx=3000 nimble_host=3588 hci_uart_rx_tas=1208 Cloud=4548 tiT=3984 sys_evt=3948 arduino_events=3288
+slate.ble: advertising Slate-3210
+slate.boot: OLED on CLK=18 MOSI=23 CS=5 DC=16 RESET=17 at 8000000 Hz
+slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, y or n to answer an approval, z to clear the display
+slate.state: 0
+slate.ble: connected
+slate.heapdbg: free=53180 min=53180 block=51188 ble-setup-tx=2224 ble-setup-rx=3000 nimble_host=2868 hci_uart_rx_tas=1128 Cloud=4548 tiT=3984 sys_evt=3948 arduino_events=3288
+slate.ble: passkey 196321
+slate.mic.check: left min=0 max=0 ac_rms=0.0 flat, right min=0 max=0 ac_rms=0.0 flat
+slate.ble: pairing failed 1028
+slate.ble: disconnected
+slate.ble: advertising Slate-3210
+slate.ble: passkey 056994
+slate.ble: connected
+slate.ble: paired
+slate.ble: link interval 50 ms, supervision timeout 5000 ms
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.setup: networks end 0
+slate.heapdbg: free=51816 min=51784 block=51188 ble-setup-tx=1792 ble-setup-rx=1916 nimble_host=2100 hci_uart_rx_tas=1128 Cloud=4484 tiT=3920 sys_evt=3948 arduino_events=3288
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.net: provisioning queue full
+slate.setup: error busy
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: networks end 0
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup.screen: Looking for Wi-Fi
+slate.net: scan found 5 networks, listing 5
+slate.setup: net -48 wpa2 6 SG9tZQ
+slate.oled: 44 frames in 2024 ms (21.7 fps)
+slate.perf: render_us=1831/3153 spi_us=42482/86937 audio_us=2/3 heap_free=51552 heap_min=51552 heap_block=51188 heap_total=262760 stack_loop=5748 stack_control=3796 stack_oled=3368 stack_pdm=4972 stack_cloud=4352 stack_speaker=2776 stack_eth=0 stack_tcpip=3632 stack_events=3288 stack_sys_event=3948 stack_wifi=0 stack_ble=2100 stack_ble_uart=1128 heap_internal_free=51552 heap_internal_block=51188
+slate.ble: dropped a line over 767 bytes
+slate.setup: error length
+slate.setup: net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU
+slate.setup: net -60 enterprise 1 ZWR1cm9hbQ
+slate.setup: net -70 open 6 Q2FmZSBHdWVzdA
+slate.setup: net -88 wpa2 3 RmFyIEF3YXk
+slate.setup: scan end 5
+slate.setup: saved net
+slate.heapdbg: free=30352 min=30352 block=29684 ble-setup-tx=1732 ble-setup-rx=792 nimble_host=2100 hci_uart_rx_tas=1128 Cloud=4352 tiT=3632 emac_rx=3552 sys_evt=3948 arduino_events=3288
+slate.oled: 50 frames in 2008 ms (24.9 fps)
+slate.perf: render_us=1766/1831 spi_us=35295/46274 audio_us=2/3 heap_free=29580 heap_min=27480 heap_block=28660 heap_total=262760 stack_loop=5748 stack_control=3796 stack_oled=1912 stack_pdm=4972 stack_cloud=4352 stack_speaker=2776 stack_eth=3264 stack_tcpip=3392 stack_events=3288 stack_sys_event=3148 stack_wifi=0 stack_ble=2100 stack_ble_uart=1128 heap_internal_free=29580 heap_internal_block=28660
+slate.net: up 10.0.2.15
+slate.setup: net up 10.0.2.15
+slate.cloud: provisioned
+slate.setup: saved cloud
+slate.setup: done
+slate.ble: setup done
+slate.ble: disconnected
+slate.ble: stopped
+slate.heapdbg: free=76520 min=27480 block=38900 Cloud=4352 tiT=3392 emac_rx=3264 sys_evt=3148 arduino_events=3288

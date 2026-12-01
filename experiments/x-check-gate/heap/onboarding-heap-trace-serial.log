@@ -1,0 +1,25 @@
+ets Jul 29 2019 12:21:46
+
+rst:0x1 (POWERON_RESET),boot:0x12 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:4640
+load:0x40078000,len:15632
+load:0x40080400,len:3164
+entry 0x4008059c
+slate.pdm: I2S0 PDM capture on CLK=26 DATA=36 at 16000 Hz
+slate.boot: esp32-wroom-32 PDM mic on CLK=26 DATA=36
+slate.setup: ready
+slate.net: simulated Wi-Fi radio
+slate.heapdbg: free=57672 min=57672 block=57332 ble-setup-tx=2232 ble-setup-rx=2992 nimble_host=3584 hci_uart_rx_tas=1204 Cloud=4548 tiT=3984 sys_evt=3948 arduino_events=3288
+slate.ble: advertising Slate-3210
+slate.boot: OLED on CLK=18 MOSI=23 CS=5 DC=16 RESET=17 at 8000000 Hz
+slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, y or n to answer an approval, z to clear the display
+slate.state: 0
+slate.ble: connected
+slate.heapdbg: free=52800 min=52800 block=51188 ble-setup-tx=2232 ble-setup-rx=2992 nimble_host=2688 hci_uart_rx_tas=1124 Cloud=4548 tiT=3984 sys_evt=3948 arduino_events=3288
+slate.mic.check: left min=0 max=0 ac_rms=0.0 flat, right min=0 max=0 ac_rms=0.0 flat
+slate.ble: passkey 196321
+slate.ble: paired
+slate.setup: hello v=2 name=Slate-3210 mac=02:51:a7:e5:00:01 linked=0 net=down ssid=
