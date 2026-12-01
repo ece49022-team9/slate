@@ -53,6 +53,9 @@ class FakeMarket:
 
 
 def picture_server(request: httpx.Request) -> httpx.Response:
+    if "geocoding" in str(request.url):
+        place = Path(__file__).parent / "fixtures/weather/geocode-san-francisco.json"
+        return httpx.Response(200, json=json.loads(place.read_text()))
     return httpx.Response(
         200, content=PNG.read_bytes(), headers={"content-type": "image/png"}
     )
@@ -206,6 +209,28 @@ class VisualTurnTests(unittest.TestCase):
         card = next(event for event in events if event["type"] == "card")
         self.assertEqual(card["data"]["bitmap"]["w"], 224)
         self.assertEqual(card["data"]["source"], "example.org")
+
+    def test_a_map_is_drawn_from_tiles_around_the_place(self):
+        call = (
+            "mcp_slate_device_show_picture",
+            "/api/visuals/picture",
+            {"kind": "map", "query": "San Francisco, CA"},
+        )
+        agent = CallsTools([call])
+        with (
+            cloud(agent) as client,
+            patch("slate.visuals.pictures.public_address", return_value=True),
+        ):
+            use_fakes(client)
+            client.app.state.visuals.pictures.client = httpx.AsyncClient(
+                transport=httpx.MockTransport(picture_server)
+            )
+            events = spoken_turn(client)
+        status, told = agent.answers[0]
+        self.assertEqual(status, 200, told)
+        card = next(event for event in events if event["type"] == "card")
+        self.assertEqual(card["data"]["title"], "San Francisco")
+        self.assertEqual(card["data"]["source"], "OpenStreetMap contributors")
 
     def test_a_private_address_is_refused(self):
         link = (
