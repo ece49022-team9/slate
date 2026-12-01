@@ -404,11 +404,7 @@ class LiveCall:
         if self.connection is None:
             return
         logger.info("Call %s now has a new home in its instructions", self.id)
-        self.spawn(
-            self.connection.session.instructions.append(
-                content=MOVED + "\n" + situation, delegation_id=None
-            )
-        )
+        self.think(MOVED + "\n" + situation, None)
 
     def spawn(self, work: Awaitable[None]) -> None:
         task = asyncio.ensure_future(work)

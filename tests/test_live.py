@@ -78,9 +78,7 @@ class FakeLive:
         self.created: list[dict] = []
         self.commentary: list[dict] = []
         self.thinking: list[dict] = []
-        self.instructed: list[dict] = []
         self.session = SimpleNamespace(
-            instructions=SimpleNamespace(append=self.instruct),
             start=self.start,
             close=self.close,
             input_audio=SimpleNamespace(append=self.append),
@@ -131,9 +129,6 @@ class FakeLive:
             speech = event("session.output_audio.delta", delta=base64.b64encode(FILLER))
             asyncio.get_running_loop().call_later(0.35, self.events.put_nowait, speech)
 
-    async def instruct(self, *, content: str, delegation_id: str | None):
-        self.instructed.append({"delegation_id": delegation_id, "content": content})
-
     async def think(self, *, content: str, delegation_id: str | None):
         self.thinking.append({"delegation_id": delegation_id, "content": content})
 
@@ -173,12 +168,12 @@ class LiveCallTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Chicago", call.config()["instructions"])
         self.assertIn("Chicago", call.media()["instructions"])
         call.resituate("Today is Tuesday at this Slate's home, Phoenix.")
-        self.assertEqual(live.instructed, [])
+        self.assertEqual(live.thinking, [])
         call.connection = live
         call.resituate("Today is Tuesday at this Slate's home, Denver.")
         await self.settle(call)
         self.assertEqual(
-            live.instructed,
+            live.thinking,
             [
                 {
                     "delegation_id": None,
