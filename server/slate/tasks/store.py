@@ -189,6 +189,20 @@ class CachedStore:
         ]
 
 
+def open_audit_store(spec: str | None = None) -> Store:
+    spec = spec or os.getenv("SLATE_LEDGER", "memory")
+    kind, _, where = spec.partition(":")
+    if kind == "modal" and where:
+        logger.info("slate.tasks.store: guard audit in Modal Dict %s-audit", where)
+        return RetryingStore(ModalStore(f"{where}-audit"))
+    if kind == "file" and where:
+        path = Path(where)
+        return FileStore(path.with_name(f"{path.stem}-audit{path.suffix}"))
+    if kind == "memory":
+        return MemoryStore()
+    raise ValueError(f"Unknown SLATE_LEDGER: {spec}")
+
+
 def open_store(spec: str | None = None) -> Store:
     spec = spec or os.getenv("SLATE_LEDGER", "memory")
     kind, _, where = spec.partition(":")
