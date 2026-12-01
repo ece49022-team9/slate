@@ -1,0 +1,60 @@
+✔ qemu step budget check catches slow onboarding regressions (2.1135ms)
+✔ base64url round trips any bytes and never emits padding or + / (4.054083ms)
+✔ join puts each field in one word, enterprise fields only when given (3.364084ms)
+✔ link takes only a bare origin (0.121125ms)
+✔ replies parse into typed events (39.125166ms)
+✔ any byte stream split anywhere yields the same lines (22.4655ms)
+✔ an overlong line is dropped whole and the next line still parses (0.110708ms)
+✔ outgoing lines split into MTU sized chunks that rebuild the line (1.052709ms)
+✔ signal bars and CA lines (0.134959ms)
+✔ extractInvite handles full URLs, query params, hash fragments, and raw codes (0.5255ms)
+✔ generated service worker purges stale caches, skips /api, serves shell cache-first, and precaches clean shell (3.608042ms)
+✔ built PWA artifacts include valid manifest, icons, viewport-fit, and precached assets (1.54625ms)
+slate.setup: Slate is busy, writing again 1
+slate.setup: Slate is busy, writing again 2
+slate.setup: Slate is busy, writing again 1
+slate.setup: Slate is busy, writing again 2
+slate.setup: Slate is busy, writing again 3
+slate.setup: Slate is busy, writing again 4
+✔ a write Slate refuses while busy is retried with a growing wait (1.206458ms)
+✔ a write still refused after five tries, or failing for another reason, is not retried further (0.389333ms)
+✔ the device and the web app agree on base64url (0.971208ms)
+✔ the web app writes join lines the device parses back to the same fields (0.204958ms)
+✔ every device reply parses as the device means it (0.43875ms)
+✔ scan lines from the device read back as the scanned networks (0.169042ms)
+✔ the web app frames the device stream into the same lines (1.027042ms)
+(node:77535) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ connect authenticates the device socket and sends the 24 kHz hello first (2.192292ms)
+✔ without a token the socket opens on the page origin and relies on the owner cookie (40.8975ms)
+✔ a non websocket address reports a clear error before microphone access (0.699333ms)
+✔ Talk waits for a turn, transmits only its microphone frames, then sends end (0.88ms)
+✔ releasing Talk before acknowledgement finishes the admitted recording (0.612834ms)
+✔ cancel invalidates a pending start and its late acknowledgement cannot open the microphone (0.531875ms)
+✔ a new start ignores the acknowledgement and frames from a cancelled start (0.510917ms)
+✔ stale and missing turn IDs cannot change the transcript, reply, tool, or approval (11.476167ms)
+✔ final transcript enters responding and every terminal event ends the current turn (1.780959ms)
+✔ approvals are sent only once for the current turn and current request (0.602625ms)
+✔ tool progress and approval requests reach the existing agent callback (0.431792ms)
+✔ announcements reach replies and enable speech only while idle (0.508667ms)
+✔ reply PCM16LE is decoded and adjacent chunks are scheduled without gaps (0.436084ms)
+✔ cancel, server cancellation, error, and new Talk stop scheduled audio (1.339375ms)
+✔ enableAudio resumes the audio context and exposes autoplay failure (0.398583ms)
+✔ a pending autoplay resume does not block the socket connection (0.398875ms)
+✔ display commands receive an explicit unsupported receipt (0.337708ms)
+✔ unexpected socket closure and error fail the connection with the reconnect message (0.67175ms)
+✔ disconnect closes the socket, microphone, processor, sources, and audio context (0.372459ms)
+✔ disconnect while microphone permission is pending stops the eventual stream (0.272833ms)
+✔ the microphone worklet emits 480 sample PCM16LE frames and resets partial frames on a new turn (0.939541ms)
+ℹ tests 88
+ℹ suites 0
+ℹ pass 88
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15177.569417
+node scripts/check_perf_budget.mjs
+slate.perf.budget ok: entry=44072B (14601B br), html=12475B (3053B br), fonts=19336B, wire=36990B, portal=5495B gz
+
+[exited with code 0]

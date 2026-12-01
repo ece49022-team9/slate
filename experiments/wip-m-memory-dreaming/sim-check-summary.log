@@ -1,0 +1,15 @@
+1:uv run python scripts/check_speaker.py
+5175:slate.speaker: checked 7999 frames of 440 Hz stereo PCM, rms=1414, 250 DMA blocks; saved /private/tmp/slate-mem-55e2dc07/wt-sim/.local/speaker.wav
+5176:slate.speaker: checked 7999 frames of 440 Hz stereo PCM, rms=1414, 304 DMA blocks; saved /private/tmp/slate-mem-55e2dc07/wt-sim/.local/speaker.wav
+5177:uv run python scripts/check_device.py
+5234:slate.device: QEMU firmware acknowledged color, size and text; SPI pixels matched the glyph; malformed commands got invalid_params or unsupported; z cleared the display locally; stale scope rejected
+5235:uv run python scripts/check_resources.py
+5292:slate.resources: QEMU timing is uncalibrated; run make bench CALIBRATE=1
+5293:slate.resources: qemu frame peak 37669/40000 us, audio peak 54/20000 us, heap min 61480 of 262760 bytes, largest block 61428, stack left loop=4676, control=3528, oled=1904, pdm=4872, cloud=4548, speaker=2768
+5294:uv run python scripts/check_cloud_link.py
+5376:slate.resources: cloud frame peak 38740/40000 us, audio peak 54/20000 us, heap min 38620 of 262760 bytes, largest block 38900, stack left loop=4676, control=3096, oled=1904, pdm=4984, cloud=2352, speaker=2640
+5380:uv run python scripts/check_ble_setup.py
+5438:uv run python scripts/check_onboarding.py
+5497:uv run python scripts/check_breadboard.py
+5610:slate.breadboard: flashed image in QEMU; SSD1351 decoded from SPI at 25.0 fps; I2S left slot heard rms 5668 of 5657; right slot 0; orb grew from 5039 to 6379 pixels; 220 frames in 9.7 emulated seconds
+5611:slate.breadboard: a second run matched serial and every frame (7f596fc17a481299)

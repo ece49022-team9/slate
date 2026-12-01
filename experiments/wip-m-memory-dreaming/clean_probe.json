@@ -1,0 +1,20 @@
+{
+  "store": {
+    "label": "clean_store",
+    "transcript": "Please remember that I prefer Celsius for weather, and my favorite color is forest green.",
+    "reply": "I\u2019ll remember that you prefer Celsius for weather and your favorite color is forest green.",
+    "end_to_first_audio_ms": 5206.7,
+    "stt_ms": 1016.5,
+    "agent_ms": 3372.4,
+    "tts_first_audio_ms": 513.3
+  },
+  "recall": {
+    "label": "clean_recall",
+    "transcript": "What temperature unit do I prefer and what is my favorite color?",
+    "reply": "You prefer Celsius for temperature, and your favorite color is forest green.",
+    "end_to_first_audio_ms": 4564.3,
+    "stt_ms": 879.4,
+    "agent_ms": 2994.0,
+    "tts_first_audio_ms": 473.4
+  }
+}
