@@ -431,14 +431,7 @@ class VoiceSession:
             turn = Turn(id=turn_id, origin=origin)
             card = self.tasks.asked
             if card is not None and origin != "approval":
-                logger.info(
-                    "Turn %s from %s takes the screen from approval %s; it is "
-                    "asked again later",
-                    turn.id,
-                    origin or "an unnamed origin",
-                    card.request_id,
-                )
-                self.tasks.requeue(card.request_id)
+                card.turns += 1
             self.turn = turn
             logger.info(
                 "Turn %s started on device %s from %s",
@@ -703,7 +696,23 @@ class VoiceSession:
             speech.approval_question(approval), text, model=answering
         )
         if not answering and verdict.judged_by != "phrase":
+            if asked is not None:
+                logger.info(
+                    "Turn %s from %s takes the screen from approval %s; it is "
+                    "asked again later",
+                    turn.id,
+                    turn.origin or "an unnamed origin",
+                    approval.request_id,
+                )
+                self.tasks.requeue(approval.request_id)
             return None
+        if asked is not None and not answering and not self.tasks.fresh(asked):
+            logger.info(
+                "Approval %s was asked too long ago or before another turn; "
+                "asking it again",
+                approval.request_id,
+            )
+            asked = None
         logger.info(
             "Turn %s from %s answers approval %s: %s by %s (%s)",
             turn.id,

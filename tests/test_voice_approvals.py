@@ -441,22 +441,44 @@ class VoiceApprovalTests(unittest.IsolatedAsyncioTestCase):
         await self.heard("t6", "Yes.", origin="approval")
         self.assertEqual(second.choice, "once")
 
-    async def test_a_new_turn_takes_the_card_so_a_yes_in_it_asks_again(self):
+    async def wake_turn(self, turn_id: str, words: str):
+        async def transcribe(audio, *, timings, pauses=False, flush_seconds=None):
+            yield words
+
+        with patch("slate.voice.session.transcribe_stream", transcribe):
+            await self.session.start_turn(turn_id, "wake")
+            self.session.turn.finish()
+            await asyncio.wait_for(self.session.turn_task, 5)
+        return [
+            f
+            for f in self.frames_of(turn_id)
+            if f["type"] == "reply" and f.get("final")
+        ][-1]
+
+    async def test_a_yes_in_the_next_held_or_wake_turn_answers_the_question(self):
         agent, _ = await self.park()
         self.session.played("aask-1")
         await until(lambda: self.tasks.asked is not None)
+        await self.wake_turn("t4", "Yes.")
+        self.assertEqual(agent.choice, "once")
+        self.assertEqual((await self.tasks.ledger.answer("ask-1")).via, "voice")
 
-        async def transcribe(audio, *, timings, pauses=False, flush_seconds=None):
-            yield "Yes."
-
-        with patch("slate.voice.session.transcribe_stream", transcribe):
-            await self.session.start_turn("t4", "wake")
-            self.session.turn.finish()
-            await asyncio.wait_for(self.session.turn_task, 5)
+    async def test_a_yes_long_after_the_question_asks_it_again(self):
+        agent, _ = await self.park()
+        self.session.played("aask-1")
+        await until(lambda: self.tasks.asked is not None)
+        self.clock.now += 31
+        final = await self.wake_turn("t4", "Yes.")
         self.assertIsNone(agent.choice)
-        final = [
-            f for f in self.frames_of("t4") if f["type"] == "reply" and f.get("final")
-        ][-1]
+        self.assertEqual(final["answer_for"], "ask-1")
+
+    async def test_a_yes_after_another_turn_took_the_screen_asks_again(self):
+        agent, _ = await self.park()
+        self.session.played("aask-1")
+        await until(lambda: self.tasks.asked is not None)
+        self.tasks.asked.turns = 1
+        final = await self.wake_turn("t4", "Yes.")
+        self.assertIsNone(agent.choice)
         self.assertEqual(final["answer_for"], "ask-1")
 
     async def test_a_wake_turn_with_other_words_goes_to_the_agent(self):
@@ -466,6 +488,12 @@ class VoiceApprovalTests(unittest.IsolatedAsyncioTestCase):
         turn = Turn(id="t9", origin="wake")
         verdict = await self.session.answer_by_voice(turn, "what time is it", [])
         self.assertIsNone(verdict)
+        self.assertIsNone(self.tasks.asked)
+        waiting = await self.tasks.pending_deliveries()
+        self.assertEqual(
+            [item.approval["request_id"] for item in waiting if item.approval],
+            ["ask-1"],
+        )
 
     async def test_the_button_still_answers_and_is_kept_as_evidence(self):
         agent, _ = await self.park()
@@ -481,13 +509,15 @@ class VoiceApprovalTests(unittest.IsolatedAsyncioTestCase):
         evidence = await self.tasks.ledger.answer("ask-1")
         self.assertEqual((evidence.via, evidence.words), ("button", ""))
 
-    async def test_one_approval_at_a_time(self):
+    async def test_one_approval_at_a_time_on_the_card(self):
         await self.park()
         self.session.played("aask-1")
         await until(lambda: self.tasks.asked is not None)
         other = WaitsForOK(request_id="ask-5")
         self.session.agent = other
-        await self.heard("t8", "Also email Pat")
+        turn = Turn(id="t8")
+        self.session.turn = turn
+        await asyncio.wait_for(self.session.respond(turn, "Also email Pat", []), 5)
         self.assertIn(
             "I'll ask right after the request already on the screen",
             " ".join(self.spoken),

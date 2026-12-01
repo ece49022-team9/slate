@@ -40,6 +40,7 @@ WRITE_RETRY_SECONDS = 30.0
 APPROVE_SECONDS = 10.0
 NOTES_KEPT = 5
 CHANGED_SECONDS = 30.0
+ANSWER_SECONDS = 30.0
 VIA = {"device": "button", "voice": "voice"}
 SPOKEN_END = "\n---"
 Notice = Callable[[str, dict], Awaitable[None]]
@@ -137,6 +138,7 @@ class Asked:
     changed: bool = False
     restated: bool = False
     unclear: int = 0
+    turns: int = 0
 
 
 def gated_tool(event: dict) -> str | None:
@@ -748,6 +750,9 @@ class Tasks:
             "voice",
             verdict=verdict,
         )
+
+    def fresh(self, asked: Asked) -> bool:
+        return asked.turns <= 1 and self.clock() - asked.at <= ANSWER_SECONDS
 
     def requeue(self, request_id: str) -> None:
         connection = self.connection
