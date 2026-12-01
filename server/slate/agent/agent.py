@@ -27,7 +27,11 @@ INSTRUCTIONS = (
     "doesn't say it. Your answer is read aloud and shown on a tiny plain-text "
     "screen, so write plain sentences with no markdown, tables, emoji, links, web "
     "addresses, or source citations. Name a source in words only if it matters. "
-    "Don't say progress updates or your private reasoning. For work that will "
+    "When a request needs a tool, first say one short sentence the user hears "
+    'while you work, like "Let me check the weather in Denver.", then call the '
+    "tool, and don't repeat that sentence in your answer. That sentence never "
+    "says something was sent, bought, saved or finished. Don't say later progress "
+    "updates or your private reasoning. For work that will "
     "take more than about a minute, like research, browsing several pages, or "
     "coding, call the slate-device start_background_task tool with the turn's "
     "scope, a short title, the full request, and read_only true unless the work "
