@@ -1,3 +1,7 @@
+import type { Place } from './setup/home.ts'
+
+export type { Place }
+
 export type Device = {
   id: string
   name: string
@@ -6,6 +10,7 @@ export type Device = {
   linked_at: number
   last_seen_at: number | null
   online: boolean
+  home?: Place | null
 }
 
 export type Turn = { online: boolean; turn_id?: string; transcript?: string; reply?: string }
@@ -124,5 +129,15 @@ export const api = {
   turn: (id: string) => call<Turn>('GET', `/devices/${id}/turn`),
   eduroam: (realm: string) => call<Eduroam>('GET', `/wifi/eduroam?realm=${encodeURIComponent(realm)}`),
   institutions: (search: string) => call<{ institutions: Institution[] }>('GET', `/wifi/eduroam?search=${encodeURIComponent(search)}`),
+  places: (query: string) => call<{ places: Place[] }>('GET', `/places?q=${encodeURIComponent(query)}`),
+  placeNear: (latitude: number, longitude: number) =>
+    call<Place>('GET', `/places/near?latitude=${latitude.toFixed(4)}&longitude=${longitude.toFixed(4)}`),
+  setHome: (id: string, place: Place) => call<Device>('PUT', `/devices/${id}/home`, {
+    city: place.city,
+    region: place.region,
+    country: place.country,
+    latitude: place.latitude,
+    longitude: place.longitude,
+  }),
   institution: (id: string) => call<Eduroam>('GET', `/wifi/eduroam?institution=${encodeURIComponent(id)}`),
 }
