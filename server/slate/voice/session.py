@@ -33,6 +33,7 @@ from slate.screen.compose import compose, schedule_card, task_card
 from slate.tasks import speech
 from slate.tasks.judge import RunTrace, judge
 from slate.tasks.ledger import LedgerError, MootError
+from slate.tasks.records import Task
 from slate.tasks.service import Delivery, Scope, Tasks
 from slate.time_zone import device_time_zone
 from slate.voice.addressed import elsewhere
@@ -74,7 +75,9 @@ TIME_ZONE_GLANCE_SECONDS = 60
 MAX_SHOWN_TASKS = 99
 HANDOFF_SECONDS = 8.0
 CARD_GRACE_SECONDS = 25.0
-CARRIED_SECONDS = 300.0
+RECALL_SECONDS = 600.0
+RECALL_TASKS = 3
+RECALL_CHARS = 300
 CARD_TOOLS = (
     "get_weather",
     "show_stock",
@@ -235,7 +238,7 @@ class VoiceSession:
         self.resting: bool | None = None
         self.muted = False
         self.volume = DEFAULT_VOLUME
-        self.carried: tuple[str, float] | None = None
+        self.fresh = True
         self.asked = False
         self.shown_tasks: int | None = None
 
@@ -949,17 +952,9 @@ class VoiceSession:
             try:
                 turn.timing.mark("agent_requested")
                 context = agent_context(turn.scope)
-                carried, self.carried = self.carried, None
-                if (
-                    carried is not None
-                    and time.monotonic() - carried[1] < CARRIED_SECONDS
-                ):
-                    context = (
-                        f"{context}\n\nJust before this, the user asked: "
-                        f"{carried[0]!r}. That request was moved to a background "
-                        "task that announces its own answer, so read this request "
-                        "in light of it."
-                    )
+                fresh, self.fresh = self.fresh, False
+                if fresh and self.resting is not None:
+                    context += await self.recap()
                 run = asyncio.create_task(
                     agent.run(
                         text,
@@ -1069,6 +1064,47 @@ class VoiceSession:
         logger.info("Device %s settings sent: %s", self.id, frame)
         return frame
 
+    async def recap(self) -> str:
+        if self.device_id is None:
+            return ""
+        ledger = self.tasks.ledger
+        now = ledger.clock()
+        since = now - RECALL_SECONDS
+        try:
+            turns = await ledger.recent_turns(self.device_id, since)
+            tasks = [
+                task
+                for task in await ledger.tasks()
+                if not task.terminal or task.updated_at >= since
+            ][-RECALL_TASKS:]
+        except Exception:
+            logger.exception(
+                "Could not read recent turns of device %s; starting without them",
+                self.device_id,
+            )
+            return ""
+        lines = [
+            f"- {ago(now - turn['at'])}, the user said {turn['asked']!r} and Slate "
+            f"answered {turn['said']!r}."
+            for turn in turns
+        ]
+        lines += [
+            f"- Background task {task.title!r}: {progress(task)}" for task in tasks
+        ]
+        if not lines:
+            return ""
+        logger.info(
+            "Seeded a fresh conversation on device %s with %d turns and %d tasks",
+            self.device_id,
+            len(turns),
+            len(tasks),
+        )
+        return (
+            "\n\nThis is a new conversation, but the user spoke with this Slate in "
+            "the last few minutes. Read the request in light of what came before, "
+            "oldest first:\n" + "\n".join(lines)
+        )
+
     async def hand_off(
         self, turn: Turn, text: str, run: "asyncio.Task[str]", agent: Any
     ) -> str | None:
@@ -1094,7 +1130,7 @@ class VoiceSession:
             return None
         if self.agent is agent:
             self.agent = create_agent()
-            self.carried = (text, time.monotonic())
+            self.fresh = True
         logger.info(
             "Turn %s had nothing to say after %.0f s; %s carries it in the background",
             turn.id,
@@ -1218,6 +1254,8 @@ class VoiceSession:
                 await self.publish(
                     turn, "reply", text=for_display(reply), final=True, **fields
                 )
+                if setting is None:
+                    self.spawn(self.note_turn(text, turn.said or reply))
         except asyncio.CancelledError:
             raise
         except Exception:
@@ -1234,6 +1272,17 @@ class VoiceSession:
             if self.turn is turn:
                 self.turn = None
             self.tasks.kick()
+
+    async def note_turn(self, asked: str, said: str) -> None:
+        if self.resting is None or self.device_id is None:
+            return
+        try:
+            await self.tasks.ledger.note_turn(self.device_id, asked, said)
+        except Exception:
+            logger.exception(
+                "Could not record a turn of device %s for the next conversation",
+                self.device_id,
+            )
 
     async def live(self, offer: object) -> None:
         if offer is not None and (
@@ -1618,6 +1667,20 @@ class VoiceSession:
                 events.publish(
                     {"type": "device", "device_id": self.device_id, "online": False}
                 )
+
+
+def ago(seconds: float) -> str:
+    minutes = round(seconds / 60)
+    if minutes < 1:
+        return "Just now"
+    return f"{minutes} minute{'' if minutes == 1 else 's'} ago"
+
+
+def progress(task: Task) -> str:
+    if not task.terminal:
+        return f"still running; the user asked {task.request[:RECALL_CHARS]!r}."
+    summary = task.outcome.summary if task.outcome else ""
+    return f"{task.state}. {summary[:RECALL_CHARS]}".strip()
 
 
 def device_origin(message: dict) -> str | None:

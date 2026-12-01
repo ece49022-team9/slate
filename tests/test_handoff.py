@@ -242,6 +242,7 @@ class HandoffTests(unittest.IsolatedAsyncioTestCase):
                 await progress({"type": "answer.complete", "text": "Sure."})
                 return "Sure."
 
+        self.session.device_id = "dev-1"
         slow = SlowAgent()
         await self.busy()
         _, result, _ = await self.turn(slow)
@@ -250,30 +251,10 @@ class HandoffTests(unittest.IsolatedAsyncioTestCase):
         self.session.turn = None
         await self.turn(follow, "Only the ones with a milk frother")
         _, context = follow.messages[0]
-        self.assertIn(repr(REQUEST), context)
-        self.assertIn("background task", context)
+        self.assertIn(f"still running; the user asked {REQUEST!r}", context)
         again = Quick()
         await self.turn(again, "What time is it")
         self.assertNotIn(REQUEST, again.messages[0][1])
-        slow.release.set()
-
-    async def test_a_handed_off_request_is_forgotten_after_five_minutes(self):
-        class Quick(SlowAgent):
-            async def run(self, message, progress=None, *, device_context=None, **_):
-                self.messages.append((message, device_context))
-                await progress({"type": "answer.complete", "text": "Sure."})
-                return "Sure."
-
-        slow = SlowAgent()
-        await self.busy()
-        await self.turn(slow)
-        text, at = self.session.carried
-        self.session.carried = (text, at - 301)
-        follow = Quick()
-        self.session.turn = None
-        await self.turn(follow, "What time is it")
-        self.assertNotIn(REQUEST, follow.messages[0][1])
-        self.assertIsNone(self.session.carried)
         slow.release.set()
 
     async def test_a_ten_second_pixel_art_turn_keeps_its_turn_and_its_picture(self):
