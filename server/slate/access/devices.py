@@ -14,6 +14,7 @@ from slate.tasks.store import Store, open_store
 logger = logging.getLogger("slate.devices")
 
 INVITE_SECONDS = 60 * 60
+SESSION_SECONDS = 180 * 86400
 VERIFIER = re.compile(r"[0-9a-f]{64}")
 HARDWARE_ID = re.compile(r"[0-9a-f]{12}")
 DEVICE_ID = re.compile(r"[0-9a-f]{16}")
@@ -87,7 +88,10 @@ class Devices:
         if not await self.store.put_new(f"invite-used:{key}", {"at": self.clock()}):
             raise DeviceError(410, "That setup link was already used")
         session = secrets.token_urlsafe(32)
-        await self.store.put(f"owner:{digest(session)}", {"created_at": self.clock()})
+        await self.store.put(
+            f"owner:{digest(session)}",
+            {"created_at": self.clock(), "expires_at": self.clock() + SESSION_SECONDS},
+        )
         logger.info("slate.devices: owner signed in with a setup link")
         return session
 
@@ -95,7 +99,11 @@ class Devices:
         if not session or len(session) > 128:
             return False
         record = await self.store.get(f"owner:{digest(session)}")
-        return record is not None and not record.get("signed_out_at")
+        return (
+            record is not None
+            and not record.get("signed_out_at")
+            and record.get("expires_at", 0) > self.clock()
+        )
 
     async def sign_out(self, session: str) -> None:
         key = f"owner:{digest(session)}"
@@ -103,7 +111,9 @@ class Devices:
         if record is not None:
             await self.store.put(key, {**record, "signed_out_at": self.clock()})
 
-    async def register(self, verifier: str, hardware_id: str, name: str) -> str:
+    async def register(
+        self, verifier: str, hardware_id: str, name: str, replace: bool = False
+    ) -> str:
         if not VERIFIER.fullmatch(verifier):
             raise DeviceError(400, "That Slate sent a malformed link")
         if not HARDWARE_ID.fullmatch(hardware_id):
@@ -121,6 +131,8 @@ class Devices:
             record = await self.store.get(f"device:{owned['device_id']}")
             if record is not None and record.get("revoked_at"):
                 record = None
+        if record is not None and not replace:
+            raise DeviceError(409, "already_linked")
         device_id = owned["device_id"] if record is not None else secrets.token_hex(8)
         if not await self.store.put_new(f"token:{verifier}", {"device_id": device_id}):
             return (await self.store.get(f"token:{verifier}"))["device_id"]

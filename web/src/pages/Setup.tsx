@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, type Device } from '../api.ts'
+import { ApiError, api, type Device } from '../api.ts'
 import { DemoTransport, demoSlate } from '../setup/demo.ts'
 import { SlateLink, SetupError, type JoinStep } from '../setup/link.ts'
 import type { Hello } from '../setup/protocol.ts'
@@ -13,6 +13,7 @@ type Phase =
   | { name: 'reopening' }
   | { name: 'pairing'; slate: string; code?: string; how: Transport['kind'] }
   | { name: 'linking' }
+  | { name: 'relink'; verifier: string; hardwareId: string }
   | { name: 'wifi'; failed?: Failure }
   | { name: 'joining'; network: string; step: JoinStep }
   | { name: 'reaching'; network: string; since: number }
@@ -27,6 +28,7 @@ const stages: Record<Phase['name'], [Tone, string, 'breathing' | 'busy' | 'still
   reopening: ['thinking', 'RESTARTING', 'busy'],
   pairing: ['listening', 'PAIRING', 'breathing'],
   linking: ['thinking', 'LINKING', 'busy'],
+  relink: ['warning', 'LINKED', 'still'],
   wifi: ['listening', 'WI-FI', 'breathing'],
   joining: ['thinking', 'JOINING', 'busy'],
   reaching: ['thinking', 'CONNECTING', 'busy'],
@@ -36,7 +38,7 @@ const stages: Record<Phase['name'], [Tone, string, 'breathing' | 'busy' | 'still
   finished: ['done', 'ALL SET', 'still'],
 }
 const progress: Record<Phase['name'], number> = {
-  connect: 0, reopening: 0, pairing: 0, linking: 0, wifi: 1, joining: 2, reaching: 2, unreached: 2, portal: 2, hello: 3, finished: 4,
+  connect: 0, reopening: 0, pairing: 0, linking: 0, relink: 0, wifi: 1, joining: 2, reaching: 2, unreached: 2, portal: 2, hello: 3, finished: 4,
 }
 
 function Steps({ at, wifiOnly }: { at: number; wifiOnly: boolean }) {
@@ -48,8 +50,17 @@ function Steps({ at, wifiOnly }: { at: number; wifiOnly: boolean }) {
   )
 }
 
+const LOCAL = ['127.0.0.1', 'localhost']
+
 function bridgeUrl(): string | null {
-  return new URLSearchParams(location.search).get('bridge')
+  const value = new URLSearchParams(location.search).get('bridge')
+  if (!value || !LOCAL.includes(location.hostname)) return null
+  try {
+    const url = new URL(value)
+    return url.protocol === 'ws:' && LOCAL.includes(url.hostname) ? url.toString() : null
+  } catch {
+    return null
+  }
 }
 
 export function Setup({ deviceId }: { deviceId?: string }) {
@@ -115,9 +126,26 @@ export function Setup({ deviceId }: { deviceId?: string }) {
       setPhase({ name: 'linking' })
       const { origin } = await api.service()
       const linked = await current.link(origin)
-      setDevice(await api.register(linked.verifier, linked.hardwareId, info.name))
+      try {
+        setDevice(await api.register(linked.verifier, linked.hardwareId, info.name))
+      } catch (failure) {
+        if (failure instanceof ApiError && failure.status === 409 && failure.message === 'already_linked') {
+          setPhase({ name: 'relink', ...linked })
+          return
+        }
+        throw failure
+      }
     }
     setPhase({ name: 'wifi' })
+  }
+
+  const relink = async (verifier: string, hardwareId: string) => {
+    try {
+      setDevice(await api.register(verifier, hardwareId, hello?.name ?? 'Slate', true))
+      setPhase({ name: 'wifi' })
+    } catch (failure) {
+      setError((failure as Error).message)
+    }
   }
 
   const connect = async (how: Transport['kind']) => {
@@ -220,6 +248,16 @@ export function Setup({ deviceId }: { deviceId?: string }) {
         <>
           <h1>Linking {hello?.name ?? 'Slate'} to your account</h1>
           <p>Slate makes its own key and keeps it. This page only sees a fingerprint of it.</p>
+        </>
+      )}
+      {phase.name === 'relink' && (
+        <>
+          <h1>{hello?.name ?? 'This Slate'} is already on your account</h1>
+          <p>Link it again only if you’re setting up this Slate on purpose, such as after a reset. Its old link stops working at once.</p>
+          <div className="actions">
+            <button className="primary" onClick={() => void relink(phase.verifier, phase.hardwareId)}>Link it again</button>
+            <button className="link" onClick={() => { void link.current?.close(); location.hash = '#/' }}>Cancel</button>
+          </div>
         </>
       )}
       {phase.name === 'wifi' && active && (

@@ -27,6 +27,7 @@ class Register(Body):
     verifier: str = Field(min_length=64, max_length=64)
     hardware_id: str = Field(min_length=12, max_length=12)
     name: str = Field(min_length=1, max_length=32)
+    replace: bool = False
 
 
 class Rename(Body):
@@ -78,7 +79,7 @@ def session_of(request: Request, device_id: str):
 
 @router.post("/owner/invites")
 async def invite(request: Request, registry: Registry) -> dict:
-    expected = os.environ.get("SLATE_AGENT_KEY", "")
+    expected = os.environ.get("SLATE_OWNER_KEY", "")
     scheme, _, key = request.headers.get("authorization", "").partition(" ")
     if (
         not expected
@@ -134,9 +135,16 @@ async def service(request: Request) -> dict:
 @router.post("/devices", dependencies=[Owner])
 async def register(body: Register, request: Request, registry: Registry) -> dict:
     try:
-        device_id = await registry.register(body.verifier, body.hardware_id, body.name)
+        device_id = await registry.register(
+            body.verifier, body.hardware_id, body.name, body.replace
+        )
     except DeviceError as error:
         raise failed(error) from error
+    if body.replace:
+        stale = session_of(request, device_id)
+        if stale is not None:
+            await stale.socket.close(4401, "Linked again")
+            await stale.close()
     device = await registry.device(device_id)
     return {**device, "online": session_of(request, device_id) is not None}
 

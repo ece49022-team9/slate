@@ -60,8 +60,8 @@ export const api = {
   service: () => call<{ origin: string }>('GET', '/service'),
   devices: () => call<Device[]>('GET', '/devices'),
   device: (id: string) => call<Device>('GET', `/devices/${id}`),
-  register: (verifier: string, hardwareId: string, name: string) =>
-    call<Device>('POST', '/devices', { verifier, hardware_id: hardwareId, name }),
+  register: (verifier: string, hardwareId: string, name: string, replace = false) =>
+    call<Device>('POST', '/devices', { verifier, hardware_id: hardwareId, name, replace }),
   rename: (id: string, name: string) => call<Device>('PATCH', `/devices/${id}`, { name }),
   forget: (id: string) => call<void>('DELETE', `/devices/${id}`),
   reopenSetup: (id: string) => call<{ state: string }>('POST', `/devices/${id}/setup`),
