@@ -6,6 +6,7 @@ from pathlib import Path
 from bleak import BleakClient, BleakScanner
 from bleak.backends.device import BLEDevice
 from bleak.backends.scanner import AdvertisementData
+from slate.setup_protocol import ReplyStream
 from slate.voice.device import cloud, socket_url
 from slate.wifi import BLE_LINE_MAX, ca_commands, wifi_command
 
@@ -13,6 +14,7 @@ SERVICE = "5a7e0001-6a1b-4c3e-9f5d-8b2c1e0d4a10"
 COMMAND = "5a7e0002-6a1b-4c3e-9f5d-8b2c1e0d4a10"
 STATUS = "5a7e0003-6a1b-4c3e-9f5d-8b2c1e0d4a10"
 SETUP_SECONDS = 90
+WRITE_BYTES = 180
 
 
 def in_setup(device: BLEDevice, advertisement: AdvertisementData) -> bool:
@@ -47,19 +49,31 @@ async def set_up(wifi: str, ca: list[str], scan_seconds: float) -> None:
             "erase its saved cloud settings"
         )
     statuses: asyncio.Queue[str] = asyncio.Queue()
+    stream = ReplyStream()
+
+    def notified(_, data: bytearray) -> None:
+        for entry in stream.feed(bytes(data)):
+            statuses.put_nowait(entry)
+
     async with BleakClient(device) as client:
+
+        async def send(line: str) -> None:
+            data = line.encode() + b"\n"
+            for offset in range(0, len(data), WRITE_BYTES):
+                await client.write_gatt_char(
+                    COMMAND, data[offset : offset + WRITE_BYTES], response=True
+                )
+
         print(
             f"slate.pair: connected to {device.name}; when macOS asks, enter the "
             "code shown on Slate's screen"
         )
-        await client.start_notify(
-            STATUS, lambda _, data: statuses.put_nowait(bytes(data).decode())
-        )
+        await client.start_notify(STATUS, notified)
         for line in ca:
-            await client.write_gatt_char(COMMAND, line.encode(), response=True)
+            await send(line)
             await status(statuses, "ca ")
         for line in (wifi, cloud_line):
-            await client.write_gatt_char(COMMAND, line.encode(), response=True)
+            await send(line)
         await status(statuses, "done")
     print(f"slate.pair: {device.name} saved Wi-Fi and the cloud address for {url}")
 

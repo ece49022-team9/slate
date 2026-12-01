@@ -375,6 +375,7 @@ async def breadboard(
     faults: Faults | None = None,
     psram: bool | None = None,
     environment: str | None = None,
+    portal_port: int | None = None,
 ) -> AsyncIterator[Breadboard]:
     if not QEMU.exists():
         raise RuntimeError(f"slate.breadboard: {QEMU} is missing; run make sim-setup")
@@ -447,7 +448,13 @@ async def breadboard(
                     "-seed",
                     "1",
                     "-nic",
-                    "user,model=open_eth" if connect_cloud else "none",
+                    (
+                        f"user,model=open_eth,hostfwd=tcp:127.0.0.1:{portal_port}-:80"
+                        if connect_cloud and portal_port
+                        else "user,model=open_eth"
+                        if connect_cloud
+                        else "none"
+                    ),
                     "-drive",
                     f"file={image},if=mtd,format=raw",
                     "-chardev",

@@ -8,7 +8,7 @@ IDENTITY_MAX = 127
 DOMAIN_MAX = 253
 CA_MAX = 3000
 SERIAL_LINE_MAX = 767
-BLE_LINE_MAX = 240
+BLE_LINE_MAX = 767
 
 
 def size(value: str) -> int:

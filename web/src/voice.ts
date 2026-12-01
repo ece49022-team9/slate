@@ -2,6 +2,7 @@ export type VoiceState = 'offline' | 'connecting' | 'ready' | 'starting' | 'reco
 export type Approval = { run_id: string; request_id: string; command: string }
 export type CallState = 'idle' | 'connecting' | 'live'
 export type Call = { state: CallState; heard: string; said: string }
+export type Endpoint = { url: string; token?: string }
 
 type VoiceEvent = {
   type: string
@@ -82,6 +83,7 @@ export class VoiceConnection {
   private onError: (message: string) => void
   private onAgent: (tool: string, approval?: Approval) => void
   private onCall: (call: Call) => void
+  private endpoint?: Endpoint
 
   constructor(
     onState: (state: VoiceState) => void,
@@ -91,7 +93,9 @@ export class VoiceConnection {
     onError: (message: string) => void,
     onAgent: (tool: string, approval?: Approval) => void,
     onCall: (call: Call) => void = () => {},
+    endpoint?: Endpoint,
   ) {
+    this.endpoint = endpoint
     this.onState = onState
     this.onTranscript = onTranscript
     this.onReply = onReply
@@ -104,11 +108,10 @@ export class VoiceConnection {
   async connect(): Promise<void> {
     this.onState('connecting')
     try {
-      const base = import.meta.env?.VITE_SLATE_URL
-      const token = import.meta.env?.VITE_SLATE_DEVICE_TOKEN
-      if (!base || !token) throw new Error('Set VITE_SLATE_URL and VITE_SLATE_DEVICE_TOKEN to connect to Slate.')
-      const url = new URL(`${base.replace(/\/$/, '')}/api/device/socket`)
-      if (url.protocol !== 'wss:' && url.protocol !== 'ws:') throw new Error('VITE_SLATE_URL must use wss:// or ws://.')
+      const endpoint = this.endpoint ?? { url: `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/device/socket` }
+      const url = new URL(endpoint.url)
+      if (url.protocol !== 'wss:' && url.protocol !== 'ws:') throw new Error('The Slate socket address must use wss:// or ws://.')
+      const token = endpoint.token
       const context = this.context = new AudioContext({ sampleRate: rate })
       context.onstatechange = () => {
         if (!this.closed) this.onPlayback(context.state !== 'running')
@@ -149,7 +152,7 @@ export class VoiceConnection {
       }
       this.source.connect(this.worklet)
       this.worklet.connect(context.destination)
-      const socket = this.socket = new WebSocket(url.toString(), ['slate', token])
+      const socket = this.socket = token ? new WebSocket(url.toString(), ['slate', token]) : new WebSocket(url.toString())
       socket.binaryType = 'arraybuffer'
       socket.onmessage = ({ data }) => this.receive(data)
       await new Promise<void>((resolve, reject) => {

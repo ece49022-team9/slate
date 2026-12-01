@@ -30,6 +30,8 @@ DATA = "/data"
 HOME = "/root/hermes-home"
 SAVED = Path(DATA) / "hermes"
 SAVE_SECONDS = 300
+DEVICES = Path(DATA) / "slate/devices.json"
+DEVICES_COMMIT_SECONDS = 2
 KEPT_FILES = ("auth.json", "SOUL.md")
 KEPT_DIRS = ("memories", "sessions", "skills", "cron", "kanban", "pairing", "hooks")
 KEPT_DATABASES = ("state.db", "kanban.db", "response_store.db", "shared-state.db")
@@ -76,6 +78,8 @@ image = (
             "SLATE_TIME_ZONE": os.environ.get(
                 "SLATE_TIME_ZONE", "America/Indiana/Indianapolis"
             ),
+            "SLATE_DEVICES": f"file:{DEVICES}",
+            "SLATE_WEB": "/opt/slate/web",
             "SLATE_HERMES_HOME": HOME,
             "HERMES_ALLOW_ROOT_GATEWAY": "1",
             "SLATE_DEVICE_URL": "http://127.0.0.1:8000",
@@ -86,6 +90,7 @@ image = (
     )
     .add_local_dir(runtime.SOURCE / "hermes_cli/web_dist", WEB_DIST)
     .add_local_dir(ROOT / "server/slate", "/opt/slate/server/slate")
+    .add_local_dir(ROOT / "web/dist", "/opt/slate/web")
     .add_local_dir(ROOT / "hermes", "/opt/slate/hermes")
     .add_local_file(
         ROOT / "experiments/agent.toml", "/opt/slate/experiments/agent.toml"
@@ -142,6 +147,19 @@ def save() -> None:
             shutil.copyfile(copy, SAVED / name)
     state.commit()
     logger.info("slate.cloud: saved Hermes state to the volume")
+
+
+def keep_devices(stopping: threading.Event) -> None:
+    committed = None
+    while not stopping.wait(DEVICES_COMMIT_SECONDS):
+        try:
+            changed = DEVICES.stat().st_mtime_ns if DEVICES.exists() else None
+            if changed != committed:
+                state.commit()
+                committed = changed
+                logger.info("slate.cloud: committed linked devices to the volume")
+        except Exception:
+            logger.exception("slate.cloud: could not commit linked devices")
 
 
 def keep_saving(stopping: threading.Event) -> None:
@@ -208,7 +226,14 @@ class Slate:
         env = {
             name: value
             for name, value in os.environ.items()
-            if name not in ("PYTHONPATH", "OPENAI_API_KEY", "GEMINI_API_KEY")
+            if name
+            not in (
+                "PYTHONPATH",
+                "OPENAI_API_KEY",
+                "GEMINI_API_KEY",
+                "SLATE_OWNER_KEY",
+                "SLATE_DEVICE_TOKEN",
+            )
             and (not name.startswith("MODAL_") or name.startswith("MODAL_TOKEN_"))
         }
         env["HERMES_HOME"] = str(runtime.PROFILE)
@@ -237,6 +262,8 @@ class Slate:
         self.stopping = threading.Event()
         self.saver = threading.Thread(target=keep_saving, args=(self.stopping,))
         self.saver.start()
+        self.devices = threading.Thread(target=keep_devices, args=(self.stopping,))
+        self.devices.start()
 
     @modal.web_server(8000, startup_timeout=60)
     def serve(self) -> None:
@@ -269,6 +296,7 @@ class Slate:
     def stop(self) -> None:
         self.stopping.set()
         self.saver.join()
+        self.devices.join()
         for process in reversed(self.processes):
             process.terminate()
         for process in self.processes:
@@ -289,6 +317,7 @@ def setup() -> None:
     settings = local_settings()
     settings.setdefault("device_token", secrets.token_urlsafe(32))
     settings.setdefault("agent_key", secrets.token_urlsafe(32))
+    settings.setdefault("owner_key", secrets.token_urlsafe(32))
     LOCAL.parent.mkdir(parents=True, exist_ok=True)
     LOCAL.write_text(json.dumps(settings, indent=2))
     profile = os.environ["MODAL_PROFILE"]
@@ -296,6 +325,7 @@ def setup() -> None:
     values = {
         "SLATE_DEVICE_TOKEN": settings["device_token"],
         "SLATE_AGENT_KEY": settings["agent_key"],
+        "SLATE_OWNER_KEY": settings["owner_key"],
         "MODAL_TOKEN_ID": modal_login["token_id"],
         "MODAL_TOKEN_SECRET": modal_login["token_secret"],
         "SLATE_PUBLIC_URL": settings.get("url", ""),
@@ -317,6 +347,7 @@ def setup() -> None:
 
 
 def deploy() -> None:
+    subprocess.run(["npm", "--prefix", str(ROOT / "web"), "run", "build"], check=True)
     command = [shutil.which("modal") or "modal", "deploy", "-m", "slate.cloud"]
     subprocess.run(command, check=True)
     settings = local_settings()
@@ -346,12 +377,30 @@ def dashboard() -> None:
     )
 
 
+def setup_link() -> None:
+    settings = local_settings()
+    if "url" not in settings:
+        raise RuntimeError("slate.cloud: no service URL; run make cloud-deploy")
+    request = urllib.request.Request(
+        settings["url"].rstrip("/") + "/api/owner/invites",
+        method="POST",
+        headers={"Authorization": f"Bearer {settings['owner_key']}"},
+    )
+    with urllib.request.urlopen(request, timeout=60) as response:
+        link = json.loads(response.read())["link"]
+    print(f"slate.cloud: open this once within an hour to sign in: {link}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["setup", "deploy", "dashboard"])
-    {"setup": setup, "deploy": deploy, "dashboard": dashboard}[
-        parser.parse_args().command
-    ]()
+    commands = {
+        "setup": setup,
+        "deploy": deploy,
+        "dashboard": dashboard,
+        "setup-link": setup_link,
+    }
+    parser.add_argument("command", choices=list(commands))
+    commands[parser.parse_args().command]()
 
 
 if __name__ == "__main__":

@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <algorithm>
 #include <atomic>
 #include <cstring>
 #include "console.h"
@@ -12,7 +13,10 @@
 #include "esp_attr.h"
 #include "esp_system.h"
 #include "esp_random.h"
+#include "esp_mac.h"
 #include "driver/uart.h"
+#include "freertos/message_buffer.h"
+#include "freertos/stream_buffer.h"
 #include "host/ble_hs.h"
 #include "host/ble_sm.h"
 #include "host/ble_store.h"
@@ -25,6 +29,7 @@
 #include "cloud.h"
 #endif
 #include "display.h"
+#include "setup_line.h"
 
 #if CONFIG_BT_CONTROLLER_DISABLED
 extern "C" int __wrap_hal_uart_close(int port) {
@@ -42,11 +47,27 @@ static bool released;
 static RTC_NOINIT_ATTR uint32_t setup_request;
 static std::atomic<uint16_t> connection{BLE_HS_CONN_HANDLE_NONE};
 static std::atomic<bool> subscribed{false};
+static std::atomic<bool> link_held{false};
+static std::atomic<uint32_t> disconnected_at{0};
 static uint16_t status_handle;
 static uint8_t address_type;
 static char name[11];
-static char status_line[64] = "ready";
+static char status_line[192] = "ready";
 static portMUX_TYPE status_lock = portMUX_INITIALIZER_UNLOCKED;
+static SetupLineBuffer incoming;
+static MessageBufferHandle_t writes;
+static SemaphoreHandle_t receiver_done;
+static std::atomic<uint8_t> generation{0};
+static StreamBufferHandle_t outgoing;
+static SemaphoreHandle_t outgoing_lock;
+static TaskHandle_t sender_handle, receiver_handle;
+static std::atomic<bool> sending{false};
+static constexpr size_t OUTGOING_BYTES = 2048;
+static constexpr size_t WRITE_MAX = 512;
+static constexpr size_t WRITES_BYTES = 2 * (WRITE_MAX + 1 + sizeof(size_t));
+static constexpr uint8_t STOP_RECEIVER = 0xff;
+static constexpr int MSYS_RESERVE = 3;
+static constexpr uint16_t SUPERVISION_TIMEOUT_10MS = 500;
 static ble_uuid128_t service_uuid = BLE_UUID128_INIT(
     0x10, 0x4a, 0x0d, 0x1e, 0x2c, 0x8b, 0x5d, 0x9f,
     0x3e, 0x4c, 0x1b, 0x6a, 0x01, 0x00, 0x7e, 0x5a);
@@ -68,26 +89,15 @@ static void release_controller() {
 #endif
 }
 
-static bool valid_line(const char* line, unsigned length) {
-  unsigned remaining = 0, code = 0, minimum = 0;
-  for (unsigned i = 0; i < length; ++i) {
-    uint8_t byte = line[i];
-    if (remaining) {
-      if ((byte & 0xc0) != 0x80) return false;
-      code = (code << 6) | (byte & 0x3f);
-      if (!--remaining && (code < minimum || code > 0x10ffff ||
-                          (code >= 0xd800 && code <= 0xdfff))) return false;
-    } else if (byte < 0x80) {
-      if (!byte || byte == '\n' || byte == '\r') return false;
-    } else {
-      remaining = byte >= 0xf0 && byte <= 0xf4 ? 3 : byte >= 0xe0 && byte <= 0xef ? 2
-                  : byte >= 0xc2 && byte <= 0xdf ? 1 : 0;
-      if (!remaining) return false;
-      minimum = remaining == 3 ? 0x10000 : remaining == 2 ? 0x800 : 0x80;
-      code = byte & (0x7f >> remaining);
-    }
-  }
-  return !remaining;
+static void run_line(const char* line) {
+  bool accepted = true;
+  if (command_handler) accepted = command_handler(line);
+#ifndef SLATE_BRINGUP
+  else cloud_provision(line);
+#else
+  else accepted = false;
+#endif
+  if (!accepted) ble_setup_status("error busy");
 }
 
 static int access(uint16_t, uint16_t, ble_gatt_access_ctxt* context, void*) {
@@ -99,20 +109,55 @@ static int access(uint16_t, uint16_t, ble_gatt_access_ctxt* context, void*) {
     return os_mbuf_append(context->om, line, strlen(line)) ? BLE_ATT_ERR_INSUFFICIENT_RES : 0;
   }
   unsigned length = OS_MBUF_PKTLEN(context->om);
-  if (!length || length > 240) return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
-  char line[241];
-  if (ble_hs_mbuf_to_flat(context->om, line, length, nullptr)) return BLE_ATT_ERR_UNLIKELY;
-  if (!valid_line(line, length)) return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
-  line[length] = 0;
-  bool accepted = true;
-  if (command_handler) accepted = command_handler(line);
-#ifndef SLATE_BRINGUP
-  else cloud_provision(line);
-#else
-  else accepted = false;
-#endif
-  memset(line, 0, sizeof(line));
-  return accepted ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
+  if (!length || length > WRITE_MAX) return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+  uint8_t chunk[WRITE_MAX + 1];
+  chunk[0] = generation.load();
+  if (ble_hs_mbuf_to_flat(context->om, chunk + 1, length, nullptr)) return BLE_ATT_ERR_UNLIKELY;
+  size_t sent = xMessageBufferSend(writes, chunk, length + 1, 0);
+  memset(chunk, 0, sizeof(chunk));
+  if (sent != length + 1) {
+    Serial.println("slate.ble: setup writes are backed up; refused a write");
+    return BLE_ATT_ERR_INSUFFICIENT_RES;
+  }
+  return 0;
+}
+
+static void receive_task(void*) {
+  uint8_t chunk[WRITE_MAX + 1];
+  uint8_t current = STOP_RECEIVER;
+  for (;;) {
+    size_t size = xMessageBufferReceive(writes, chunk, sizeof(chunk), portMAX_DELAY);
+    if (!size) continue;
+    if (size == 1 && chunk[0] == STOP_RECEIVER) break;
+    if (chunk[0] != generation.load()) {
+      memset(chunk, 0, size);
+      continue;
+    }
+    if (chunk[0] != current) {
+      setup_line_clear(incoming);
+      current = chunk[0];
+    }
+    const uint8_t* bytes = chunk + 1;
+    size_t count = size - 1;
+    for (;;) {
+      SetupLineResult result = setup_line_take(incoming, bytes, count);
+      if (result == SetupLineResult::PARTIAL) break;
+      if (result == SetupLineResult::LINE) {
+        run_line(incoming.data);
+        setup_line_clear(incoming);
+      } else if (result == SetupLineResult::TOO_LONG) {
+        Serial.println("slate.ble: dropped a line over 767 bytes");
+        ble_setup_status("error length");
+      } else {
+        Serial.println("slate.ble: dropped a line that is not UTF-8 text");
+        ble_setup_status("error encoding");
+      }
+    }
+    memset(chunk, 0, size);
+  }
+  setup_line_clear(incoming);
+  xSemaphoreGive(receiver_done);
+  vTaskDelete(nullptr);
 }
 
 static ble_gatt_chr_def characteristics[] = {
@@ -136,6 +181,8 @@ static int gap_event(ble_gap_event* event, void*) {
       advertise();
     } else {
       connection = event->connect.conn_handle;
+      link_held.store(false);
+      disconnected_at.store(0);
       console_line("slate.ble: connected");
       int result = ble_gap_security_initiate(connection);
       if (result && result != BLE_HS_EALREADY) console_printf("slate.ble: security start failed %d\n", result);
@@ -143,6 +190,8 @@ static int gap_event(ble_gap_event* event, void*) {
   } else if (event->type == BLE_GAP_EVENT_DISCONNECT) {
     connection = BLE_HS_CONN_HANDLE_NONE;
     subscribed.store(false);
+    disconnected_at.store(millis() | 1);
+    generation.store((generation.load() + 1) & 0x7f);
 #ifdef SLATE_TFT
     display_set_pairing(-1);
 #else
@@ -179,6 +228,15 @@ static int gap_event(ble_gap_event* event, void*) {
     } else {
       console_printf("slate.ble: pairing failed %d\n", event->enc_change.status ? event->enc_change.status : result);
       ble_gap_terminate(event->enc_change.conn_handle, BLE_ERR_AUTH_FAIL);
+    }
+  } else if (event->type == BLE_GAP_EVENT_CONN_UPDATE) {
+    ble_gap_conn_desc descriptor{};
+    if (!event->conn_update.status && !ble_gap_conn_find(event->conn_update.conn_handle, &descriptor)) {
+      Serial.printf("slate.ble: link interval %u ms, supervision timeout %u ms\n",
+                    unsigned(descriptor.conn_itvl * 5 / 4), unsigned(descriptor.supervision_timeout * 10));
+      link_held.store(descriptor.supervision_timeout >= SUPERVISION_TIMEOUT_10MS);
+    } else {
+      Serial.printf("slate.ble: link update failed %d\n", event->conn_update.status);
     }
   } else if (event->type == BLE_GAP_EVENT_SUBSCRIBE) {
     if (event->subscribe.attr_handle == status_handle) subscribed.store(event->subscribe.cur_notify);
@@ -222,6 +280,44 @@ static void synchronized() {
   advertise();
 }
 
+static bool notify_ready(uint16_t handle) {
+  ble_gap_conn_desc descriptor{};
+  return running.load() && handle != BLE_HS_CONN_HANDLE_NONE && subscribed.load() &&
+         !ble_gap_conn_find(handle, &descriptor) && descriptor.sec_state.encrypted &&
+         descriptor.sec_state.authenticated;
+}
+
+static void send_task(void*) {
+  uint8_t chunk[256];
+  for (;;) {
+    size_t size = 0;
+    uint16_t handle = connection.load();
+    uint16_t mtu = handle == BLE_HS_CONN_HANDLE_NONE ? 0 : ble_att_mtu(handle);
+    size_t limit = mtu > 3 ? std::min<size_t>(mtu - 3, sizeof(chunk)) : 20;
+    size = xStreamBufferReceive(outgoing, chunk, limit, portMAX_DELAY);
+    if (!size) continue;
+    sending.store(true);
+    uint32_t started = millis();
+    for (;;) {
+      handle = connection.load();
+      if (!notify_ready(handle)) break;
+      os_mbuf* value = ble_hs_mbuf_from_flat(chunk, size);
+      if (value && value->om_omp->omp_pool->mp_num_free < MSYS_RESERVE) {
+        os_mbuf_free_chain(value);
+        value = nullptr;
+      }
+      int result = value ? ble_gatts_notify_custom(handle, status_handle, value) : BLE_HS_ENOMEM;
+      if (!result) break;
+      if ((result != BLE_HS_ENOMEM && result != BLE_HS_EBUSY) || millis() - started > 10000) {
+        Serial.printf("slate.ble: notify failed %d\n", result);
+        break;
+      }
+      vTaskDelay(pdMS_TO_TICKS(10));
+    }
+    sending.store(false);
+  }
+}
+
 static void host_task(void*) {
   nimble_port_run();
   nimble_port_freertos_deinit();
@@ -242,11 +338,23 @@ void ble_setup_start(BleSetupCommandHandler handler) {
     return;
 #else
     console_line("slate.ble: restarting for setup");
-    setup_request = 0x5a7e0001;
-    esp_restart();
+    ble_setup_restart();
 #endif
   }
   command_handler = handler;
+  setup_line_clear(incoming);
+  if (!outgoing) {
+    outgoing = xStreamBufferCreate(OUTGOING_BYTES, 1);
+    outgoing_lock = xSemaphoreCreateMutex();
+    writes = xMessageBufferCreate(WRITES_BYTES);
+    receiver_done = xSemaphoreCreateBinary();
+    if (!outgoing || !outgoing_lock || !writes || !receiver_done ||
+        xTaskCreate(send_task, "ble-setup-tx", 3072, nullptr, 3, &sender_handle) != pdPASS ||
+        xTaskCreate(receive_task, "ble-setup-rx", 4096, nullptr, 3, &receiver_handle) != pdPASS) {
+      Serial.println("slate.ble: reply stream allocation failed");
+      return;
+    }
+  }
   esp_err_t result = nimble_port_init();
   if (result != ESP_OK) {
     console_printf("slate.ble: init failed %s\n", esp_err_to_name(result));
@@ -279,6 +387,51 @@ void ble_setup_start(BleSetupCommandHandler handler) {
 
 bool ble_setup_active() { return running.load(); }
 
+bool ble_setup_connected() {
+  uint16_t handle = connection.load();
+  ble_gap_conn_desc descriptor{};
+  return running.load() && handle != BLE_HS_CONN_HANDLE_NONE && !ble_gap_conn_find(handle, &descriptor);
+}
+
+uint32_t ble_setup_disconnected_at() { return disconnected_at.load(); }
+
+void ble_setup_name(char out[11]) {
+  if (name[0]) {
+    memcpy(out, name, sizeof(name));
+    return;
+  }
+  uint8_t address[6] = {};
+  esp_read_mac(address, ESP_MAC_BT);
+  snprintf(out, 11, "Slate-%02X%02X", address[4], address[5]);
+}
+
+bool ble_setup_hold_link() {
+  uint16_t handle = connection.load();
+  if (!running.load() || handle == BLE_HS_CONN_HANDLE_NONE) return false;
+  ble_gap_conn_desc descriptor{};
+  if (!ble_gap_conn_find(handle, &descriptor) &&
+      descriptor.supervision_timeout >= SUPERVISION_TIMEOUT_10MS) {
+    return true;
+  }
+  ble_gap_upd_params parameters{};
+  parameters.itvl_min = 24;
+  parameters.itvl_max = 40;
+  parameters.latency = 0;
+  parameters.supervision_timeout = SUPERVISION_TIMEOUT_10MS;
+  link_held.store(false);
+  int result = ble_gap_update_params(handle, &parameters);
+  if (result) {
+    Serial.printf("slate.ble: link update request failed %d\n", result);
+    return false;
+  }
+  uint32_t started = millis();
+  while (!link_held.load() && millis() - started < 2000 && connection.load() == handle) {
+    vTaskDelay(pdMS_TO_TICKS(10));
+  }
+  if (!link_held.load()) Serial.println("slate.ble: the phone did not confirm the 5 s link timeout");
+  return link_held.load();
+}
+
 void ble_setup_report() {
   uint16_t handle = connection.load();
   ble_gap_conn_desc descriptor{};
@@ -292,23 +445,43 @@ void ble_setup_report() {
 }
 
 void ble_setup_status(const char* line) {
-  if (!running.load()) return;
+  Serial.printf("slate.setup: %s\n", line);
   portENTER_CRITICAL(&status_lock);
   strlcpy(status_line, line, sizeof(status_line));
   portEXIT_CRITICAL(&status_lock);
-  if (connection == BLE_HS_CONN_HANDLE_NONE || !subscribed.load()) return;
-  ble_gap_conn_desc descriptor{};
-  if (ble_gap_conn_find(connection, &descriptor) || !descriptor.sec_state.encrypted ||
-      !descriptor.sec_state.authenticated) return;
-  os_mbuf* value = ble_hs_mbuf_from_flat(line, strlen(line));
-  int result = value ? ble_gatts_notify_custom(connection, status_handle, value) : BLE_HS_ENOMEM;
-  if (result) console_printf("slate.ble: notify failed %d\n", result);
+  if (!running.load() || !outgoing || !notify_ready(connection.load())) return;
+  TickType_t wait = pdMS_TO_TICKS(3000);
+  if (xSemaphoreTake(outgoing_lock, wait) != pdTRUE) {
+    Serial.println("slate.ble: reply stream busy; a reply was not sent");
+    return;
+  }
+  size_t length = strlen(line);
+  size_t sent = xStreamBufferSend(outgoing, line, length, wait);
+  if (sent == length) sent += xStreamBufferSend(outgoing, "\n", 1, wait);
+  if (sent != length + 1) Serial.println("slate.ble: reply stream full; a reply was cut short");
+  xSemaphoreGive(outgoing_lock);
+}
+
+static void drain_replies() {
+  uint32_t started = millis();
+  while (outgoing && (!xStreamBufferIsEmpty(outgoing) || sending.load()) &&
+         millis() - started < 3000) {
+    vTaskDelay(pdMS_TO_TICKS(10));
+  }
+}
+
+void ble_setup_restart() {
+  drain_replies();
+  vTaskDelay(pdMS_TO_TICKS(100));
+  setup_request = 0x5a7e0001;
+  esp_restart();
 }
 
 void ble_setup_finish() {
   if (!running.load()) return;
   ble_setup_status("done");
-  vTaskDelay(pdMS_TO_TICKS(100));
+  drain_replies();
+  vTaskDelay(pdMS_TO_TICKS(20));
   running.store(false);
   console_line("slate.ble: setup done");
   int result = nimble_port_stop();
@@ -324,6 +497,25 @@ void ble_setup_finish() {
   }
   connection = BLE_HS_CONN_HANDLE_NONE;
   subscribed.store(false);
+  uint8_t stop = STOP_RECEIVER;
+  if (xMessageBufferSend(writes, &stop, 1, pdMS_TO_TICKS(5000)) != 1 ||
+      xSemaphoreTake(receiver_done, pdMS_TO_TICKS(10000)) != pdTRUE) {
+    Serial.println("slate.ble: setup receiver did not stop; deleting it");
+    vTaskDelete(receiver_handle);
+  }
+  receiver_handle = nullptr;
+  setup_line_clear(incoming);
+  xSemaphoreTake(outgoing_lock, portMAX_DELAY);
+  vTaskDelete(sender_handle);
+  sender_handle = nullptr;
+  vStreamBufferDelete(outgoing);
+  outgoing = nullptr;
+  vSemaphoreDelete(outgoing_lock);
+  outgoing_lock = nullptr;
+  vMessageBufferDelete(writes);
+  writes = nullptr;
+  vSemaphoreDelete(receiver_done);
+  receiver_done = nullptr;
   release_controller();
 #ifdef SLATE_TFT
   display_set_pairing(-1);

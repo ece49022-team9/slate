@@ -11,7 +11,17 @@ index 41de9cf..396561a 100644
  
  void esp32_uart_update_irq(ESP32UARTState *s)
  {
-@@ -218,12 +220,20 @@ static gboolean uart_transmit(void *do_not_use, GIOCondition cond, void *opaque)
+@@ -145,6 +147,9 @@ static void uart_write(void *opaque, hwaddr addr,
+         s->reg[addr / 4] = value;
+         if (value & R_UART_INT_CLR_RXFIFO_TOUT_MASK) {
+             s->rxfifo_tout = false;
++            if (fifo8_num_used(&s->rx_fifo) > 0 && !timer_pending(&s->rx_timeout_timer)) {
++                esp32_uart_set_rx_timeout(s);
++            }
+         }
+         break;
+ 
+@@ -218,12 +223,20 @@ static gboolean uart_transmit(void *do_not_use, GIOCondition cond, void *opaque)
  
      /* drain the fifo instantly, if the char device backend is not connected */
      if (!qemu_chr_fe_backend_open(&s->chr)) {
@@ -611,7 +621,7 @@ index 0000000..5b07acb
 +    }
 +    qdev_init_gpio_in_named(DEVICE(dev), slate_board_pin, "pin", SLATE_BOARD_PINS);
 +    fifo8_create(&s->uart_in, SLATE_BOARD_UART_IN);
-+    fifo8_create(&s->hci_in, SLATE_BOARD_UART_IN);
++    fifo8_create(&s->hci_in, SLATE_BOARD_HCI_IN);
 +    timer_init_ns(&s->tick, QEMU_CLOCK_VIRTUAL, slate_board_tick, s);
 +    timer_mod(&s->tick, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + s->tick_ns);
 +    slate_board = s;
@@ -960,7 +970,7 @@ new file mode 100644
 index 0000000..f6bbb12
 --- /dev/null
 +++ b/include/hw/misc/slate_board.h
-@@ -0,0 +1,32 @@
+@@ -0,0 +1,33 @@
 +#pragma once
 +
 +#include "hw/ssi/ssi.h"
@@ -977,6 +987,7 @@ index 0000000..f6bbb12
 +#define SLATE_BOARD_PINS 64
 +#define SLATE_BOARD_BUFFER 4096
 +#define SLATE_BOARD_UART_IN 256
++#define SLATE_BOARD_HCI_IN 4096
 +
 +struct SlateBoardState {
 +    SSIPeripheral parent_obj;
