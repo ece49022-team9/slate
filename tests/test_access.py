@@ -401,3 +401,25 @@ class LinkMachine(RuleBasedStateMachine):
 
 LinkMachine.TestCase.settings = settings(max_examples=60, stateful_step_count=25)
 TestLinks = LinkMachine.TestCase
+
+
+class OperatorTests(unittest.TestCase):
+    def test_operator_key_mints_a_setup_link_that_signs_in(self):
+        with (
+            patch.dict(os.environ, {"SLATE_AGENT_KEY": "operator-key"}),
+            service() as client,
+        ):
+            self.assertEqual(client.post("/api/owner/invites").status_code, 401)
+            refused = client.post(
+                "/api/owner/invites", headers={"Authorization": "Bearer wrong"}
+            )
+            self.assertEqual(refused.status_code, 401)
+            link = client.post(
+                "/api/owner/invites", headers={"Authorization": "Bearer operator-key"}
+            ).json()["link"]
+            self.assertTrue(link.startswith("https://slate.test/#invite="))
+            invite = link.split("#invite=", 1)[1]
+            response = client.post(
+                "/api/owner/session", json={"invite": invite}, headers=CHANGE
+            )
+            self.assertEqual(response.status_code, 204)

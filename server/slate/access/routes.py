@@ -1,3 +1,4 @@
+import hmac
 import logging
 import os
 from typing import Annotated
@@ -73,6 +74,20 @@ def session_of(request: Request, device_id: str):
     ):
         return session
     return None
+
+
+@router.post("/owner/invites")
+async def invite(request: Request, registry: Registry) -> dict:
+    expected = os.environ.get("SLATE_AGENT_KEY", "")
+    scheme, _, key = request.headers.get("authorization", "").partition(" ")
+    if (
+        not expected
+        or scheme.lower() != "bearer"
+        or not hmac.compare_digest(key.encode(), expected.encode())
+    ):
+        raise HTTPException(401, "Send the operator key as a bearer token")
+    code = await registry.invite()
+    return {"link": f"{service_url(request)}/#invite={code}"}
 
 
 @router.post("/owner/session", status_code=204, response_class=Response)
