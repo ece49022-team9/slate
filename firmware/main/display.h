@@ -4,8 +4,8 @@
 #include "slate_state.h"
 
 #ifdef SLATE_TFT
-constexpr unsigned DISPLAY_WIDTH = 320;
-constexpr unsigned DISPLAY_HEIGHT = 240;
+constexpr unsigned DISPLAY_WIDTH = 240;
+constexpr unsigned DISPLAY_HEIGHT = 320;
 constexpr unsigned DISPLAY_ORB_SPAN = 154;
 constexpr unsigned DISPLAY_RECTS = 8;
 #else

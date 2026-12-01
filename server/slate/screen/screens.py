@@ -28,13 +28,15 @@ WEATHER_COLORS = {role: hex565(value) for role, value in assets.WEATHER_COLORS.i
 
 STATUS_H = 24
 MARGIN = 8
-STAGE = {"cx": 159, "cy": 103, "scale": 1.3, "cap": 77, "symbol": 40}
-STAGE_WORD_TOP = 180
-STAGE_SUB_TOP = 204
-RAIL_W = 104
-RAIL = {"cx": 51, "cy": 104, "scale": 0.8, "cap": 49, "symbol": 24}
-RAIL_WORD_TOP = 160
-CARD = {"x": 108, "y": 30, "w": 204, "h": 202}
+STAGE = {"cx": 119, "cy": 132, "scale": 1.3, "cap": 77, "symbol": 40}
+STAGE_WORD_TOP = 226
+STAGE_SUB_TOP = 250
+SUB_STEP = 20
+RAIL = {"cx": 52, "cy": 75, "scale": 0.8, "cap": 49, "symbol": 24}
+RAIL_WORD_X = 108
+CARD = {"x": 8, "y": 128, "w": 224, "h": 184}
+GLANCE_X = 12
+LIST_STEP = 48
 STRIP_CARD_H = H - 30 - CARD["y"] - 4
 PAD = 12
 STRIP_H = 26
@@ -232,7 +234,8 @@ def status_bar(cv, scene: Scene, show_time: bool = True):
     ic = icons()
     top = 5
     clock, meridiem, _ = clock_strings(scene.epoch)
-    time_shown = show_time and bool(clock)
+    has_pill = bool(scene.timer) or scene.tasks > 0
+    time_shown = show_time and bool(clock) and not has_pill
     if time_shown:
         cv.text(fs["status"], MARGIN + 2, top, f"{clock} {meridiem}", C["text2"])
     x = W - MARGIN
@@ -281,8 +284,6 @@ def status_bar(cv, scene: Scene, show_time: bool = True):
         dot, text = pill
         w = fs["small"].width(text) + 22
         px = MARGIN + 2
-        if time_shown:
-            px += fs["status"].width(f"{clock} {meridiem}") + 10
         cv.rrect(px, 4, w, 17, 136, C["surface_line"])
         cv.rrect(px + 8, 10, 5, 5, 40, dot)
         cv.text(fs["small"], px + 17, 5, text, C["text"])
@@ -410,18 +411,24 @@ def stage(cv, scene: Scene, name: str, sub: str, sub2: str = "", sub_color=None,
     word, _, _, word_color = look_of(name)
     draw_orb(cv, STAGE, scene, name, **orb)
     state_word(cv, W // 2, STAGE_WORD_TOP, word, word_color, W - 2 * MARGIN)
+    top = STAGE_SUB_TOP
     if sub:
-        center(cv, fs["body"], W // 2, STAGE_SUB_TOP, sub, sub_color or C["text2"])
+        for line in wrap(fs["body"], sub, W - 2 * MARGIN, 2):
+            center(cv, fs["body"], W // 2, top, line, sub_color or C["text2"])
+            top += SUB_STEP
     if sub2:
-        center(cv, fs["small"], W // 2, STAGE_SUB_TOP + 19, sub2, C["text3"])
+        center(cv, fs["small"], W // 2, top + 4, sub2, C["text3"])
 
 
 def rail(cv, scene: Scene, name: str, word: str | None = None, ring=None):
     w, _, _, word_color = look_of(name)
     draw_orb(cv, RAIL, scene, name, ring=ring)
-    state_word(
-        cv, RAIL["cx"], RAIL_WORD_TOP, word or w, word_color, RAIL_W - 2 * MARGIN
-    )
+    font = fonts()["pixel"]
+    width = W - MARGIN - RAIL_WORD_X
+    lines = wrap(font, word or w, width, 2)
+    top = RAIL["cy"] - 8 * len(lines)
+    for i, line in enumerate(lines):
+        cv.text(font, RAIL_WORD_X, top + 16 * i, line, word_color)
 
 
 def card_frame(cv, label: str, height: int, accent=None, reserve: int = 0):
@@ -440,13 +447,8 @@ def card_frame(cv, label: str, height: int, accent=None, reserve: int = 0):
     return x, y + 20, width, y0 + height - PAD - 14
 
 
-def asked_line(asked: str, width: int) -> str:
-    if not asked:
-        return ""
-    body = fonts()["body"]
-    prefix = 'You asked: "'
-    room = width - body.width(prefix) - body.width('"')
-    return prefix + fit(body, asked, room) + '"'
+def asked_line(asked: str) -> str:
+    return f'You asked: "{asked}"' if asked else ""
 
 
 def live_quote(text: str) -> str:
@@ -500,13 +502,13 @@ def stage_screen(cv, scene: Scene):
             ring=thinking_ring(scene.frame),
         )
     elif scene.state == RESPOND:
-        stage(cv, scene, "speak", asked_line(scene.asked, width))
+        stage(cv, scene, "speak", asked_line(scene.asked))
     elif scene.state == ERROR:
         stage(
             cv, scene, "error", "Something went wrong", "Press the button to try again"
         )
     else:
-        stage(cv, scene, "idle", 'Say "Hey Slate" or press the button')
+        stage(cv, scene, "idle", 'Say "Hey Slate"', "or press the button")
 
 
 def content_look(scene: Scene) -> str:
@@ -586,8 +588,8 @@ def answer_card(cv, data: dict, height: int):
         cv.text(fs["title"], x, y + 18, fit(fs["title"], value, w), C["text"])
     if data.get("sub"):
         cv.text(fs["body"], x, y + 60, fit(fs["body"], data["sub"], w), C["text2"])
-    if data.get("title"):
-        lines = max(1, min(2, (fy - (y + 92)) // line_step(fs["title"], 3)))
+    lines = min(2, (fy - (y + 92)) // line_step(fs["title"], 3))
+    if data.get("title") and lines > 0:
         paragraph(cv, fs["title"], x, y + 92, data["title"], w, C["text"], lines)
     if data.get("source"):
         cv.text(fs["small"], x, fy, fit(fs["small"], data["source"], w), C["text3"])
@@ -622,7 +624,7 @@ def weather_card(cv, data: dict, height: int):
     right(cv, fs["small"], x + w, y + 4, high, C["text2"])
     right(cv, fs["small"], x + w, y + 22, low, C["text3"])
     hours = data.get("hours", [])[:4]
-    top = y + 80
+    top = y + 76
     if hours and top + 70 <= CARD["y"] + height:
         col = w // 4
         cv.fill(x, top - 10, w, 1, C["surface_line"])
@@ -636,10 +638,10 @@ def weather_card(cv, data: dict, height: int):
 def list_card(cv, data: dict, height: int):
     fs = fonts()
     x, y, w, _ = card_frame(cv, data.get("label", "").upper(), height)
-    rows = (CARD["y"] + height - PAD - (y + 4) + 10) // 52
+    rows = (CARD["y"] + height - PAD - (y + 4) + 10) // LIST_STEP
     for i, item in enumerate(data.get("items", [])[: min(3, rows)]):
         color = C[TONES[item.get("tone", "info")]]
-        ty = y + 4 + i * 52
+        ty = y + 4 + i * LIST_STEP
         cv.rrect(x, ty + 2, 3, 38, 24, color)
         if item.get("lead"):
             cv.text(fs["small"], x + 10, ty, item["lead"], color)
@@ -752,38 +754,43 @@ def glance_screen(cv, scene: Scene):
     fs = fonts()
     ic = icons()
     glance = scene.glance or {}
-    x = CARD["x"] + 4
+    x, y = GLANCE_X, CARD["y"]
+    width = W - MARGIN - x
     clock, meridiem, date = clock_strings(scene.epoch)
-    cv.text(fs["huge"], x - 2, 30, clock, C["text"])
-    cv.text(fs["body"], x + fs["huge"].width(clock) + 4, 66, meridiem, C["text2"])
-    cv.text(fs["body"], x, 98, fit(fs["body"], date, 196), C["text2"])
+    cv.text(fs["huge"], x - 2, y, clock, C["text"])
+    cv.text(fs["body"], x + fs["huge"].width(clock) + 4, y + 36, meridiem, C["text2"])
+    cv.text(fs["body"], x, y + 68, fit(fs["body"], date, width), C["text2"])
     weather = glance.get("weather")
     if weather:
-        cv.fill(x, 126, 196, 1, C["surface_line"])
-        cv.icon(x - 2, 132, ic[f"weather_{weather['sky']}_32"], weather_colors(C["bg"]))
+        cv.fill(x, y + 96, width, 1, C["surface_line"])
+        cv.icon(x - 2, y + 102, ic[f"weather_{weather['sky']}_32"], weather_colors(C["bg"]))
         temp = degrees(weather["temp"])
-        cv.text(fs["title"], x + 36, 136, temp, C["text"])
+        cv.text(fs["title"], x + 36, y + 106, temp, C["text"])
         tx = x + 36 + fs["title"].width(temp) + 8
         cv.text(
             fs["body"],
             tx,
-            140,
+            y + 110,
             fit(fs["body"], weather.get("text", ""), W - MARGIN - tx),
             C["text2"],
         )
     upcoming = glance.get("next")
     if upcoming:
-        cv.fill(x, 170, 196, 1, C["surface_line"])
-        cv.rrect(x + 1, 182, 4, 32, 32, C["think"])
+        cv.fill(x, y + 140, width, 1, C["surface_line"])
+        cv.rrect(x + 1, y + 152, 4, 32, 32, C["think"])
         cv.text(
             fs["small"],
             x + 14,
-            178,
-            fit(fs["small"], f"NEXT  {upcoming['at']}", 182),
+            y + 148,
+            fit(fs["small"], f"NEXT  {upcoming['at']}", width - 14),
             C["text3"],
         )
         cv.text(
-            fs["body"], x + 14, 195, fit(fs["body"], upcoming["title"], 182), C["text"]
+            fs["body"],
+            x + 14,
+            y + 165,
+            fit(fs["body"], upcoming["title"], width - 14),
+            C["text"],
         )
 
 

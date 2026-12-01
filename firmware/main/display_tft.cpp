@@ -47,14 +47,16 @@ constexpr int W = int(DISPLAY_WIDTH);
 constexpr int H = int(DISPLAY_HEIGHT);
 constexpr int STATUS_H = 24;
 constexpr int MARGIN = 8;
-constexpr int STAGE_WORD_TOP = 180;
-constexpr int STAGE_SUB_TOP = 204;
-constexpr int RAIL_W = 104;
-constexpr int RAIL_WORD_TOP = 160;
-constexpr int CARD_X = 108;
-constexpr int CARD_Y = 30;
-constexpr int CARD_W = 204;
-constexpr int CARD_H = 202;
+constexpr int STAGE_WORD_TOP = 226;
+constexpr int STAGE_SUB_TOP = 250;
+constexpr int SUB_STEP = 20;
+constexpr int RAIL_WORD_X = 108;
+constexpr int CARD_X = 8;
+constexpr int CARD_Y = 128;
+constexpr int CARD_W = 224;
+constexpr int CARD_H = 184;
+constexpr int GLANCE_X = 12;
+constexpr int LIST_STEP = 48;
 constexpr int STRIP_H = 26;
 constexpr int STRIP_CARD_H = H - 30 - CARD_Y - 4;
 constexpr int PAD = 12;
@@ -74,16 +76,18 @@ struct OrbLayout {
   const TftIcon* wifi;
 };
 
-constexpr OrbLayout STAGE{159, 103, 1.3f, 77, &TFT_ICON_CHECK_40, &TFT_ICON_X_40, &TFT_ICON_BANG_40,
+constexpr OrbLayout STAGE{119, 132, 1.3f, 77, &TFT_ICON_CHECK_40, &TFT_ICON_X_40, &TFT_ICON_BANG_40,
                       &TFT_ICON_WIFI_OFF_40};
-constexpr OrbLayout RAIL{51, 104, 0.8f, 49, &TFT_ICON_CHECK_24, &TFT_ICON_X_24, &TFT_ICON_BANG_24,
+constexpr OrbLayout RAIL{52, 75, 0.8f, 49, &TFT_ICON_CHECK_24, &TFT_ICON_X_24, &TFT_ICON_BANG_24,
                      &TFT_ICON_WIFI_OFF_24};
 
 static_assert(STAGE.cy + 1 - STAGE.cap >= STATUS_H, "the stage orb box reaches the status bar");
 static_assert(RAIL.cy + 1 - RAIL.cap >= STATUS_H, "the rail orb box reaches the status bar");
-static_assert(RAIL.cx + 1 + RAIL.cap <= CARD_X, "the rail orb box reaches the card");
-static_assert(RAIL.cx + 1 - RAIL.cap >= 0, "the rail orb box leaves the screen");
-static_assert(RAIL.cy + 1 + RAIL.cap <= RAIL_WORD_TOP + 8, "the rail orb box covers the word");
+static_assert(RAIL.cy + 1 + RAIL.cap <= CARD_Y, "the header orb box reaches the card");
+static_assert(RAIL.cx + 1 - RAIL.cap >= 0, "the header orb box leaves the screen");
+static_assert(RAIL.cx + 1 + RAIL.cap <= RAIL_WORD_X, "the header orb box covers the word");
+static_assert(STAGE.cy + 1 + STAGE.cap <= STAGE_WORD_TOP, "the stage orb box covers the word");
+static_assert(STAGE.cx + 1 + STAGE.cap <= W, "the stage orb box leaves the screen");
 static_assert(CARD_X + CARD_W <= W - MARGIN, "the card crosses the right margin");
 static_assert(CARD_Y + CARD_H <= H - MARGIN, "the card crosses the bottom margin");
 static_assert(CARD_Y + STRIP_CARD_H <= H - STRIP_H - 4, "the card reaches the offline strip");
@@ -782,7 +786,8 @@ struct Screen {
 
   void status_bar(bool show_time) {
     const TftFont& status = TFT_FONT_STATUS;
-    const bool time_shown = show_time && s.clock;
+    const bool has_pill = s.timer || s.tasks;
+    const bool time_shown = show_time && s.clock && !has_pill;
     if (time_shown) b.text(status, MARGIN + 2, 5, s.time, TEXT2);
     int x = W - MARGIN;
     if (s.device.battery_percent >= 0) {
@@ -837,8 +842,7 @@ struct Screen {
     if (pill[0]) {
       const TftFont& small = TFT_FONT_SMALL;
       int w = text_width(small, pill) + 22;
-      int px = MARGIN + 2;
-      if (time_shown) px += text_width(status, s.time) + 10;
+      const int px = MARGIN + 2;
       b.rrect(px, 4, w, 17, 136, SURFACE_LINE);
       b.rrect(px + 8, 10, 5, 5, 40, dot);
       b.text(small, px + 17, 5, pill, TEXT);
@@ -905,13 +909,32 @@ struct Screen {
              RingSpec spec = {}, bool hollow = false, float dim = 1.0f) {
     orb(STAGE, look, spec, hollow, dim);
     word(W / 2, STAGE_WORD_TOP, look.word, look.word_color, W - 2 * MARGIN);
-    if (sub && sub[0]) b.center(TFT_FONT_BODY, W / 2, STAGE_SUB_TOP, sub, sub_color);
-    if (sub2 && sub2[0]) b.center(TFT_FONT_SMALL, W / 2, STAGE_SUB_TOP + 19, sub2, TEXT3);
+    int top = STAGE_SUB_TOP;
+    if (sub && sub[0]) {
+      const char* lines[4];
+      unsigned lengths[4];
+      unsigned count = b.wrap(TFT_FONT_BODY, sub, W - 2 * MARGIN, 2, lines, lengths, 4);
+      for (unsigned i = 0; i < count; ++i) {
+        char line[160];
+        unsigned length = std::min<unsigned>(lengths[i], sizeof(line) - 1);
+        std::memcpy(line, lines[i], length);
+        line[length] = 0;
+        b.center(TFT_FONT_BODY, W / 2, top, line, sub_color);
+        top += SUB_STEP;
+      }
+    }
+    if (sub2 && sub2[0]) b.center(TFT_FONT_SMALL, W / 2, top + 4, sub2, TEXT3);
   }
 
   void rail(const Look& look, RingSpec spec = {}) {
     orb(RAIL, look, spec);
-    word(RAIL.cx, RAIL_WORD_TOP, look.word, look.word_color, RAIL_W - 2 * MARGIN);
+    const char* lines[4];
+    unsigned lengths[4];
+    unsigned count = b.wrap(TFT_FONT_PIXEL, look.word, W - MARGIN - RAIL_WORD_X, 2, lines, lengths, 4);
+    const int top = RAIL.cy - 8 * int(count);
+    for (unsigned i = 0; i < count; ++i) {
+      b.text(TFT_FONT_PIXEL, RAIL_WORD_X, top + 16 * int(i), lines[i], lengths[i], look.word_color);
+    }
   }
 
   struct Inner {
@@ -968,10 +991,8 @@ struct Screen {
     } else if (s.state == SLATE_RESPOND) {
       const char* asked = s.extras->asked;
       if (asked[0]) {
-        const char* prefix = "You asked: \"";
-        const int room = width - text_width(body, prefix) - text_width(body, "\"");
         char line[128];
-        std::snprintf(line, sizeof(line), "%s%s\"", prefix, b.fit(body, asked, room));
+        std::snprintf(line, sizeof(line), "You asked: \"%s\"", asked);
         stage(SPEAK_LOOK, line, nullptr, TEXT2);
       } else {
         stage(SPEAK_LOOK, "", nullptr, TEXT2);
@@ -979,7 +1000,7 @@ struct Screen {
     } else if (s.state == SLATE_ERROR) {
       stage(ERROR_LOOK, "Something went wrong", "Press the button to try again", TEXT2);
     } else {
-      stage(IDLE_LOOK, "Say \"Hey Slate\" or press the button", nullptr, TEXT2);
+      stage(IDLE_LOOK, "Say \"Hey Slate\"", "or press the button", TEXT2);
     }
   }
 
@@ -1090,8 +1111,8 @@ struct Screen {
       b.text(TFT_FONT_TITLE, in.x, in.y + 18, b.fit(TFT_FONT_TITLE, data.value, in.w), TEXT);
     }
     if (data.sub[0]) b.text(TFT_FONT_BODY, in.x, in.y + 60, b.fit(TFT_FONT_BODY, data.sub, in.w), TEXT2);
-    if (data.title[0]) {
-      int lines = std::max(1, std::min(2, (in.fy - (in.y + 92)) / line_step(TFT_FONT_TITLE, 3)));
+    const int lines = std::min(2, (in.fy - (in.y + 92)) / line_step(TFT_FONT_TITLE, 3));
+    if (data.title[0] && lines > 0) {
       b.paragraph(TFT_FONT_TITLE, in.x, in.y + 92, data.title, in.w, TEXT, unsigned(lines));
     }
     if (data.source[0]) {
@@ -1123,7 +1144,7 @@ struct Screen {
     b.text(TFT_FONT_BODY, in.x + 54, in.y + 46, b.fit(TFT_FONT_BODY, data.text, in.w - 54), TEXT2);
     b.right(TFT_FONT_SMALL, in.x + in.w, in.y + 4, high, TEXT2);
     b.right(TFT_FONT_SMALL, in.x + in.w, in.y + 22, low, TEXT3);
-    const int top = in.y + 80;
+    const int top = in.y + 76;
     const unsigned hours = std::min<unsigned>(data.hours, 4);
     if (hours && top + 70 <= CARD_Y + height) {
       const int col = in.w / 4;
@@ -1143,12 +1164,12 @@ struct Screen {
     char label[sizeof(data.label)];
     upper(label, sizeof(label), data.label);
     Inner in = card_frame(label, height);
-    const int rows = (CARD_Y + height - PAD - (in.y + 4) + 10) / 52;
+    const int rows = (CARD_Y + height - PAD - (in.y + 4) + 10) / LIST_STEP;
     const unsigned count = std::min<unsigned>(std::min<unsigned>(data.count, 3), unsigned(std::max(rows, 0)));
     for (unsigned i = 0; i < count; ++i) {
       const CardItem& item = data.items[i];
       uint16_t color = item.tone == Tone::OK ? DONE_COLOR : item.tone == Tone::WARN ? STUCK_COLOR : THINK_COLOR;
-      const int ty = in.y + 4 + int(i) * 52;
+      const int ty = in.y + 4 + int(i) * LIST_STEP;
       b.rrect(in.x, ty + 2, 3, 38, 24, color);
       if (item.lead[0]) b.text(TFT_FONT_SMALL, in.x + 10, ty, item.lead, color);
       b.text(TFT_FONT_BODY, in.x + 10, ty + 15, b.fit(TFT_FONT_BODY, item.title, in.w - 10), TEXT);
@@ -1247,28 +1268,28 @@ struct Screen {
 
   void glance_screen() {
     const DisplayGlance& glance = s.extras->glance_card;
-    const int x = CARD_X + 4;
-    b.text(TFT_FONT_HUGE, x - 2, 30, s.clock_text, TEXT);
-    b.text(TFT_FONT_BODY, x + text_width(TFT_FONT_HUGE, s.clock_text) + 4, 66, s.meridiem, TEXT2);
-    b.text(TFT_FONT_BODY, x, 98, b.fit(TFT_FONT_BODY, s.date, 196), TEXT2);
+    const int x = GLANCE_X, y = CARD_Y, width = W - MARGIN - GLANCE_X;
+    b.text(TFT_FONT_HUGE, x - 2, y, s.clock_text, TEXT);
+    b.text(TFT_FONT_BODY, x + text_width(TFT_FONT_HUGE, s.clock_text) + 4, y + 36, s.meridiem, TEXT2);
+    b.text(TFT_FONT_BODY, x, y + 68, b.fit(TFT_FONT_BODY, s.date, width), TEXT2);
     if (glance.weather) {
       int colors[10];
       weather_colors(colors, BG);
-      b.fill(x, 126, 196, 1, SURFACE_LINE);
-      b.icon(x - 2, 132, *TFT_WEATHER_32[unsigned(glance.sky)], colors);
+      b.fill(x, y + 96, width, 1, SURFACE_LINE);
+      b.icon(x - 2, y + 102, *TFT_WEATHER_32[unsigned(glance.sky)], colors);
       char temp[12];
       degrees(temp, sizeof(temp), glance.temp);
-      b.text(TFT_FONT_TITLE, x + 36, 136, temp, TEXT);
+      b.text(TFT_FONT_TITLE, x + 36, y + 106, temp, TEXT);
       const int tx = x + 36 + text_width(TFT_FONT_TITLE, temp) + 8;
-      b.text(TFT_FONT_BODY, tx, 140, b.fit(TFT_FONT_BODY, glance.text, W - MARGIN - tx), TEXT2);
+      b.text(TFT_FONT_BODY, tx, y + 110, b.fit(TFT_FONT_BODY, glance.text, W - MARGIN - tx), TEXT2);
     }
     if (glance.next) {
-      b.fill(x, 170, 196, 1, SURFACE_LINE);
-      b.rrect(x + 1, 182, 4, 32, 32, THINK_COLOR);
+      b.fill(x, y + 140, width, 1, SURFACE_LINE);
+      b.rrect(x + 1, y + 152, 4, 32, 32, THINK_COLOR);
       char next[24];
       std::snprintf(next, sizeof(next), "NEXT  %s", glance.at);
-      b.text(TFT_FONT_SMALL, x + 14, 178, b.fit(TFT_FONT_SMALL, next, 182), TEXT3);
-      b.text(TFT_FONT_BODY, x + 14, 195, b.fit(TFT_FONT_BODY, glance.title, 182), TEXT);
+      b.text(TFT_FONT_SMALL, x + 14, y + 148, b.fit(TFT_FONT_SMALL, next, width - 14), TEXT3);
+      b.text(TFT_FONT_BODY, x + 14, y + 165, b.fit(TFT_FONT_BODY, glance.title, width - 14), TEXT);
     }
   }
 

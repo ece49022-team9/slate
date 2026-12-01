@@ -315,7 +315,7 @@ class IncrementalTests(unittest.TestCase):
                 self.assertEqual(len(got.rects), 1)
                 x, y, w, h = got.rects[0]
                 self.assertGreaterEqual(y, 24)
-                self.assertLessEqual(y + h, 180)
+                self.assertLessEqual(y + h, 226)
                 self.assertLessEqual(w * h, 154 * 154)
         finally:
             renderer.close()

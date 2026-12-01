@@ -2,7 +2,7 @@ import numpy as np
 
 from slate.screen.assets import Font, Icon
 
-W, H = 320, 240
+W, H = 240, 320
 F = np.float32
 
 
