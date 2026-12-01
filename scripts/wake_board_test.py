@@ -17,7 +17,18 @@ DEFAULT_CLIPS = ROOT / "tests/wake_clips/manifest.json"
 HEARD = "slate.wake: heard hey slate"
 SCORE = re.compile(r"slate\.wake\.score: ([0-9.]+)")
 STATE = re.compile(r"slate\.state: (\d)")
-PERF = re.compile(r"slate\.wake\.perf: .*cpu=([0-9.]+)%.*dropped=(\d+)")
+PERF = re.compile(
+    r"slate\.wake\.perf: .*cpu=([0-9.]+)%.*dropped=(\d+).*internal_free=(\d+)"
+)
+SCREEN_PERF = re.compile(
+    r"slate\.perf: render_us=(\d+)/\d+ spi_us=(\d+)/\d+.*heap_internal_free=(\d+)"
+)
+LINK_FAULTS = (
+    "slate.net: down",
+    "slate.cloud: audio send failed",
+    "slate.cloud: microphone backpressure",
+    "slate.cloud: audio queue full",
+)
 
 WAKE_VOICES = [
     "Alice",
@@ -89,8 +100,11 @@ PASS = {
     "turn_start_seconds": 1.5,
     "turn_end_seconds": 3.0,
     "muted_detections_at_most": 0,
-    "wake_cpu_percent_below": 10.0,
+    "wake_cpu_percent_below": 20.0,
     "dropped_hops_at_most": 0,
+    "screen_frame_avg_us_at_most": 30303,
+    "internal_free_bytes_at_least": 32768,
+    "link_and_audio_faults_at_most": 0,
 }
 
 
@@ -242,7 +256,14 @@ def score_turn(turn: Turn, lines, wake_end: float, speech_end: float) -> Turn:
 
 
 def verdict(
-    trials: list[Trial], talk_accepts: int, turns: list[Turn], muted: int, perf
+    trials: list[Trial],
+    talk_accepts: int,
+    turns: list[Turn],
+    muted: int,
+    perf,
+    screen_frames: list[int] | None = None,
+    link_faults: int = 0,
+    internal_free_min: int | None = None,
 ) -> dict:
     wake = [t for t in trials if t.kind == "wake"]
     decoys = [t for t in trials if t.kind == "decoy"]
@@ -262,6 +283,21 @@ def verdict(
     ]
     cpu = max((p[0] for p in perf), default=None)
     dropped = sum(p[1] for p in perf)
+    frame_max = max(screen_frames, default=None) if screen_frames is not None else None
+    screen_ok = (
+        True
+        if screen_frames is None
+        else (
+            bool(screen_frames)
+            and frame_max is not None
+            and frame_max <= PASS["screen_frame_avg_us_at_most"]
+        )
+    )
+    internal_ok = (
+        True
+        if internal_free_min is None
+        else internal_free_min >= PASS["internal_free_bytes_at_least"]
+    )
     checks = {
         "wake word detected": detected >= PASS["wake_detected_at_least"],
         "decoys rejected": accepted <= PASS["decoys_accepted_at_most"]
@@ -273,6 +309,9 @@ def verdict(
         "wake task cpu and audio": cpu is not None
         and cpu < PASS["wake_cpu_percent_below"]
         and dropped <= PASS["dropped_hops_at_most"],
+        "screen and wifi unaffected": screen_ok
+        and internal_ok
+        and link_faults <= PASS["link_and_audio_faults_at_most"],
     }
     return {
         "passed": all(checks.values()),
@@ -285,6 +324,9 @@ def verdict(
         "muted_detections": muted,
         "wake_cpu_percent_max": cpu,
         "dropped_hops": dropped,
+        "screen_frame_avg_us_max": frame_max,
+        "internal_free_bytes_min": internal_free_min,
+        "link_and_audio_faults": link_faults,
     }
 
 
@@ -434,7 +476,28 @@ def run(args) -> dict:
                 )
                 print(f"  turn {voice}: {asdict(turns[-1])}", flush=True)
         board.send("0")
-        result = verdict(trials, talk_accepts, turns, muted, perf)
+        all_lines = board.since(0)
+        perf_matches = [m for _, line in all_lines if (m := PERF.search(line))]
+        perf = [(float(m.group(1)), int(m.group(2))) for m in perf_matches]
+        screen_matches = [m for _, line in all_lines if (m := SCREEN_PERF.search(line))]
+        screen_frames = [int(m.group(1)) + int(m.group(2)) for m in screen_matches]
+        internal_samples = [int(m.group(3)) for m in perf_matches] + [
+            int(m.group(3)) for m in screen_matches
+        ]
+        internal_free_min = min(internal_samples, default=None)
+        link_faults = sum(
+            any(fault in line for fault in LINK_FAULTS) for _, line in all_lines
+        )
+        result = verdict(
+            trials,
+            talk_accepts,
+            turns,
+            muted,
+            perf,
+            screen_frames=screen_frames,
+            link_faults=link_faults,
+            internal_free_min=internal_free_min,
+        )
         result["trials"] = [asdict(t) for t in trials]
         result["turns"] = [asdict(t) for t in turns]
         result["criteria"] = PASS

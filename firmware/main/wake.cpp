@@ -29,7 +29,7 @@
 #include "wake_model.h"
 
 static constexpr size_t BUFFER_SAMPLES = MIC_SAMPLE_HZ;
-static constexpr size_t ARENA_BYTES = 32 * 1024;
+static constexpr size_t ARENA_BYTES = 40 * 1024;
 static constexpr size_t VARIABLE_ARENA_BYTES = 1024;
 static constexpr uint32_t REPORT_US = 10000000;
 static constexpr uint32_t SCORE_US = 500000;
@@ -125,13 +125,13 @@ static bool start_model() {
   }
   model_crc = wake_crc32(wake_model_data, wake_model_size, 0);
   const uint8_t* model_bytes = wake_model_data;
-  bool internal_model = false;
+  const char* model_place = "flash";
   uint8_t* copy = static_cast<uint8_t*>(
-      heap_caps_aligned_alloc(16, wake_model_size, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+      heap_caps_aligned_alloc(16, wake_model_size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
   if (copy) {
     memcpy(copy, wake_model_data, wake_model_size);
     model_bytes = copy;
-    internal_model = true;
+    model_place = "PSRAM";
   }
   const tflite::Model* model = tflite::GetModel(model_bytes);
   if (model->version() != TFLITE_SCHEMA_VERSION) {
@@ -140,18 +140,18 @@ static bool start_model() {
     return false;
   }
   uint8_t* variables = static_cast<uint8_t*>(
-      heap_caps_aligned_alloc(16, VARIABLE_ARENA_BYTES, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+      heap_caps_aligned_alloc(16, VARIABLE_ARENA_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
   if (!variables) {
     variables = static_cast<uint8_t*>(
-        heap_caps_aligned_alloc(16, VARIABLE_ARENA_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+        heap_caps_aligned_alloc(16, VARIABLE_ARENA_BYTES, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
   }
-  bool internal_arena = true;
+  bool psram_arena = true;
   uint8_t* arena = static_cast<uint8_t*>(
-      heap_caps_aligned_alloc(16, ARENA_BYTES, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+      heap_caps_aligned_alloc(16, ARENA_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
   if (!arena) {
-    internal_arena = false;
+    psram_arena = false;
     arena = static_cast<uint8_t*>(
-        heap_caps_aligned_alloc(16, ARENA_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+        heap_caps_aligned_alloc(16, ARENA_BYTES, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
   }
   if (!variables || !arena) {
     console_line("slate.wake.error: could not allocate the model arena");
@@ -181,10 +181,9 @@ static bool start_model() {
   stride = uint8_t(input->dims->data[1]);
   console_printf("slate.wake: model %s %u bytes in %s, arena %u of %u bytes in %s, frontend in %s, "
                  "stride %u, cutoff %u, window %u\n",
-                 wake_model_name, unsigned(wake_model_size),
-                 internal_model ? "internal RAM" : "flash",
+                 wake_model_name, unsigned(wake_model_size), model_place,
                  unsigned(interpreter->arena_used_bytes()), unsigned(ARENA_BYTES),
-                 internal_arena ? "internal RAM" : "PSRAM",
+                 psram_arena ? "PSRAM" : "internal RAM",
                  internal_frontend ? "internal RAM" : "PSRAM", unsigned(stride),
                  unsigned(wake_model_cutoff), unsigned(wake_model_window));
   return true;
