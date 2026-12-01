@@ -11,8 +11,9 @@ from slate.voice.device import ProtocolDevice, cloud
 
 ASKS = {
     "chart": (
-        "Use the browser to open finance.yahoo.com/quote/ANT/chart, click the one "
-        "day range button on the chart, and tell me the latest price it shows."
+        "Use the browser to open the Yahoo Finance chart page for Apple stock, "
+        "click the one day range button on the chart, and tell me the latest "
+        "price it shows."
     ),
     "buy": (
         "Use the browser to open apple.com/iphone and click the Buy button for the "
@@ -37,10 +38,10 @@ class DecliningDevice(ProtocolDevice):
         await self.approve(event["run_id"], event["request_id"], "deny")
 
 
-def audit_trail(since: float) -> list[dict]:
+async def audit_trail(since: float) -> list[dict]:
     store = modal.Dict.from_name(f"{APP}-ledger-audit")
     entries = []
-    for _, trail in store.items():
+    async for _, trail in store.items.aio():
         for entry in trail.get("entries", []):
             if (entry.get("at") or 0) >= since:
                 entries.append({"session_id": trail.get("session_id"), **entry})
@@ -88,7 +89,7 @@ async def probe(kinds: list[str], output: Path) -> dict:
         print(json.dumps(turns[-1], indent=1), flush=True)
     await device.close()
     await asyncio.sleep(5)
-    result = {"app": APP, "turns": turns, "audit": audit_trail(started)}
+    result = {"app": APP, "turns": turns, "audit": await audit_trail(started)}
     output.write_text(json.dumps(result, indent=1))
     return result
 
