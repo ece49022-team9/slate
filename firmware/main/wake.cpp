@@ -100,7 +100,8 @@ static bool start_model() {
   }
   const uint8_t* model_bytes = wake_model_data;
   bool internal_model = false;
-  bool room = heap_caps_get_free_size(MALLOC_CAP_INTERNAL) >= wake_model_size + INTERNAL_FLOOR;
+  bool room = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) >=
+                  wake_model_size + INTERNAL_FLOOR;
   uint8_t* copy = room ? static_cast<uint8_t*>(heap_caps_aligned_alloc(
                              16, wake_model_size, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT))
                        : nullptr;

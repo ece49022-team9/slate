@@ -47,7 +47,7 @@ export function SoundTiles({ id, liveOnline, onError }: { id: string; liveOnline
     pending.current = setTimeout(() => void change({ volume: value }), 250)
   }
 
-  if (!sound?.supported) return null
+  if (!sound || (sound.online && !sound.supported)) return null
   const ready = liveOnline && sound.online === true
   const note = 'Slate is offline'
 
