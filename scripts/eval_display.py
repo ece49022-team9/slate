@@ -5,6 +5,7 @@ import statistics
 import struct
 import time
 from dataclasses import replace
+from datetime import datetime
 from pathlib import Path
 
 import websockets
@@ -12,6 +13,7 @@ from PIL import Image, ImageDraw, ImageFont
 from slate.board import ROOT
 from slate.device import screen_detail
 from slate.screen.cards import verdict
+from slate.screen.compose import zone
 from slate.screen.draw import rgb888
 from slate.screen.fixtures import BASE
 from slate.screen.host import Host
@@ -25,6 +27,7 @@ OUT = ROOT / ".local/display-eval"
 AUDIBLE = 96
 SETTLE_SECONDS = 2.5
 TURN_SECONDS = 240
+OPEN_SECONDS = 120
 
 
 def cases() -> list[dict]:
@@ -57,11 +60,13 @@ async def run_turn(case: dict, url: str, token: str) -> dict:
     frames: list[dict] = []
     marks: dict[str, float] = {}
     turn_id = ""
+    played: set[str] = set()
     async with websockets.connect(
         socket_url(url),
         additional_headers={"Authorization": f"Bearer {token}"},
         compression=None,
         max_size=None,
+        open_timeout=OPEN_SECONDS,
     ) as socket:
         await socket.send(
             json.dumps({"type": "hello", "rate": DEVICE_RATE, "mcu": "esp32s3"})
@@ -84,6 +89,12 @@ async def run_turn(case: dict, url: str, token: str) -> dict:
                     marks["turn"] = now
                     continue
                 frames.append({"at": now, **event})
+                delivery = event.get("delivery_id")
+                if isinstance(delivery, str) and delivery not in played:
+                    played.add(delivery)
+                    await socket.send(
+                        json.dumps({"type": "played", "delivery_id": delivery})
+                    )
                 if kind == "command":
                     reply = display.apply(event, turn_id)
                     await socket.send(json.dumps(reply))
@@ -202,6 +213,7 @@ def summarize(case: dict, turn_id: str, frames: list[dict], marks: dict) -> dict
         "expect": case["expect"],
         "want": case.get("want", []),
         "say": case["say"],
+        "at": round(time.time()),
         "turn_id": turn_id,
         "transcript": transcript,
         "reply": reply,
@@ -315,6 +327,9 @@ def scene_for(row: dict):
     shown = row["screen"]
     asked = (row.get("transcript") or row["say"])[:64]
     scene = replace(BASE, state=RESPOND, asked=asked)
+    if row.get("at"):
+        local = datetime.fromtimestamp(row["at"], zone())
+        scene = replace(scene, epoch=row["at"] + int(local.utcoffset().total_seconds()))
     source = shown["source"]
     if source == "approval":
         return replace(scene, approval=True, note=shown.get("note", ""))
