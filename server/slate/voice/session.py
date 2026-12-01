@@ -133,6 +133,7 @@ TOOL_LABELS = (
     ("clarify", "Asking you a question"),
 )
 WORKING_LABEL = "Working on it"
+TRIVIAL = ("", "ok", "okay", "done", "sure", "got it", "all set")
 PROFILE = os.getenv("SLATE_PROFILE") == "1"
 
 
@@ -682,8 +683,8 @@ class VoiceSession:
             said = "I couldn't save that task, so it has not started."
             return said, " ".join([said, answer.strip()]), "unsuccessful"
         if trace.accepted or trace.scheduled:
-            extra = "" if prose.rstrip(".!").lower() in ("", "ok", "okay") else prose
-            shown = " ".join([*told, answer.strip()]).strip()
+            extra = "" if prose.rstrip(".!").strip().lower() in TRIVIAL else prose
+            shown = " ".join([*told, extra]).strip()
             return extra, shown, "completed"
         return prose, answer, unheld_kind(trace)
 

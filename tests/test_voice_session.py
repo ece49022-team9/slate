@@ -17,6 +17,7 @@ from slate.agent.guard import review
 from slate.app import app
 from slate.device import DeviceRejected, OrbRequest
 from slate.screen.cards import verdict
+from slate.tasks.judge import RunTrace
 from slate.tasks.service import Delivery
 from slate.voice.audio import MAX_AUDIO_SECONDS, SAMPLE_BYTES, SAMPLE_RATE
 from slate.voice.session import (
@@ -247,6 +248,8 @@ class DeviceSocketTests(unittest.TestCase):
                 events, _ = receive_until_final(socket)
                 replies = [e["text"] for e in events if e["type"] == "reply"]
                 self.assertTrue(replies[0].startswith("Started in the background"))
+                self.assertTrue(replies[-1].endswith("I'll tell you when it's done."))
+                self.assertNotIn("OK", replies[-1])
                 outcome = [e for e in events if e["type"] == "outcome"]
                 self.assertEqual(outcome[0]["kind"], "completed")
                 client.portal.call(release.set)
@@ -1322,6 +1325,21 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
             report="failed",
         )
         self.assertEqual(kind, "unsuccessful")
+
+    def test_a_bare_ok_after_a_task_starts_leaves_the_acknowledgment_on_screen(self):
+        session = self.session()
+        ack = (
+            "Started in the background: Compare laptops. I'll tell you when it's done."
+        )
+        for answer in ("OK.", "OK", "Okay.", "Done.", " ok! ", "", "Got it."):
+            trace = RunTrace()
+            trace.accepted.append("task-1")
+            said, shown, kind = session.settle(trace, answer, [ack])
+            self.assertEqual((said, shown, kind), ("", ack, "completed"), answer)
+        trace = RunTrace()
+        trace.scheduled.append("job-1")
+        said, shown, _ = session.settle(trace, "It is 4 PM now.", [ack])
+        self.assertEqual((said, shown), ("It is 4 PM now.", ack + " It is 4 PM now."))
 
 
 def screen_label(label: object) -> bool:
