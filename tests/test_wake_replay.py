@@ -88,6 +88,13 @@ class BitExactReplayTest(unittest.TestCase):
                 self.assertIsNotNone(ep["pcm_frontend"])
                 self.assertEqual(ep["pcm_frontend"]["feature_max_abs_diff"], 0)
                 self.assertEqual(ep["pcm_frontend"]["pcm_prob_max_abs_diff"], 0)
+        disarmed_hops = [
+            h for h in session.epochs[0].hops if not h.armed and not h.speaking
+        ]
+        self.assertEqual(len(disarmed_hops), 25)
+        self.assertTrue(all(h.valid and not h.inferred for h in disarmed_hops))
+        rearmed_hops = [h for h in session.epochs[0].hops if h.seq >= 85 and h.inferred]
+        self.assertGreaterEqual(len(rearmed_hops), 10)
 
     def test_large_2500_hop_pcm_and_feature_replay_never_deadlocks(self) -> None:
         r = replay()

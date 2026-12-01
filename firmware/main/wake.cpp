@@ -237,12 +237,12 @@ static void report(Perf& perf, float floor_db, int64_t now) {
   perf.since = now;
 }
 
-static void restart_model(WakeDetector& detector, uint8_t& step, bool& was_speaking) {
+static void restart_model(WakeDetector& detector, uint8_t& step, bool& was_disarmed) {
   interpreter->Reset();
   FrontendReset(&frontend);
   detector.reset();
   step = 0;
-  was_speaking = false;
+  was_disarmed = false;
 }
 
 static void emit_trace_begin(uint32_t epoch, bool include_pcm) {
@@ -278,7 +278,7 @@ static void run(void*) {
   size_t filled = 0;
   uint8_t step = 0;
   bool cold = true;
-  bool was_speaking = false;
+  bool was_disarmed = false;
   bool turn = false;
   int64_t turn_at = 0;
   uint8_t score = 0;
@@ -323,7 +323,7 @@ static void run(void*) {
       cold = false;
       reset_stream(true);
       filled = 0;
-      restart_model(detector, step, was_speaking);
+      restart_model(detector, step, was_disarmed);
       score = 0;
       int64_t now = esp_timer_get_time();
       score_at = now;
@@ -378,15 +378,10 @@ static void run(void*) {
     bool heard = false;
 
     if (speaking) {
-      was_speaking = true;
+      was_disarmed = true;
       detector.disarm(true);
       ++perf.skipped;
     } else {
-      if (was_speaking) {
-        was_speaking = false;
-        interpreter->Reset();
-        step = 0;
-      }
       floor.update(level);
       ambient_floor_db.store(floor.value());
 
@@ -400,28 +395,37 @@ static void run(void*) {
       has_features = features.size == WAKE_FEATURES;
       if (has_features) {
         for (size_t i = 0; i < WAKE_FEATURES; ++i) quantized[i] = wake_quantize(features.values[i]);
-        memcpy(input->data.int8 + WAKE_FEATURES * step, quantized, WAKE_FEATURES);
-        inferred = ++step >= stride;
-        if (inferred) {
+      }
+      if (!armed) {
+        was_disarmed = true;
+        detector.disarm(true);
+        ++perf.skipped;
+      } else {
+        if (was_disarmed) {
+          was_disarmed = false;
+          interpreter->Reset();
           step = 0;
-          int64_t invoke_started = esp_timer_get_time();
-          if (interpreter->Invoke() != kTfLiteOk) {
-            console_line("slate.wake.error: model invoke failed; wake word off");
-            enabled.store(false);
-            continue;
-          }
-          uint32_t infer_us = uint32_t(esp_timer_get_time() - invoke_started);
-          perf.infer_us += infer_us;
-          if (infer_us > perf.infer_max) perf.infer_max = infer_us;
-          ++perf.inferences;
-          probability = output->data.uint8[0];
         }
-        if (armed) {
+        if (has_features) {
+          memcpy(input->data.int8 + WAKE_FEATURES * step, quantized, WAKE_FEATURES);
+          inferred = ++step >= stride;
+          if (inferred) {
+            step = 0;
+            int64_t invoke_started = esp_timer_get_time();
+            if (interpreter->Invoke() != kTfLiteOk) {
+              console_line("slate.wake.error: model invoke failed; wake word off");
+              enabled.store(false);
+              continue;
+            }
+            uint32_t infer_us = uint32_t(esp_timer_get_time() - invoke_started);
+            perf.infer_us += infer_us;
+            if (infer_us > perf.infer_max) perf.infer_max = infer_us;
+            ++perf.inferences;
+            probability = output->data.uint8[0];
+          }
           heard = detector.step(inferred, probability);
           uint8_t average = heard ? 255 : detector.average();
           if (average > score) score = average;
-        } else {
-          detector.disarm(false);
         }
       }
     }

@@ -38,7 +38,7 @@ uint32_t loaded_crc = 0;
 WakeSettings detector_settings = WAKE_DEFAULTS;
 WakeDetector detector(WAKE_DEFAULTS);
 uint8_t step_pos = 0;
-bool was_speaking = false;
+bool was_disarmed = false;
 
 void destroy_interpreter() {
   if (interpreter) {
@@ -108,7 +108,7 @@ void reset_all() {
   detector = WakeDetector(detector_settings);
   detector.reset();
   step_pos = 0;
-  was_speaking = false;
+  was_disarmed = false;
 }
 
 void cmd_load() {
@@ -218,13 +218,13 @@ void step_feature_row(bool valid, bool armed, bool speaking, const int8_t* row, 
   inferred = false;
   prob = 0;
   heard = false;
-  if (speaking) {
-    was_speaking = true;
+  if (speaking || !armed) {
+    was_disarmed = true;
     detector.disarm(true);
     return;
   }
-  if (was_speaking) {
-    was_speaking = false;
+  if (was_disarmed) {
+    was_disarmed = false;
     if (interpreter->Reset() != kTfLiteOk) exit(5);
     step_pos = 0;
   }
@@ -236,11 +236,7 @@ void step_feature_row(bool valid, bool armed, bool speaking, const int8_t* row, 
     if (interpreter->Invoke() != kTfLiteOk) exit(5);
     prob = output_tensor->data.uint8[0];
   }
-  if (armed) {
-    heard = detector.step(inferred, prob);
-  } else {
-    detector.disarm(false);
-  }
+  heard = detector.step(inferred, prob);
 }
 
 void cmd_replay_features() {
