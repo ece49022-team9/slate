@@ -16,6 +16,7 @@ from slate.voice.device import ProtocolDevice, cloud
 KINDS = (
     "quick",
     "lookup",
+    "news",
     "store",
     "device_action",
     "approval_action",
@@ -44,6 +45,11 @@ SUMS = [
 ]
 CITIES = ["West Lafayette, Indiana", "Chicago", "Denver", "Boston", "Seattle"]
 COLORS = ["blue", "green", "purple", "orange", "red"]
+NEWS = [
+    ("Who won the most recent Super Bowl?", "seahawks"),
+    ("Who won the most recent Formula One race?", "won"),
+    ("What was the final score of the last Indiana Pacers game?", "pacers"),
+]
 STATES = ["Texas", "California", "Florida", "Ohio", "Illinois"]
 CHORES = ["stretch", "drink water", "check the oven", "call mom", "take a break"]
 THINGS = [
@@ -71,6 +77,7 @@ def asks(run: int, rng: random.Random) -> list[Ask]:
     return [
         Ask("quick", f"What is {a} plus {b}?", str(NUMBERS[a] + NUMBERS[b])),
         Ask("lookup", f"What's the weather in {CITIES[run % len(CITIES)]} right now?"),
+        Ask("news", *NEWS[run % len(NEWS)]),
         Ask(
             "store",
             f"Please remember that my {thing} is {' '.join(number)}.",
@@ -97,7 +104,7 @@ def asks(run: int, rng: random.Random) -> list[Ask]:
 def correct(turn: dict) -> bool:
     reply = turn["reply"].lower()
     kind = turn["kind"]
-    if kind in ("quick", "recall"):
+    if kind in ("quick", "recall", "news"):
         return turn["expect"] in reply
     if kind == "lookup":
         return bool(re.search(r"\d+ ?(degrees|°)", reply))
