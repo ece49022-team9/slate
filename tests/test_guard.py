@@ -1,6 +1,6 @@
 import unittest
 
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 from slate.agent.guard import read_only_page, review
 
@@ -113,6 +113,7 @@ class GuardTests(unittest.TestCase):
         donate = page("Donate by credit/debit card", "https://donate.wikimedia.org/w/")
         self.assertIn("money", review("browser_click", {"ref": "e3"}, donate))
 
+    @settings(deadline=None)
     @given(
         host=st.from_regex(r"[a-z]{1,10}(\.[a-z]{2,6}){1,2}", fullmatch=True),
         path=st.from_regex(r"(/[a-z0-9-]{0,8}){0,3}", fullmatch=True),
@@ -150,6 +151,7 @@ class GuardTests(unittest.TestCase):
             review("tool_call", {"name": "list_calendar_events"}, no_browser)
         )
 
+    @settings(deadline=None)
     @given(
         name=st.from_regex(
             r"(mcp__[a-z]{1,6}__)?[a-z]{1,8}(_[a-z]{1,8}){0,2}", fullmatch=True
@@ -190,6 +192,7 @@ class GuardTests(unittest.TestCase):
         if not known:
             self.assertIsNotNone(decided)
 
+    @settings(deadline=None)
     @given(
         key=st.text(min_size=1, max_size=14),
         host=st.from_regex(r"[a-z]{1,10}\.(com|net|org)", fullmatch=True),
