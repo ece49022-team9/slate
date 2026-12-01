@@ -92,7 +92,7 @@ export default function App() {
 
   useEffect(() => {
     const signedOut = () => {
-      sessionGen.current += 1
+      if (!inviteFromHash()) sessionGen.current += 1
       writeCachedSignedIn(false)
       setSignedIn(false)
       setInvitePending(false)
