@@ -15,13 +15,13 @@ class WarmRequest(BaseModel):
 
 @router.get("/warm")
 async def warm_status(request: Request) -> dict:
-    require_device(request)
+    await require_device(request)
     return request.app.state.warm.status()
 
 
 @router.post("/warm")
 async def warm_switch(body: WarmRequest, request: Request) -> dict:
-    require_device(request)
+    await require_device(request)
     keeper = request.app.state.warm
     if body.on:
         return await keeper.turn_on(body.hours)

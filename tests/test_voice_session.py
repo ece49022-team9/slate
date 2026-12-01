@@ -832,10 +832,14 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
                 self.assertIsNone(review(tool, {"scope": "s"}, no_browser))
 
     async def test_a_board_gets_its_time_zone_on_connect_and_others_do_not(self):
-        board = VoiceSession(
-            Mock(send_text=AsyncMock(), send_bytes=AsyncMock(), close=AsyncMock()),
-            Hello(type="hello", mcu="esp32s3"),
-        )
+        with patch(
+            "slate.voice.session.create_agent", return_value=Mock(pending=set())
+        ):
+            board = VoiceSession(
+                Mock(send_text=AsyncMock(), send_bytes=AsyncMock(), close=AsyncMock()),
+                Hello(type="hello", mcu="esp32s3"),
+            )
+            browser = VoiceSession(Mock(), Hello(type="hello"))
         await board.send_time_zone()
         (frame,) = [
             json.loads(c.args[0]) for c in board.socket.send_text.await_args_list
@@ -845,7 +849,6 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(verdict(frame), "show")
         self.assertTrue(board.board)
-        browser = VoiceSession(Mock(), Hello(type="hello"))
         self.assertFalse(browser.board)
         with patch.dict(os.environ, {"SLATE_TIME_ZONE": "America/Los_Angeles"}):
             await board.send_time_zone()

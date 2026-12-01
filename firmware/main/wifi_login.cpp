@@ -34,6 +34,31 @@ static bool printable(const char* value) {
   return true;
 }
 
+const char* check_wifi_fields(const WifiFields& fields) {
+  if (!fields.ssid || !*fields.ssid) return "missing network name";
+  if (strlen(fields.ssid) > WIFI_SSID_MAX) return "network name over 32 bytes";
+  if (!fields.password) return "missing password";
+  if (!fields.identity) {
+    if (strlen(fields.password) > WIFI_PASSWORD_MAX) return "password over 64 bytes";
+    return nullptr;
+  }
+  const char* anonymous = fields.anonymous ? fields.anonymous : "";
+  const char* domain = fields.domain ? fields.domain : "";
+  if (!*fields.identity) return "identity empty";
+  if (strlen(fields.identity) > WIFI_IDENTITY_MAX) return "identity over 127 bytes";
+  if (!printable(fields.identity)) return "identity has a control character";
+  if (!*fields.password) return "enterprise password empty";
+  if (strlen(fields.password) > WIFI_EAP_PASSWORD_MAX) return "enterprise password over 127 bytes";
+  if (!printable(fields.password)) return "enterprise password has a control character";
+  if (strlen(anonymous) > WIFI_IDENTITY_MAX) return "anonymous identity over 127 bytes";
+  if (!printable(anonymous)) return "anonymous identity has a control character";
+  if (strlen(domain) > WIFI_DOMAIN_MAX) return "server domain over 253 bytes";
+  for (const char* c = domain; *c; ++c) {
+    if (*c <= ' ' || *c >= 0x7f) return "server domain must be printable ASCII";
+  }
+  return nullptr;
+}
+
 const char* parse_wifi_fields(char* arguments, WifiFields& fields) {
   fields = {};
   char* cursor = arguments;
@@ -47,31 +72,16 @@ const char* parse_wifi_fields(char* arguments, WifiFields& fields) {
     ++count;
   }
   if (count > 5) return "too many fields";
-  if (!count || !*values[0]) return "missing network name";
-  if (strlen(values[0]) > WIFI_SSID_MAX) return "network name over 32 bytes";
-  if (count < 2) return "missing password";
-  fields.ssid = values[0];
-  fields.password = values[1];
-  if (count == 2) {
-    if (strlen(fields.password) > WIFI_PASSWORD_MAX) return "password over 64 bytes";
-    return nullptr;
+  fields.ssid = count > 0 ? values[0] : nullptr;
+  fields.password = count > 1 ? values[1] : nullptr;
+  if (count > 2) {
+    fields.identity = values[2];
+    fields.anonymous = count > 3 ? values[3] : "";
+    fields.domain = count > 4 ? values[4] : "";
   }
-  fields.identity = values[2];
-  fields.anonymous = count > 3 ? values[3] : "";
-  fields.domain = count > 4 ? values[4] : "";
-  if (!*fields.identity) return "identity empty";
-  if (strlen(fields.identity) > WIFI_IDENTITY_MAX) return "identity over 127 bytes";
-  if (!printable(fields.identity)) return "identity has a control character";
-  if (!*fields.password) return "enterprise password empty";
-  if (strlen(fields.password) > WIFI_EAP_PASSWORD_MAX) return "enterprise password over 127 bytes";
-  if (!printable(fields.password)) return "enterprise password has a control character";
-  if (strlen(fields.anonymous) > WIFI_IDENTITY_MAX) return "anonymous identity over 127 bytes";
-  if (!printable(fields.anonymous)) return "anonymous identity has a control character";
-  if (strlen(fields.domain) > WIFI_DOMAIN_MAX) return "server domain over 253 bytes";
-  for (const char* c = fields.domain; *c; ++c) {
-    if (*c <= ' ' || *c >= 0x7f) return "server domain must be printable ASCII";
-  }
-  return nullptr;
+  const char* problem = check_wifi_fields(fields);
+  if (problem) fields = {};
+  return problem;
 }
 
 const char* check_ca_line(const char* line, size_t staged) {

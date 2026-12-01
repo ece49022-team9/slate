@@ -4,9 +4,20 @@ import json
 from check_cloud_link import line, receive
 from slate.bluetooth import COMMAND, SERVICE, STATUS, AttError, PairingError
 from slate.breadboard import breadboard, build_image
+from slate.setup_protocol import LINE_MAX, ReplyStream
 from websockets.asyncio.server import serve
 
 TOKEN = "slate-ble-fixture"
+BURSTS = 40
+WRITE_CHUNK = 180
+PACKED = WRITE_CHUNK // len("scan\n")
+TERMINAL = (
+    b"scan end ",
+    b"error scan",
+    b"error busy",
+    b"networks end ",
+    b"error length",
+)
 
 
 def fields(data: bytes) -> dict[int, bytes]:
@@ -57,7 +68,7 @@ async def check() -> None:
                 handles = await phone.discover()
                 assert COMMAND in handles and STATUS in handles
                 try:
-                    await phone.write(handles[COMMAND], b"net eth")
+                    await phone.write(handles[COMMAND], b"net eth\n")
                 except AttError as error:
                     assert error.code in (5, 15), error
                 else:
@@ -86,20 +97,112 @@ async def check() -> None:
                 assert await phone.read(handles[STATUS]) == b"ready"
                 await phone.subscribe(handles[STATUS])
                 statuses = []
+                stream = ReplyStream()
 
                 async def status_until(predicate):
                     async with bench.timeout(30):
                         while not predicate():
                             handle, value = await phone.notifications.get()
                             assert handle == handles[STATUS]
-                            statuses.append(value)
+                            statuses.extend(
+                                entry.encode() for entry in stream.feed(value)
+                            )
 
-                await phone.write(handles[COMMAND], b"net eth")
+                async def send(text: str) -> None:
+                    data = text.encode() + b"\n"
+                    for offset in range(0, len(data), WRITE_CHUNK):
+                        await phone.write(
+                            handles[COMMAND], data[offset : offset + WRITE_CHUNK]
+                        )
+
+                for burst in range(BURSTS):
+                    start = len(statuses)
+                    for text in ("scan", "hello", "x" * (LINE_MAX + 1), "networks"):
+                        await send(text)
+                    await status_until(
+                        lambda start=start: b"networks end 0" in statuses[start:]
+                    )
+                    got = statuses[start:]
+                    for reply in (b"scan end 5", b"error length", b"networks end 0"):
+                        assert reply in got, (burst, reply, got)
+                    assert any(value.startswith(b"hello ") for value in got), got
+                start = len(statuses)
+                await phone.write(handles[COMMAND], b"scan\n" * PACKED)
+                await send("x" * (LINE_MAX + 1))
+                await send("networks")
+                expected = PACKED + 2
+
+                def terminal() -> list[bytes]:
+                    return [v for v in statuses[start:] if v.startswith(TERMINAL)]
+
+                try:
+                    await status_until(lambda: len(terminal()) >= expected)
+                except TimeoutError:
+                    raise AssertionError(
+                        f"slate.ble.check: {expected - len(terminal())} of {expected} "
+                        f"replies to a packed write never arrived: {terminal()}"
+                    ) from None
+                assert b"error length" in terminal(), terminal()
+                busy = terminal().count(b"error busy")
+
+                long_line = ("x" * (LINE_MAX + 1) + "\n").encode()
+                tail = len(long_line) - (len(long_line) - 1) % WRITE_CHUNK - 1
+                for offset in range(0, tail, WRITE_CHUNK):
+                    await phone.write(
+                        handles[COMMAND], long_line[offset : offset + WRITE_CHUNK]
+                    )
+                start = len(statuses)
+                phone.stall()
+                scans = 0
+                while True:
+                    seen = len(bench.link.lines)
+                    bench.link.type("!scan\n")
+                    scans += 1
+                    try:
+                        async with bench.timeout(0.5):
+                            while not any(
+                                entry == "slate.setup: scan end 5"
+                                for entry in bench.link.lines[seen:]
+                            ):
+                                await bench.sleep(0.01)
+                    except TimeoutError:
+                        break
+                    assert scans < 40, "slate.ble.check: the stalled radio never filled"
+                bench.alarm(1.0, phone.resume)
+                try:
+                    await phone.write(handles[COMMAND], long_line[tail:])
+                except TimeoutError:
+                    raise AssertionError(
+                        "slate.ble.check: a write sent while the radio was stalled "
+                        "never got its response"
+                    ) from None
+                try:
+                    await status_until(
+                        lambda: (
+                            statuses[start:].count(b"scan end 5") == scans
+                            and b"error length" in statuses[start:]
+                        )
+                    )
+                except TimeoutError:
+                    raise AssertionError(
+                        f"slate.ble.check: replies lost across a stalled radio: "
+                        f"{statuses[start:].count(b'scan end 5')} of {scans} scans, "
+                        f"error length {b'error length' in statuses[start:]}"
+                    ) from None
+                dropped = [
+                    entry
+                    for entry in bench.link.lines
+                    if entry.startswith(
+                        ("slate.ble: reply stream", "slate.ble: setup writes")
+                    )
+                ]
+                assert not dropped, dropped
+                await phone.write(handles[COMMAND], b"net eth\n")
                 await status_until(
                     lambda: any(value.startswith(b"net up ") for value in statuses)
                 )
                 await phone.write(
-                    handles[COMMAND], f"cloud ws://10.0.2.2:{port} {TOKEN}".encode()
+                    handles[COMMAND], f"cloud ws://10.0.2.2:{port} {TOKEN}\n".encode()
                 )
                 await status_until(lambda: b"done" in statuses)
                 assert b"saved net" in statuses, statuses
@@ -115,7 +218,10 @@ async def check() -> None:
                 )
                 print(
                     f"slate.ble.check: advertising, ATT security, wrong passkey, "
-                    f"Secure Connections, provisioning, notifications, cloud hello; "
+                    f"Secure Connections, {BURSTS} back-to-back reply bursts, "
+                    f"{PACKED} commands in one write ({busy} busy), "
+                    f"a stalled radio with {scans} queued scans, "
+                    f"provisioning, notifications, cloud hello; "
                     f"HCI={commands}"
                 )
         finally:

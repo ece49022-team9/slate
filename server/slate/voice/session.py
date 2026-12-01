@@ -16,6 +16,7 @@ from openai import APIError
 from opuslib_next import Decoder, OpusError
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 
+from slate.access.events import EventBus, ObservableLatest
 from slate.agent import create_agent, create_task_agent
 from slate.device import DeviceCommand, DeviceSDK, agent_context
 from slate.plain_text import PlainStream, for_display, for_speech
@@ -130,9 +131,14 @@ def pieces(text: str) -> list[str]:
 
 class VoiceSession:
     def __init__(
-        self, socket: WebSocket, hello: Hello, tasks: Tasks | None = None
+        self,
+        socket: WebSocket,
+        hello: Hello,
+        tasks: Tasks | None = None,
+        latest: dict[str | None, tuple[str, dict]] | None = None,
     ) -> None:
         self.socket = socket
+        self.latest = latest if latest is not None else {}
         self.tasks = tasks or Tasks.in_memory(create_task_agent)
         self.playouts: dict[str, asyncio.Future] = {}
         self.board = hello.mcu is not None
@@ -140,6 +146,7 @@ class VoiceSession:
         self.send_timing = hello.profile
         self.reports: dict[str, dict] = {}
         self.id = uuid4().hex
+        self.device_id: str | None = None
         self.agent = create_agent()
         self.rate = hello.rate
         self.speaker_rate = hello.speaker_rate
@@ -963,6 +970,8 @@ class VoiceSession:
 
     def remember(self, key: str, report: dict) -> None:
         self.reports[key] = report
+        if "transcript" in report:
+            self.latest[self.device_id] = (key, report)
         while len(self.reports) > KEPT_REPORTS:
             self.reports.pop(next(iter(self.reports)))
 
@@ -1159,6 +1168,11 @@ class VoiceSession:
                 await self.agent.close()
         finally:
             self.close_done.set()
+            events = getattr(self.latest, "events", None)
+            if events is not None and self.device_id is not None:
+                events.publish(
+                    {"type": "device", "device_id": self.device_id, "online": False}
+                )
 
 
 def device_origin(message: dict) -> str | None:
@@ -1190,7 +1204,10 @@ def fitted(event: dict) -> str:
 
 
 class VoiceSessions:
-    def __init__(self, tasks: Tasks | None = None) -> None:
+    def __init__(
+        self, tasks: Tasks | None = None, events: EventBus | None = None
+    ) -> None:
+        self.latest: dict[str | None, tuple[str, dict]] = ObservableLatest(events)
         self.current: VoiceSession | None = None
         self.lock = asyncio.Lock()
         self.tasks = tasks or Tasks.in_memory(create_task_agent)
@@ -1199,7 +1216,7 @@ class VoiceSessions:
         async with self.lock:
             previous, self.current = (
                 self.current,
-                VoiceSession(socket, hello, self.tasks),
+                VoiceSession(socket, hello, self.tasks, self.latest),
             )
             if previous is not None and not previous.closed:
                 logger.warning("Device %s replaced by a new connection", previous.id)

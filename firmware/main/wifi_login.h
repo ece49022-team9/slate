@@ -18,6 +18,7 @@ struct WifiFields {
 };
 
 char* provision_field(char*& cursor, bool& unclosed);
+const char* check_wifi_fields(const WifiFields& fields);
 const char* parse_wifi_fields(char* arguments, WifiFields& fields);
 const char* check_ca_line(const char* line, size_t staged);
 

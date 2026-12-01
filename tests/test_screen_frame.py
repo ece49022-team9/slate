@@ -1,3 +1,4 @@
+import json
 import struct
 import tempfile
 import unittest
@@ -10,6 +11,7 @@ from hypothesis import strategies as st
 from slate import screen_frame
 from slate.link import Link
 from slate.screen_frame import HEADER, MAGIC, RAW, RUNS, decode_runs, encode, scan
+from slate.st7789 import rgb888
 
 sizes = st.tuples(st.integers(1, 24), st.integers(1, 24))
 FEW_COLORS = st.integers(1, 6)
@@ -199,6 +201,91 @@ class LinkScreenTests(unittest.TestCase):
         link, seen = feed(b"slate.z: ok\r\n" + bytes(500), [])
         self.assertTrue(link.audio.empty())
         self.assertEqual(link.lines, ["slate.z: ok"])
+
+
+class SharedSerialVectorTests(unittest.TestCase):
+    def test_shared_vectors_match_python_parser_byte_for_byte(self):
+        path = Path(__file__).resolve().parent / "vectors/serial_frames.json"
+        vectors = json.loads(path.read_text())
+        self.assertEqual(vectors["version"], screen_frame.VERSION)
+        self.assertEqual(vectors["header_size"], HEADER.size)
+        self.assertEqual(vectors["crc_size"], screen_frame.CRC.size)
+        for sample in vectors["rgb565"]:
+            got = rgb888(np.array([[sample["pixel"]]], np.uint16))[0][0].tolist()
+            self.assertEqual(got, sample["rgb"])
+        for entry in vectors["encodes"]:
+            pixels = np.array(entry["pixels"], np.uint16).reshape(
+                entry["height"], entry["width"]
+            )
+            wire = encode(
+                pixels,
+                frame=entry["frame"],
+                flags=entry["flags"],
+                copy_us=entry["copy_us"],
+                form=entry["form"],
+            )
+            self.assertEqual(wire.hex(), entry["wire"], entry["name"])
+            scanned = scan(wire)
+            self.assertEqual(scanned.kind, "frame", entry["name"])
+            self.assertEqual(scanned.frame.format, entry["expected_format"])
+        for entry in vectors["scans"]:
+            result = scan(bytes.fromhex(entry["data"]))
+            self.assertEqual(result.kind, entry["kind"], entry["name"])
+            self.assertEqual(result.size, entry["size"], entry["name"])
+            self.assertEqual(
+                result.error is not None, entry["has_error"], entry["name"]
+            )
+            if "frame" in entry:
+                self.assertIsNotNone(result.frame)
+                expected = entry["frame"]
+                self.assertEqual(result.frame.width, expected["width"])
+                self.assertEqual(result.frame.height, expected["height"])
+                self.assertEqual(result.frame.frame, expected["frame"])
+                self.assertEqual(result.frame.flags, expected["flags"])
+                self.assertEqual(result.frame.format, expected["format"])
+                self.assertEqual(result.frame.copy_us, expected["copy_us"])
+                self.assertEqual(result.frame.wire_bytes, expected["wire_bytes"])
+                self.assertEqual(
+                    [int(v) for v in result.frame.pixels.ravel()], expected["pixels"]
+                )
+            else:
+                self.assertIsNone(result.frame)
+        for entry in vectors["streams"]:
+            seen: list[dict] = []
+            with tempfile.TemporaryDirectory() as directory:
+                link = Link(bytearray().extend, Path(directory) / "serial.log")
+                original = link.screen_frame
+
+                def capture(frame, bucket=seen, prev=original) -> None:
+                    bucket.append(
+                        {
+                            "width": frame.width,
+                            "height": frame.height,
+                            "frame": frame.frame,
+                            "flags": frame.flags,
+                            "format": frame.format,
+                            "copy_us": frame.copy_us,
+                            "wire_bytes": frame.wire_bytes,
+                            "pixels": [int(v) for v in frame.pixels.ravel()],
+                        }
+                    )
+                    prev(frame)
+
+                link.screen_frame = capture
+                try:
+                    for chunk in entry["chunks"]:
+                        link.feed(bytes.fromhex(chunk))
+                finally:
+                    link.close()
+                heard: list[str] = []
+                while not link.audio.empty():
+                    heard.append(link.audio.get_nowait().hex())
+                self.assertEqual(link.lines, entry["lines"], entry["name"])
+                self.assertEqual(heard, entry["audio"], entry["name"])
+                self.assertEqual(seen, entry["frames"], entry["name"])
+                self.assertEqual(
+                    len(link.screen_errors), entry["screen_error_count"], entry["name"]
+                )
 
 
 if __name__ == "__main__":

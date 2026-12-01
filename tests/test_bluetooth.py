@@ -113,6 +113,26 @@ class ControllerTests(unittest.TestCase):
         completed = h("0413050101000100")
         self.assertEqual(controller.output, completed * 8)
 
+    def test_stalled_radio_returns_all_packet_credits_on_resume(self):
+        controller = Bluetooth()
+        controller.stall()
+        payload = b"\x0b" + bytes(range(200))
+        packet = struct.pack("<HH", len(payload), 4) + payload
+        for offset in range(0, len(packet), 27):
+            fragment = packet[offset : offset + 27]
+            handle = 0x2001 if not offset else 0x1001
+            controller.feed(b"\x02" + struct.pack("<HH", handle, len(fragment)))
+            controller.feed(fragment)
+        self.assertEqual(controller.att.get_nowait(), payload)
+        self.assertEqual(controller.output, b"")
+        controller.resume()
+        self.assertEqual(controller.output, h("0413050101000800"))
+        controller.output.clear()
+        controller.resume()
+        self.assertEqual(controller.output, b"")
+        self.command(controller, 0x0C03)
+        self.assertFalse(controller.stalled)
+
     def test_ltk_must_match_before_encryption(self):
         controller = Bluetooth()
         controller.ltk = bytes(range(16))

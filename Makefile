@@ -1,4 +1,4 @@
-.PHONY: setup check web cloud-setup cloud-deploy warm warm-status cloud-logs voice-deploy voice-check dashboard demo browser-view agent-setup agent-login agent agent-check browser browser-stop board firmware flash monitor pcb-check pins hear provision pair bench sim-setup sim sim-check sim-tft-check sim-voice screenshot device-code-check profile eval
+.PHONY: setup check web cloud-setup cloud-deploy setup-link warm warm-status cloud-logs voice-deploy voice-check dashboard demo browser-view agent-setup agent-login agent agent-check browser browser-stop board firmware flash monitor pcb-check pins hear provision pair bench sim-setup sim sim-check sim-tft-check sim-voice screenshot device-code-check profile eval
 
 FIRMWARE_ENV ?= slate-s3-voice-test
 MODAL_PROFILE ?= sudarshan-1
@@ -20,7 +20,7 @@ ENTERPRISE_WIFI = $(if $(IDENTITY),--identity "$(IDENTITY)") $(if $(ANONYMOUS_ID
 PIO := uv tool run --from pioarduino==6.2.0 pio
 PIO_PYTHON := $(or $(PLATFORMIO_CORE_DIR),$(HOME)/.platformio)/penv/bin/python
 BUILD := firmware/.pio/build/$(FIRMWARE_ENV)
-SIM_CHECKS ?= breadboard mic display speaker device resources cloud_link ble_setup
+SIM_CHECKS ?= breadboard mic display speaker device resources cloud_link ble_setup onboarding
 
 setup:
 	uv sync --locked
@@ -31,10 +31,11 @@ check:
 	uv run python -m slate.board --check
 	uv run ruff check server scripts tests hermes
 	uv run ruff format --check server scripts tests hermes
-	uv run python -m unittest discover -s tests
 	npm --prefix web run lint
 	npm --prefix web run build
+	uv run python -m unittest discover -s tests
 	node --experimental-strip-types --test web/tests/*.test.mjs
+	node scripts/check_perf_budget.mjs
 
 web:
 	npm --prefix web run dev
@@ -51,6 +52,9 @@ warm:
 
 warm-status:
 	$(MODAL) uv run python -m slate.warm status
+
+setup-link:
+	$(MODAL) uv run python -m slate.cloud setup-link
 
 cloud-logs:
 	$(MODAL) uv run modal app logs $(APP)

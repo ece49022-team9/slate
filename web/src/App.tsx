@@ -1,140 +1,234 @@
-import { useEffect, useRef, useState } from 'react'
-import { VoiceConnection, type Approval, type Call, type VoiceState } from './voice'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { ApiError, api, NetworkError, type Bootstrap, type Device } from './api.ts'
+import { Home } from './pages/Home.tsx'
+import { SignIn } from './pages/SignIn.tsx'
+import {
+  pwa,
+  readCachedAuthState,
+  readCachedSignedIn,
+  takeEarlyBootstrap,
+  writeCachedDevices,
+  writeCachedOrigin,
+  writeCachedSignedIn,
+  type PwaState,
+} from './pwa.ts'
+import { StatusBanners } from './ui/PwaBar.tsx'
 
-const labels: Record<VoiceState, string> = {
-  offline: 'Microphone disconnected',
-  connecting: 'Connecting your microphone…',
-  ready: 'Ready',
-  starting: 'Opening microphone…',
-  recording: 'Listening',
-  transcribing: 'Finishing the transcript…',
-  responding: 'Working on your request…',
+const loadSetup = () => import('./pages/Setup.tsx')
+const loadDevicePage = () => import('./pages/DevicePage.tsx')
+const loadDemo = () => import('./setup/demo.ts')
+
+const Setup = lazy(() => loadSetup().then(m => ({ default: m.Setup })))
+const DevicePage = lazy(() => loadDevicePage().then(m => ({ default: m.DevicePage })))
+const Bench = lazy(() => import('./pages/Bench.tsx').then(m => ({ default: m.Bench })))
+const DevHub = lazy(() => import('./pages/DevHub.tsx').then(m => ({ default: m.DevHub })))
+
+function hasStoredDemo(): boolean {
+  try {
+    return Boolean(sessionStorage.getItem('slate.demo.token')) && sessionStorage.getItem('slate.demo.origin') === location.origin
+  } catch {
+    return false
+  }
+}
+
+type Route =
+  | { page: 'home' }
+  | { page: 'setup' }
+  | { page: 'device'; id: string }
+  | { page: 'wifi'; id: string }
+  | { page: 'dev'; tool: 'hub' | 'bench' }
+
+function routeFromLocation(): Route {
+  const rawHash = location.hash.replace(/^#\/?/, '').split('?')[0]
+  const rawPath = location.pathname.replace(/^\/+/, '')
+  const source = rawHash || (rawPath.startsWith('dev') ? rawPath : '')
+  const parts = source.split('/').filter(Boolean)
+  if (parts[0] === 'dev') return { page: 'dev', tool: parts[1] === 'bench' ? 'bench' : 'hub' }
+  if (parts[0] === 'setup') return { page: 'setup' }
+  if (parts[0] === 'device' && parts[1]) return parts[2] === 'wifi' ? { page: 'wifi', id: parts[1] } : { page: 'device', id: parts[1] }
+  return { page: 'home' }
+}
+
+const titles: Record<Route['page'], string> = {
+  home: 'Slate',
+  setup: 'Set up Slate',
+  device: 'Slate',
+  wifi: 'Change Wi-Fi',
+  dev: 'Slate Dev',
+}
+
+function applyBootstrap(boot: Bootstrap): void {
+  writeCachedSignedIn(boot.signed_in)
+  if (boot.signed_in) {
+    if (boot.origin) writeCachedOrigin(boot.origin)
+    if (Array.isArray(boot.devices)) writeCachedDevices(boot.devices)
+  }
 }
 
 export default function App() {
-  const connection = useRef<VoiceConnection | null>(null)
-  const [state, setState] = useState<VoiceState>('offline')
-  const [transcript, setTranscript] = useState('')
-  const [final, setFinal] = useState(false)
-  const [reply, setReply] = useState('')
-  const [audioBlocked, setAudioBlocked] = useState(false)
+  const [signedIn, setSignedIn] = useState<boolean | undefined>(() =>
+    location.hash.includes('invite=') ? undefined : readCachedAuthState(),
+  )
+  const [bootDevices, setBootDevices] = useState<Device[] | undefined>(undefined)
+  const [bootReady, setBootReady] = useState(false)
   const [error, setError] = useState('')
-  const [tool, setTool] = useState('')
-  const [approval, setApproval] = useState<Approval>()
-  const [call, setCall] = useState<Call>({ state: 'idle', heard: '', said: '' })
+  const [where, setWhere] = useState(() => routeFromLocation())
+  const [pwaState, setPwaState] = useState<PwaState>(pwa.state)
+  const sessionGen = useRef(0)
 
   useEffect(() => {
-    const cancel = () => {
-      if (document.hidden) void connection.current?.cancel()
+    pwa.start()
+    return pwa.subscribe(setPwaState)
+  }, [])
+
+  useEffect(() => {
+    document.title = titles[where.page]
+  }, [where.page])
+
+  useEffect(() => {
+    const signedOut = () => {
+      sessionGen.current += 1
+      writeCachedSignedIn(false)
+      setSignedIn(false)
+      setBootDevices(undefined)
+      setBootReady(true)
     }
-    const disconnect = () => void connection.current?.disconnect()
-    document.addEventListener('visibilitychange', cancel)
-    window.addEventListener('pagehide', disconnect)
+    window.addEventListener('slate-signed-out', signedOut)
+    return () => window.removeEventListener('slate-signed-out', signedOut)
+  }, [])
+
+  const isDev = where.page === 'dev'
+
+  useEffect(() => {
+    const changed = () => setWhere(routeFromLocation())
+    window.addEventListener('hashchange', changed)
+    window.addEventListener('popstate', changed)
     return () => {
-      document.removeEventListener('visibilitychange', cancel)
-      window.removeEventListener('pagehide', disconnect)
-      disconnect()
+      window.removeEventListener('hashchange', changed)
+      window.removeEventListener('popstate', changed)
     }
   }, [])
 
-  function connect(): void {
-    setError('')
-    const client = new VoiceConnection(setState, (text, done) => {
-      setTranscript(text)
-      setFinal(done)
-    }, setReply, setAudioBlocked, setError, (name, request) => {
-      setTool(name)
-      setApproval(request)
-    }, setCall)
-    connection.current = client
-    void client.connect()
-  }
+  const checkSession = useCallback(async () => {
+    const gen = ++sessionGen.current
+    const invite = new URLSearchParams(location.hash.replace(/^#/, '')).get('invite')
+    if (invite) {
+      takeEarlyBootstrap()
+      try {
+        await api.signIn(invite)
+        if (gen !== sessionGen.current) return
+        history.replaceState(null, '', `${location.pathname}${location.search}#/`)
+        setWhere({ page: 'home' })
+        setError('')
+      } catch (failure) {
+        if (gen !== sessionGen.current) return
+        if (failure instanceof NetworkError) {
+          setError('No internet connection. Your setup link is still ready; tap Retry once back online.')
+          setSignedIn(readCachedSignedIn())
+          setBootReady(true)
+          return
+        }
+        history.replaceState(null, '', `${location.pathname}${location.search}#/`)
+        setWhere({ page: 'home' })
+        setError(`That setup link didn’t work: ${(failure as Error).message}`)
+      }
+    }
+    try {
+      const early = !invite ? takeEarlyBootstrap() : null
+      let boot: Bootstrap
+      if (early) {
+        const result = await early
+        if (gen !== sessionGen.current) return
+        if (!result.ok) {
+          if ('network' in result) {
+            pwa.setReachable(false)
+            throw new NetworkError(result.message)
+          }
+          pwa.setReachable(true)
+          throw new ApiError(result.status, result.message)
+        }
+        pwa.setReachable(true)
+        boot = result.data
+      } else {
+        boot = await api.bootstrap()
+        if (gen !== sessionGen.current) return
+      }
+      applyBootstrap(boot)
+      if (boot.devices) setBootDevices(boot.devices)
+      setSignedIn(boot.signed_in)
+      setBootReady(true)
+      if (boot.signed_in && !invite) setError('')
+      if (boot.signed_in && hasStoredDemo()) void loadDemo().then(({ demoSlate }) => demoSlate.goOnline())
+    } catch (failure) {
+      if (gen !== sessionGen.current) return
+      setBootReady(true)
+      if (failure instanceof NetworkError && readCachedSignedIn()) {
+        setSignedIn(true)
+        return
+      }
+      setError(`Can’t reach your Slate service: ${(failure as Error).message}`)
+      setSignedIn(false)
+    }
+  }, [])
 
-  const canTalk = state === 'ready' || state === 'starting' || state === 'recording' || state === 'transcribing' || state === 'responding'
-  const busy = state === 'starting' || state === 'recording' || state === 'transcribing' || state === 'responding'
-  const calling = call.state !== 'idle'
+  useEffect(() => {
+    if (isDev) return
+    const run = () => { void checkSession() }
+    run()
+    const invited = () => { if (location.hash.includes('invite=')) run() }
+    const online = () => run()
+    window.addEventListener('hashchange', invited)
+    window.addEventListener('online', online)
+    return () => {
+      window.removeEventListener('hashchange', invited)
+      window.removeEventListener('online', online)
+    }
+  }, [checkSession, isDev])
+
+  useEffect(() => {
+    if (!signedIn) return
+    const prefetch = () => {
+      void loadSetup()
+      void loadDevicePage()
+    }
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(prefetch, { timeout: 2000 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const id = setTimeout(prefetch, 300)
+    return () => clearTimeout(id)
+  }, [signedIn])
+
+  const offline = !pwaState.online || !pwaState.reachable
 
   return (
     <main>
-      <p className="eyebrow">Microphone test</p>
-      <h1>Slate</h1>
-      <p>Hold Talk to speak. Release it to finish.</p>
-      <section aria-label="Microphone">
-        <p className={`status ${state}`} role="status">{labels[state]}</p>
-        <div className="controls">
-          {state === 'offline' ? (
-            <button onClick={connect}>Connect microphone</button>
-          ) : (
-            <button className="secondary" disabled={state === 'connecting'} onClick={() => void connection.current?.disconnect()}>
-              Disconnect
-            </button>
-          )}
-          <button
-            className={`talk ${state === 'recording' ? 'active' : ''}`}
-            disabled={!canTalk || calling}
-            aria-label="Hold to talk"
-            aria-pressed={state === 'recording'}
-            onPointerDown={(event) => {
-              if (event.button !== 0) return
-              event.preventDefault()
-              event.currentTarget.setPointerCapture(event.pointerId)
-              void connection.current?.start()
-            }}
-            onPointerUp={() => void connection.current?.finish()}
-            onPointerCancel={() => void connection.current?.cancel()}
-            onKeyDown={(event) => {
-              if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) {
-                event.preventDefault()
-                void connection.current?.start()
-              }
-            }}
-            onKeyUp={(event) => {
-              if (event.key === ' ' || event.key === 'Enter') {
-                event.preventDefault()
-                void connection.current?.finish()
-              }
-            }}
-            onBlur={() => { if (state === 'recording' || state === 'starting') void connection.current?.cancel() }}
-          >
-            {state === 'recording' ? 'Listening…' : 'Talk'}
-          </button>
-          {busy && <button className="secondary" onClick={() => void connection.current?.cancel()}>Cancel</button>}
-          {canTalk && !busy && (
-            <button className={calling ? 'secondary' : ''} onClick={() => void (calling ? connection.current?.hangUp() : connection.current?.startCall())}>
-              {call.state === 'live' ? 'End call' : call.state === 'connecting' ? 'Connecting…' : 'Call'}
-            </button>
-          )}
-          {audioBlocked && <button className="secondary" onClick={() => void connection.current?.enableAudio()}>Enable reply audio</button>}
-        </div>
-        <p className="hint">Audio is sent only while you hold Talk or during a call. Hold Talk during a reply to interrupt it; on a call, just talk.</p>
-        {error && <p role="alert" className="error">{error}</p>}
-        {tool && <p role="status">Using {tool}…</p>}
-        {approval && (
-          <section aria-label="Tool approval">
-            <p>Allow this tool request?</p>
-            <pre>{approval.command}</pre>
-            <button onClick={() => void connection.current?.approve(approval, 'once')}>Allow once</button>
-            <button className="secondary" onClick={() => void connection.current?.approve(approval, 'deny')}>Deny</button>
-          </section>
+      <header className="bar mono">
+        <a href={isDev ? '#/dev' : '#/'}>{isDev ? 'Slate / Dev' : 'Slate'}</a>
+        {isDev ? (
+          <nav>
+            <a href="#/dev" aria-current={where.tool === 'hub' ? 'page' : undefined}>Tools</a>
+            <a href="#/dev/bench" aria-current={where.tool === 'bench' ? 'page' : undefined}>Bench</a>
+            <a href="#/">App</a>
+          </nav>
+        ) : (
+          signedIn && where.page !== 'home' && <nav><a href="#/">Your Slates</a></nav>
         )}
-      </section>
-      {calling && (
-        <section aria-label="Call" className="transcript">
-          <h2>Call</h2>
-          <p aria-live="polite">{call.said.trim() || (call.state === 'live' ? 'Slate is listening.' : 'Connecting the call…')}</p>
-          <p>{call.heard.trim()}</p>
-        </section>
+      </header>
+      {isDev ? (
+        <Suspense fallback={null}>{where.tool === 'bench' ? <Bench /> : <DevHub />}</Suspense>
+      ) : (
+      <div className="column">
+        <StatusBanners state={pwaState} onRetry={() => void checkSession()} />
+        {signedIn === false && <SignIn error={error} offline={offline} onSignedIn={() => void checkSession()} />}
+        {signedIn && where.page === 'home' && <Home offline={offline} pwaState={pwaState} initialDevices={bootDevices} bootReady={bootReady} />}
+        <Suspense fallback={null}>
+          {signedIn && where.page === 'setup' && <Setup key="setup" offline={offline} />}
+          {signedIn && where.page === 'wifi' && <Setup key={`wifi-${where.id}`} deviceId={where.id} offline={offline} />}
+          {signedIn && where.page === 'device' && <DevicePage id={where.id} offline={offline} />}
+        </Suspense>
+      </div>
       )}
-      <section aria-label="Reply" className="transcript">
-        <h2>Slate</h2>
-        <p aria-live="polite">{reply || 'Slate’s reply will appear here.'}</p>
-      </section>
-      <section aria-label="Transcript" className="transcript">
-        <h2>Transcript</h2>
-        <p aria-live="polite" aria-atomic="true">
-          {transcript || (final ? 'No speech detected. Try again.' : 'Your words will appear here.')}
-        </p>
-      </section>
     </main>
   )
 }
