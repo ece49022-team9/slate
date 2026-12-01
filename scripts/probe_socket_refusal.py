@@ -271,6 +271,8 @@ async def round_trips(base: str, owner: Owner, count: int) -> dict:
     token, device_id = await owner.link(hardware_id())
     timings: list[float] = []
     audio_frames = 0
+    opened = time.monotonic()
+    ended: dict = {}
     try:
         async with connect(
             socket_address(base),
@@ -281,29 +283,36 @@ async def round_trips(base: str, owner: Owner, count: int) -> dict:
         ) as socket:
             await socket.send(HELLO)
             await asyncio.wait_for(socket.recv(), 10)
-            for _ in range(count):
-                for _ in range(5):
-                    await socket.send(b"\x00" * 640)
-                    audio_frames += 1
-                started = time.perf_counter()
-                await socket.send(json.dumps({"type": "approve"}))
-                while True:
-                    reply = json.loads(await asyncio.wait_for(socket.recv(), 10))
-                    if reply.get("type") == "error":
-                        break
-                timings.append((time.perf_counter() - started) * 1000)
-            await socket.close(1000, "probe done")
-            closed = socket.close_code
+            try:
+                for _ in range(count):
+                    for _ in range(5):
+                        await socket.send(b"\x00" * 640)
+                        audio_frames += 1
+                    started = time.perf_counter()
+                    await socket.send(json.dumps({"type": "approve"}))
+                    while True:
+                        reply = json.loads(await asyncio.wait_for(socket.recv(), 10))
+                        if reply.get("type") == "error":
+                            break
+                    timings.append((time.perf_counter() - started) * 1000)
+                await socket.close(1000, "probe done")
+                ended = {"close_code": socket.close_code}
+            except (ConnectionClosed, TimeoutError) as error:
+                ended = {"dropped": f"{type(error).__name__}: {error}"}
     finally:
         await owner.forget(device_id)
     timings.sort()
     return {
         "count": len(timings),
+        "asked": count,
+        "seconds": round(time.monotonic() - opened, 1),
         "audio_frames_sent": audio_frames,
-        "p50_ms": round(statistics.median(timings), 1),
-        "p95_ms": round(timings[int(len(timings) * 0.95) - 1], 1),
-        "max_ms": round(timings[-1], 1),
-        "close_code": closed,
+        "p50_ms": round(statistics.median(timings), 1) if timings else None,
+        "p95_ms": round(timings[max(int(len(timings) * 0.95) - 1, 0)], 1)
+        if timings
+        else None,
+        "max_ms": round(timings[-1], 1) if timings else None,
+        **ended,
     }
 
 
@@ -315,8 +324,10 @@ async def run(arguments: argparse.Namespace) -> tuple[list[Outcome], dict | None
     try:
         if owner is not None:
             await owner.sign_in()
-        outcomes = await suite("device", base, owner, None)
-        outcomes += await suite("browser", base, owner, "deflate")
+        outcomes = []
+        if not arguments.only_round_trips:
+            outcomes = await suite("device", base, owner, None)
+            outcomes += await suite("browser", base, owner, "deflate")
         if owner is not None and arguments.round_trips:
             latency = await round_trips(base, owner, arguments.round_trips)
     finally:
@@ -331,6 +342,7 @@ def main() -> None:
     )
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--round-trips", type=int, default=0)
+    parser.add_argument("--only-round-trips", action="store_true")
     arguments = parser.parse_args()
     outcomes, latency = asyncio.run(run(arguments))
     record = {
@@ -350,7 +362,8 @@ def main() -> None:
         )
     if latency is not None:
         print(f"round trips through the relay: {latency}")
-    sys.exit(0 if all(outcome.passed for outcome in outcomes) else 1)
+    complete = latency is None or latency["count"] == latency["asked"]
+    sys.exit(0 if complete and all(outcome.passed for outcome in outcomes) else 1)
 
 
 if __name__ == "__main__":
