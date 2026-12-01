@@ -25,7 +25,7 @@ from slate.screen.cards import verdict
 from slate.tasks import speech
 from slate.tasks.judge import RunTrace, judge
 from slate.tasks.ledger import LedgerError, MootError
-from slate.tasks.service import Delivery, Scope, Tasks
+from slate.tasks.service import Delivery, Scope, Tasks, slot_home
 from slate.time_zone import device_time_zone
 from slate.voice.audio import SAMPLE_BYTES, SAMPLE_RATE
 from slate.voice.client import (
@@ -190,6 +190,9 @@ class VoiceSession:
             logger.error("Session task failed", exc_info=error)
 
     async def serve(self) -> None:
+        if self.closed:
+            logger.info("Device %s was replaced before it started", self.id)
+            return
         for name, backend in speech_backends().items():
             self.spawn(keep_warm(name, backend, self.speech_wanted))
         self.tasks.connect(self)
@@ -366,7 +369,7 @@ class VoiceSession:
             if not all(isinstance(each, str) for each in (request_id, run_id, choice)):
                 raise TypeError("Approvals name the run, the request and the choice")
             await self.tasks.decide(
-                request_id, run_id, choice, "device", self.device_id
+                request_id, run_id, choice, "device", slot_home(self.device_id)
             )
         except MootError as error:
             logger.warning("Approval %s was moot: %s", message.get("request_id"), error)
@@ -922,7 +925,9 @@ class VoiceSession:
             self.reports.pop(next(iter(self.reports)))
 
     async def live_approve(self, run_id: str, request_id: str, choice: str) -> None:
-        await self.tasks.decide(request_id, run_id, choice, "live call", self.device_id)
+        await self.tasks.decide(
+            request_id, run_id, choice, "live call", slot_home(self.device_id)
+        )
 
     async def handoff(self, request: str, progress: Progress) -> tuple[str, dict]:
         turn = Turn()
@@ -1165,7 +1170,10 @@ class VoiceSessions:
         return session
 
     def open(self) -> list[VoiceSession]:
-        return [session for session in self.sessions.values() if not session.closed]
+        for device_id, session in list(self.sessions.items()):
+            if session.closed:
+                del self.sessions[device_id]
+        return list(self.sessions.values())
 
     def newest(self) -> VoiceSession | None:
         found = self.open()
@@ -1223,3 +1231,5 @@ class VoiceSessions:
     async def close(self) -> None:
         for session in list(self.sessions.values()):
             await session.close()
+        if self.closing:
+            await asyncio.wait(self.closing, timeout=REPLACED_CLOSE_SECONDS)
