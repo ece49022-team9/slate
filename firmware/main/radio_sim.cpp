@@ -41,7 +41,11 @@ static void fail_again(void*) {
 
 static void network_event(void*, esp_event_base_t base, int32_t event, void*) {
   if (joined.load() < 0) return;
-  if (base == IP_EVENT && event == IP_EVENT_ETH_GOT_IP) {
+  char address[16];
+  bool addressed = (base == IP_EVENT && event == IP_EVENT_ETH_GOT_IP) ||
+                   (base == ETH_EVENT && event == ETHERNET_EVENT_CONNECTED &&
+                    ethernet_address(address, sizeof(address)));
+  if (addressed) {
     if (!up.exchange(true) && listener) listener(RadioEvent::UP, 0);
   } else if (base == ETH_EVENT && (event == ETHERNET_EVENT_DISCONNECTED || event == ETHERNET_EVENT_STOP)) {
     if (up.exchange(false) && listener) listener(RadioEvent::DOWN, 8);
