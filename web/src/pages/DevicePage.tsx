@@ -29,6 +29,10 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
     return () => { live = false; clearInterval(timer) }
   }, [id, offline])
 
+  useEffect(() => {
+    if (device?.name) document.title = device.name
+  }, [device?.name])
+
   if (!device) {
     if (error) return <><h1>This Slate isn’t on your account</h1><p className="error" role="alert">{error}</p></>
     if (offline) return <><h1>Slate unavailable offline</h1><p className="quiet">Reconnect to the internet to load this Slate.</p></>

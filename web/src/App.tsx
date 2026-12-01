@@ -57,12 +57,19 @@ export default function App() {
   const checkSession = useCallback(async () => {
     const invite = new URLSearchParams(location.hash.replace(/^#/, '')).get('invite')
     if (invite) {
-      history.replaceState(null, '', `${location.pathname}${location.search}#/`)
-      setWhere({ page: 'home' })
       try {
         await api.signIn(invite)
+        history.replaceState(null, '', `${location.pathname}${location.search}#/`)
+        setWhere({ page: 'home' })
         setError('')
       } catch (failure) {
+        if (failure instanceof NetworkError) {
+          setError('No internet connection. Your setup link is still ready; tap Retry once back online.')
+          setSignedIn(readCachedSignedIn())
+          return
+        }
+        history.replaceState(null, '', `${location.pathname}${location.search}#/`)
+        setWhere({ page: 'home' })
         setError(`That setup link didn’t work: ${(failure as Error).message}`)
       }
     }

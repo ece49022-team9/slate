@@ -114,11 +114,11 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
     return () => { live = false; clearTimeout(timer) }
   }, [phase, device, wifiOnly])
 
-  const startHotspot = useCallback(async () => {
+  const startHotspot = useCallback(async (alreadyReopened = false) => {
     setError('')
     setCopied(false)
     if (wifiOnly) {
-      sawOffline.current = !device?.online
+      sawOffline.current = alreadyReopened || !device?.online
       setPhase({ name: 'hotspot', waitingSince: Date.now() })
       return
     }
@@ -171,8 +171,20 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
       }
       if (live) timer = setTimeout(poll, 2000)
     }
+    const wake = () => {
+      if (!live || document.visibilityState === 'hidden') return
+      clearTimeout(timer)
+      void poll()
+    }
     timer = setTimeout(poll, 1200)
-    return () => { live = false; clearTimeout(timer) }
+    document.addEventListener('visibilitychange', wake)
+    window.addEventListener('online', wake)
+    return () => {
+      live = false
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', wake)
+      window.removeEventListener('online', wake)
+    }
   }, [phase, wifiOnly, deviceId])
 
   const copyBundle = async (text: string) => {
@@ -180,7 +192,22 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
       await navigator.clipboard.writeText(text)
       setCopied(true)
       setTimeout(() => setCopied(false), 3000)
+      return
     } catch {
+      const box = document.createElement('textarea')
+      box.value = text
+      box.setAttribute('readonly', '')
+      box.style.position = 'fixed'
+      box.style.opacity = '0'
+      document.body.appendChild(box)
+      box.select()
+      const ok = document.execCommand('copy')
+      document.body.removeChild(box)
+      if (ok) {
+        setCopied(true)
+        setTimeout(() => setCopied(false), 3000)
+        return
+      }
       setError('Could not copy automatically. Select the code below and copy it.')
     }
   }
@@ -302,12 +329,23 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
     if (!device) return
     setError('')
     setPhase({ name: 'reopening' })
+    let reopened = false
     try {
-      if (device.online) await api.reopenSetup(device.id)
+      if (device.online) {
+        await api.reopenSetup(device.id)
+        reopened = true
+      }
     } catch (failure) {
       setError((failure as Error).message)
     }
-    setTimeout(() => setPhase(current => current.name === 'reopening' ? { name: 'connect' } : current), !device.online ? 0 : device.hardware_id === demoSlate.hardwareId ? 1500 : 9000)
+    const hotspotOnly = abilities ? !abilities.bluetooth && !abilities.serial && !bridgeUrl() : false
+    setTimeout(() => {
+      if (reopened && hotspotOnly) {
+        void startHotspot(true)
+        return
+      }
+      setPhase(current => current.name === 'reopening' ? { name: 'connect' } : current)
+    }, !device.online ? 0 : device.hardware_id === demoSlate.hardwareId ? 1500 : 9000)
   }
 
   const join = async (choice: Choice) => {
@@ -397,6 +435,25 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
           </ol>
           <p className="hint" style={{ marginTop: '1rem' }}>If the setup page does not pop up automatically, open <strong>http://192.168.4.1</strong> in {abilities?.ios ? 'Safari' : 'your browser'}.</p>
           <div className="actions">
+            {wifiOnly && deviceId && (
+              <button
+                type="button"
+                className="pill solid"
+                disabled={offline}
+                onClick={async () => {
+                  try {
+                    const found = await api.device(deviceId)
+                    setDevice(found)
+                    if (found.online) setPhase({ name: 'finished' })
+                    else setError(`${found.name} is still connecting to Wi-Fi. Wait a moment and check again.`)
+                  } catch (failure) {
+                    setError((failure as Error).message)
+                  }
+                }}
+              >
+                Check if Slate is online
+              </button>
+            )}
             <button
               type="button"
               className="pill"
