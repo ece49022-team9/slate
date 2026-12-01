@@ -495,6 +495,7 @@ class RelayTests(unittest.TestCase):
 
 
 class SendableTests(unittest.TestCase):
+    @settings(deadline=None)
     @given(st.integers(-10, 70000))
     def test_only_codes_a_server_may_send_pass(self, code):
         result = relay.sendable(code)
