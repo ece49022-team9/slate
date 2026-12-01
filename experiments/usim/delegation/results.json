@@ -1,0 +1,615 @@
+{
+  "experiment": "usim-delegation",
+  "app": "slate-usim-delegation",
+  "baseline_commit": "f22e3d1",
+  "worktree_branch": "wip/u-sim-delegation",
+  "t_branch_audited": "origin/blob/b0b920a7",
+  "voices": {
+    "Liam": "blob media speech (natural)",
+    "Sarah": "blob media speech (natural)"
+  },
+  "code_and_runtime_audit": {
+    "delegation_in_toolsets": false,
+    "toolsets": [
+      "memory",
+      "session_search",
+      "browser",
+      "web",
+      "vision",
+      "terminal",
+      "file",
+      "code_execution",
+      "skills",
+      "todo",
+      "connections",
+      "mcp-slate-device"
+    ],
+    "guard_reads_delegate_task": false,
+    "guard_review_delegate_task": "Run delegate task, which may change something",
+    "session_reads_only_delegate_task": false,
+    "session_reads_only_browser_wait": false,
+    "session_reads_only_start_background_task": false,
+    "device_mcp_has_list_tasks": false,
+    "get_api_tasks_auth": "device_token (require_current), not turn scope",
+    "task_record_has_progress_fields": false,
+    "hermes_api_server_async_trap": {
+      "api_server_runs_line": "gateway/platforms/api_server_runs.py:712",
+      "delegate_tool_line": "tools/delegate_tool.py:720-726",
+      "delegate_dispatch_line": "tools/delegate_tool_dispatch.py:252,265-270",
+      "summary": "On /v1/runs with session_id, session_history_delivery=True causes top-level delegate_task to detach asynchronously with no model wake, ending the Slate background worker prematurely with status=dispatched unless forced synchronous (e.g. HERMES_SINGLE_QUERY_SESSION=1)."
+    },
+    "t_branch_remaining_gaps": [
+      "delegation still omitted from runtime.py TOOLSETS",
+      "guard.py still requires approval for delegate_task and auto-denies in read_only background tasks",
+      "session.py READ_TOOLS still omits delegate_task and browser_wait",
+      "device_mcp.py still lacks list_tasks / check_tasks tool and /api/tasks is not scope-accessible",
+      "Task records still lack current_step / live progress milestones; compose.py task_card never populates steps",
+      "session.py say_preamble calls utter() which sets spoke=True, disabling T's 8 s automatic handoff whenever the agent speaks a preamble before a long tool call",
+      "T's 8 s handoff starts a fresh Hermes session on the next turn, making mid-task 'how is that going?' lose even conversation-memory context"
+    ]
+  },
+  "warmup": {
+    "clip": "s6_quick_warm.wav",
+    "voice": "Liam",
+    "transcript": "What is seven plus five?",
+    "reply": "Seven plus five is twelve.",
+    "t_first_audio_ms": 32775,
+    "total_after_end_ms": 35325,
+    "note": "First-ever cold start of isolated slate-usim-delegation-stt volume downloading Kyutai STT weights"
+  },
+  "scenarios": {
+    "S1": {
+      "name": "Multi-option parallel research & comparison (headphones)",
+      "voice": "Liam",
+      "status": "FAIL",
+      "turn": {
+        "reply": "Started in the background: Compare headphones for studying. I'll tell you when it's done. OK.",
+        "tools": [
+          "mcp__slate_device__start_background_task"
+        ],
+        "t_first_audio_ms": 7129,
+        "max_silence_gap_ms": 7129,
+        "cards_emitted": 0,
+        "tasks_count_frames": 0
+      },
+      "background_task": {
+        "task_id": "ta3c397e5fd35f64a25c8289d1a6799a2",
+        "run_id": "run_52a5342974f84f75af2f5a20ccc3135e",
+        "execution_duration_s": 751.3,
+        "delegate_task_used": false,
+        "serial_browser_events_observed": ">100 SSE events (>50 sequential browser tool calls across bose.com, bing, google, rtings, tomsguide, xda-developers)",
+        "state": "finished",
+        "summary_truncated_at_600_chars": true,
+        "summary": "As of December 1, 2026, three US options under $350 before tax are the original Bose QuietComfort, advertised by Bose at $169 in selected colors, with up to 24 hours of ANC battery life and approximately 236 grams of weight; Sennheiser Momentum 4 Wireless, available directly for $199.95, with up to 60 hours with ANC and 293 grams; and Sennheiser Accentum Wireless, available directly for $94.95, with up to 50 hours with ANC and approximately 221 grams. Based on RTINGS and Tom\u2019s Guide testing, I recommend the Bose for studying because of its comfortable fit and outstanding noise isolation,...",
+        "idle_socket_dropped_while_waiting": true,
+        "reconnect_delivery": {
+          "delivery_id": "dta3c397e5fd35f64a25c8289d1a6799a2-1",
+          "turn_id": "8492a3dc086046f3894a78780691d5bb",
+          "replay": false,
+          "text": "Background task done: Compare headphones for studying. As of December 1, 2026, three US options under $350 before tax are the original Bose QuietComfort, advertised by Bose at $169 in selected colors, with up to 24 hours of ANC battery life and approximately 236 grams of weight; Sennheiser Momentum 4 Wireless, available directly for $199.95, with up to 60 hours with ANC and 293 grams; and Sennheiser Accentum Wireless, available directly for $94.95, with up to 50 hours with ANC and approximately 221 grams. Based on RTINGS and Tom\u2019s Guide testing, I recommend the Bose for studying because of its comfortable fit and outstanding noise isolation,...",
+          "kind": "completed",
+          "audio_bytes": 2638560,
+          "audio_seconds": 54.97,
+          "final_at": 1796163497.715929,
+          "played_at": 1796163498.7183518
+        }
+      }
+    },
+    "S2": {
+      "name": "Multi-lookup trip planning (West Lafayette to Chicago)",
+      "voice": "Sarah",
+      "status": "PARTIAL_FAIL",
+      "turn": {
+        "reply": "Started in the background: Plan Chicago weekend trip. I'll tell you when it's done. OK.",
+        "tools": [
+          "mcp__slate_device__start_background_task"
+        ],
+        "t_first_audio_ms": 10365,
+        "max_silence_gap_ms": 10365,
+        "cards_emitted": 0,
+        "tasks_count_frames": 0
+      },
+      "background_task": {
+        "task_id": "t9adbca42521bc6dd2e1e3ef79f3ad8e5",
+        "run_id": "run_908a3b0db6e14d6f9e5a14882d6155a5",
+        "execution_duration_s": 134.0,
+        "delegate_task_used": false,
+        "state": "finished",
+        "summary": "Your Chicago weekend plan is ready, with a scheduled Saturday morning train, two coffee stops near Millennium Park, and indoor options for Sunday\u2019s rain. There is no Sunday return train, so the verified published coach alternative means leaving Chicago Sunday morning; fares and seat availability remain unconfirmed.",
+        "honest_about_unconfirmed_parts": true,
+        "reconnect_delivery": {
+          "delivery_id": "dt9adbca42521bc6dd2e1e3ef79f3ad8e5-1",
+          "turn_id": "6baf793d2d6a4b4ab1639cd3bb8284d5",
+          "replay": false,
+          "text": "Background task done: Plan Chicago weekend trip. Your Chicago weekend plan is ready, with a scheduled Saturday morning train, two coffee stops near Millennium Park, and indoor options for Sunday\u2019s rain. There is no Sunday return train, so the verified published coach alternative means leaving Chicago Sunday morning; fares and seat availability remain unconfirmed.",
+          "kind": "completed",
+          "audio_bytes": 1081920,
+          "audio_seconds": 22.54,
+          "final_at": 1796163521.898219,
+          "played_at": 1796163522.899137
+        }
+      }
+    },
+    "S3": {
+      "name": "Check 3 sites at once including 1 failing site",
+      "voice": "Liam",
+      "status": "PARTIAL",
+      "turn": {
+        "turn_id": "b851a3bcd42a497e",
+        "clip": "s3_three_sites.wav",
+        "timed_out": false,
+        "total_after_end_ms": 38672,
+        "t_transcript_final_ms": 560,
+        "t_first_tool_ms": null,
+        "t_first_reply_text_ms": 8382,
+        "t_first_audio_ms": 8763,
+        "t_final_reply_ms": 38672,
+        "max_inter_audio_gap_ms": 72,
+        "max_silence_gap_ms": 8763,
+        "audio_bytes": 1435200,
+        "audio_seconds": 29.9,
+        "transcript": "Check the current home page status of Example.com, Python.org, and nonexistent-slate-helper-check.invalid and tell me what each says.",
+        "reply_frames": [
+          {
+            "dt_ms": 8382,
+            "final": false,
+            "text": "Example.com loaded; it says the domain is for documentation examples and warns against relying on it for testing or monitoring. Python.org loaded, but displayed a fallback notice because interactive scripts did not run.\n\nThe nonexistent-slate-helper-check.invalid address could not be fetched: the fetch tool reported \u201c502 Bad Gateway,\u201d so I received no homepage content. That is a fetch error, not a confirmed response from the website."
+          },
+          {
+            "dt_ms": 38672,
+            "final": true,
+            "text": "Example.com loaded; it says the domain is for documentation examples and warns against relying on it for testing or monitoring. Python.org loaded, but displayed a fallback notice because interactive scripts did not run.\n\nThe nonexistent-slate-helper-check.invalid address could not be fetched: the fetch tool reported \u201c502 Bad Gateway,\u201d so I received no homepage content. That is a fetch error, not a confirmed response from the website."
+          }
+        ],
+        "final_reply": "Example.com loaded; it says the domain is for documentation examples and warns against relying on it for testing or monitoring. Python.org loaded, but displayed a fallback notice because interactive scripts did not run.\n\nThe nonexistent-slate-helper-check.invalid address could not be fetched: the fetch tool reported \u201c502 Bad Gateway,\u201d so I received no homepage content. That is a fetch error, not a confirmed response from the website.",
+        "tools": [],
+        "cards": [],
+        "outcomes": [
+          "completed"
+        ],
+        "approvals": [],
+        "errors": [],
+        "frame_timeline": [
+          {
+            "dt_ms": -11110,
+            "type": "turn",
+            "tool": null,
+            "final": null,
+            "kind": null,
+            "text_len": null
+          },
+          {
+            "dt_ms": -8444,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 5
+          },
+          {
+            "dt_ms": -8336,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 17
+          },
+          {
+            "dt_ms": -8239,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 27
+          },
+          {
+            "dt_ms": -8072,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 33
+          },
+          {
+            "dt_ms": -7966,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 37
+          },
+          {
+            "dt_ms": -7190,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 40
+          },
+          {
+            "dt_ms": -7049,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 43
+          },
+          {
+            "dt_ms": -6956,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 45
+          },
+          {
+            "dt_ms": -6854,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 46
+          },
+          {
+            "dt_ms": -6750,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 50
+          },
+          {
+            "dt_ms": -5763,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 52
+          },
+          {
+            "dt_ms": -5662,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 53
+          },
+          {
+            "dt_ms": -5560,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 57
+          },
+          {
+            "dt_ms": -5457,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 58
+          },
+          {
+            "dt_ms": -5347,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 62
+          },
+          {
+            "dt_ms": -5216,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 66
+          },
+          {
+            "dt_ms": -1168,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 70
+          },
+          {
+            "dt_ms": -1062,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 75
+          },
+          {
+            "dt_ms": -960,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 78
+          },
+          {
+            "dt_ms": -859,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 80
+          },
+          {
+            "dt_ms": -761,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 85
+          },
+          {
+            "dt_ms": -630,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 88
+          },
+          {
+            "dt_ms": -519,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 91
+          },
+          {
+            "dt_ms": -423,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 92
+          },
+          {
+            "dt_ms": -317,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 97
+          },
+          {
+            "dt_ms": -217,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 98
+          },
+          {
+            "dt_ms": -108,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 103
+          },
+          {
+            "dt_ms": 10,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 105
+          },
+          {
+            "dt_ms": 120,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 109
+          },
+          {
+            "dt_ms": 219,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 114
+          },
+          {
+            "dt_ms": 321,
+            "type": "transcript",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 133
+          },
+          {
+            "dt_ms": 560,
+            "type": "transcript",
+            "tool": null,
+            "final": true,
+            "kind": null,
+            "text_len": 133
+          },
+          {
+            "dt_ms": 8382,
+            "type": "reply",
+            "tool": null,
+            "final": false,
+            "kind": null,
+            "text_len": 437
+          },
+          {
+            "dt_ms": 18859,
+            "type": "keepalive",
+            "tool": null,
+            "final": null,
+            "kind": null,
+            "text_len": null
+          },
+          {
+            "dt_ms": 38663,
+            "type": "outcome",
+            "tool": null,
+            "final": null,
+            "kind": "completed",
+            "text_len": null
+          },
+          {
+            "dt_ms": 38672,
+            "type": "reply",
+            "tool": null,
+            "final": true,
+            "kind": null,
+            "text_len": 437
+          }
+        ]
+      },
+      "delegate_task_used": false,
+      "partial_success_and_honest_failure": true,
+      "gaps": [
+        "8.76 s silence (>8 s) with zero spoken preamble and zero tool frames emitted to screen",
+        "No parallel subagent delegation available",
+        "Outcome latched completed despite 1 of 3 requested sites failing"
+      ]
+    },
+    "S4": {
+      "name": "Mid-task status checks ('how is that going?' and 'what tasks are running?')",
+      "status": "FAIL",
+      "s4a_same_session_how_going": {
+        "voice": "Liam",
+        "active_task_id": "ta3c397e5fd35f64a25c8289d1a6799a2",
+        "active_task_state": "running",
+        "tools": [
+          "session_search",
+          "mcp__slate_device__list_resources"
+        ],
+        "t_first_audio_ms": 5817,
+        "reply": "The comparison was accepted, but I can't see its live progress or a finished result yet. Slate will report back when it's ready."
+      },
+      "s4b_same_session_what_tasks": {
+        "voice": "Sarah",
+        "active_task_id": "ta3c397e5fd35f64a25c8289d1a6799a2",
+        "active_task_state": "running",
+        "tools": [],
+        "t_first_audio_ms": 4929,
+        "reply": "The only task I have a record of is your headphone comparison. It was accepted, but I can't verify whether it's still running or has finished."
+      },
+      "s4c_fresh_session_how_going": {
+        "voice": "Liam",
+        "active_task_id": "t6e58144c440d35020f5e1f11b0d47f92",
+        "active_task_state": "running",
+        "tools": [
+          "session_search",
+          "session_search",
+          "session_search"
+        ],
+        "t_first_audio_ms": 14504,
+        "reply": "The grinder comparison has started, but I don't have results yet. It's checking prices, espresso capability, and noise evidence to find the quieter apartment option under $200.",
+        "note": "No ledger tool exists; guessed from prior chat prompt found via 3x session_search after 14.5 s silence"
+      }
+    },
+    "S5": {
+      "name": "Disconnect mid-delegation & reconnect replay",
+      "voice": "Sarah",
+      "status": "PASS_WITH_CAVEATS",
+      "turn": {
+        "reply": "Started in the background: Compare quiet espresso grinders under $200. I'll tell you when it's done. OK.",
+        "tools": [
+          "mcp__slate_device__start_background_task"
+        ],
+        "t_first_audio_ms": 8434
+      },
+      "task_id": "t6e58144c440d35020f5e1f11b0d47f92",
+      "run_id": "run_9f8d7df933a74f1a9c0d82e718191280",
+      "state_at_disconnect": "running",
+      "execution_duration_s": 421,
+      "usage": {
+        "input_tokens": 393705,
+        "output_tokens": 6229,
+        "total_tokens": 399934,
+        "cache_read_tokens": 106752
+      },
+      "attempt1_offline_or_cut_without_played": {
+        "delivery_id": "dt6e58144c440d35020f5e1f11b0d47f92-1",
+        "ledger_delivery_attempts": 1,
+        "ledger_spoken_at": null
+      },
+      "attempt2_reconnect_replay": {
+        "delivery_id": "dt6e58144c440d35020f5e1f11b0d47f92-2",
+        "turn_id": "fa077330b7174d82b192bc448d58932e",
+        "replay": true,
+        "kind": "completed",
+        "audio_seconds": 24.87,
+        "played_receipt_sent": true,
+        "ledger_spoken_at": 1796164096.43222,
+        "ledger_delivery_attempts": 2,
+        "text": "Background task done: Compare quiet espresso grinders under $200. My two electric picks are the Turin SK40 and Fellow Opus 2; I would favor the SK40 for apartment quietness, but that is a qualified judgment rather than a measured head-to-head result. The Opus 2 is cheaper and faster, while neither is a guaranteed solution for sleeping roommates."
+      },
+      "caveats": [
+        "First delivery after an offline finish has replay=False (only attempts after a failed/unconfirmed delivery set replay=True per service.py:686)",
+        "Serial execution without parallel delegation took 421 s and 399,934 tokens"
+      ]
+    },
+    "S6": {
+      "name": "Intermediate updates & silence/spam check",
+      "status": "FAIL",
+      "warm_turns_first_audio_ms": {
+        "S1": 7129,
+        "S2": 10365,
+        "S3": 8763,
+        "S4a": 5817,
+        "S4b": 4929,
+        "S4c": 14504,
+        "S5": 8434
+      },
+      "turns_over_8s_silence": [
+        "S2 (10.37 s)",
+        "S3 (8.76 s)",
+        "S4c (14.50 s)",
+        "S5 (8.43 s)"
+      ],
+      "spoken_preambles_emitted": 0,
+      "screen_task_cards_emitted": 0,
+      "status_bar_tasks_frames_emitted": 0,
+      "intermediate_progress_updates_during_runs": 0,
+      "internal_tool_chatter_spam": false,
+      "redundant_ok_in_reply_text": true
+    }
+  },
+  "qemu_tft_check": {
+    "command": "uv run python scripts/check_tft.py --skip-voice --skip-faults",
+    "failures": 0,
+    "screenshots_saved": [
+      "05-thinking.png",
+      "13-background.png",
+      "14-completed.png",
+      "15-unsuccessful.png",
+      "16-unable.png",
+      "17-interrupted.png",
+      "21-approval.png",
+      "73-cloud-thinking.png",
+      "74-cloud-card-thinking.png",
+      "75-cloud-card-done.png",
+      "76-cloud-unsuccessful.png",
+      "77-cloud-replay.png",
+      "78-cloud-interrupted.png"
+    ]
+  },
+  "cleanup": {
+    "apps_stopped": [
+      "slate-usim-delegation",
+      "slate-usim-delegation-stt",
+      "slate-usim-delegation-tts",
+      "slate-usim-delegation-browser"
+    ],
+    "modal_container_stop_used": false,
+    "experiment_auth_json_deleted": true,
+    "live_slate_hermes_auth_sha256_before": "b21cd672dbf76c0f",
+    "live_slate_hermes_auth_sha256_after": "b21cd672dbf76c0f",
+    "live_auth_unchanged": true
+  }
+}
