@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from './api.ts'
+import { demoSlate } from './setup/demo.ts'
 import { DevicePage } from './pages/DevicePage.tsx'
 import { Home } from './pages/Home.tsx'
 import { Setup } from './pages/Setup.tsx'
@@ -40,7 +41,9 @@ export default function App() {
           setError(`That setup link didn’t work: ${(failure as Error).message}`)
         }
       }
-      setSignedIn((await api.owner()).signed_in)
+      const owner = (await api.owner()).signed_in
+      setSignedIn(owner)
+      if (owner && demoSlate.token && demoSlate.origin === location.origin) demoSlate.goOnline()
     }
     check().catch(failure => {
       setError(`Can’t reach your Slate service: ${(failure as Error).message}`)

@@ -59,9 +59,6 @@ export function DevicePage({ id }: { id: string }) {
       <p>Move Slate to a new network or add another one, such as your phone’s hotspot. Slate remembers up to four and joins whichever is in range.</p>
       <div className="actions"><button className="quiet" onClick={() => { location.hash = `#/device/${device.id}/wifi` }}>Change or add Wi-Fi</button></div>
 
-      <h2>Talk</h2>
-      <p>Hold Slate’s button and ask. To try Slate from this computer instead, use Talk at the top.</p>
-
       <h2>Remove from your account</h2>
       <p>Slate stops working with your account at once. If it’s online, it also forgets its key and waits to be set up again. Its Wi-Fi stays saved.</p>
       {confirming ? (

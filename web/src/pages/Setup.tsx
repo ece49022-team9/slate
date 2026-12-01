@@ -66,8 +66,13 @@ export function Setup({ deviceId }: { deviceId?: string }) {
 
   useEffect(() => { void support().then(setAbilities) }, [])
   useEffect(() => {
-    if (deviceId) void api.device(deviceId).then(setDevice).catch(failure => setError(String(failure.message)))
-  }, [deviceId])
+    if (!deviceId || phase.name !== 'connect') return
+    let live = true
+    const load = () => api.device(deviceId).then(found => live && setDevice(found)).catch(failure => live && setError(String(failure.message)))
+    void load()
+    const timer = setInterval(load, 3000)
+    return () => { live = false; clearInterval(timer) }
+  }, [deviceId, phase.name])
   useEffect(() => () => { void link.current?.close() }, [])
 
   useEffect(() => {
@@ -153,7 +158,7 @@ export function Setup({ deviceId }: { deviceId?: string }) {
     } catch (failure) {
       setError((failure as Error).message)
     }
-    setTimeout(() => setPhase(current => current.name === 'reopening' ? { name: 'connect' } : current), device.online ? 9000 : 0)
+    setTimeout(() => setPhase(current => current.name === 'reopening' ? { name: 'connect' } : current), !device.online ? 0 : device.hardware_id === demoSlate.hardwareId ? 1500 : 9000)
   }
 
   const join = async (choice: Choice) => {
@@ -246,7 +251,7 @@ export function Setup({ deviceId }: { deviceId?: string }) {
           <h1>{phase.network} wants a sign-in page</h1>
           <p>Hotel, café and some campus networks ask you to sign in on a web page first. Slate has no browser, so it can’t.</p>
           {hello?.mac && <p>If the network lets you register a device, use Slate’s Wi-Fi address: <span className="mono">{hello.mac}</span></p>}
-          <div className="actions"><button className="primary" onClick={() => setPhase({ name: 'connect' })}>Pick another network</button></div>
+          <div className="actions"><button className="primary" onClick={() => setPhase(active && !active.closed ? { name: 'wifi' } : { name: 'connect' })}>Pick another network</button></div>
         </>
       )}
       {phase.name === 'hello' && device && <FirstTurn device={device} onDone={() => setPhase({ name: 'finished' })} />}

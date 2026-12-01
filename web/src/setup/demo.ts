@@ -178,7 +178,11 @@ export class DemoTransport implements Transport {
     slate.saved = [{ ssid, enterprise: !!identity }, ...slate.saved.filter(entry => !sameBytes(entry.ssid, ssid))].slice(0, 4)
     this.say('joined 192.168.1.42')
     await sleep(700)
-    this.say(network.portal ? 'error portal' : 'online')
+    if (network.portal) {
+      this.say('error portal')
+      return
+    }
+    this.say('online')
     if (slate.token) await this.finish()
   }
 

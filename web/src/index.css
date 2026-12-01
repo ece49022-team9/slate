@@ -142,3 +142,4 @@ section { margin: 1.75rem 0; }
 .hint { font-size: 0.85rem; color: var(--faint); }
 .transcript h2 { margin-top: 0; }
 pre { white-space: pre-wrap; background: var(--raised); padding: 0.75rem; border-radius: 8px; }
+.panel .tabs button[aria-selected='true'] { background: var(--page); }
