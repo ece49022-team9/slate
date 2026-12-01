@@ -29,8 +29,8 @@ export class SerialLink {
   readonly screenErrors: string[] = []
   screen: ScreenFrame | null = null
   screens = 0
-  private buffer = new Uint8Array(0)
-  private text = new Uint8Array(0)
+  private buffer: Uint8Array<ArrayBuffer> = new Uint8Array(0)
+  private text: Uint8Array<ArrayBuffer> = new Uint8Array(0)
   private lineWaiters: LineWaiter[] = []
   private screenWaiters: ScreenWaiter[] = []
   private sendBytes: (data: Uint8Array) => Promise<void> | void
@@ -203,9 +203,7 @@ function nextStop(buffer: Uint8Array): number {
   return buffer.length
 }
 
-function concat(a: Uint8Array, b: Uint8Array): Uint8Array {
-  if (!a.length) return b.slice()
-  if (!b.length) return a
+function concat(a: Uint8Array, b: Uint8Array): Uint8Array<ArrayBuffer> {
   const out = new Uint8Array(a.length + b.length)
   out.set(a, 0)
   out.set(b, a.length)
