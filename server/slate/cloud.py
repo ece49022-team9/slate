@@ -68,7 +68,8 @@ image = (
         "--extra messaging --extra mcp --extra web",
         f"cd {SOURCE} && HERMES_HOME={HOME} uv run --no-sync python -c "
         '"import pm; '
-        "pm.sync_venv(['messaging', 'mcp', 'modal', 'web'], explicit=True)\"",
+        "pm.sync_venv(['messaging', 'mcp', 'modal', 'web', 'parallel-web'], "
+        'explicit=True)"',
         f"HERMES_HOME={HOME} {SOURCE}/.venv/bin/hermes pm install agent-browser",
     )
     .uv_sync(str(ROOT), extra_options="--python 3.12")
@@ -240,6 +241,7 @@ class Slate:
             and (not name.startswith("MODAL_") or name.startswith("MODAL_TOKEN_"))
         }
         env["HERMES_HOME"] = str(runtime.PROFILE)
+        env.update(runtime.search_environment())
         self.processes = [
             subprocess.Popen([*hermes, "gateway", "run", "--replace"], env=env),
             subprocess.Popen([sys.executable, "-m", "slate.browser.modal", "run"]),
@@ -320,6 +322,16 @@ def setup() -> None:
         "OPENAI_API_KEY": os.environ["OPENAI_API_KEY"],
         "GEMINI_API_KEY": os.environ["GEMINI_API_KEY"],
     }
+    search = os.environ.get("SLATE_SEARCH") or settings.get("search", "parallel")
+    if search not in ("parallel", "native"):
+        raise RuntimeError(
+            f"slate.cloud: SEARCH must be parallel or native, not {search!r}"
+        )
+    settings["search"] = search
+    LOCAL.write_text(json.dumps(settings, indent=2))
+    search_key = os.environ.get(runtime.SEARCH_KEY)
+    if search_key and search != "native":
+        values[runtime.SEARCH_KEY] = search_key
     modal.Secret.objects.delete(SECRET, allow_missing=True)
     modal.Secret.objects.create(SECRET, values)
     saved = {entry.path for entry in state.listdir("/", recursive=True)}
@@ -348,6 +360,9 @@ def deploy() -> None:
         LOCAL.write_text(json.dumps(settings, indent=2))
         print("slate.cloud: publishing the service URL to the container secret")
         setup()
+        settings = local_settings() | {
+            key: settings[key] for key in ("url", "agent_url", "dashboard_url")
+        }
         subprocess.run(command, check=True)
     LOCAL.write_text(json.dumps(settings, indent=2))
     print(f"slate.cloud: deployed at {url}")

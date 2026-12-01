@@ -806,6 +806,7 @@ class VoiceSession:
             if kind in ("tool.started", "message.interim"):
                 if streamed.strip() and not held:
                     await stream(streamed, final=True)
+                    preambled = True
                     logger.info(
                         "Turn %s said %d characters before %s",
                         turn.id,

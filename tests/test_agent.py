@@ -1,6 +1,8 @@
 import asyncio
 import importlib.util
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import types
@@ -13,6 +15,7 @@ from unittest.mock import AsyncMock, Mock, patch
 import httpx
 from slate.agent import runtime as agent_runtime
 from slate.agent.agent import INSTRUCTIONS, Agent
+from slate.board import ROOT
 from slate.tasks.service import TASK_INSTRUCTIONS
 from slate.voice.session import Hello, VoiceSession, reads_only, tool_fields
 from slate.voice.turn import Turn
@@ -605,6 +608,64 @@ class AgentRuntimeTests(unittest.TestCase):
         self.assertIs(config["agent"]["execution_guidance"], False)
         self.assertIn("mcp-slate-device", config["platform_toolsets"]["api_server"])
 
+    def test_web_search_goes_through_parallel_only_with_its_key(self):
+        with patch.dict("os.environ", {}, clear=True):
+            untouched = {"agent": {}}
+            agent_runtime.configure_tools(untouched)
+            self.assertNotIn("web", untouched)
+            self.assertEqual(agent_runtime.search_environment(), {})
+        with patch.dict("os.environ", {"PARALLEL_API_KEY": "k"}, clear=True):
+            config = {"web": {"extract_backend": "firecrawl"}}
+            agent_runtime.configure_tools(config)
+            agent_runtime.configure_tools(config)
+            self.assertEqual(
+                config["web"],
+                {
+                    "extract_backend": "firecrawl",
+                    "search_backend": "parallel",
+                    "keyless_rescue": False,
+                },
+            )
+            self.assertEqual(
+                agent_runtime.search_environment(),
+                {"PARALLEL_SEARCH_MODE": "one-shot"},
+            )
+
+    def test_removing_the_search_key_restores_the_default_search(self):
+        with patch.dict("os.environ", {}, clear=True):
+            alone = {"web": {"search_backend": "parallel", "keyless_rescue": False}}
+            agent_runtime.configure_tools(alone)
+            self.assertNotIn("web", alone)
+            shared = {"web": {"search_backend": "parallel", "extract_backend": "exa"}}
+            agent_runtime.configure_tools(shared)
+            self.assertEqual(shared["web"], {"extract_backend": "exa"})
+            chosen = {"web": {"search_backend": "tavily"}}
+            agent_runtime.configure_tools(chosen)
+            self.assertEqual(chosen["web"], {"search_backend": "tavily"})
+
+    def test_the_spoken_preamble_covers_web_search_only_when_hermes_searches(self):
+        script = (
+            "from slate.agent.agent import INSTRUCTIONS; "
+            "start = INSTRUCTIONS.index('When a request needs'); "
+            "print(INSTRUCTIONS[start:start + 120])"
+        )
+        base = {
+            key: value for key, value in os.environ.items() if key != "PARALLEL_API_KEY"
+        }
+        base["PYTHONPATH"] = str(ROOT / "server")
+        seen = {}
+        for name, extra in (("native", {}), ("hermes", {"PARALLEL_API_KEY": "k"})):
+            done = subprocess.run(
+                [sys.executable, "-c", script],
+                capture_output=True,
+                text=True,
+                check=True,
+                env={**base, **extra},
+            )
+            seen[name] = done.stdout
+        self.assertNotIn("look something up", seen["native"])
+        self.assertIn("a tool to look something up", seen["hermes"])
+
     def test_device_mcp_config_preserves_credentials_and_other_servers(self):
         config = {
             "gateway": {"api_server": {"key": "existing-credential"}},
@@ -635,7 +696,8 @@ class AgentRuntimeTests(unittest.TestCase):
         self.assertEqual(config["terminal"], {"backend": "modal"})
         self.assertEqual(config["bot_desktop"], {"placement": "gateway"})
         self.assertEqual(
-            config["plugins"]["enabled"], ["slate-guard", "slate-delegation"]
+            config["plugins"]["enabled"],
+            ["slate-guard", "slate-delegation", "slate-search"],
         )
         self.assertEqual(
             config["delegation"],

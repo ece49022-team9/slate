@@ -18,10 +18,14 @@ PROFILE = Path(os.environ.get("SLATE_HERMES_HOME", ROOT / ".local/hermes-home"))
 CONFIG = ROOT / "experiments/agent.toml"
 GUARD = ROOT / "hermes/slate-guard"
 DELEGATION = ROOT / "hermes/slate-delegation"
+SEARCH_PLUGIN = ROOT / "hermes/slate-search"
 GUARD_HOOK_SECONDS = 600
 HERMES_APPROVAL_SECONDS = 30 * 86400
 BROWSER = ROOT / ".local/browser.json"
 ARCHIVE = ROOT / ".local/hermes-source.tar.gz"
+SEARCH_KEY = "PARALLEL_API_KEY"
+SEARCH_MODE = "one-shot"
+SEARCH_BACKEND = "parallel"
 TOOLSETS = [
     "memory",
     "session_search",
@@ -55,8 +59,30 @@ def command() -> list[str]:
     return ["uv", "tool", "run", "--from", f"uv=={settings()['uv_version']}", "uv"]
 
 
+def searches_through_hermes() -> bool:
+    return bool(os.getenv(SEARCH_KEY))
+
+
+def search_environment() -> dict[str, str]:
+    return {"PARALLEL_SEARCH_MODE": SEARCH_MODE} if searches_through_hermes() else {}
+
+
 def configure_tools(config: dict) -> None:
     config.setdefault("platform_toolsets", {})["api_server"] = list(TOOLSETS)
+    if searches_through_hermes():
+        config["web"] = {
+            **config.get("web", {}),
+            "search_backend": SEARCH_BACKEND,
+            "keyless_rescue": False,
+        }
+    elif config.get("web", {}).get("search_backend") == SEARCH_BACKEND:
+        config["web"] = {
+            key: value
+            for key, value in config["web"].items()
+            if key not in ("search_backend", "keyless_rescue")
+        }
+        if not config["web"]:
+            del config["web"]
     config.setdefault("terminal", {})["backend"] = "modal"
     config.setdefault("bot_desktop", {})["placement"] = "gateway"
     browser = config.setdefault("browser", {})
@@ -67,7 +93,7 @@ def configure_tools(config: dict) -> None:
     plugins = config.setdefault("plugins", {})
     plugins["hook_callback_timeout"] = GUARD_HOOK_SECONDS
     enabled = plugins.setdefault("enabled", [])
-    for plugin in ("slate-guard", "slate-delegation"):
+    for plugin in ("slate-guard", "slate-delegation", "slate-search"):
         if plugin not in enabled:
             enabled.append(plugin)
     config.setdefault("delegation", {}).update(SUBAGENTS)
@@ -112,6 +138,11 @@ def install_guard() -> None:
     shutil.copyfile(GUARD / "plugin.yaml", target / "plugin.yaml")
     shutil.copyfile(GUARD / "__init__.py", target / "__init__.py")
     shutil.copyfile(ROOT / "server/slate/agent/guard.py", target / "policy.py")
+    search = PROFILE / "plugins/slate-search"
+    search.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(SEARCH_PLUGIN / "plugin.yaml", search / "plugin.yaml")
+    shutil.copyfile(SEARCH_PLUGIN / "__init__.py", search / "__init__.py")
+    shutil.copyfile(ROOT / "server/slate/agent/search_cap.py", search / "cap.py")
 
 
 def install_delegation() -> None:
@@ -145,7 +176,7 @@ def write_profile(key: str, host: str = "127.0.0.1") -> None:
 
 
 def environment() -> dict[str, str]:
-    env = dict(os.environ, HERMES_HOME=str(PROFILE))
+    env = dict(os.environ, HERMES_HOME=str(PROFILE), **search_environment())
     env.pop("VIRTUAL_ENV", None)
     if settings()["provider"] == "openai-codex":
         env.pop("OPENAI_API_KEY", None)
@@ -231,7 +262,8 @@ def setup() -> None:
             "--no-sync",
             "python",
             "-c",
-            "import pm; pm.sync_venv(['messaging', 'mcp', 'modal'], explicit=True)",
+            "import pm; pm.sync_venv(['messaging', 'mcp', 'modal', 'parallel-web'], "
+            "explicit=True)",
         ],
         cwd=SOURCE,
         env=environment(),

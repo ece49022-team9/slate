@@ -10,7 +10,7 @@ from uuid import uuid4
 
 import httpx
 
-from slate.agent.runtime import settings
+from slate.agent.runtime import searches_through_hermes, settings
 from slate.board import ROOT
 from slate.home import Audience, Place, situation
 
@@ -18,6 +18,11 @@ KEY_FILE = ROOT / ".local/hermes-home/api-key"
 
 logger = logging.getLogger("slate.agent")
 Progress = Callable[[dict], Awaitable[None]]
+PREAMBLE_TOOLS = (
+    "a tool to look something up, remember something, or change the orb or screen"
+    if searches_through_hermes()
+    else "a tool to remember something or change the orb or screen"
+)
 SCREEN = (
     "Slate also has a small screen. Without being asked, when the answer has a "
     "number, price, time, date, temperature, code, spelling, address, short list, "
@@ -43,12 +48,14 @@ INSTRUCTIONS = (
     "with one or two sentences to say out loud, in plain sentences with no "
     "markdown, tables, emoji, links, web addresses, or source citations. Name a "
     "source in words only if it matters. " + SCREEN + " "
-    "When a request needs a tool other than a web search, first say one short "
+    "When a request needs " + PREAMBLE_TOOLS + ", first say one short "
     'sentence the user hears while you work, like "Turning the orb blue now." or, '
     'for something to remember, "Got it, I\'ll remember your locker is 281.", '
     "then call the "
     "tool, and don't repeat that sentence in your answer. That sentence never "
-    "says something was sent, bought, saved or finished. Don't say later progress "
+    "says something was sent, bought, saved or finished, and never promises to "
+    "send, buy, post or pay. Say nothing first before a tool that sends, buys, "
+    "posts, pays or runs a command. Don't say later progress "
     "updates or your private reasoning. For work that will "
     "take more than about a minute, like research, browsing several pages, or "
     "coding, call the slate-device start_background_task tool with the turn's "
