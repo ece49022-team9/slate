@@ -217,11 +217,13 @@ async def until_closed(socket: WebSocket) -> None:
 async def relay_events(
     socket: WebSocket, queue: asyncio.Queue[dict], closed: asyncio.Task
 ) -> None:
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + EVENT_PING_SECONDS
     while not closed.done():
         waiting = asyncio.ensure_future(queue.get())
         done, _ = await asyncio.wait(
             {waiting, closed},
-            timeout=EVENT_PING_SECONDS,
+            timeout=max(0.0, deadline - loop.time()),
             return_when=asyncio.FIRST_COMPLETED,
         )
         if closed in done:
@@ -236,6 +238,7 @@ async def relay_events(
             await sign_out_socket(socket)
             return
         await socket.send_text(event_text({"type": "ping"}))
+        deadline = loop.time() + EVENT_PING_SECONDS
 
 
 @router.websocket("/events")
@@ -243,7 +246,10 @@ async def event_socket(socket: WebSocket) -> None:
     if not await owner_socket(socket):
         await socket.accept()
         logger.info("Closed an events socket without an owner session")
-        await sign_out_socket(socket)
+        try:
+            await sign_out_socket(socket)
+        except WebSocketDisconnect:
+            logger.info("Events socket without an owner session left first")
         return
     async with socket.app.state.events.subscribe() as queue:
         await socket.accept()
