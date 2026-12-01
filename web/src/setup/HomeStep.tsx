@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { api } from '../api.ts'
+import { api } from '../deviceApi.ts'
 import { browserZone, localTime, locationProblem, placeLabel, samePlace, zoneCity, type Place } from './home.ts'
 
 type Source = 'saved' | 'zone' | 'location' | 'typed'

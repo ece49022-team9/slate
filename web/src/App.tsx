@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { api, bootstrapFrom, type Bootstrap, type Device } from './api.ts'
+import { bootstrap, bootstrapFrom, signIn, type Bootstrap, type Device } from './api.ts'
 import { decideSession, probeOf, Reconnector, screenFor, type Outcome } from './connection.ts'
 import { Home } from './pages/Home.tsx'
 import { SignIn } from './pages/SignIn.tsx'
@@ -135,7 +135,7 @@ export default function App() {
     if (invite) {
       takeEarlyBootstrap()
       try {
-        await api.signIn(invite)
+        await signIn(invite)
         if (gen !== sessionGen.current) return true
         history.replaceState(null, '', `${location.pathname}${location.search}#/`)
         setWhere({ page: 'home' })
@@ -153,7 +153,7 @@ export default function App() {
     let boot: Bootstrap
     try {
       const early = invite ? null : takeEarlyBootstrap()
-      boot = early ? await bootstrapFrom(early) : await api.bootstrap()
+      boot = early ? await bootstrapFrom(early) : await bootstrap()
     } catch (failure) {
       if (gen !== sessionGen.current) return true
       const outcome = decideSession(readCachedAuthState(), probeOf(failure), false)

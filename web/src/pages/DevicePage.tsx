@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { api, NetworkError, type Device } from '../api.ts'
+import { NetworkError, type Device } from '../api.ts'
+import { api } from '../deviceApi.ts'
 import { localTime } from '../setup/home.ts'
 import { events } from '../events.ts'
 import { readCachedDevices } from '../pwa.ts'
