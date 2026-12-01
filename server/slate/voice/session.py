@@ -26,6 +26,7 @@ from slate.tasks.judge import RunTrace, judge
 from slate.tasks.ledger import LedgerError, MootError
 from slate.tasks.service import Delivery, Scope, Tasks
 from slate.time_zone import device_time_zone
+from slate.visuals.preview import PICTURES as PREVIEWS
 from slate.voice.audio import SAMPLE_BYTES, SAMPLE_RATE
 from slate.voice.client import (
     WARM_IDLE_SECONDS,
@@ -516,6 +517,8 @@ class VoiceSession:
             if self.closed or self.turn is not turn:
                 return
             await self.send(chunk)
+        if bitmap is not None:
+            PREVIEWS.keep(turn.id, bitmap.blob)
         await self.show_card(turn, message)
 
     async def publish(self, turn: Turn, event_type: str, /, **fields: Any) -> None:
