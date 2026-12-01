@@ -203,16 +203,13 @@ async def reopen_setup(device_id: str, request: Request, registry: Registry) -> 
 async def latest_turn(device_id: str, request: Request, registry: Registry) -> dict:
     if await registry.device(device_id) is None:
         raise HTTPException(404, "No such Slate")
-    session = session_of(request, device_id)
-    if session is None:
-        return {"online": False}
-    if not session.reports:
-        return {"online": True}
-    turn_id, report = next(reversed(session.reports.items()))
-    if "transcript" not in report:
-        return {"online": True}
+    online = session_of(request, device_id) is not None
+    latest = request.app.state.voice.latest.get(device_id)
+    if latest is None:
+        return {"online": online}
+    turn_id, report = latest
     return {
-        "online": True,
+        "online": online,
         "turn_id": turn_id,
         "transcript": report["transcript"],
         "reply": report.get("reply", ""),

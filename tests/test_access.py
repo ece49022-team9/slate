@@ -285,6 +285,9 @@ class DeviceLinkTests(unittest.TestCase):
                         "reply": "Hello.",
                     },
                 )
+            after = client.get(path).json()
+            self.assertEqual(after["online"], False)
+            self.assertEqual(after["transcript"], "Hi there")
 
     def test_rename_and_bad_input(self):
         with service() as client:

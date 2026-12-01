@@ -117,9 +117,14 @@ def pieces(text: str) -> list[str]:
 
 class VoiceSession:
     def __init__(
-        self, socket: WebSocket, hello: Hello, tasks: Tasks | None = None
+        self,
+        socket: WebSocket,
+        hello: Hello,
+        tasks: Tasks | None = None,
+        latest: dict[str | None, tuple[str, dict]] | None = None,
     ) -> None:
         self.socket = socket
+        self.latest = latest if latest is not None else {}
         self.tasks = tasks or Tasks.in_memory(create_task_agent)
         self.playouts: dict[str, asyncio.Future] = {}
         self.profile = hello.profile or PROFILE
@@ -877,6 +882,8 @@ class VoiceSession:
 
     def remember(self, key: str, report: dict) -> None:
         self.reports[key] = report
+        if "transcript" in report:
+            self.latest[self.device_id] = (key, report)
         while len(self.reports) > KEPT_REPORTS:
             self.reports.pop(next(iter(self.reports)))
 
@@ -1097,6 +1104,7 @@ def fitted(event: dict) -> str:
 
 class VoiceSessions:
     def __init__(self, tasks: Tasks | None = None) -> None:
+        self.latest: dict[str | None, tuple[str, dict]] = {}
         self.current: VoiceSession | None = None
         self.lock = asyncio.Lock()
         self.tasks = tasks or Tasks.in_memory(create_task_agent)
@@ -1105,7 +1113,7 @@ class VoiceSessions:
         async with self.lock:
             previous, self.current = (
                 self.current,
-                VoiceSession(socket, hello, self.tasks),
+                VoiceSession(socket, hello, self.tasks, self.latest),
             )
             if previous is not None and not previous.closed:
                 logger.warning("Device %s replaced by a new connection", previous.id)
