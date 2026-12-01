@@ -77,14 +77,7 @@ def service_url(request: Request) -> str:
 
 
 def session_of(request: Request, device_id: str):
-    session = request.app.state.voice.current
-    if (
-        session is not None
-        and not session.closed
-        and getattr(session, "device_id", None) == device_id
-    ):
-        return session
-    return None
+    return request.app.state.voice.session(device_id)
 
 
 @router.post("/owner/invites")

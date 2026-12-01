@@ -1,5 +1,4 @@
 import asyncio
-import hmac
 import json
 import logging
 import re
@@ -336,13 +335,8 @@ def scoped_device(
 ) -> DeviceSDK:
     if credentials is None:
         raise HTTPException(401, "Send the turn scope as a bearer token")
-    scope = credentials.credentials
-    session = request.app.state.voice.current
-    if (
-        session is None
-        or session.turn is None
-        or not hmac.compare_digest(session.turn.scope.encode(), scope.encode())
-    ):
+    session = request.app.state.voice.by_scope(credentials.credentials)
+    if session is None or session.turn is None:
         raise HTTPException(409, "This device turn has ended")
     return session.device_sdk(session.turn)
 

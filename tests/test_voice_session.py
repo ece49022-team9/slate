@@ -41,7 +41,7 @@ class TurnTests(unittest.IsolatedAsyncioTestCase):
             first = await sessions.connect(dropped, Hello(type="hello"))
             second = await sessions.connect(Mock(), Hello(type="hello"))
         self.assertTrue(first.closed)
-        self.assertIs(sessions.current, second)
+        self.assertIs(sessions.session(None), second)
         await sessions.close()
 
     async def test_keeps_audio_in_order_and_ignores_late_frames(self):
