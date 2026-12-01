@@ -57,7 +57,7 @@ static StreamBufferHandle_t outgoing;
 static SemaphoreHandle_t outgoing_lock;
 static TaskHandle_t host_handle, sender_handle;
 static std::atomic<bool> sending{false};
-static constexpr size_t OUTGOING_BYTES = 4096;
+static constexpr size_t OUTGOING_BYTES = 2048;
 static constexpr uint16_t SUPERVISION_TIMEOUT_10MS = 500;
 static ble_uuid128_t service_uuid = BLE_UUID128_INIT(
     0x10, 0x4a, 0x0d, 0x1e, 0x2c, 0x8b, 0x5d, 0x9f,
@@ -446,6 +446,13 @@ void ble_setup_finish() {
   connection = BLE_HS_CONN_HANDLE_NONE;
   subscribed.store(false);
   setup_line_clear(incoming);
+  xSemaphoreTake(outgoing_lock, portMAX_DELAY);
+  vTaskDelete(sender_handle);
+  sender_handle = nullptr;
+  vStreamBufferDelete(outgoing);
+  outgoing = nullptr;
+  vSemaphoreDelete(outgoing_lock);
+  outgoing_lock = nullptr;
   release_controller();
   display_set_text("");
   Serial.println("slate.ble: stopped");

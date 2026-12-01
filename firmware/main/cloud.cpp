@@ -1029,6 +1029,9 @@ static bool has_network() {
 static void finish_setup() {
   if (ble_setup_active()) ble_setup_finish();
   else ble_setup_status("done");
+  free(last_scan);
+  last_scan = nullptr;
+  last_scan_count = 0;
 }
 
 static void open_setup() {
