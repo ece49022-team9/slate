@@ -1,0 +1,53 @@
+{
+  "head": "be21bd9",
+  "warmup": {
+    "label": "warmup",
+    "phrase": "What is five plus six?",
+    "transcript": "What is five plus six?",
+    "reply": "Five plus six is eleven.\n11",
+    "end_to_first_audio_ms": 15809.7,
+    "stt_ms": 12995.9,
+    "agent_ms": 2475.2,
+    "tts_first_audio_ms": 361.7,
+    "preamble_spoken": false
+  },
+  "store": {
+    "label": "store",
+    "phrase": "Please remember that my favorite tea is jasmine green tea and I run at 7 AM.",
+    "transcript": "Please remember that my favorite tea is Jasmine Green Tea, and I run at 7 a.m.",
+    "reply": "Got it, I’ll remember that your favorite tea is Jasmine Green Tea and you run at 7 a.m.\nTea, Jasmine Green Tea\nRun, 7 a.m.",
+    "end_to_first_audio_ms": 5104.8,
+    "stt_ms": 637.8,
+    "agent_ms": 4278.3,
+    "tts_first_audio_ms": 336.5,
+    "preamble_spoken": false
+  },
+  "recall": {
+    "label": "recall_after_reconnect",
+    "phrase": "What is my favorite tea and when do I run?",
+    "transcript": "What is my favorite tea, and when do I run?",
+    "reply": "Your favorite tea is Jasmine Green Tea, and you run at 7 a.m.\nTea, Jasmine Green Tea\nRun, 7 a.m.",
+    "end_to_first_audio_ms": 4195.6,
+    "stt_ms": 624.5,
+    "agent_ms": 3285.2,
+    "tts_first_audio_ms": 346.2,
+    "preamble_spoken": false
+  },
+  "place_near_post": {
+    "city": "Lafayette",
+    "region": "Indiana",
+    "country": "United States",
+    "latitude": 40.42,
+    "longitude": -86.89,
+    "time_zone": "America/Indiana/Indianapolis"
+  },
+  "device_id": "e03aa345e45dd350",
+  "device_home": {
+    "city": "Lafayette",
+    "region": "Indiana",
+    "country": "United States",
+    "latitude": 40.42,
+    "longitude": -86.89,
+    "time_zone": "America/Indiana/Indianapolis"
+  }
+}
