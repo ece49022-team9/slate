@@ -161,9 +161,21 @@ function ListView({ data }: { data: Record<string, unknown> }) {
   )
 }
 
-export function TurnCard({ card }: { card?: Card }) {
+const DRAWN = ['chart', 'stat', 'score', 'table', 'image']
+
+function ScreenView({ kind, src }: { kind: string; src: string }) {
+  const name = kind === 'image' ? 'picture' : kind === 'score' ? 'scoreboard' : kind
+  return (
+    <div className="turn-card screen">
+      <img src={src} width={240} height={320} alt={`The ${name} Slate drew on its screen`} />
+    </div>
+  )
+}
+
+export function TurnCard({ card, screen }: { card?: Card; screen?: string }) {
   if (!card || typeof card.data !== 'object' || card.data === null) return null
   if (card.kind === 'weather') return <WeatherView data={card.data} />
   if (card.kind === 'list') return <ListView data={card.data} />
+  if (screen && DRAWN.includes(card.kind)) return <ScreenView kind={card.kind} src={screen} />
   return null
 }

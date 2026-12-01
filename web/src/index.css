@@ -207,6 +207,8 @@ form + .tiles { margin-top: 2rem; }
 
 .turn-card { margin: 1.5rem 0 0; padding: 20px 24px 22px; border-radius: 24px; background: var(--tile); max-width: 26rem; }
 .turn-card .card-label { margin-bottom: 0.75rem; }
+.turn-card.screen { padding: 12px; width: fit-content; }
+.turn-card.screen img { display: block; width: 240px; height: 320px; image-rendering: pixelated; border-radius: 14px; }
 .turn-card .dim { color: var(--muted); }
 .turn-card .sky { flex: none; display: block; }
 .weather-now { display: flex; align-items: center; gap: 14px; }

@@ -113,7 +113,7 @@ export function FirstTurn({ device, offline = false, onDone }: { device: Device;
             <div><dt className="mono">Slate said</dt>
             <dd>{(heard.reply ?? '').length > 240 ? `${heard.reply!.slice(0, 240).trimEnd()}…` : heard.reply}</dd></div>
           </dl>
-          <TurnCard card={heard.card} />
+          <TurnCard card={heard.card} screen={`/api/devices/${device.id}/turn/screen.png?turn=${encodeURIComponent(heard.turn_id ?? '')}`} />
           {!heard.transcript && <p className="quiet" style={{ marginTop: '1.5rem' }}>Slate heard nothing clear. Try again a little closer.</p>}
         </>
       )}
