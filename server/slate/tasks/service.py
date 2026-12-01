@@ -387,6 +387,17 @@ class Tasks:
             raise LedgerError("Background tasks cannot start or schedule other tasks")
         return entry
 
+    def require_home_turn(self, token: str) -> Scope:
+        entry = self.scopes.get(token)
+        if entry is None:
+            raise LedgerError("This turn has ended, so Slate's home was not changed")
+        if entry.kind != "turn":
+            raise LedgerError(
+                "Background tasks cannot change where Slate lives; only the user "
+                "can, in a voice turn or on the device page"
+            )
+        return entry
+
     def launch(self, task: Task) -> None:
         if task.id in self.running:
             return
@@ -531,7 +542,10 @@ class Tasks:
         try:
             try:
                 answer = await agent.run(
-                    self.message(task, token), progress, place=await self.home()
+                    self.message(task, token),
+                    progress,
+                    place=await self.home(),
+                    audience="task",
                 )
                 status, error = "completed", ""
             except asyncio.CancelledError:
