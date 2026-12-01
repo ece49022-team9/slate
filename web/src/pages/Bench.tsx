@@ -181,6 +181,9 @@ export function Bench() {
       const link = new SerialLink(
         async data => {
           if (!transport) throw new Error('Not connected')
+          if (data.length === 1 && data[0] === 0x76) {
+            screenRequestAtRef.current = performance.now()
+          }
           await transport.send(data)
         },
         {
@@ -193,7 +196,7 @@ export function Bench() {
             audioTotalsRef.current.bytes += pcm.length
             const frames = audioTotalsRef.current.frames
             const bytes = audioTotalsRef.current.bytes
-            if (frames === 1 || frames % 8 === 0) {
+            if (frames <= 10 || frames % 8 === 0) {
               setBoard(prev => ({
                 ...prev,
                 mic: { ...prev.mic, audioFrames: frames, audioBytes: bytes },
@@ -247,8 +250,17 @@ export function Bench() {
 
   const connectUsb = useCallback(
     async (allPorts = false) => {
+      let port: SerialPort
       try {
-        const port = await pickWebSerialPort(allPorts)
+        port = await pickWebSerialPort(allPorts)
+      } catch (error) {
+        const detail = classifySerialError(error)
+        setTransportStatus('error')
+        setStatusDetail(detail)
+        appendLog(`bench: ERROR ${detail}`)
+        return
+      }
+      try {
         await attachTransport(
           (onData, onStatus) => new WebSerialTransport(port, { onData, onStatus }),
         )
@@ -256,7 +268,6 @@ export function Bench() {
         const detail = classifySerialError(error)
         setTransportStatus('error')
         setStatusDetail(detail)
-        appendLog(`bench: ${detail}`)
       }
     },
     [appendLog, attachTransport],
@@ -640,7 +651,12 @@ export function Bench() {
                     : 'Connect board to mirror 240x320 portrait TFT'}
                 </div>
               )}
-              {board.screen?.pattern && (
+              {reconnecting && (
+                <div className="bench-bezel-badge">
+                  USB unplugged · waiting to reconnect
+                </div>
+              )}
+              {!reconnecting && board.screen?.pattern && (
                 <div className="bench-bezel-badge">
                   Color bars on glass (buffer shows orb beneath)
                 </div>

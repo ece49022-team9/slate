@@ -102,10 +102,10 @@ const APPROVAL_PENDING_RE =
   /^slate\.approval: pending (\S+) until answered or cleared:\s*(.*)$/
 
 export function categorizeLine(line: string): LogCategory {
-  if (line.startsWith('bench:')) return 'bench'
   if (line.includes('ERROR') || line.includes('.error:') || line.startsWith('slate.device.rejected:')) {
     return 'error'
   }
+  if (line.startsWith('bench:')) return 'bench'
   if (line.startsWith('slate.state:') || line.startsWith('slate.outcome:') || line.startsWith('slate.device:')) {
     return 'state'
   }
