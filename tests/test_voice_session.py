@@ -760,6 +760,32 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         frames = [e for e in self.events(session) if e["type"] == "approval"]
         self.assertEqual(len(frames), 1)
         self.assertEqual({key: frames[0][key] for key in approval}, approval)
+        final = [e for e in self.events(session) if e.get("final")][-1]
+        self.assertNotIn("answer_for", final)
+
+    async def test_a_voice_approval_announcement_opens_the_answer_window(self):
+        session = self.session()
+        session.turn = None
+
+        async def speak(text, *, timings):
+            yield b"\x01\x00"
+
+        approval = {
+            "run_id": "run-1",
+            "request_id": "ask-1",
+            "command": "Send a text",
+            "voice": True,
+        }
+        item = Delivery("aask-1", "OK?", "OK needed", None, approval=approval)
+        with (
+            patch("slate.voice.session.speak_stream", speak),
+            patch("slate.voice.session.PLAYED_GRACE_SECONDS", 0.01),
+            self.assertLogs("slate.voice.session", "WARNING"),
+        ):
+            await session.deliver(item)
+        final = [e for e in self.events(session) if e.get("final")][-1]
+        self.assertEqual(final["answer_for"], "ask-1")
+        self.assertEqual(final["delivery_id"], "aask-1")
 
     async def test_a_start_that_was_not_saved_is_spoken_as_not_started(self):
         session = self.session()
