@@ -97,6 +97,7 @@ Comparing the submitted Software Overview Report (Oct 14, 2026, Appendix 2) agai
 | `F2 (Opus)` | `slate-fix-brout` | `fix/browser-outcome-ux` (`5f51f71`, off `94c8603`) | Fix U1 P0-2 (failed read-only browser turns showing green `DONE`), declined 2nd approval `unable_to_continue`, `tool.label` + `browser_wait` in `READ_TOOLS`, and `"OK."` screen leak | **DONE & MERGE-READY** (`5f51f71`, live proof on `wip/u-fix-browser-outcome-ux` `7010674`, handed to merge queue owner; cleaned up). |
 | `F3 (Opus)` | Local server + `agent-browser` | `fix/web-device-ux` (off `94c8603`) | Fix U2+U4 Web/PWA P1+P2 bugs: stale Home list after remove/add, owner approval UI on `DevicePage` (lazy chunk), HTTP 500 heading, disconnect `last_seen_at`, offline copy, Change Wi-Fi solid pills, SignIn doubled error, Setup/HomeStep polish | **Running (took F2 slot)** |
 | `F4 (Opus)` | `slate-fix-deleg` | `fix/delegation-ux` (off `94c8603`) | Enable Hermes `"delegation"` toolset, track live background task `current_step`, add turn-scoped `GET /api/tasks/status` + `list_tasks` MCP tool for "how is that going?", verify with tests + live `slate-fix-deleg` run | **Running (took F1 slot)** |
+| `F5 (Opus)` | `slate-fix-s12` | `fix/live-call-s12-latency` (off `94c8603`) | Fix Stretch S1.2: GPT-Live answers simple facts, math, time/date directly (<=3 s first audio, <=6 s complete) while still delegating tools/web/memory/accounts to Hermes; live 5-question + delegation gate | **Running (took U3 slot)** |
 
 ---
 
