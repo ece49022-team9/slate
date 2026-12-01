@@ -97,7 +97,7 @@ board:
 	uv run python -m slate.board
 
 firmware: board
-	$(PIO) run -d firmware -e $(FIRMWARE_ENV)
+	uv run python -m slate.pio -- $(PIO) run -d firmware -e $(FIRMWARE_ENV)
 
 flash: firmware
 	$(NEED_PORT)
