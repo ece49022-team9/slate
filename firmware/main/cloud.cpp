@@ -1269,6 +1269,7 @@ static void finish_setup() {
   portal_setup_stop();
   if (ble_setup_active()) ble_setup_finish();
   else ble_setup_status("done");
+  display_set_text("");
   free(last_scan);
   last_scan = nullptr;
   last_scan_count = 0;

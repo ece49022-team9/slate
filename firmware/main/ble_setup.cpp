@@ -519,8 +519,7 @@ void ble_setup_finish() {
   release_controller();
 #ifdef SLATE_TFT
   display_set_pairing(-1);
-#else
-  display_set_text("");
 #endif
+  display_set_text("");
   console_line("slate.ble: stopped");
 }
