@@ -1,6 +1,13 @@
 import unittest
 
-from slate.agent.search_cap import SEARCH_SECONDS, SEARCH_SLOT, bound_search
+from slate.agent.search_cap import (
+    READ_SECONDS,
+    READ_SLOT,
+    SEARCH_SECONDS,
+    SEARCH_SLOT,
+    bound_reading,
+    bound_search,
+)
 
 
 class Client:
@@ -67,6 +74,15 @@ class SearchCapTest(unittest.TestCase):
         self.assertTrue(bound_search(web_tools, "new", build))
         key, client = getattr(web_tools, SEARCH_SLOT)
         self.assertEqual((key, client.max_retries), ("new", 0))
+
+    def test_caps_page_reading_separately_from_search(self):
+        web_tools = WebTools()
+        self.assertTrue(bound_search(web_tools, "k", Client))
+        self.assertTrue(bound_reading(web_tools, "k", Client))
+        self.assertEqual(getattr(web_tools, SEARCH_SLOT)[1].timeout, SEARCH_SECONDS)
+        self.assertEqual(getattr(web_tools, READ_SLOT)[1].timeout, READ_SECONDS)
+        self.assertEqual(getattr(web_tools, READ_SLOT)[1].max_retries, 0)
+        self.assertFalse(bound_reading(web_tools, "k", Client))
 
     def test_leaves_search_alone_without_a_key(self):
         web_tools = WebTools()
