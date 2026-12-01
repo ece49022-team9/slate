@@ -272,7 +272,7 @@ class VisualParserTests(unittest.TestCase):
 
     def test_designed_visual_screens_keep_the_layout_rules(self):
         for name, scene in SCENES.items():
-            if int(name[:2]) < 40:
+            if not name.startswith("v"):
                 continue
             self.renderer.set(scene)
             frame = self.renderer.render(scene.frame, full=True)
@@ -294,7 +294,7 @@ class BitmapDeliveryTests(unittest.TestCase):
         return self.renderer.parse(message(card))
 
     def cat(self) -> tuple[dict, list[dict]]:
-        card = SCENES["49-pixel-art"].card
+        card = SCENES["v10-pixel-art"].card
         return card, bitmap_chunks(replace(BASE, card=card))
 
     def test_a_whole_picture_attaches(self):
