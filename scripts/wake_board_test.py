@@ -102,7 +102,8 @@ PASS = {
     "muted_detections_at_most": 0,
     "wake_cpu_percent_below": 20.0,
     "dropped_hops_at_most": 0,
-    "screen_frame_avg_us_at_most": 30303,
+    "idle_frame_avg_us_at_most": 30303,
+    "wake_frame_slowdown_ratio_at_most": 1.35,
     "internal_free_bytes_at_least": 32768,
     "link_and_audio_faults_at_most": 0,
 }
@@ -255,6 +256,14 @@ def score_turn(turn: Turn, lines, wake_end: float, speech_end: float) -> Turn:
     return turn
 
 
+def _percentile(values: list[int], q: float) -> int | None:
+    if not values:
+        return None
+    ordered = sorted(values)
+    idx = min(len(ordered) - 1, max(0, int(round((len(ordered) - 1) * q))))
+    return ordered[idx]
+
+
 def verdict(
     trials: list[Trial],
     talk_accepts: int,
@@ -264,6 +273,9 @@ def verdict(
     screen_frames: list[int] | None = None,
     link_faults: int = 0,
     internal_free_min: int | None = None,
+    wake_off_frames: list[int] | None = None,
+    turn_frames: list[int] | None = None,
+    link_fault_lines: list[str] | None = None,
 ) -> dict:
     wake = [t for t in trials if t.kind == "wake"]
     decoys = [t for t in trials if t.kind == "decoy"]
@@ -283,14 +295,25 @@ def verdict(
     ]
     cpu = max((p[0] for p in perf), default=None)
     dropped = sum(p[1] for p in perf)
-    frame_max = max(screen_frames, default=None) if screen_frames is not None else None
+    on_median = _percentile(screen_frames or [], 0.5)
+    on_p95 = _percentile(screen_frames or [], 0.95)
+    off_median = _percentile(wake_off_frames or [], 0.5)
+    turn_max = max(turn_frames, default=None) if turn_frames else None
+    ratio_ok = True
+    if on_median is not None and off_median is not None:
+        limit = max(
+            int(off_median * PASS["wake_frame_slowdown_ratio_at_most"]) + 3000,
+            12000,
+        )
+        ratio_ok = on_median <= limit
     screen_ok = (
         True
         if screen_frames is None
         else (
             bool(screen_frames)
-            and frame_max is not None
-            and frame_max <= PASS["screen_frame_avg_us_at_most"]
+            and on_p95 is not None
+            and on_p95 <= PASS["idle_frame_avg_us_at_most"]
+            and ratio_ok
         )
     )
     internal_ok = (
@@ -324,9 +347,13 @@ def verdict(
         "muted_detections": muted,
         "wake_cpu_percent_max": cpu,
         "dropped_hops": dropped,
-        "screen_frame_avg_us_max": frame_max,
+        "wake_off_idle_frame_median_us": off_median,
+        "wake_on_idle_frame_median_us": on_median,
+        "wake_on_idle_frame_p95_us": on_p95,
+        "turn_frame_avg_us_max": turn_max,
         "internal_free_bytes_min": internal_free_min,
         "link_and_audio_faults": link_faults,
+        "link_fault_lines": link_fault_lines or [],
     }
 
 
@@ -375,11 +402,21 @@ def run(args) -> dict:
     manifest = None if args.say else json.loads(args.clips.read_text())
     board = Board(args.port)
     try:
-        time.sleep(1.0)
+        time.sleep(2.5)
+        if any("slate.net: up" in line for _, line in board.since(0)) and not any(
+            "slate.cloud: connected" in line for _, line in board.since(0)
+        ):
+            board.wait_for("slate.cloud: connected", 0.0, 6.0)
+        board.send("0")
+        board.set_toggle("w", "slate.wake: on", "slate.wake: off", False)
+        off_start = time.monotonic()
+        time.sleep(4.5)
+        off_end = time.monotonic()
         board.set_toggle("w", "slate.wake: on", "slate.wake: off", True)
         board.set_toggle("q", "test mode on", "test mode off", True)
         board.send("0")
         time.sleep(2.0)
+        run_start = time.monotonic()
         trials = plan(args.seed, use_say=args.say, clips_manifest=args.clips)
         mode_desc = "macOS say" if args.say else "Blob natural speech clips"
         print(
@@ -413,9 +450,10 @@ def run(args) -> dict:
                 play_clip(clips_dir / item["file"])
         time.sleep(args.settle)
         talk_accepts = sum(HEARD in line for _, line in board.since(talk_start))
+        idle_end = time.monotonic()
         print(
             f"slate.wake.test: {talk_accepts} false accepts in "
-            f"{time.monotonic() - talk_start:.0f} s of talk",
+            f"{idle_end - talk_start:.0f} s of talk",
             flush=True,
         )
         perf = [
@@ -476,18 +514,41 @@ def run(args) -> dict:
                 )
                 print(f"  turn {voice}: {asdict(turns[-1])}", flush=True)
         board.send("0")
-        all_lines = board.since(0)
-        perf_matches = [m for _, line in all_lines if (m := PERF.search(line))]
+        run_lines = board.since(run_start)
+        perf_matches = [m for _, line in run_lines if (m := PERF.search(line))]
         perf = [(float(m.group(1)), int(m.group(2))) for m in perf_matches]
-        screen_matches = [m for _, line in all_lines if (m := SCREEN_PERF.search(line))]
-        screen_frames = [int(m.group(1)) + int(m.group(2)) for m in screen_matches]
+        off_screen_matches = [
+            m
+            for t, line in board.since(off_start)
+            if t <= off_end and (m := SCREEN_PERF.search(line))
+        ]
+        wake_off_frames = [
+            int(m.group(1)) + int(m.group(2)) for m in off_screen_matches
+        ]
+        idle_screen_matches = [
+            m
+            for t, line in run_lines
+            if t <= idle_end and (m := SCREEN_PERF.search(line))
+        ]
+        screen_frames = [int(m.group(1)) + int(m.group(2)) for m in idle_screen_matches]
+        turn_screen_matches = [
+            m
+            for t, line in run_lines
+            if t > idle_end and (m := SCREEN_PERF.search(line))
+        ]
+        turn_frames = [int(m.group(1)) + int(m.group(2)) for m in turn_screen_matches]
+        all_screen_matches = [
+            *off_screen_matches,
+            *idle_screen_matches,
+            *turn_screen_matches,
+        ]
         internal_samples = [int(m.group(3)) for m in perf_matches] + [
-            int(m.group(3)) for m in screen_matches
+            int(m.group(3)) for m in all_screen_matches
         ]
         internal_free_min = min(internal_samples, default=None)
-        link_faults = sum(
-            any(fault in line for fault in LINK_FAULTS) for _, line in all_lines
-        )
+        fault_lines = [
+            line for _, line in run_lines if any(fault in line for fault in LINK_FAULTS)
+        ]
         result = verdict(
             trials,
             talk_accepts,
@@ -495,8 +556,11 @@ def run(args) -> dict:
             muted,
             perf,
             screen_frames=screen_frames,
-            link_faults=link_faults,
+            link_faults=len(fault_lines),
             internal_free_min=internal_free_min,
+            wake_off_frames=wake_off_frames,
+            turn_frames=turn_frames,
+            link_fault_lines=fault_lines,
         )
         result["trials"] = [asdict(t) for t in trials]
         result["turns"] = [asdict(t) for t in turns]

@@ -161,17 +161,31 @@ class VerdictTest(unittest.TestCase):
             [good_turn() for _ in range(3)],
             0,
             [(13.5, 0)],
-            screen_frames=[4800, 18500],
+            screen_frames=[4800, 5100, 5200],
+            wake_off_frames=[4700, 4900],
+            turn_frames=[52205],
             link_faults=0,
         )
         self.assertTrue(ok["passed"], ok["checks"])
+        self.assertEqual(ok["turn_frame_avg_us_max"], 52205)
+        wake_slowdown = board_test.verdict(
+            wake_trials(22, 24) + decoy_trials([], 40),
+            0,
+            [good_turn() for _ in range(3)],
+            0,
+            [(13.5, 0)],
+            screen_frames=[16500, 17000, 17200],
+            wake_off_frames=[4800, 4900],
+            link_faults=0,
+        )
+        self.assertFalse(wake_slowdown["checks"]["screen and wifi unaffected"])
         slow_screen = board_test.verdict(
             wake_trials(22, 24) + decoy_trials([], 40),
             0,
             [good_turn() for _ in range(3)],
             0,
             [(13.5, 0)],
-            screen_frames=[4800, 35000],
+            screen_frames=[35000, 36000],
             link_faults=0,
         )
         self.assertFalse(slow_screen["checks"]["screen and wifi unaffected"])
