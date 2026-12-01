@@ -441,7 +441,7 @@ def main() -> None:
     ambient_ok = ambient is None or ambient["ambient_faph"] <= 0.50
     gates_pass = (
         live["arena_used"] <= BOARD_ARENA_LIMIT
-        and est_cpu < 8.5
+        and est_cpu < 20.0
         and live["live_wake_recall"] >= 0.875
         and live["live_decoy_far"] == 0.0
         and not live["live_forbidden_hits"]

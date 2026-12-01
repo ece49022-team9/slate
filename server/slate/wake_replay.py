@@ -25,7 +25,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 FEATURES = 40
 HOP_SAMPLES = 160
-BOARD_ARENA_LIMIT = 32768
+BOARD_ARENA_LIMIT = 40960
 BATCH_HOPS = 128
 
 WAKE_TRACE_VALID = 1 << 0

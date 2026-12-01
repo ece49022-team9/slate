@@ -147,6 +147,55 @@ class VerdictTest(unittest.TestCase):
         self.assertFalse(
             self.passing(perf=[(2.0, 3)])["checks"]["wake task cpu and audio"]
         )
+        self.assertTrue(
+            self.passing(perf=[(14.5, 0)])["checks"]["wake task cpu and audio"]
+        )
+        self.assertFalse(
+            self.passing(perf=[(20.5, 0)])["checks"]["wake task cpu and audio"]
+        )
+
+    def test_does_no_harm_screen_frame_rate_and_wifi_checks(self) -> None:
+        ok = board_test.verdict(
+            wake_trials(22, 24) + decoy_trials([], 40),
+            0,
+            [good_turn() for _ in range(3)],
+            0,
+            [(13.5, 0)],
+            screen_frames=[4800, 18500],
+            link_faults=0,
+        )
+        self.assertTrue(ok["passed"], ok["checks"])
+        slow_screen = board_test.verdict(
+            wake_trials(22, 24) + decoy_trials([], 40),
+            0,
+            [good_turn() for _ in range(3)],
+            0,
+            [(13.5, 0)],
+            screen_frames=[4800, 35000],
+            link_faults=0,
+        )
+        self.assertFalse(slow_screen["checks"]["screen and wifi unaffected"])
+        faulty_link = board_test.verdict(
+            wake_trials(22, 24) + decoy_trials([], 40),
+            0,
+            [good_turn() for _ in range(3)],
+            0,
+            [(13.5, 0)],
+            screen_frames=[4800],
+            link_faults=1,
+        )
+        self.assertFalse(faulty_link["checks"]["screen and wifi unaffected"])
+        low_internal = board_test.verdict(
+            wake_trials(22, 24) + decoy_trials([], 40),
+            0,
+            [good_turn() for _ in range(3)],
+            0,
+            [(13.5, 0)],
+            screen_frames=[4800],
+            link_faults=0,
+            internal_free_min=20000,
+        )
+        self.assertFalse(low_internal["checks"]["screen and wifi unaffected"])
 
     def test_the_plan_covers_every_voice_rate_and_decoy(self) -> None:
         trials = board_test.plan(4)
