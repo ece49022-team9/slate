@@ -39,6 +39,7 @@ void haptics_set_state(SlateState s) {
     case SLATE_MUTE:    haptic_play(10); break;
     case SLATE_RESPOND: haptic_play(7);  break;
     case SLATE_ERROR:   haptic_play(14); break;
+    case SLATE_FOLLOW:  haptic_play(26); break;
     default: break;
   }
 }
