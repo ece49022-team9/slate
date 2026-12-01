@@ -1,0 +1,38 @@
+PASS device: missing token: status=101 code=4403 reason='Missing device token' frames=[] error=None 170 ms
+PASS device: wrong token: status=101 code=4403 reason='Unknown device token' frames=[] error=None 162 ms
+PASS device: oversized token: status=101 code=4403 reason='Unknown device token' frames=[] error=None 185 ms
+PASS device: browser subprotocol with a wrong token: status=101 code=4403 reason='Unknown device token' frames=[] error=None 233 ms
+PASS device: browser from a foreign origin: status=101 code=4403 reason='Missing device token' frames=[] error=None 304 ms
+PASS device: removed device: status=101 code=4401 reason='Device removed' frames=[{'type': 'revoked'}] error=None 159 ms
+PASS device: token replaced by a relink: status=101 code=4401 reason='Device removed' frames=[{'type': 'revoked'}] error=None 159 ms
+PASS device: browser subprotocol for a removed device: status=101 code=4401 reason='Device removed' frames=[{'type': 'revoked'}] error=None 155 ms
+PASS device: hello of the wrong type: status=101 code=4400 reason='Send hello first' frames=[] error=None 238 ms
+PASS device: hello that is not JSON: status=101 code=4400 reason='Send hello first' frames=[] error=None 228 ms
+PASS device: binary frame before hello: status=101 code=4400 reason='Send hello first' frames=[] error=None 297 ms
+PASS device: linked device with a good hello: status=101 code=1000 reason='probe done' frames=[{'type': 'glance', 'tz': 'EST5EDT,M3.2.0,M11.1.0', 'ttl_s': 60}] error=None 3230 ms
+PASS device: browser subprotocol for a linked device: status=101 code=1000 reason='probe done' frames=[{'type': 'glance', 'tz': 'EST5EDT,M3.2.0,M11.1.0', 'ttl_s': 60}] error=None 3188 ms
+PASS device: repeated relink keeps the new token's session: status=101 code=1000 reason=None frames=[{'type': 'glance', 'tz': 'EST5EDT,M3.2.0,M11.1.0', 'ttl_s': 60}, {'type': 'error', 'turn_id': None, 'message': "'reques
+PASS device: device relinked while connected: status=101 code=4401 reason='Linked again' frames=[{'type': 'glance', 'tz': 'EST5EDT,M3.2.0,M11.1.0', 'ttl_s': 60}, {'type': 'revoked'}] error=None 1307 ms
+PASS device: device removed while streaming audio: status=101 code=4401 reason='Device removed' frames=[{'type': 'glance', 'tz': 'EST5EDT,M3.2.0,M11.1.0', 'ttl_s': 60}, {'type': 'revoked'}] error=None 1252 ms
+PASS browser: missing token: status=101 code=4403 reason='Missing device token' frames=[] error=None 168 ms
+PASS browser: wrong token: status=101 code=4403 reason='Unknown device token' frames=[] error=None 154 ms
+PASS browser: oversized token: status=101 code=4403 reason='Unknown device token' frames=[] error=None 166 ms
+PASS browser: browser subprotocol with a wrong token: status=101 code=4403 reason='Unknown device token' frames=[] error=None 171 ms
+PASS browser: browser from a foreign origin: status=101 code=4403 reason='Missing device token' frames=[] error=None 187 ms
+PASS browser: removed device: status=101 code=4401 reason='Device removed' frames=[{'type': 'revoked'}] error=None 167 ms
+PASS browser: token replaced by a relink: status=101 code=4401 reason='Device removed' frames=[{'type': 'revoked'}] error=None 173 ms
+PASS browser: browser subprotocol for a removed device: status=101 code=4401 reason='Device removed' frames=[{'type': 'revoked'}] error=None 208 ms
+PASS browser: hello of the wrong type: status=101 code=4400 reason='Send hello first' frames=[] error=None 193 ms
+PASS browser: hello that is not JSON: status=101 code=4400 reason='Send hello first' frames=[] error=None 236 ms
+PASS browser: binary frame before hello: status=101 code=4400 reason='Send hello first' frames=[] error=None 191 ms
+PASS browser: linked device with a good hello: status=101 code=1000 reason='probe done' frames=[{'type': 'glance', 'tz': 'EST5EDT,M3.2.0,M11.1.0', 'ttl_s': 60}] error=None 3193 ms
+PASS browser: browser subprotocol for a linked device: status=101 code=1000 reason='probe done' frames=[{'type': 'glance', 'tz': 'EST5EDT,M3.2.0,M11.1.0', 'ttl_s': 60}] error=None 3204 ms
+PASS browser: device relinked while connected: status=101 code=4401 reason='Linked again' frames=[{'type': 'glance', 'tz': 'EST5EDT,M3.2.0,M11.1.0', 'ttl_s': 60}, {'type': 'revoked'}] error=None 1364 ms
+PASS browser: device removed while streaming audio: status=101 code=4401 reason='Device removed' frames=[{'type': 'glance', 'tz': 'EST5EDT,M3.2.0,M11.1.0', 'ttl_s': 60}, {'type': 'revoked'}] error=None 1235 ms
+PASS device: events socket without an owner session: status=101 code=4401 reason='Open your Slate setup link to sign in' frames=[{'type': 'signed_out'}] error=None 163 ms
+PASS device: events socket delivers live device updates: status=101 code=1000 reason='probe done' frames=[{'type': 'devices'}, {'type': 'devices'}] error=None 5875 ms
+PASS device: events socket after its owner signs out: status=101 code=4401 reason='Open your Slate setup link to sign in' frames=[{'type': 'signed_out'}] error=None 25170 ms
+PASS browser: events socket without an owner session: status=101 code=4401 reason='Open your Slate setup link to sign in' frames=[{'type': 'signed_out'}] error=None 220 ms
+PASS browser: events socket delivers live device updates: status=101 code=1000 reason='probe done' frames=[{'type': 'devices'}, {'type': 'devices'}] error=None 6019 ms
+PASS browser: events socket after its owner signs out: status=101 code=4401 reason='Open your Slate setup link to sign in' frames=[{'type': 'signed_out'}] error=None 25188 ms
+round trips through the relay: {'count': 200, 'asked': 200, 'seconds': 10.2, 'audio_frames_sent': 1000, 'p50_ms': 47.6, 'p95_ms': 53.8, 'max_ms': 61.9, 'close_code': 1000}

@@ -1,0 +1,1 @@
+slate.perf.budget ok: entry=44731B (14775B br), html=11423B (2916B br), fonts=19336B, wire=37027B, portal=5495B gz

@@ -1,0 +1,1888 @@
+2026-12-01 16:58:24-05:00 /pkg/modal/client.py:278: UserWarning: The following credential settings are ignored inside containers: MODAL_TOKEN_ID, MODAL_TOKEN_SECRET
+2026-12-01 16:58:24-05:00   warnings.warn(
+2026-12-01 16:58:27-05:00 INFO:slate.relay:slate.relay: replaced Modal 1.5.5 websocket relay so close codes, reasons and every frame reach the client
+2026-12-01 16:58:28-05:00 INFO:slate.cloud:slate.cloud: restored Hermes state from the volume
+2026-12-01 16:58:30-05:00 ⚠ install out of sync (ffmpeg: not installed or outdated; node: not installed or outdated; npm: not installed or outdated; ripgrep: not installed or outdated) — this unknown-managed install must rebuild the artifact to fix
+2026-12-01 16:58:31-05:00 /pkg/modal/client.py:278: UserWarning: The following credential settings are ignored inside containers: MODAL_TOKEN_ID, MODAL_TOKEN_SECRET
+2026-12-01 16:58:31-05:00   warnings.warn(
+2026-12-01 16:58:34-05:00 ┌─────────────────────────────────────────────────────────┐
+2026-12-01 16:58:34-05:00 │           ☤ Hermes Gateway Starting...                 │
+2026-12-01 16:58:34-05:00 ├─────────────────────────────────────────────────────────┤
+2026-12-01 16:58:34-05:00 │  Messaging platforms + cron scheduler                    │
+2026-12-01 16:58:34-05:00 │  Press Ctrl+C to stop                                   │
+2026-12-01 16:58:34-05:00 └─────────────────────────────────────────────────────────┘
+2026-12-01 16:58:34-05:00 
+2026-12-01 16:58:36-05:00 INFO:httpx:HTTP Request: GET https://a-ta-01m8ssvnxvkcvkasns2mq11gas-jjfyt-7gxvh1g44vjathjk0a11fuuhb.w.modal.host/json/version "HTTP/1.1 401 Unauthorized"
+2026-12-01 16:58:36-05:00 INFO:httpx:HTTP Request: GET https://a-ta-01m8ssvnxvkcvkasns2mq11gas-jjfyt-7gxvh1g44vjathjk0a11fuuhb.w.modal.host/json/version "HTTP/1.1 200 OK"
+2026-12-01 16:58:44-05:00 INFO:slate.cloud:slate.cloud: Hermes gateway ready
+2026-12-01 16:58:44-05:00 INFO:httpx:HTTP Request: POST http://127.0.0.1:8642/api/sessions "HTTP/1.1 201 Created"
+2026-12-01 16:58:44-05:00 INFO:httpx:HTTP Request: POST http://127.0.0.1:8642/v1/runs "HTTP/1.1 202 Accepted"
+2026-12-01 16:58:44-05:00 INFO:slate.agent:Run run_ba53fd6061d74900b7b9b26b4cac8ade started: session=api_1796162324_e5d805fb provider=openai-codex model=gpt-6.1-sol
+2026-12-01 16:58:44-05:00 ⚠ install out of sync (ffmpeg: not installed or outdated; node: not installed or outdated; npm: not installed or outdated; ripgrep: not installed or outdated) — this unknown-managed install must rebuild the artifact to fix
+2026-12-01 16:58:45-05:00 → Using web dist from HERMES_WEB_DIST: /opt/hermes-web
+2026-12-01 16:58:46-05:00 2026-12-01 21:58:46,689 WARNING gateway.platforms.api_server: Provider resolution failed for run=run_ba53fd6061d74900b7b9b26b4cac8ade: No Codex credentials stored. Run `hermes auth add openai-codex --type oauth` to authenticate. Run `hermes model` to re-authenticate.
+2026-12-01 16:58:46-05:00 INFO:httpx:HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_ba53fd6061d74900b7b9b26b4cac8ade/events "HTTP/1.1 200 OK"
+2026-12-01 16:58:46-05:00 INFO:slate.agent:Run run_ba53fd6061d74900b7b9b26b4cac8ade: run.failed
+2026-12-01 16:58:46-05:00 INFO:httpx:HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_ba53fd6061d74900b7b9b26b4cac8ade "HTTP/1.1 200 OK"
+2026-12-01 16:58:46-05:00 INFO:httpx:HTTP Request: POST http://127.0.0.1:8642/v1/runs/run_ba53fd6061d74900b7b9b26b4cac8ade/stop "HTTP/1.1 200 OK"
+2026-12-01 16:58:46-05:00 ERROR:slate.cloud:slate.cloud: Hermes warm-up failed; continuing startup
+2026-12-01 16:58:46-05:00 Traceback (most recent call last):
+2026-12-01 16:58:46-05:00   File "/opt/slate/server/slate/cloud.py", line 196, in warm_up
+2026-12-01 16:58:46-05:00     await agent.run("Reply with OK.")
+2026-12-01 16:58:46-05:00   File "/opt/slate/server/slate/agent/agent.py", line 158, in run
+2026-12-01 16:58:46-05:00     raise RuntimeError(
+2026-12-01 16:58:46-05:00 RuntimeError: Hermes run failed: ⚠️ Provider authentication failed: No Codex credentials stored. Run `hermes auth add openai-codex --type oauth` to authenticate. Run `hermes model` to re-authenticate.
+2026-12-01 16:58:47-05:00 2026-12-01 21:58:47,272 WARNING agent.auxiliary_client: resolve_provider_client: openai-codex requested but no Codex OAuth token found (run: hermes model)
+2026-12-01 16:58:47-05:00 2026-12-01 21:58:47,278 WARNING agent.auxiliary_unavailable: Auxiliary Nous client unavailable: Nous Portal runtime credentials unavailable: Hermes is not logged into Nous Portal. Run `hermes model` to re-authenticate. (code: nous_auth_missing)
+2026-12-01 16:58:47-05:00 2026-12-01 21:58:47,279 WARNING agent.auxiliary_client: Auxiliary Nous client unavailable: no Nous authentication found (run: hermes auth).
+2026-12-01 16:58:47-05:00 2026-12-01 21:58:47,280 WARNING agent.auxiliary_client: resolve_provider_client: nous requested but Nous Portal not configured (run: hermes auth)
+2026-12-01 16:58:47-05:00 2026-12-01 21:58:47,284 WARNING agent.auxiliary_client: resolve_provider_client: openai-codex requested but no Codex OAuth token found (run: hermes model)
+2026-12-01 16:58:47-05:00 2026-12-01 21:58:47,289 WARNING agent.auxiliary_client: Auxiliary Nous client unavailable: no Nous authentication found (run: hermes auth).
+2026-12-01 16:58:47-05:00 2026-12-01 21:58:47,290 WARNING agent.auxiliary_client: resolve_provider_client: nous requested but Nous Portal not configured (run: hermes auth)
+2026-12-01 16:58:48-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 16:58:48-05:00   Hermes Web UI → http://0.0.0.0:9119
+2026-12-01 16:58:48-05:00 HERMES_DASHBOARD_READY port=9119
+2026-12-01 16:58:49-05:00 INFO:     Started server process [188]
+2026-12-01 16:58:49-05:00 INFO:     Waiting for application startup.
+2026-12-01 16:58:49-05:00 INFO slate.tasks.store: slate.tasks.store: ledger in file /data/slate/devices.json
+2026-12-01 16:58:50-05:00 INFO slate.tasks.store: slate.tasks.store: ledger in Modal Dict slate-socket-refusal-4401-exp-ledger
+2026-12-01 16:58:50-05:00 /pkg/modal/client.py:278: UserWarning: The following credential settings are ignored inside containers: MODAL_TOKEN_ID, MODAL_TOKEN_SECRET
+2026-12-01 16:58:50-05:00   warnings.warn(
+2026-12-01 16:58:51-05:00 INFO slate.tasks: slate.tasks: kept 0 ledger records from expiring
+2026-12-01 16:58:51-05:00 INFO slate.tasks: slate.tasks: started on boot 8533953cd1564d1c9370a4a6dcc71429
+2026-12-01 16:58:51-05:00 INFO:     Application startup complete.
+2026-12-01 16:58:51-05:00 INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+2026-12-01 16:58:51-05:00 INFO:slate.cloud:slate.cloud: exposing the Hermes API behind its key
+2026-12-01 16:58:51-05:00 INFO:slate.cloud:slate.cloud: exposing the Hermes dashboard behind its login
+2026-12-01 16:59:01-05:00 INFO:     172.20.32.47:49150 - "GET /api/health HTTP/1.1" 204 No Content
+2026-12-01 16:59:01-05:00     GET /api/health -> 204 No Content  (duration: 51.8 ms, execution: 27.3 ms)
+2026-12-01 16:59:23-05:00 INFO slate.devices: slate.devices: owner invite created
+2026-12-01 16:59:23-05:00 INFO:     172.20.32.47:48692 - "POST /api/owner/invites HTTP/1.1" 200 OK
+2026-12-01 16:59:23-05:00    POST /api/owner/invites -> 200 OK  (duration: 126.1 ms, execution: 91.8 ms)
+2026-12-01 16:59:23-05:00 INFO slate.devices: slate.devices: owner signed in with a setup link
+2026-12-01 16:59:23-05:00 INFO:     172.20.32.47:57027 - "POST /api/owner/session HTTP/1.1" 204 No Content
+2026-12-01 16:59:23-05:00    POST /api/owner/session -> 204 No Content  (duration: 55.2 ms, execution: 36.3 ms)
+2026-12-01 16:59:23-05:00 WARNING slate.voice.api: Rejected device socket: missing device token
+2026-12-01 16:59:23-05:00 INFO:     172.20.32.47:43219 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:23-05:00 INFO:     connection open
+2026-12-01 16:59:23-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 46.7 ms, execution: 23.4 ms)
+2026-12-01 16:59:23-05:00 WARNING slate.voice.api: Rejected device socket: unknown device token
+2026-12-01 16:59:23-05:00 INFO:     172.20.32.47:30750 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:23-05:00 INFO:     connection open
+2026-12-01 16:59:23-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 51.9 ms, execution: 24.8 ms)
+2026-12-01 16:59:23-05:00 WARNING slate.voice.api: Rejected device socket: unknown device token
+2026-12-01 16:59:23-05:00 INFO:     172.20.32.47:39759 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:23-05:00 INFO:     connection open
+2026-12-01 16:59:23-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 51.0 ms, execution: 24.1 ms)
+2026-12-01 16:59:23-05:00 WARNING slate.voice.api: Rejected device socket: unknown device token
+2026-12-01 16:59:23-05:00 INFO:     172.20.32.47:53085 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:23-05:00 INFO:     connection open
+2026-12-01 16:59:23-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 45.4 ms, execution: 22.1 ms)
+2026-12-01 16:59:24-05:00 WARNING slate.voice.api: Rejected device socket: missing device token
+2026-12-01 16:59:24-05:00 INFO:     172.20.32.47:37121 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:24-05:00 INFO:     connection open
+2026-12-01 16:59:24-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 47.8 ms, execution: 22.7 ms)
+2026-12-01 16:59:24-05:00 INFO slate.devices: slate.devices: Refusal probe linked as 3943a440dd952073
+2026-12-01 16:59:24-05:00 INFO:     172.20.32.47:63243 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 16:59:24-05:00    POST /api/devices -> 200 OK  (duration: 73.0 ms, execution: 51.7 ms)
+2026-12-01 16:59:24-05:00 INFO slate.devices: slate.devices: 3943a440dd952073 revoked
+2026-12-01 16:59:24-05:00 INFO:     172.20.32.47:36980 - "DELETE /api/devices/3943a440dd952073 HTTP/1.1" 204 No Content
+2026-12-01 16:59:24-05:00  DELETE /api/devices/3943a440dd952073 -> 204 No Content  (duration: 64.5 ms, execution: 40.6 ms)
+2026-12-01 16:59:24-05:00 INFO:     172.20.32.47:37212 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:24-05:00 INFO:     connection open
+2026-12-01 16:59:24-05:00 WARNING slate.voice.api: Told a removed device to forget its token
+2026-12-01 16:59:24-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 57.1 ms, execution: 33.2 ms)
+2026-12-01 16:59:24-05:00 INFO slate.devices: slate.devices: Refusal probe linked as b70df5d9fb772ae4
+2026-12-01 16:59:24-05:00 INFO:     172.20.32.47:56706 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 16:59:24-05:00    POST /api/devices -> 200 OK  (duration: 73.4 ms, execution: 52.3 ms)
+2026-12-01 16:59:24-05:00 INFO slate.devices: slate.devices: b70df5d9fb772ae4 linked again with a new token
+2026-12-01 16:59:24-05:00 INFO:     172.20.32.47:32083 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 16:59:24-05:00    POST /api/devices -> 200 OK  (duration: 74.5 ms, execution: 54.0 ms)
+2026-12-01 16:59:24-05:00 INFO:     172.20.32.47:28827 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:24-05:00 INFO:     connection open
+2026-12-01 16:59:24-05:00 WARNING slate.voice.api: Told a removed device to forget its token
+2026-12-01 16:59:25-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 54.9 ms, execution: 30.8 ms)
+2026-12-01 16:59:25-05:00 INFO:     172.20.32.47:31505 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:25-05:00 INFO:     connection open
+2026-12-01 16:59:25-05:00 WARNING slate.voice.api: Told a removed device to forget its token
+2026-12-01 16:59:25-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 52.1 ms, execution: 30.5 ms)
+2026-12-01 16:59:25-05:00 INFO:     172.20.32.47:47907 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:25-05:00 INFO:     connection open
+2026-12-01 16:59:25-05:00 WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+2026-12-01 16:59:25-05:00 type
+2026-12-01 16:59:25-05:00   Input should be 'hello' [type=literal_error, input_value='start', input_type=str]
+2026-12-01 16:59:25-05:00     For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+2026-12-01 16:59:25-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 80.2 ms, execution: 57.8 ms)
+2026-12-01 16:59:25-05:00 INFO:     172.20.32.47:54871 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:25-05:00 INFO:     connection open
+2026-12-01 16:59:25-05:00 WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+2026-12-01 16:59:25-05:00   Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='hello', input_type=str]
+2026-12-01 16:59:25-05:00     For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+2026-12-01 16:59:25-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 87.2 ms, execution: 59.4 ms)
+2026-12-01 16:59:25-05:00 INFO:     172.20.32.47:31891 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:25-05:00 INFO:     connection open
+2026-12-01 16:59:25-05:00 WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+2026-12-01 16:59:25-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 84.4 ms, execution: 62.1 ms)
+2026-12-01 16:59:25-05:00 INFO:     172.20.32.47:41532 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:25-05:00 INFO:     connection open
+2026-12-01 16:59:26-05:00 INFO slate.voice.api: Device a31bf15f706d42188af6dc45d7f5c3fa connected at 16000 Hz with pcm audio
+2026-12-01 16:59:26-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 16:59:26-05:00 INFO slate.voice.session: Sent device a31bf15f706d42188af6dc45d7f5c3fa its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 16:59:26-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 16:59:26-05:00 Traceback (most recent call last):
+2026-12-01 16:59:26-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 16:59:26-05:00     await backend.warm.remote.aio()
+2026-12-01 16:59:26-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 16:59:26-05:00     await self.hydrate()
+2026-12-01 16:59:26-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 16:59:26-05:00     raise NotFoundError(
+2026-12-01 16:59:26-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 16:59:28-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 16:59:29-05:00 INFO slate.voice.session: Device a31bf15f706d42188af6dc45d7f5c3fa disconnected
+2026-12-01 16:59:29-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 3.09 s, execution: 3.06 s)
+2026-12-01 16:59:29-05:00 INFO:     172.20.32.47:26842 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:29-05:00 INFO:     connection open
+2026-12-01 16:59:29-05:00 INFO slate.voice.api: Device 21d398e0f18c40a59c6a2831c890b82e connected at 16000 Hz with pcm audio
+2026-12-01 16:59:29-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 16:59:29-05:00 INFO slate.voice.session: Sent device 21d398e0f18c40a59c6a2831c890b82e its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 16:59:29-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 16:59:29-05:00 Traceback (most recent call last):
+2026-12-01 16:59:29-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 16:59:29-05:00     await backend.warm.remote.aio()
+2026-12-01 16:59:29-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 16:59:29-05:00     await self.hydrate()
+2026-12-01 16:59:29-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 16:59:29-05:00     raise NotFoundError(
+2026-12-01 16:59:29-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 16:59:31-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 16:59:32-05:00 INFO slate.voice.session: Device 21d398e0f18c40a59c6a2831c890b82e disconnected
+2026-12-01 16:59:32-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 3.08 s, execution: 3.06 s)
+2026-12-01 16:59:32-05:00 INFO slate.devices: slate.devices: b70df5d9fb772ae4 revoked
+2026-12-01 16:59:32-05:00 INFO:     172.20.32.47:64276 - "DELETE /api/devices/b70df5d9fb772ae4 HTTP/1.1" 204 No Content
+2026-12-01 16:59:32-05:00  DELETE /api/devices/b70df5d9fb772ae4 -> 204 No Content  (duration: 72.6 ms, execution: 45.0 ms)
+2026-12-01 16:59:32-05:00 INFO slate.devices: slate.devices: Refusal probe linked as f351a2c94370a381
+2026-12-01 16:59:32-05:00 INFO:     172.20.32.47:53762 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 16:59:32-05:00    POST /api/devices -> 200 OK  (duration: 79.3 ms, execution: 54.3 ms)
+2026-12-01 16:59:32-05:00 INFO slate.devices: slate.devices: f351a2c94370a381 linked again with a new token
+2026-12-01 16:59:32-05:00 INFO:     172.20.32.47:45801 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 16:59:32-05:00    POST /api/devices -> 200 OK  (duration: 76.6 ms, execution: 49.4 ms)
+2026-12-01 16:59:32-05:00 INFO:     172.20.32.47:32099 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:32-05:00 INFO:     connection open
+2026-12-01 16:59:32-05:00 INFO slate.voice.api: Device 5150a0814e744f998c9250dbd19a9ac8 connected at 16000 Hz with pcm audio
+2026-12-01 16:59:32-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 16:59:32-05:00 INFO slate.voice.session: Sent device 5150a0814e744f998c9250dbd19a9ac8 its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 16:59:32-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 16:59:32-05:00 Traceback (most recent call last):
+2026-12-01 16:59:32-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 16:59:32-05:00     await backend.warm.remote.aio()
+2026-12-01 16:59:32-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 16:59:32-05:00     await self.hydrate()
+2026-12-01 16:59:32-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 16:59:32-05:00     raise NotFoundError(
+2026-12-01 16:59:32-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 16:59:33-05:00 INFO:     172.20.32.47:36307 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 16:59:33-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 16:59:33-05:00    POST /api/devices -> 200 OK  (duration: 62.8 ms, execution: 37.9 ms)
+2026-12-01 16:59:33-05:00 INFO slate.voice.session: Device 5150a0814e744f998c9250dbd19a9ac8 disconnected
+2026-12-01 16:59:33-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 1.22 s, execution: 1.19 s)
+2026-12-01 16:59:34-05:00 INFO slate.devices: slate.devices: f351a2c94370a381 revoked
+2026-12-01 16:59:34-05:00 INFO:     172.20.32.47:51489 - "DELETE /api/devices/f351a2c94370a381 HTTP/1.1" 204 No Content
+2026-12-01 16:59:34-05:00  DELETE /api/devices/f351a2c94370a381 -> 204 No Content  (duration: 71.0 ms, execution: 40.1 ms)
+2026-12-01 16:59:34-05:00 INFO slate.devices: slate.devices: Refusal probe linked as 8b2a4c4c3596b919
+2026-12-01 16:59:34-05:00 INFO:     172.20.32.47:23368 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 16:59:34-05:00    POST /api/devices -> 200 OK  (duration: 80.4 ms, execution: 53.5 ms)
+2026-12-01 16:59:34-05:00 INFO:     172.20.32.47:52301 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:34-05:00 INFO:     connection open
+2026-12-01 16:59:34-05:00 INFO slate.voice.api: Device 3e0a02abf3db48f5ba44b2122972d273 connected at 16000 Hz with pcm audio
+2026-12-01 16:59:34-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 16:59:34-05:00 INFO slate.voice.session: Sent device 3e0a02abf3db48f5ba44b2122972d273 its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 16:59:34-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 16:59:34-05:00 Traceback (most recent call last):
+2026-12-01 16:59:34-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 16:59:34-05:00     await backend.warm.remote.aio()
+2026-12-01 16:59:34-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 16:59:34-05:00     await self.hydrate()
+2026-12-01 16:59:34-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 16:59:34-05:00     raise NotFoundError(
+2026-12-01 16:59:34-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 16:59:35-05:00 INFO slate.devices: slate.devices: 8b2a4c4c3596b919 linked again with a new token
+2026-12-01 16:59:35-05:00 INFO slate.voice.session: Device 3e0a02abf3db48f5ba44b2122972d273 disconnected
+2026-12-01 16:59:35-05:00 INFO:     172.20.32.47:44135 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 16:59:35-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 1.17 s, execution: 1.14 s)
+2026-12-01 16:59:35-05:00    POST /api/devices -> 200 OK  (duration: 99.5 ms, execution: 70.2 ms)
+2026-12-01 16:59:35-05:00 INFO slate.devices: slate.devices: 8b2a4c4c3596b919 revoked
+2026-12-01 16:59:35-05:00 INFO:     172.20.32.47:30290 - "DELETE /api/devices/8b2a4c4c3596b919 HTTP/1.1" 204 No Content
+2026-12-01 16:59:35-05:00  DELETE /api/devices/8b2a4c4c3596b919 -> 204 No Content  (duration: 72.1 ms, execution: 44.1 ms)
+2026-12-01 16:59:35-05:00 INFO slate.devices: slate.devices: Refusal probe linked as 43211548e26fa6cc
+2026-12-01 16:59:35-05:00 INFO:     172.20.32.47:47083 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 16:59:35-05:00    POST /api/devices -> 200 OK  (duration: 78.1 ms, execution: 52.0 ms)
+2026-12-01 16:59:35-05:00 INFO:     172.20.32.47:26744 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:35-05:00 INFO:     connection open
+2026-12-01 16:59:35-05:00 INFO slate.voice.api: Device c13b996c03c149fb9e3a3f4b415a9aac connected at 16000 Hz with pcm audio
+2026-12-01 16:59:35-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 16:59:35-05:00 INFO slate.voice.session: Sent device c13b996c03c149fb9e3a3f4b415a9aac its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 16:59:35-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 16:59:35-05:00 Traceback (most recent call last):
+2026-12-01 16:59:35-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 16:59:35-05:00     await backend.warm.remote.aio()
+2026-12-01 16:59:35-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 16:59:35-05:00     await self.hydrate()
+2026-12-01 16:59:35-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 16:59:35-05:00     raise NotFoundError(
+2026-12-01 16:59:35-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 16:59:36-05:00 INFO slate.devices: slate.devices: 43211548e26fa6cc revoked
+2026-12-01 16:59:36-05:00 INFO slate.voice.session: Device c13b996c03c149fb9e3a3f4b415a9aac disconnected
+2026-12-01 16:59:36-05:00 INFO:     172.20.32.47:31042 - "DELETE /api/devices/43211548e26fa6cc HTTP/1.1" 204 No Content
+2026-12-01 16:59:36-05:00  DELETE /api/devices/43211548e26fa6cc -> 204 No Content  (duration: 68.4 ms, execution: 43.7 ms)
+2026-12-01 16:59:36-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 1.13 s, execution: 1.11 s)
+2026-12-01 16:59:37-05:00 WARNING slate.voice.api: Rejected device socket: missing device token
+2026-12-01 16:59:37-05:00 INFO:     172.20.32.47:26304 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:37-05:00 INFO:     connection open
+2026-12-01 16:59:37-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 49.3 ms, execution: 28.6 ms)
+2026-12-01 16:59:37-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 16:59:37-05:00 WARNING slate.voice.api: Rejected device socket: unknown device token
+2026-12-01 16:59:37-05:00 INFO:     172.20.32.47:25181 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:37-05:00 INFO:     connection open
+2026-12-01 16:59:37-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 52.2 ms, execution: 30.2 ms)
+2026-12-01 16:59:37-05:00 WARNING slate.voice.api: Rejected device socket: unknown device token
+2026-12-01 16:59:37-05:00 INFO:     172.20.32.47:35235 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:37-05:00 INFO:     connection open
+2026-12-01 16:59:37-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 51.5 ms, execution: 24.5 ms)
+2026-12-01 16:59:37-05:00 WARNING slate.voice.api: Rejected device socket: unknown device token
+2026-12-01 16:59:37-05:00 INFO:     172.20.32.47:57229 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:37-05:00 INFO:     connection open
+2026-12-01 16:59:37-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 47.4 ms, execution: 23.3 ms)
+2026-12-01 16:59:37-05:00 WARNING slate.voice.api: Rejected device socket: missing device token
+2026-12-01 16:59:37-05:00 INFO:     172.20.32.47:52398 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:37-05:00 INFO:     connection open
+2026-12-01 16:59:37-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 45.4 ms, execution: 23.3 ms)
+2026-12-01 16:59:37-05:00 INFO slate.devices: slate.devices: Refusal probe linked as 04574c15145c2bdc
+2026-12-01 16:59:37-05:00 INFO:     172.20.32.47:26551 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 16:59:37-05:00    POST /api/devices -> 200 OK  (duration: 73.4 ms, execution: 48.5 ms)
+2026-12-01 16:59:38-05:00 INFO slate.devices: slate.devices: 04574c15145c2bdc revoked
+2026-12-01 16:59:38-05:00 INFO:     172.20.32.47:18055 - "DELETE /api/devices/04574c15145c2bdc HTTP/1.1" 204 No Content
+2026-12-01 16:59:38-05:00  DELETE /api/devices/04574c15145c2bdc -> 204 No Content  (duration: 177.4 ms, execution: 148.1 ms)
+2026-12-01 16:59:38-05:00 INFO:     172.20.32.47:27116 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:38-05:00 INFO:     connection open
+2026-12-01 16:59:38-05:00 WARNING slate.voice.api: Told a removed device to forget its token
+2026-12-01 16:59:38-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 55.8 ms, execution: 31.3 ms)
+2026-12-01 16:59:38-05:00 INFO slate.devices: slate.devices: Refusal probe linked as ce67f1a6034cdb02
+2026-12-01 16:59:38-05:00 INFO:     172.20.32.47:39772 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 16:59:38-05:00    POST /api/devices -> 200 OK  (duration: 83.9 ms, execution: 55.2 ms)
+2026-12-01 16:59:38-05:00 INFO slate.devices: slate.devices: ce67f1a6034cdb02 linked again with a new token
+2026-12-01 16:59:38-05:00 INFO:     172.20.32.47:54469 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 16:59:38-05:00    POST /api/devices -> 200 OK  (duration: 75.9 ms, execution: 51.1 ms)
+2026-12-01 16:59:38-05:00 INFO:     172.20.32.47:40005 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:38-05:00 INFO:     connection open
+2026-12-01 16:59:38-05:00 WARNING slate.voice.api: Told a removed device to forget its token
+2026-12-01 16:59:38-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 51.4 ms, execution: 30.4 ms)
+2026-12-01 16:59:38-05:00 INFO:     172.20.32.47:18291 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:38-05:00 INFO:     connection open
+2026-12-01 16:59:38-05:00 WARNING slate.voice.api: Told a removed device to forget its token
+2026-12-01 16:59:38-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 62.1 ms, execution: 35.9 ms)
+2026-12-01 16:59:38-05:00 INFO:     172.20.32.47:25171 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:38-05:00 INFO:     connection open
+2026-12-01 16:59:39-05:00 WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+2026-12-01 16:59:39-05:00 type
+2026-12-01 16:59:39-05:00   Input should be 'hello' [type=literal_error, input_value='start', input_type=str]
+2026-12-01 16:59:39-05:00     For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+2026-12-01 16:59:39-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 80.1 ms, execution: 59.6 ms)
+2026-12-01 16:59:39-05:00 INFO:     172.20.32.47:60832 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:39-05:00 INFO:     connection open
+2026-12-01 16:59:39-05:00 WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+2026-12-01 16:59:39-05:00   Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='hello', input_type=str]
+2026-12-01 16:59:39-05:00     For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+2026-12-01 16:59:39-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 88.1 ms, execution: 62.8 ms)
+2026-12-01 16:59:39-05:00 INFO:     172.20.32.47:27567 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:39-05:00 INFO:     connection open
+2026-12-01 16:59:39-05:00 WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+2026-12-01 16:59:39-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 98.0 ms, execution: 62.7 ms)
+2026-12-01 16:59:39-05:00 INFO:     172.20.32.47:62385 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:39-05:00 INFO:     connection open
+2026-12-01 16:59:39-05:00 INFO slate.voice.api: Device e36549eadd15456b8df3e5f868cb9200 connected at 16000 Hz with pcm audio
+2026-12-01 16:59:39-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 16:59:39-05:00 INFO slate.voice.session: Sent device e36549eadd15456b8df3e5f868cb9200 its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 16:59:39-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 16:59:39-05:00 Traceback (most recent call last):
+2026-12-01 16:59:39-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 16:59:39-05:00     await backend.warm.remote.aio()
+2026-12-01 16:59:39-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 16:59:39-05:00     await self.hydrate()
+2026-12-01 16:59:39-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 16:59:39-05:00     raise NotFoundError(
+2026-12-01 16:59:39-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 16:59:39-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 16:59:42-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 16:59:42-05:00 INFO slate.voice.session: Device e36549eadd15456b8df3e5f868cb9200 disconnected
+2026-12-01 16:59:42-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 3.08 s, execution: 3.06 s)
+2026-12-01 16:59:42-05:00 INFO:     172.20.32.47:38450 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:42-05:00 INFO:     connection open
+2026-12-01 16:59:42-05:00 INFO slate.voice.api: Device bedd8bbe37e84367a13e23a9826c93bd connected at 16000 Hz with pcm audio
+2026-12-01 16:59:42-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 16:59:42-05:00 INFO slate.voice.session: Sent device bedd8bbe37e84367a13e23a9826c93bd its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 16:59:42-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 16:59:42-05:00 Traceback (most recent call last):
+2026-12-01 16:59:42-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 16:59:42-05:00     await backend.warm.remote.aio()
+2026-12-01 16:59:42-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 16:59:42-05:00     await self.hydrate()
+2026-12-01 16:59:42-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 16:59:42-05:00     raise NotFoundError(
+2026-12-01 16:59:42-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 16:59:45-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 16:59:45-05:00 INFO slate.voice.session: Device bedd8bbe37e84367a13e23a9826c93bd disconnected
+2026-12-01 16:59:45-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 3.07 s, execution: 3.05 s)
+2026-12-01 16:59:46-05:00 INFO slate.devices: slate.devices: ce67f1a6034cdb02 revoked
+2026-12-01 16:59:46-05:00 INFO:     172.20.32.47:17890 - "DELETE /api/devices/ce67f1a6034cdb02 HTTP/1.1" 204 No Content
+2026-12-01 16:59:46-05:00  DELETE /api/devices/ce67f1a6034cdb02 -> 204 No Content  (duration: 61.9 ms, execution: 36.4 ms)
+2026-12-01 16:59:46-05:00 INFO slate.devices: slate.devices: Refusal probe linked as 3e5166635522371c
+2026-12-01 16:59:46-05:00 INFO:     172.20.32.47:58134 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 16:59:46-05:00    POST /api/devices -> 200 OK  (duration: 68.3 ms, execution: 48.5 ms)
+2026-12-01 16:59:46-05:00 INFO:     172.20.32.47:28613 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:46-05:00 INFO:     connection open
+2026-12-01 16:59:46-05:00 INFO slate.voice.api: Device f452595244374f92a307023401abe979 connected at 16000 Hz with pcm audio
+2026-12-01 16:59:46-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 16:59:46-05:00 INFO slate.voice.session: Sent device f452595244374f92a307023401abe979 its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 16:59:46-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 16:59:46-05:00 Traceback (most recent call last):
+2026-12-01 16:59:46-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 16:59:46-05:00     await backend.warm.remote.aio()
+2026-12-01 16:59:46-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 16:59:46-05:00     await self.hydrate()
+2026-12-01 16:59:46-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 16:59:46-05:00     raise NotFoundError(
+2026-12-01 16:59:46-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 16:59:47-05:00 INFO slate.devices: slate.devices: 3e5166635522371c linked again with a new token
+2026-12-01 16:59:47-05:00 INFO slate.voice.session: Device f452595244374f92a307023401abe979 disconnected
+2026-12-01 16:59:47-05:00 INFO:     172.20.32.47:55584 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 16:59:47-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 1.13 s, execution: 1.11 s)
+2026-12-01 16:59:47-05:00    POST /api/devices -> 200 OK  (duration: 66.9 ms, execution: 47.7 ms)
+2026-12-01 16:59:47-05:00 INFO slate.devices: slate.devices: 3e5166635522371c revoked
+2026-12-01 16:59:47-05:00 INFO:     172.20.32.47:37483 - "DELETE /api/devices/3e5166635522371c HTTP/1.1" 204 No Content
+2026-12-01 16:59:47-05:00  DELETE /api/devices/3e5166635522371c -> 204 No Content  (duration: 52.4 ms, execution: 31.9 ms)
+2026-12-01 16:59:47-05:00 INFO slate.devices: slate.devices: Refusal probe linked as 8d226c3f0a7aeb77
+2026-12-01 16:59:47-05:00 INFO:     172.20.32.47:52256 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 16:59:47-05:00    POST /api/devices -> 200 OK  (duration: 66.9 ms, execution: 46.8 ms)
+2026-12-01 16:59:47-05:00 INFO:     172.20.32.47:45617 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 16:59:47-05:00 INFO:     connection open
+2026-12-01 16:59:47-05:00 INFO slate.voice.api: Device 72141d2f9b27448c99bddede33637939 connected at 16000 Hz with pcm audio
+2026-12-01 16:59:47-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 16:59:47-05:00 INFO slate.voice.session: Sent device 72141d2f9b27448c99bddede33637939 its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 16:59:47-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 16:59:47-05:00 Traceback (most recent call last):
+2026-12-01 16:59:47-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 16:59:47-05:00     await backend.warm.remote.aio()
+2026-12-01 16:59:47-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 16:59:47-05:00     await self.hydrate()
+2026-12-01 16:59:47-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 16:59:47-05:00     raise NotFoundError(
+2026-12-01 16:59:47-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 16:59:48-05:00 INFO slate.devices: slate.devices: 8d226c3f0a7aeb77 revoked
+2026-12-01 16:59:48-05:00 INFO slate.voice.session: Device 72141d2f9b27448c99bddede33637939 disconnected
+2026-12-01 16:59:48-05:00 INFO:     172.20.32.47:37166 - "DELETE /api/devices/8d226c3f0a7aeb77 HTTP/1.1" 204 No Content
+2026-12-01 16:59:48-05:00  DELETE /api/devices/8d226c3f0a7aeb77 -> 204 No Content  (duration: 63.0 ms, execution: 42.3 ms)
+2026-12-01 16:59:48-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 1.14 s, execution: 1.11 s)
+2026-12-01 16:59:48-05:00 INFO:     172.20.32.47:21849 - "WebSocket /api/events" [accepted]
+2026-12-01 16:59:48-05:00 INFO:     connection open
+2026-12-01 16:59:48-05:00 INFO slate.access.api: Closed an events socket without an owner session
+2026-12-01 16:59:48-05:00 CONNECT /api/events -> 101 Switching Protocols  (duration: 51.2 ms, execution: 28.0 ms)
+2026-12-01 16:59:49-05:00 INFO:     172.20.32.47:27182 - "WebSocket /api/events" [accepted]
+2026-12-01 16:59:49-05:00 INFO:     connection open
+2026-12-01 16:59:49-05:00 INFO slate.devices: slate.devices: Refusal probe linked as 1a2eece57d55e940
+2026-12-01 16:59:49-05:00 INFO:     172.20.32.47:21277 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 16:59:49-05:00    POST /api/devices -> 200 OK  (duration: 69.1 ms, execution: 43.1 ms)
+2026-12-01 16:59:49-05:00 INFO:     172.20.32.47:61456 - "PATCH /api/devices/1a2eece57d55e940 HTTP/1.1" 200 OK
+2026-12-01 16:59:49-05:00   PATCH /api/devices/1a2eece57d55e940 -> 200 OK  (duration: 69.5 ms, execution: 45.2 ms)
+2026-12-01 16:59:54-05:00 CONNECT /api/events -> 101 Switching Protocols  (duration: 5.80 s, execution: 5.73 s)
+2026-12-01 16:59:55-05:00 INFO slate.devices: slate.devices: 1a2eece57d55e940 revoked
+2026-12-01 16:59:55-05:00 INFO:     172.20.32.47:55690 - "DELETE /api/devices/1a2eece57d55e940 HTTP/1.1" 204 No Content
+2026-12-01 16:59:55-05:00  DELETE /api/devices/1a2eece57d55e940 -> 204 No Content  (duration: 55.4 ms, execution: 34.9 ms)
+2026-12-01 16:59:55-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 16:59:55-05:00 INFO slate.devices: slate.devices: owner invite created
+2026-12-01 16:59:55-05:00 INFO:     172.20.32.47:55452 - "POST /api/owner/invites HTTP/1.1" 200 OK
+2026-12-01 16:59:55-05:00    POST /api/owner/invites -> 200 OK  (duration: 54.7 ms, execution: 32.9 ms)
+2026-12-01 16:59:55-05:00 INFO slate.devices: slate.devices: owner signed in with a setup link
+2026-12-01 16:59:55-05:00 INFO:     172.20.32.47:36964 - "POST /api/owner/session HTTP/1.1" 204 No Content
+2026-12-01 16:59:55-05:00    POST /api/owner/session -> 204 No Content  (duration: 49.8 ms, execution: 30.5 ms)
+2026-12-01 16:59:55-05:00 INFO:     172.20.32.47:42815 - "WebSocket /api/events" [accepted]
+2026-12-01 16:59:55-05:00 INFO:     connection open
+2026-12-01 16:59:55-05:00 INFO:     172.20.32.47:28620 - "DELETE /api/owner/session HTTP/1.1" 204 No Content
+2026-12-01 16:59:56-05:00  DELETE /api/owner/session -> 204 No Content  (duration: 50.7 ms, execution: 29.0 ms)
+2026-12-01 16:59:58-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:00:20-05:00 INFO slate.access.api: Closed an events socket after its owner signed out
+2026-12-01 17:00:20-05:00 CONNECT /api/events -> 101 Switching Protocols  (duration: 25.1 s, execution: 25.0 s)
+2026-12-01 17:00:20-05:00 INFO:     172.20.32.47:18044 - "WebSocket /api/events" [accepted]
+2026-12-01 17:00:20-05:00 INFO:     connection open
+2026-12-01 17:00:20-05:00 INFO slate.access.api: Closed an events socket without an owner session
+2026-12-01 17:00:20-05:00 CONNECT /api/events -> 101 Switching Protocols  (duration: 130.5 ms, execution: 97.3 ms)
+2026-12-01 17:00:20-05:00 INFO:     172.20.32.47:23306 - "WebSocket /api/events" [accepted]
+2026-12-01 17:00:20-05:00 INFO:     connection open
+2026-12-01 17:00:21-05:00 INFO slate.devices: slate.devices: Refusal probe linked as 0980665b4b4f3cac
+2026-12-01 17:00:21-05:00 INFO:     172.20.32.47:61982 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:00:21-05:00    POST /api/devices -> 200 OK  (duration: 63.8 ms, execution: 45.5 ms)
+2026-12-01 17:00:21-05:00 INFO:     172.20.32.47:21494 - "PATCH /api/devices/0980665b4b4f3cac HTTP/1.1" 200 OK
+2026-12-01 17:00:21-05:00   PATCH /api/devices/0980665b4b4f3cac -> 200 OK  (duration: 63.3 ms, execution: 40.4 ms)
+2026-12-01 17:00:23-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:00:26-05:00 CONNECT /api/events -> 101 Switching Protocols  (duration: 5.81 s, execution: 5.79 s)
+2026-12-01 17:00:26-05:00 INFO slate.devices: slate.devices: 0980665b4b4f3cac revoked
+2026-12-01 17:00:26-05:00 INFO:     172.20.32.47:26784 - "DELETE /api/devices/0980665b4b4f3cac HTTP/1.1" 204 No Content
+2026-12-01 17:00:26-05:00  DELETE /api/devices/0980665b4b4f3cac -> 204 No Content  (duration: 53.2 ms, execution: 32.5 ms)
+2026-12-01 17:00:26-05:00 INFO slate.devices: slate.devices: owner invite created
+2026-12-01 17:00:26-05:00 INFO:     172.20.32.47:22470 - "POST /api/owner/invites HTTP/1.1" 200 OK
+2026-12-01 17:00:27-05:00    POST /api/owner/invites -> 200 OK  (duration: 58.0 ms, execution: 25.5 ms)
+2026-12-01 17:00:27-05:00 INFO slate.devices: slate.devices: owner signed in with a setup link
+2026-12-01 17:00:27-05:00 INFO:     172.20.32.47:41452 - "POST /api/owner/session HTTP/1.1" 204 No Content
+2026-12-01 17:00:27-05:00    POST /api/owner/session -> 204 No Content  (duration: 61.1 ms, execution: 33.1 ms)
+2026-12-01 17:00:27-05:00 INFO:     172.20.32.47:38147 - "WebSocket /api/events" [accepted]
+2026-12-01 17:00:27-05:00 INFO:     connection open
+2026-12-01 17:00:27-05:00 INFO:     172.20.32.47:52918 - "DELETE /api/owner/session HTTP/1.1" 204 No Content
+2026-12-01 17:00:27-05:00  DELETE /api/owner/session -> 204 No Content  (duration: 56.4 ms, execution: 32.4 ms)
+2026-12-01 17:00:33-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:00:40-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:00:52-05:00 INFO slate.access.api: Closed an events socket after its owner signed out
+2026-12-01 17:00:52-05:00 CONNECT /api/events -> 101 Switching Protocols  (duration: 25.1 s, execution: 25.0 s)
+2026-12-01 17:00:52-05:00 INFO slate.devices: slate.devices: Refusal probe linked as 1d23ba0da343c42d
+2026-12-01 17:00:52-05:00 INFO:     172.20.32.47:43890 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:00:52-05:00    POST /api/devices -> 200 OK  (duration: 70.7 ms, execution: 48.7 ms)
+2026-12-01 17:00:52-05:00 INFO:     172.20.32.47:17516 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:00:52-05:00 INFO:     connection open
+2026-12-01 17:00:52-05:00 INFO slate.voice.api: Device 00fea1e7efc343dbaad22d8982a30906 connected at 16000 Hz with pcm audio
+2026-12-01 17:00:52-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 17:00:52-05:00 INFO slate.voice.session: Sent device 00fea1e7efc343dbaad22d8982a30906 its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 17:00:52-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 17:00:52-05:00 Traceback (most recent call last):
+2026-12-01 17:00:52-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 17:00:52-05:00     await backend.warm.remote.aio()
+2026-12-01 17:00:52-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 17:00:52-05:00     await self.hydrate()
+2026-12-01 17:00:52-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 17:00:52-05:00     raise NotFoundError(
+2026-12-01 17:00:52-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 17:00:52-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:52-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:52-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:52-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:52-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:52-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:53-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:53-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:53-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:53-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:53-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:53-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:53-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:53-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:53-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:53-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:00:53-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:53-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:53-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:53-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:53-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:53-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:53-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:53-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:53-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:54-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:54-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:54-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:54-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:54-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:54-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:54-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:54-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:54-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:54-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:54-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:54-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:54-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:54-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:54-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:54-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:54-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:54-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:55-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:55-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:55-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:55-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:55-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:55-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:55-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:55-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:55-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:55-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:55-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:55-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:55-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:55-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:55-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:55-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:55-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:55-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:55-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:55-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:55-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:55-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:56-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:56-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:56-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:56-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:56-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:56-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:56-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:56-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:56-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:56-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:56-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:56-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:56-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:56-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:56-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:56-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:56-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:56-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:56-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:56-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:56-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:56-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:56-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:57-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:57-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:57-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:57-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:57-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:57-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:57-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:57-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:57-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:57-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:57-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:57-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:57-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:57-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:57-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:57-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:57-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:57-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:57-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:57-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:57-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:57-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:57-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:58-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:58-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:58-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:58-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:58-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:58-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:58-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:58-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:58-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:58-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:58-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:58-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:58-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:58-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:58-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:58-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:58-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:58-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:58-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:58-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:58-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:58-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:58-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:59-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:59-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:59-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:59-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:59-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:59-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:59-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:59-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:59-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:59-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:59-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:59-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:59-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:59-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:59-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:59-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:59-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:59-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:59-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:59-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:59-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:59-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:59-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:00:59-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:00-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:00-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:00-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:00-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:00-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:00-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:00-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:00-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:00-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:00-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:00-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:00-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:00-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:00-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:00-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:00-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:00-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:00-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:00-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:00-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:00-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:00-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:00-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:01-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:01-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:01-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:01-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:01-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:01-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:01-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:01-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:01-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:01-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:01-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:01-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:01-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:01-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:01-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:01-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:01-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:01-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:01-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:01-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:01-05:00 INFO slate.voice.session: Device 00fea1e7efc343dbaad22d8982a30906 disconnected
+2026-12-01 17:01:01-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 9.34 s, execution: 9.31 s)
+2026-12-01 17:01:01-05:00 INFO slate.devices: slate.devices: 1d23ba0da343c42d revoked
+2026-12-01 17:01:01-05:00 INFO:     172.20.32.47:64925 - "DELETE /api/devices/1d23ba0da343c42d HTTP/1.1" 204 No Content
+2026-12-01 17:01:02-05:00  DELETE /api/devices/1d23ba0da343c42d -> 204 No Content  (duration: 56.9 ms, execution: 35.0 ms)
+2026-12-01 17:01:02-05:00 INFO slate.devices: slate.devices: owner invite created
+2026-12-01 17:01:02-05:00 INFO:     172.20.32.47:60717 - "POST /api/owner/invites HTTP/1.1" 200 OK
+2026-12-01 17:01:02-05:00    POST /api/owner/invites -> 200 OK  (duration: 71.0 ms, execution: 45.0 ms)
+2026-12-01 17:01:02-05:00 INFO slate.devices: slate.devices: owner signed in with a setup link
+2026-12-01 17:01:02-05:00 INFO:     172.20.32.47:24016 - "POST /api/owner/session HTTP/1.1" 204 No Content
+2026-12-01 17:01:03-05:00    POST /api/owner/session -> 204 No Content  (duration: 54.5 ms, execution: 33.0 ms)
+2026-12-01 17:01:03-05:00 WARNING slate.voice.api: Rejected device socket: missing device token
+2026-12-01 17:01:03-05:00 INFO:     172.20.32.47:39255 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:03-05:00 INFO:     connection open
+2026-12-01 17:01:03-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 44.1 ms, execution: 21.8 ms)
+2026-12-01 17:01:03-05:00 WARNING slate.voice.api: Rejected device socket: unknown device token
+2026-12-01 17:01:03-05:00 INFO:     172.20.32.47:50613 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:03-05:00 INFO:     connection open
+2026-12-01 17:01:03-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 47.3 ms, execution: 19.9 ms)
+2026-12-01 17:01:03-05:00 WARNING slate.voice.api: Rejected device socket: unknown device token
+2026-12-01 17:01:03-05:00 INFO:     172.20.32.47:45121 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:03-05:00 INFO:     connection open
+2026-12-01 17:01:03-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 38.8 ms, execution: 20.5 ms)
+2026-12-01 17:01:03-05:00 WARNING slate.voice.api: Rejected device socket: unknown device token
+2026-12-01 17:01:03-05:00 INFO:     172.20.32.47:56494 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:03-05:00 INFO:     connection open
+2026-12-01 17:01:03-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 41.5 ms, execution: 20.7 ms)
+2026-12-01 17:01:03-05:00 WARNING slate.voice.api: Rejected device socket: missing device token
+2026-12-01 17:01:03-05:00 INFO:     172.20.32.47:63708 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:03-05:00 INFO:     connection open
+2026-12-01 17:01:03-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 48.3 ms, execution: 21.3 ms)
+2026-12-01 17:01:04-05:00 INFO slate.devices: slate.devices: Refusal probe linked as 69a31c13135b7ac2
+2026-12-01 17:01:04-05:00 INFO:     172.20.32.47:64008 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:01:04-05:00    POST /api/devices -> 200 OK  (duration: 64.8 ms, execution: 41.6 ms)
+2026-12-01 17:01:04-05:00 INFO slate.devices: slate.devices: 69a31c13135b7ac2 revoked
+2026-12-01 17:01:04-05:00 INFO:     172.20.32.47:43424 - "DELETE /api/devices/69a31c13135b7ac2 HTTP/1.1" 204 No Content
+2026-12-01 17:01:04-05:00  DELETE /api/devices/69a31c13135b7ac2 -> 204 No Content  (duration: 55.9 ms, execution: 31.3 ms)
+2026-12-01 17:01:04-05:00 INFO:     172.20.32.47:45624 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:04-05:00 INFO:     connection open
+2026-12-01 17:01:04-05:00 WARNING slate.voice.api: Told a removed device to forget its token
+2026-12-01 17:01:04-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 52.2 ms, execution: 28.8 ms)
+2026-12-01 17:01:04-05:00 INFO slate.devices: slate.devices: Refusal probe linked as 416d111821bbe70f
+2026-12-01 17:01:04-05:00 INFO:     172.20.32.47:31431 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:01:04-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:01:04-05:00    POST /api/devices -> 200 OK  (duration: 71.2 ms, execution: 47.8 ms)
+2026-12-01 17:01:04-05:00 INFO slate.devices: slate.devices: 416d111821bbe70f linked again with a new token
+2026-12-01 17:01:04-05:00 INFO:     172.20.32.47:51297 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:01:04-05:00    POST /api/devices -> 200 OK  (duration: 72.8 ms, execution: 50.5 ms)
+2026-12-01 17:01:04-05:00 INFO:     172.20.32.47:38774 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:04-05:00 INFO:     connection open
+2026-12-01 17:01:04-05:00 WARNING slate.voice.api: Told a removed device to forget its token
+2026-12-01 17:01:04-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 41.3 ms, execution: 21.2 ms)
+2026-12-01 17:01:04-05:00 INFO:     172.20.32.47:45172 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:04-05:00 INFO:     connection open
+2026-12-01 17:01:04-05:00 WARNING slate.voice.api: Told a removed device to forget its token
+2026-12-01 17:01:04-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 50.8 ms, execution: 28.0 ms)
+2026-12-01 17:01:04-05:00 INFO:     172.20.32.47:26036 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:04-05:00 INFO:     connection open
+2026-12-01 17:01:05-05:00 WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+2026-12-01 17:01:05-05:00 type
+2026-12-01 17:01:05-05:00   Input should be 'hello' [type=literal_error, input_value='start', input_type=str]
+2026-12-01 17:01:05-05:00     For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+2026-12-01 17:01:05-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 123.0 ms, execution: 91.9 ms)
+2026-12-01 17:01:05-05:00 INFO:     172.20.32.47:27861 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:05-05:00 INFO:     connection open
+2026-12-01 17:01:05-05:00 WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+2026-12-01 17:01:05-05:00   Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='hello', input_type=str]
+2026-12-01 17:01:05-05:00     For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+2026-12-01 17:01:05-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 90.9 ms, execution: 63.6 ms)
+2026-12-01 17:01:05-05:00 INFO:     172.20.32.47:59797 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:05-05:00 INFO:     connection open
+2026-12-01 17:01:05-05:00 WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+2026-12-01 17:01:05-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 88.5 ms, execution: 66.2 ms)
+2026-12-01 17:01:05-05:00 INFO:     172.20.32.47:52225 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:05-05:00 INFO:     connection open
+2026-12-01 17:01:05-05:00 INFO slate.voice.api: Device 2303bfe9e5054959a24a3eadfa3d97fb connected at 16000 Hz with pcm audio
+2026-12-01 17:01:05-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 17:01:05-05:00 INFO slate.voice.session: Sent device 2303bfe9e5054959a24a3eadfa3d97fb its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 17:01:05-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 17:01:05-05:00 Traceback (most recent call last):
+2026-12-01 17:01:05-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 17:01:05-05:00     await backend.warm.remote.aio()
+2026-12-01 17:01:05-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 17:01:05-05:00     await self.hydrate()
+2026-12-01 17:01:05-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 17:01:05-05:00     raise NotFoundError(
+2026-12-01 17:01:05-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 17:01:08-05:00 INFO slate.voice.session: Device 2303bfe9e5054959a24a3eadfa3d97fb disconnected
+2026-12-01 17:01:08-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 3.10 s, execution: 3.08 s)
+2026-12-01 17:01:08-05:00 INFO:     172.20.32.47:19365 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:08-05:00 INFO:     connection open
+2026-12-01 17:01:09-05:00 INFO slate.voice.api: Device 7498367e5c0b4f91884f04087759eb5a connected at 16000 Hz with pcm audio
+2026-12-01 17:01:09-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 17:01:09-05:00 INFO slate.voice.session: Sent device 7498367e5c0b4f91884f04087759eb5a its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 17:01:09-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 17:01:09-05:00 Traceback (most recent call last):
+2026-12-01 17:01:09-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 17:01:09-05:00     await backend.warm.remote.aio()
+2026-12-01 17:01:09-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 17:01:09-05:00     await self.hydrate()
+2026-12-01 17:01:09-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 17:01:09-05:00     raise NotFoundError(
+2026-12-01 17:01:09-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 17:01:10-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:01:11-05:00 INFO slate.voice.session: Device 7498367e5c0b4f91884f04087759eb5a disconnected
+2026-12-01 17:01:12-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 3.08 s, execution: 3.05 s)
+2026-12-01 17:01:12-05:00 INFO slate.devices: slate.devices: 416d111821bbe70f revoked
+2026-12-01 17:01:12-05:00 INFO:     172.20.32.47:55224 - "DELETE /api/devices/416d111821bbe70f HTTP/1.1" 204 No Content
+2026-12-01 17:01:12-05:00  DELETE /api/devices/416d111821bbe70f -> 204 No Content  (duration: 58.1 ms, execution: 31.7 ms)
+2026-12-01 17:01:12-05:00 INFO slate.devices: slate.devices: Refusal probe linked as aa1e7cc912064cbb
+2026-12-01 17:01:12-05:00 INFO:     172.20.32.47:21302 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:01:12-05:00    POST /api/devices -> 200 OK  (duration: 62.2 ms, execution: 40.9 ms)
+2026-12-01 17:01:12-05:00 INFO slate.devices: slate.devices: aa1e7cc912064cbb linked again with a new token
+2026-12-01 17:01:12-05:00 INFO:     172.20.32.47:53466 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:01:12-05:00    POST /api/devices -> 200 OK  (duration: 60.5 ms, execution: 40.9 ms)
+2026-12-01 17:01:12-05:00 INFO:     172.20.32.47:19574 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:12-05:00 INFO:     connection open
+2026-12-01 17:01:12-05:00 INFO slate.voice.api: Device eb600f7f721e4af3a54fcc32e602e20b connected at 16000 Hz with pcm audio
+2026-12-01 17:01:12-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 17:01:12-05:00 INFO slate.voice.session: Sent device eb600f7f721e4af3a54fcc32e602e20b its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 17:01:12-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 17:01:12-05:00 Traceback (most recent call last):
+2026-12-01 17:01:12-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 17:01:12-05:00     await backend.warm.remote.aio()
+2026-12-01 17:01:12-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 17:01:12-05:00     await self.hydrate()
+2026-12-01 17:01:12-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 17:01:12-05:00     raise NotFoundError(
+2026-12-01 17:01:12-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 17:01:13-05:00 INFO:     172.20.32.47:27865 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:01:13-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:01:13-05:00    POST /api/devices -> 200 OK  (duration: 49.6 ms, execution: 29.4 ms)
+2026-12-01 17:01:13-05:00 INFO slate.voice.session: Device eb600f7f721e4af3a54fcc32e602e20b disconnected
+2026-12-01 17:01:13-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 1.18 s, execution: 1.16 s)
+2026-12-01 17:01:13-05:00 INFO slate.devices: slate.devices: aa1e7cc912064cbb revoked
+2026-12-01 17:01:13-05:00 INFO:     172.20.32.47:33100 - "DELETE /api/devices/aa1e7cc912064cbb HTTP/1.1" 204 No Content
+2026-12-01 17:01:13-05:00  DELETE /api/devices/aa1e7cc912064cbb -> 204 No Content  (duration: 56.9 ms, execution: 35.7 ms)
+2026-12-01 17:01:13-05:00 INFO slate.devices: slate.devices: Refusal probe linked as 349e9ce4ecc6194a
+2026-12-01 17:01:13-05:00 INFO:     172.20.32.47:20283 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:01:13-05:00    POST /api/devices -> 200 OK  (duration: 70.0 ms, execution: 47.6 ms)
+2026-12-01 17:01:13-05:00 INFO:     172.20.32.47:19329 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:13-05:00 INFO:     connection open
+2026-12-01 17:01:13-05:00 INFO slate.voice.api: Device 99d6b4f7a6ce4e679d924700855ab19b connected at 16000 Hz with pcm audio
+2026-12-01 17:01:13-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 17:01:13-05:00 INFO slate.voice.session: Sent device 99d6b4f7a6ce4e679d924700855ab19b its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 17:01:13-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 17:01:13-05:00 Traceback (most recent call last):
+2026-12-01 17:01:13-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 17:01:13-05:00     await backend.warm.remote.aio()
+2026-12-01 17:01:13-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 17:01:13-05:00     await self.hydrate()
+2026-12-01 17:01:13-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 17:01:13-05:00     raise NotFoundError(
+2026-12-01 17:01:13-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 17:01:14-05:00 INFO slate.devices: slate.devices: 349e9ce4ecc6194a linked again with a new token
+2026-12-01 17:01:14-05:00 INFO slate.voice.session: Device 99d6b4f7a6ce4e679d924700855ab19b disconnected
+2026-12-01 17:01:14-05:00 INFO:     172.20.32.47:60247 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:01:15-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 1.13 s, execution: 1.10 s)
+2026-12-01 17:01:15-05:00    POST /api/devices -> 200 OK  (duration: 70.6 ms, execution: 42.9 ms)
+2026-12-01 17:01:15-05:00 INFO slate.devices: slate.devices: 349e9ce4ecc6194a revoked
+2026-12-01 17:01:15-05:00 INFO:     172.20.32.47:52308 - "DELETE /api/devices/349e9ce4ecc6194a HTTP/1.1" 204 No Content
+2026-12-01 17:01:15-05:00  DELETE /api/devices/349e9ce4ecc6194a -> 204 No Content  (duration: 49.8 ms, execution: 31.0 ms)
+2026-12-01 17:01:15-05:00 INFO slate.devices: slate.devices: Refusal probe linked as 6cd1fa1ffdbe332e
+2026-12-01 17:01:15-05:00 INFO:     172.20.32.47:38594 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:01:15-05:00    POST /api/devices -> 200 OK  (duration: 60.1 ms, execution: 40.7 ms)
+2026-12-01 17:01:15-05:00 INFO:     172.20.32.47:42294 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:15-05:00 INFO:     connection open
+2026-12-01 17:01:15-05:00 INFO slate.voice.api: Device 1533d9b4852a4f45866dd9ecb370991b connected at 16000 Hz with pcm audio
+2026-12-01 17:01:15-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 17:01:15-05:00 INFO slate.voice.session: Sent device 1533d9b4852a4f45866dd9ecb370991b its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 17:01:15-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 17:01:15-05:00 Traceback (most recent call last):
+2026-12-01 17:01:15-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 17:01:15-05:00     await backend.warm.remote.aio()
+2026-12-01 17:01:15-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 17:01:15-05:00     await self.hydrate()
+2026-12-01 17:01:15-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 17:01:15-05:00     raise NotFoundError(
+2026-12-01 17:01:15-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 17:01:16-05:00 INFO slate.devices: slate.devices: 6cd1fa1ffdbe332e revoked
+2026-12-01 17:01:16-05:00 INFO slate.voice.session: Device 1533d9b4852a4f45866dd9ecb370991b disconnected
+2026-12-01 17:01:16-05:00 INFO:     172.20.32.47:62630 - "DELETE /api/devices/6cd1fa1ffdbe332e HTTP/1.1" 204 No Content
+2026-12-01 17:01:16-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 1.12 s, execution: 1.10 s)
+2026-12-01 17:01:16-05:00  DELETE /api/devices/6cd1fa1ffdbe332e -> 204 No Content  (duration: 66.6 ms, execution: 43.7 ms)
+2026-12-01 17:01:16-05:00 WARNING slate.voice.api: Rejected device socket: missing device token
+2026-12-01 17:01:16-05:00 INFO:     172.20.32.47:21012 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:16-05:00 INFO:     connection open
+2026-12-01 17:01:16-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 42.3 ms, execution: 20.7 ms)
+2026-12-01 17:01:16-05:00 WARNING slate.voice.api: Rejected device socket: unknown device token
+2026-12-01 17:01:16-05:00 INFO:     172.20.32.47:33799 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:16-05:00 INFO:     connection open
+2026-12-01 17:01:16-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 43.9 ms, execution: 22.1 ms)
+2026-12-01 17:01:16-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:01:16-05:00 WARNING slate.voice.api: Rejected device socket: unknown device token
+2026-12-01 17:01:16-05:00 INFO:     172.20.32.47:21056 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:16-05:00 INFO:     connection open
+2026-12-01 17:01:16-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 43.7 ms, execution: 23.9 ms)
+2026-12-01 17:01:17-05:00 WARNING slate.voice.api: Rejected device socket: unknown device token
+2026-12-01 17:01:17-05:00 INFO:     172.20.32.47:46308 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:17-05:00 INFO:     connection open
+2026-12-01 17:01:17-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 40.9 ms, execution: 22.5 ms)
+2026-12-01 17:01:17-05:00 WARNING slate.voice.api: Rejected device socket: missing device token
+2026-12-01 17:01:17-05:00 INFO:     172.20.32.47:59545 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:17-05:00 INFO:     connection open
+2026-12-01 17:01:17-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 43.2 ms, execution: 22.9 ms)
+2026-12-01 17:01:17-05:00 INFO slate.devices: slate.devices: Refusal probe linked as cec91b0c293ede1f
+2026-12-01 17:01:17-05:00 INFO:     172.20.32.47:23815 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:01:17-05:00    POST /api/devices -> 200 OK  (duration: 70.3 ms, execution: 49.3 ms)
+2026-12-01 17:01:17-05:00 INFO slate.devices: slate.devices: cec91b0c293ede1f revoked
+2026-12-01 17:01:17-05:00 INFO:     172.20.32.47:36830 - "DELETE /api/devices/cec91b0c293ede1f HTTP/1.1" 204 No Content
+2026-12-01 17:01:17-05:00  DELETE /api/devices/cec91b0c293ede1f -> 204 No Content  (duration: 71.1 ms, execution: 46.0 ms)
+2026-12-01 17:01:17-05:00 INFO:     172.20.32.47:54169 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:17-05:00 INFO:     connection open
+2026-12-01 17:01:17-05:00 WARNING slate.voice.api: Told a removed device to forget its token
+2026-12-01 17:01:17-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 48.9 ms, execution: 27.4 ms)
+2026-12-01 17:01:17-05:00 INFO slate.devices: slate.devices: Refusal probe linked as 1be2197796c60a8d
+2026-12-01 17:01:17-05:00 INFO:     172.20.32.47:42620 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:01:17-05:00    POST /api/devices -> 200 OK  (duration: 67.3 ms, execution: 45.6 ms)
+2026-12-01 17:01:17-05:00 INFO slate.devices: slate.devices: 1be2197796c60a8d linked again with a new token
+2026-12-01 17:01:17-05:00 INFO:     172.20.32.47:39561 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:01:17-05:00    POST /api/devices -> 200 OK  (duration: 64.8 ms, execution: 45.7 ms)
+2026-12-01 17:01:17-05:00 INFO:     172.20.32.47:21949 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:17-05:00 INFO:     connection open
+2026-12-01 17:01:17-05:00 WARNING slate.voice.api: Told a removed device to forget its token
+2026-12-01 17:01:17-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 50.9 ms, execution: 29.5 ms)
+2026-12-01 17:01:18-05:00 INFO:     172.20.32.47:21075 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:18-05:00 INFO:     connection open
+2026-12-01 17:01:18-05:00 WARNING slate.voice.api: Told a removed device to forget its token
+2026-12-01 17:01:18-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 50.1 ms, execution: 28.1 ms)
+2026-12-01 17:01:18-05:00 INFO:     172.20.32.47:31992 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:18-05:00 INFO:     connection open
+2026-12-01 17:01:18-05:00 WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+2026-12-01 17:01:18-05:00 type
+2026-12-01 17:01:18-05:00   Input should be 'hello' [type=literal_error, input_value='start', input_type=str]
+2026-12-01 17:01:18-05:00     For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+2026-12-01 17:01:18-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 78.5 ms, execution: 58.3 ms)
+2026-12-01 17:01:18-05:00 INFO:     172.20.32.47:64960 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:18-05:00 INFO:     connection open
+2026-12-01 17:01:18-05:00 WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+2026-12-01 17:01:18-05:00   Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='hello', input_type=str]
+2026-12-01 17:01:18-05:00     For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+2026-12-01 17:01:18-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 92.9 ms, execution: 64.5 ms)
+2026-12-01 17:01:18-05:00 INFO:     172.20.32.47:65205 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:18-05:00 INFO:     connection open
+2026-12-01 17:01:18-05:00 WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+2026-12-01 17:01:18-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 83.0 ms, execution: 59.7 ms)
+2026-12-01 17:01:18-05:00 INFO:     172.20.32.47:49481 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:18-05:00 INFO:     connection open
+2026-12-01 17:01:18-05:00 INFO slate.voice.api: Device b64e6a7e312146169725260442901ab2 connected at 16000 Hz with pcm audio
+2026-12-01 17:01:18-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 17:01:18-05:00 INFO slate.voice.session: Sent device b64e6a7e312146169725260442901ab2 its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 17:01:18-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 17:01:18-05:00 Traceback (most recent call last):
+2026-12-01 17:01:18-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 17:01:18-05:00     await backend.warm.remote.aio()
+2026-12-01 17:01:18-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 17:01:18-05:00     await self.hydrate()
+2026-12-01 17:01:18-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 17:01:18-05:00     raise NotFoundError(
+2026-12-01 17:01:18-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 17:01:19-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:01:21-05:00 INFO slate.voice.session: Device b64e6a7e312146169725260442901ab2 disconnected
+2026-12-01 17:01:21-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 3.07 s, execution: 3.05 s)
+2026-12-01 17:01:22-05:00 INFO:     172.20.32.47:48056 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:22-05:00 INFO:     connection open
+2026-12-01 17:01:22-05:00 INFO slate.voice.api: Device c5ee5254f3f448d496ffb59999ecdea2 connected at 16000 Hz with pcm audio
+2026-12-01 17:01:22-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 17:01:22-05:00 INFO slate.voice.session: Sent device c5ee5254f3f448d496ffb59999ecdea2 its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 17:01:22-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 17:01:22-05:00 Traceback (most recent call last):
+2026-12-01 17:01:22-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 17:01:22-05:00     await backend.warm.remote.aio()
+2026-12-01 17:01:22-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 17:01:22-05:00     await self.hydrate()
+2026-12-01 17:01:22-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 17:01:22-05:00     raise NotFoundError(
+2026-12-01 17:01:22-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 17:01:22-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:01:25-05:00 INFO slate.voice.session: Device c5ee5254f3f448d496ffb59999ecdea2 disconnected
+2026-12-01 17:01:25-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 3.08 s, execution: 3.06 s)
+2026-12-01 17:01:25-05:00 INFO slate.devices: slate.devices: 1be2197796c60a8d revoked
+2026-12-01 17:01:25-05:00 INFO:     172.20.32.47:53598 - "DELETE /api/devices/1be2197796c60a8d HTTP/1.1" 204 No Content
+2026-12-01 17:01:25-05:00  DELETE /api/devices/1be2197796c60a8d -> 204 No Content  (duration: 62.5 ms, execution: 39.3 ms)
+2026-12-01 17:01:25-05:00 INFO slate.devices: slate.devices: Refusal probe linked as 48562db479c0fbe9
+2026-12-01 17:01:25-05:00 INFO:     172.20.32.47:31074 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:01:25-05:00    POST /api/devices -> 200 OK  (duration: 65.0 ms, execution: 45.1 ms)
+2026-12-01 17:01:25-05:00 INFO:     172.20.32.47:41735 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:25-05:00 INFO:     connection open
+2026-12-01 17:01:25-05:00 INFO slate.voice.api: Device 54e51300ca7c4dd58d9d988c7201b2b1 connected at 16000 Hz with pcm audio
+2026-12-01 17:01:25-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 17:01:25-05:00 INFO slate.voice.session: Sent device 54e51300ca7c4dd58d9d988c7201b2b1 its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 17:01:25-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:01:25-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 17:01:25-05:00 Traceback (most recent call last):
+2026-12-01 17:01:25-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 17:01:25-05:00     await backend.warm.remote.aio()
+2026-12-01 17:01:25-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 17:01:25-05:00     await self.hydrate()
+2026-12-01 17:01:25-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 17:01:25-05:00     raise NotFoundError(
+2026-12-01 17:01:25-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 17:01:26-05:00 INFO slate.devices: slate.devices: 48562db479c0fbe9 linked again with a new token
+2026-12-01 17:01:26-05:00 INFO slate.voice.session: Device 54e51300ca7c4dd58d9d988c7201b2b1 disconnected
+2026-12-01 17:01:26-05:00 INFO:     172.20.32.47:19921 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:01:26-05:00    POST /api/devices -> 200 OK  (duration: 68.2 ms, execution: 46.4 ms)
+2026-12-01 17:01:26-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 1.13 s, execution: 1.11 s)
+2026-12-01 17:01:26-05:00 INFO slate.devices: slate.devices: 48562db479c0fbe9 revoked
+2026-12-01 17:01:26-05:00 INFO:     172.20.32.47:30723 - "DELETE /api/devices/48562db479c0fbe9 HTTP/1.1" 204 No Content
+2026-12-01 17:01:26-05:00  DELETE /api/devices/48562db479c0fbe9 -> 204 No Content  (duration: 55.3 ms, execution: 36.1 ms)
+2026-12-01 17:01:26-05:00 INFO slate.devices: slate.devices: Refusal probe linked as 393ccbf1eeaf3d5f
+2026-12-01 17:01:26-05:00 INFO:     172.20.32.47:30616 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:01:26-05:00    POST /api/devices -> 200 OK  (duration: 62.6 ms, execution: 42.6 ms)
+2026-12-01 17:01:26-05:00 INFO:     172.20.32.47:39044 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:01:26-05:00 INFO:     connection open
+2026-12-01 17:01:26-05:00 INFO slate.voice.api: Device 1c32e375474b4c53a39fe72c0e0fc903 connected at 16000 Hz with pcm audio
+2026-12-01 17:01:26-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 17:01:26-05:00 INFO slate.voice.session: Sent device 1c32e375474b4c53a39fe72c0e0fc903 its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 17:01:27-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 17:01:27-05:00 Traceback (most recent call last):
+2026-12-01 17:01:27-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 17:01:27-05:00     await backend.warm.remote.aio()
+2026-12-01 17:01:27-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 17:01:27-05:00     await self.hydrate()
+2026-12-01 17:01:27-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 17:01:27-05:00     raise NotFoundError(
+2026-12-01 17:01:27-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 17:01:28-05:00 INFO slate.devices: slate.devices: 393ccbf1eeaf3d5f revoked
+2026-12-01 17:01:28-05:00 INFO slate.voice.session: Device 1c32e375474b4c53a39fe72c0e0fc903 disconnected
+2026-12-01 17:01:28-05:00 INFO:     172.20.32.47:47768 - "DELETE /api/devices/393ccbf1eeaf3d5f HTTP/1.1" 204 No Content
+2026-12-01 17:01:28-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 1.12 s, execution: 1.10 s)
+2026-12-01 17:01:28-05:00  DELETE /api/devices/393ccbf1eeaf3d5f -> 204 No Content  (duration: 63.0 ms, execution: 43.7 ms)
+2026-12-01 17:01:28-05:00 INFO:     172.20.32.47:30783 - "WebSocket /api/events" [accepted]
+2026-12-01 17:01:28-05:00 INFO:     connection open
+2026-12-01 17:01:28-05:00 INFO slate.access.api: Closed an events socket without an owner session
+2026-12-01 17:01:28-05:00 CONNECT /api/events -> 101 Switching Protocols  (duration: 47.6 ms, execution: 26.0 ms)
+2026-12-01 17:01:28-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:01:28-05:00 INFO:     172.20.32.47:26094 - "WebSocket /api/events" [accepted]
+2026-12-01 17:01:28-05:00 INFO:     connection open
+2026-12-01 17:01:28-05:00 INFO slate.devices: slate.devices: Refusal probe linked as 7973124511f6b563
+2026-12-01 17:01:28-05:00 INFO:     172.20.32.47:30985 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:01:28-05:00 INFO:     172.20.32.47:52343 - "PATCH /api/devices/7973124511f6b563 HTTP/1.1" 200 OK
+2026-12-01 17:01:29-05:00    POST /api/devices -> 200 OK  (duration: 78.2 ms, execution: 55.2 ms)
+2026-12-01 17:01:29-05:00   PATCH /api/devices/7973124511f6b563 -> 200 OK  (duration: 58.2 ms, execution: 37.8 ms)
+2026-12-01 17:01:32-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:01:34-05:00 CONNECT /api/events -> 101 Switching Protocols  (duration: 5.75 s, execution: 5.73 s)
+2026-12-01 17:01:34-05:00 INFO slate.devices: slate.devices: 7973124511f6b563 revoked
+2026-12-01 17:01:34-05:00 INFO:     172.20.32.47:22810 - "DELETE /api/devices/7973124511f6b563 HTTP/1.1" 204 No Content
+2026-12-01 17:01:34-05:00  DELETE /api/devices/7973124511f6b563 -> 204 No Content  (duration: 53.7 ms, execution: 30.2 ms)
+2026-12-01 17:01:34-05:00 INFO slate.devices: slate.devices: owner invite created
+2026-12-01 17:01:34-05:00 INFO:     172.20.32.47:45801 - "POST /api/owner/invites HTTP/1.1" 200 OK
+2026-12-01 17:01:34-05:00    POST /api/owner/invites -> 200 OK  (duration: 56.8 ms, execution: 35.1 ms)
+2026-12-01 17:01:34-05:00 INFO slate.devices: slate.devices: owner signed in with a setup link
+2026-12-01 17:01:34-05:00 INFO:     172.20.32.47:50834 - "POST /api/owner/session HTTP/1.1" 204 No Content
+2026-12-01 17:01:34-05:00    POST /api/owner/session -> 204 No Content  (duration: 57.8 ms, execution: 37.2 ms)
+2026-12-01 17:01:34-05:00 INFO:     172.20.32.47:56535 - "WebSocket /api/events" [accepted]
+2026-12-01 17:01:34-05:00 INFO:     connection open
+2026-12-01 17:01:35-05:00 INFO:     172.20.32.47:39233 - "DELETE /api/owner/session HTTP/1.1" 204 No Content
+2026-12-01 17:01:35-05:00  DELETE /api/owner/session -> 204 No Content  (duration: 46.7 ms, execution: 27.8 ms)
+2026-12-01 17:01:38-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:01:45-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:01:59-05:00 INFO slate.access.api: Closed an events socket after its owner signed out
+2026-12-01 17:01:59-05:00 CONNECT /api/events -> 101 Switching Protocols  (duration: 25.1 s, execution: 25.0 s)
+2026-12-01 17:01:59-05:00 INFO:     172.20.32.47:25519 - "WebSocket /api/events" [accepted]
+2026-12-01 17:01:59-05:00 INFO:     connection open
+2026-12-01 17:01:59-05:00 INFO slate.access.api: Closed an events socket without an owner session
+2026-12-01 17:01:59-05:00 CONNECT /api/events -> 101 Switching Protocols  (duration: 52.3 ms, execution: 30.2 ms)
+2026-12-01 17:01:59-05:00 INFO:     172.20.32.47:40189 - "WebSocket /api/events" [accepted]
+2026-12-01 17:01:59-05:00 INFO:     connection open
+2026-12-01 17:02:00-05:00 INFO slate.devices: slate.devices: Refusal probe linked as 0153c32995b9de65
+2026-12-01 17:02:00-05:00 INFO:     172.20.32.47:25837 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:02:00-05:00    POST /api/devices -> 200 OK  (duration: 80.7 ms, execution: 51.4 ms)
+2026-12-01 17:02:00-05:00 INFO:     172.20.32.47:20665 - "PATCH /api/devices/0153c32995b9de65 HTTP/1.1" 200 OK
+2026-12-01 17:02:00-05:00   PATCH /api/devices/0153c32995b9de65 -> 200 OK  (duration: 67.0 ms, execution: 39.9 ms)
+2026-12-01 17:02:03-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:02:05-05:00 CONNECT /api/events -> 101 Switching Protocols  (duration: 5.83 s, execution: 5.81 s)
+2026-12-01 17:02:05-05:00 INFO slate.devices: slate.devices: 0153c32995b9de65 revoked
+2026-12-01 17:02:05-05:00 INFO:     172.20.32.47:59436 - "DELETE /api/devices/0153c32995b9de65 HTTP/1.1" 204 No Content
+2026-12-01 17:02:06-05:00  DELETE /api/devices/0153c32995b9de65 -> 204 No Content  (duration: 66.3 ms, execution: 38.0 ms)
+2026-12-01 17:02:06-05:00 INFO slate.devices: slate.devices: owner invite created
+2026-12-01 17:02:06-05:00 INFO:     172.20.32.47:19804 - "POST /api/owner/invites HTTP/1.1" 200 OK
+2026-12-01 17:02:06-05:00    POST /api/owner/invites -> 200 OK  (duration: 64.5 ms, execution: 39.7 ms)
+2026-12-01 17:02:06-05:00 INFO slate.devices: slate.devices: owner signed in with a setup link
+2026-12-01 17:02:06-05:00 INFO:     172.20.32.47:43217 - "POST /api/owner/session HTTP/1.1" 204 No Content
+2026-12-01 17:02:06-05:00    POST /api/owner/session -> 204 No Content  (duration: 54.9 ms, execution: 36.1 ms)
+2026-12-01 17:02:06-05:00 INFO:     172.20.32.47:35314 - "WebSocket /api/events" [accepted]
+2026-12-01 17:02:06-05:00 INFO:     connection open
+2026-12-01 17:02:06-05:00 INFO:     172.20.32.47:35005 - "DELETE /api/owner/session HTTP/1.1" 204 No Content
+2026-12-01 17:02:06-05:00  DELETE /api/owner/session -> 204 No Content  (duration: 47.3 ms, execution: 27.6 ms)
+2026-12-01 17:02:08-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:02:12-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:02:31-05:00 INFO slate.access.api: Closed an events socket after its owner signed out
+2026-12-01 17:02:31-05:00 CONNECT /api/events -> 101 Switching Protocols  (duration: 25.1 s, execution: 25.0 s)
+2026-12-01 17:02:31-05:00 INFO slate.devices: slate.devices: Refusal probe linked as 5a0653b48c12ab55
+2026-12-01 17:02:31-05:00 INFO:     172.20.32.47:17889 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:02:31-05:00    POST /api/devices -> 200 OK  (duration: 76.9 ms, execution: 52.9 ms)
+2026-12-01 17:02:31-05:00 INFO:     172.20.32.47:37514 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:02:31-05:00 INFO:     connection open
+2026-12-01 17:02:31-05:00 INFO slate.voice.api: Device 7b2a8cd87c20455497df9d22f9ea37eb connected at 16000 Hz with pcm audio
+2026-12-01 17:02:31-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 17:02:31-05:00 INFO slate.voice.session: Sent device 7b2a8cd87c20455497df9d22f9ea37eb its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 17:02:31-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 17:02:31-05:00 Traceback (most recent call last):
+2026-12-01 17:02:31-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 17:02:31-05:00     await backend.warm.remote.aio()
+2026-12-01 17:02:31-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 17:02:31-05:00     await self.hydrate()
+2026-12-01 17:02:31-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 17:02:31-05:00     raise NotFoundError(
+2026-12-01 17:02:31-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 17:02:31-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:31-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:31-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:31-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:31-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:32-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:32-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:32-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:32-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:32-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:32-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:32-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:32-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:32-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:32-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:32-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:32-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:32-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:32-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:32-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:32-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:32-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:32-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:32-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:32-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:33-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:33-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:33-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:33-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:33-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:33-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:33-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:33-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:33-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:33-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:33-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:33-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:33-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:33-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:33-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:33-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:33-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:33-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:33-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:33-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:34-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:34-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:34-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:34-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:34-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:34-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:34-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:34-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:34-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:34-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:34-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:34-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:34-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:34-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:34-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:34-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:34-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:34-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:34-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:34-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:34-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:35-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:35-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:35-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:35-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:35-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:35-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:02:35-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:35-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:35-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:35-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:35-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:35-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:35-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:35-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:35-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:35-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:35-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:35-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:35-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:35-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:35-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:36-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:36-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:36-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:36-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:36-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:36-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:36-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:36-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:36-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:36-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:36-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:36-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:36-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:36-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:36-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:36-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:36-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:36-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:36-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:36-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:36-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:37-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:37-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:37-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:37-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:37-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:37-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:37-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:37-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:37-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:37-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:37-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:37-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:37-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:37-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:37-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:37-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:37-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:37-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:37-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:37-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:38-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:38-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:38-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:38-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:38-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:38-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:38-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:38-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:38-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:38-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:38-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:38-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:38-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:38-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:38-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:38-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:38-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:38-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:38-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:38-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:38-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:39-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:39-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:39-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:39-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:39-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:39-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:39-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:39-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:39-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:39-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:39-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:39-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:39-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:39-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:39-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:39-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:39-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:39-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:39-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:39-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:39-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:40-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:40-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:40-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:40-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:40-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:40-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:40-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:40-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:40-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:40-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:40-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:40-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:40-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:40-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:40-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:40-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:40-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:40-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:40-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:40-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:40-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:41-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:41-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:41-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:41-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:41-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:41-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:41-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:41-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:41-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:41-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:41-05:00 INFO slate.voice.session: Device 7b2a8cd87c20455497df9d22f9ea37eb disconnected
+2026-12-01 17:02:41-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 9.86 s, execution: 9.83 s)
+2026-12-01 17:02:41-05:00 INFO slate.devices: slate.devices: 5a0653b48c12ab55 revoked
+2026-12-01 17:02:41-05:00 INFO:     172.20.32.47:29240 - "DELETE /api/devices/5a0653b48c12ab55 HTTP/1.1" 204 No Content
+2026-12-01 17:02:41-05:00  DELETE /api/devices/5a0653b48c12ab55 -> 204 No Content  (duration: 80.5 ms, execution: 55.8 ms)
+2026-12-01 17:02:43-05:00 INFO slate.devices: slate.devices: owner invite created
+2026-12-01 17:02:43-05:00 INFO:     172.20.32.47:23006 - "POST /api/owner/invites HTTP/1.1" 200 OK
+2026-12-01 17:02:43-05:00    POST /api/owner/invites -> 200 OK  (duration: 62.6 ms, execution: 41.7 ms)
+2026-12-01 17:02:43-05:00 INFO slate.devices: slate.devices: owner signed in with a setup link
+2026-12-01 17:02:43-05:00 INFO:     172.20.32.47:34804 - "POST /api/owner/session HTTP/1.1" 204 No Content
+2026-12-01 17:02:43-05:00    POST /api/owner/session -> 204 No Content  (duration: 57.4 ms, execution: 38.4 ms)
+2026-12-01 17:02:43-05:00 WARNING slate.voice.api: Rejected device socket: missing device token
+2026-12-01 17:02:43-05:00 INFO:     172.20.32.47:32305 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:02:43-05:00 INFO:     connection open
+2026-12-01 17:02:43-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 47.3 ms, execution: 24.6 ms)
+2026-12-01 17:02:43-05:00 WARNING slate.voice.api: Rejected device socket: unknown device token
+2026-12-01 17:02:43-05:00 INFO:     172.20.32.47:43913 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:02:43-05:00 INFO:     connection open
+2026-12-01 17:02:43-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 47.3 ms, execution: 25.4 ms)
+2026-12-01 17:02:43-05:00 WARNING slate.voice.api: Rejected device socket: unknown device token
+2026-12-01 17:02:43-05:00 INFO:     172.20.32.47:27953 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:02:43-05:00 INFO:     connection open
+2026-12-01 17:02:43-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 49.2 ms, execution: 26.8 ms)
+2026-12-01 17:02:43-05:00 WARNING slate.voice.api: Rejected device socket: unknown device token
+2026-12-01 17:02:43-05:00 INFO:     172.20.32.47:50400 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:02:43-05:00 INFO:     connection open
+2026-12-01 17:02:43-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 71.9 ms, execution: 39.9 ms)
+2026-12-01 17:02:44-05:00 WARNING slate.voice.api: Rejected device socket: missing device token
+2026-12-01 17:02:44-05:00 INFO:     172.20.32.47:22192 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:02:44-05:00 INFO:     connection open
+2026-12-01 17:02:44-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 55.0 ms, execution: 30.6 ms)
+2026-12-01 17:02:44-05:00 INFO slate.devices: slate.devices: Refusal probe linked as 809633ba4b79bec9
+2026-12-01 17:02:44-05:00 INFO:     172.20.32.47:36874 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:02:44-05:00    POST /api/devices -> 200 OK  (duration: 83.2 ms, execution: 63.2 ms)
+2026-12-01 17:02:44-05:00 INFO slate.devices: slate.devices: 809633ba4b79bec9 revoked
+2026-12-01 17:02:44-05:00 INFO:     172.20.32.47:65131 - "DELETE /api/devices/809633ba4b79bec9 HTTP/1.1" 204 No Content
+2026-12-01 17:02:44-05:00  DELETE /api/devices/809633ba4b79bec9 -> 204 No Content  (duration: 72.9 ms, execution: 49.0 ms)
+2026-12-01 17:02:44-05:00 INFO:     172.20.32.47:23959 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:02:44-05:00 INFO:     connection open
+2026-12-01 17:02:44-05:00 WARNING slate.voice.api: Told a removed device to forget its token
+2026-12-01 17:02:44-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 54.8 ms, execution: 32.4 ms)
+2026-12-01 17:02:44-05:00 INFO slate.devices: slate.devices: Refusal probe linked as 85d5a850f069641f
+2026-12-01 17:02:44-05:00 INFO:     172.20.32.47:31223 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:02:44-05:00    POST /api/devices -> 200 OK  (duration: 87.2 ms, execution: 64.3 ms)
+2026-12-01 17:02:44-05:00 INFO slate.devices: slate.devices: 85d5a850f069641f linked again with a new token
+2026-12-01 17:02:44-05:00 INFO:     172.20.32.47:35615 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:02:44-05:00    POST /api/devices -> 200 OK  (duration: 81.6 ms, execution: 58.0 ms)
+2026-12-01 17:02:44-05:00 INFO:     172.20.32.47:35326 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:02:44-05:00 INFO:     connection open
+2026-12-01 17:02:44-05:00 WARNING slate.voice.api: Told a removed device to forget its token
+2026-12-01 17:02:44-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 62.1 ms, execution: 38.5 ms)
+2026-12-01 17:02:44-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:02:44-05:00 INFO:     172.20.32.47:30859 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:02:44-05:00 INFO:     connection open
+2026-12-01 17:02:44-05:00 WARNING slate.voice.api: Told a removed device to forget its token
+2026-12-01 17:02:45-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 73.6 ms, execution: 49.6 ms)
+2026-12-01 17:02:45-05:00 INFO:     172.20.32.47:47945 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:02:45-05:00 INFO:     connection open
+2026-12-01 17:02:45-05:00 WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+2026-12-01 17:02:45-05:00 type
+2026-12-01 17:02:45-05:00   Input should be 'hello' [type=literal_error, input_value='start', input_type=str]
+2026-12-01 17:02:45-05:00     For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+2026-12-01 17:02:45-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 88.2 ms, execution: 66.8 ms)
+2026-12-01 17:02:45-05:00 INFO:     172.20.32.47:21164 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:02:45-05:00 INFO:     connection open
+2026-12-01 17:02:45-05:00 WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+2026-12-01 17:02:45-05:00   Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='hello', input_type=str]
+2026-12-01 17:02:45-05:00     For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+2026-12-01 17:02:45-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 94.2 ms, execution: 72.3 ms)
+2026-12-01 17:02:45-05:00 INFO:     172.20.32.47:21488 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:02:45-05:00 INFO:     connection open
+2026-12-01 17:02:45-05:00 WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+2026-12-01 17:02:45-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 102.5 ms, execution: 76.6 ms)
+2026-12-01 17:02:45-05:00 INFO:     172.20.32.47:33907 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:02:45-05:00 INFO:     connection open
+2026-12-01 17:02:45-05:00 INFO slate.voice.api: Device b7177bb75a344be9bea6d36489d9e4e6 connected at 16000 Hz with pcm audio
+2026-12-01 17:02:45-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 17:02:45-05:00 INFO slate.voice.session: Sent device b7177bb75a344be9bea6d36489d9e4e6 its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 17:02:46-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 17:02:46-05:00 Traceback (most recent call last):
+2026-12-01 17:02:46-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 17:02:46-05:00     await backend.warm.remote.aio()
+2026-12-01 17:02:46-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 17:02:46-05:00     await self.hydrate()
+2026-12-01 17:02:46-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 17:02:46-05:00     raise NotFoundError(
+2026-12-01 17:02:46-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 17:02:48-05:00 INFO slate.voice.session: Device b7177bb75a344be9bea6d36489d9e4e6 disconnected
+2026-12-01 17:02:49-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 3.10 s, execution: 3.06 s)
+2026-12-01 17:02:49-05:00 INFO:     172.20.32.47:25072 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:02:49-05:00 INFO:     connection open
+2026-12-01 17:02:49-05:00 INFO slate.voice.api: Device 8659dea36162496b8bdaecf632bc52c8 connected at 16000 Hz with pcm audio
+2026-12-01 17:02:49-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 17:02:49-05:00 INFO slate.voice.session: Sent device 8659dea36162496b8bdaecf632bc52c8 its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 17:02:49-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 17:02:49-05:00 Traceback (most recent call last):
+2026-12-01 17:02:49-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 17:02:49-05:00     await backend.warm.remote.aio()
+2026-12-01 17:02:49-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 17:02:49-05:00     await self.hydrate()
+2026-12-01 17:02:49-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 17:02:49-05:00     raise NotFoundError(
+2026-12-01 17:02:49-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 17:02:50-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:02:52-05:00 INFO slate.voice.session: Device 8659dea36162496b8bdaecf632bc52c8 disconnected
+2026-12-01 17:02:52-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 3.09 s, execution: 3.06 s)
+2026-12-01 17:02:52-05:00 INFO slate.devices: slate.devices: 85d5a850f069641f revoked
+2026-12-01 17:02:52-05:00 INFO:     172.20.32.47:55469 - "DELETE /api/devices/85d5a850f069641f HTTP/1.1" 204 No Content
+2026-12-01 17:02:52-05:00  DELETE /api/devices/85d5a850f069641f -> 204 No Content  (duration: 74.1 ms, execution: 54.0 ms)
+2026-12-01 17:02:52-05:00 INFO slate.devices: slate.devices: Refusal probe linked as 6d95e1961f1d843c
+2026-12-01 17:02:52-05:00 INFO:     172.20.32.47:60279 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:02:52-05:00    POST /api/devices -> 200 OK  (duration: 91.1 ms, execution: 67.7 ms)
+2026-12-01 17:02:52-05:00 INFO slate.devices: slate.devices: 6d95e1961f1d843c linked again with a new token
+2026-12-01 17:02:52-05:00 INFO:     172.20.32.47:61442 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:02:52-05:00    POST /api/devices -> 200 OK  (duration: 92.7 ms, execution: 69.1 ms)
+2026-12-01 17:02:52-05:00 INFO:     172.20.32.47:36391 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:02:52-05:00 INFO:     connection open
+2026-12-01 17:02:52-05:00 INFO slate.voice.api: Device 10255abe6a5d4aa4b596812fe240e4cd connected at 16000 Hz with pcm audio
+2026-12-01 17:02:52-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 17:02:52-05:00 INFO slate.voice.session: Sent device 10255abe6a5d4aa4b596812fe240e4cd its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 17:02:52-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 17:02:52-05:00 Traceback (most recent call last):
+2026-12-01 17:02:52-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 17:02:52-05:00     await backend.warm.remote.aio()
+2026-12-01 17:02:52-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 17:02:52-05:00     await self.hydrate()
+2026-12-01 17:02:52-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 17:02:52-05:00     raise NotFoundError(
+2026-12-01 17:02:52-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 17:02:53-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:02:53-05:00 INFO:     172.20.32.47:32144 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:02:53-05:00    POST /api/devices -> 200 OK  (duration: 60.5 ms, execution: 38.0 ms)
+2026-12-01 17:02:53-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:02:53-05:00 INFO slate.voice.session: Device 10255abe6a5d4aa4b596812fe240e4cd disconnected
+2026-12-01 17:02:53-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 1.22 s, execution: 1.19 s)
+2026-12-01 17:02:54-05:00 INFO slate.devices: slate.devices: 6d95e1961f1d843c revoked
+2026-12-01 17:02:54-05:00 INFO:     172.20.32.47:18067 - "DELETE /api/devices/6d95e1961f1d843c HTTP/1.1" 204 No Content
+2026-12-01 17:02:54-05:00  DELETE /api/devices/6d95e1961f1d843c -> 204 No Content  (duration: 74.6 ms, execution: 50.1 ms)
+2026-12-01 17:02:54-05:00 INFO slate.devices: slate.devices: Refusal probe linked as 1ce53a37f8ea0b58
+2026-12-01 17:02:54-05:00 INFO:     172.20.32.47:26184 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:02:54-05:00    POST /api/devices -> 200 OK  (duration: 89.1 ms, execution: 64.5 ms)
+2026-12-01 17:02:54-05:00 INFO:     172.20.32.47:50393 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:02:54-05:00 INFO:     connection open
+2026-12-01 17:02:54-05:00 INFO slate.voice.api: Device a35757d42cd44b09bbab0a8bc5363b83 connected at 16000 Hz with pcm audio
+2026-12-01 17:02:54-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 17:02:54-05:00 INFO slate.voice.session: Sent device a35757d42cd44b09bbab0a8bc5363b83 its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 17:02:54-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 17:02:54-05:00 Traceback (most recent call last):
+2026-12-01 17:02:54-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 17:02:54-05:00     await backend.warm.remote.aio()
+2026-12-01 17:02:54-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 17:02:54-05:00     await self.hydrate()
+2026-12-01 17:02:54-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 17:02:54-05:00     raise NotFoundError(
+2026-12-01 17:02:54-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 17:02:55-05:00 INFO slate.devices: slate.devices: 1ce53a37f8ea0b58 linked again with a new token
+2026-12-01 17:02:55-05:00 INFO slate.voice.session: Device a35757d42cd44b09bbab0a8bc5363b83 disconnected
+2026-12-01 17:02:55-05:00 INFO:     172.20.32.47:60379 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:02:55-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 1.16 s, execution: 1.14 s)
+2026-12-01 17:02:55-05:00    POST /api/devices -> 200 OK  (duration: 95.8 ms, execution: 74.7 ms)
+2026-12-01 17:02:55-05:00 INFO slate.devices: slate.devices: 1ce53a37f8ea0b58 revoked
+2026-12-01 17:02:55-05:00 INFO:     172.20.32.47:63884 - "DELETE /api/devices/1ce53a37f8ea0b58 HTTP/1.1" 204 No Content
+2026-12-01 17:02:55-05:00  DELETE /api/devices/1ce53a37f8ea0b58 -> 204 No Content  (duration: 77.7 ms, execution: 52.9 ms)
+2026-12-01 17:02:55-05:00 INFO slate.devices: slate.devices: Refusal probe linked as 9d6c68a8196fb3f1
+2026-12-01 17:02:55-05:00 INFO:     172.20.32.47:40513 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:02:55-05:00    POST /api/devices -> 200 OK  (duration: 96.3 ms, execution: 70.6 ms)
+2026-12-01 17:02:55-05:00 INFO:     172.20.32.47:45822 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:02:55-05:00 INFO:     connection open
+2026-12-01 17:02:55-05:00 INFO slate.voice.api: Device 551d26d7d5f94d8e943885dbe07c6a76 connected at 16000 Hz with pcm audio
+2026-12-01 17:02:55-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 17:02:55-05:00 INFO slate.voice.session: Sent device 551d26d7d5f94d8e943885dbe07c6a76 its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 17:02:55-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 17:02:55-05:00 Traceback (most recent call last):
+2026-12-01 17:02:55-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 17:02:55-05:00     await backend.warm.remote.aio()
+2026-12-01 17:02:55-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 17:02:55-05:00     await self.hydrate()
+2026-12-01 17:02:55-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 17:02:55-05:00     raise NotFoundError(
+2026-12-01 17:02:55-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 17:02:56-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:02:56-05:00 INFO slate.devices: slate.devices: 9d6c68a8196fb3f1 revoked
+2026-12-01 17:02:56-05:00 INFO slate.voice.session: Device 551d26d7d5f94d8e943885dbe07c6a76 disconnected
+2026-12-01 17:02:56-05:00 INFO:     172.20.32.47:36798 - "DELETE /api/devices/9d6c68a8196fb3f1 HTTP/1.1" 204 No Content
+2026-12-01 17:02:57-05:00  DELETE /api/devices/9d6c68a8196fb3f1 -> 204 No Content  (duration: 108.1 ms, execution: 78.1 ms)
+2026-12-01 17:02:57-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 1.27 s, execution: 1.25 s)
+2026-12-01 17:02:57-05:00 WARNING slate.voice.api: Rejected device socket: missing device token
+2026-12-01 17:02:57-05:00 INFO:     172.20.32.47:24408 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:02:57-05:00 INFO:     connection open
+2026-12-01 17:02:57-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 52.4 ms, execution: 28.7 ms)
+2026-12-01 17:02:57-05:00 WARNING slate.voice.api: Rejected device socket: unknown device token
+2026-12-01 17:02:57-05:00 INFO:     172.20.32.47:56156 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:02:57-05:00 INFO:     connection open
+2026-12-01 17:02:57-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 70.2 ms, execution: 45.2 ms)
+2026-12-01 17:02:57-05:00 WARNING slate.voice.api: Rejected device socket: unknown device token
+2026-12-01 17:02:57-05:00 INFO:     172.20.32.47:31247 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:02:57-05:00 INFO:     connection open
+2026-12-01 17:02:57-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 46.4 ms, execution: 23.3 ms)
+2026-12-01 17:02:57-05:00 WARNING slate.voice.api: Rejected device socket: unknown device token
+2026-12-01 17:02:57-05:00 INFO:     172.20.32.47:42727 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:02:57-05:00 INFO:     connection open
+2026-12-01 17:02:57-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 48.4 ms, execution: 26.7 ms)
+2026-12-01 17:02:57-05:00 WARNING slate.voice.api: Rejected device socket: missing device token
+2026-12-01 17:02:57-05:00 INFO:     172.20.32.47:64048 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:02:57-05:00 INFO:     connection open
+2026-12-01 17:02:57-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 49.0 ms, execution: 21.7 ms)
+2026-12-01 17:02:58-05:00 INFO slate.devices: slate.devices: Refusal probe linked as 06d94f6be79ef357
+2026-12-01 17:02:58-05:00 INFO:     172.20.32.47:51997 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:02:58-05:00    POST /api/devices -> 200 OK  (duration: 102.7 ms, execution: 68.3 ms)
+2026-12-01 17:02:58-05:00 INFO slate.devices: slate.devices: 06d94f6be79ef357 revoked
+2026-12-01 17:02:58-05:00 INFO:     172.20.32.47:32564 - "DELETE /api/devices/06d94f6be79ef357 HTTP/1.1" 204 No Content
+2026-12-01 17:02:58-05:00  DELETE /api/devices/06d94f6be79ef357 -> 204 No Content  (duration: 100.4 ms, execution: 67.5 ms)
+2026-12-01 17:02:58-05:00 INFO:     172.20.32.47:35570 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:02:58-05:00 INFO:     connection open
+2026-12-01 17:02:58-05:00 WARNING slate.voice.api: Told a removed device to forget its token
+2026-12-01 17:02:58-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 56.8 ms, execution: 32.0 ms)
+2026-12-01 17:02:58-05:00 INFO slate.devices: slate.devices: Refusal probe linked as b3bbc77ec512715c
+2026-12-01 17:02:58-05:00 INFO:     172.20.32.47:44877 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:02:58-05:00    POST /api/devices -> 200 OK  (duration: 80.8 ms, execution: 51.9 ms)
+2026-12-01 17:02:58-05:00 INFO slate.devices: slate.devices: b3bbc77ec512715c linked again with a new token
+2026-12-01 17:02:58-05:00 INFO:     172.20.32.47:49873 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:02:58-05:00    POST /api/devices -> 200 OK  (duration: 76.7 ms, execution: 53.6 ms)
+2026-12-01 17:02:58-05:00 INFO:     172.20.32.47:57131 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:02:58-05:00 INFO:     connection open
+2026-12-01 17:02:58-05:00 WARNING slate.voice.api: Told a removed device to forget its token
+2026-12-01 17:02:58-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 59.2 ms, execution: 35.8 ms)
+2026-12-01 17:02:58-05:00 INFO:     172.20.32.47:45307 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:02:58-05:00 INFO:     connection open
+2026-12-01 17:02:58-05:00 WARNING slate.voice.api: Told a removed device to forget its token
+2026-12-01 17:02:58-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 55.1 ms, execution: 33.4 ms)
+2026-12-01 17:02:59-05:00 INFO:     172.20.32.47:50161 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:02:59-05:00 INFO:     connection open
+2026-12-01 17:02:59-05:00 WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+2026-12-01 17:02:59-05:00 type
+2026-12-01 17:02:59-05:00   Input should be 'hello' [type=literal_error, input_value='start', input_type=str]
+2026-12-01 17:02:59-05:00     For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+2026-12-01 17:02:59-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 74.9 ms, execution: 54.3 ms)
+2026-12-01 17:02:59-05:00 INFO:     172.20.32.47:34447 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:02:59-05:00 INFO:     connection open
+2026-12-01 17:02:59-05:00 WARNING slate.voice.api: Rejected device socket: invalid hello: 1 validation error for Hello
+2026-12-01 17:02:59-05:00   Invalid JSON: expected value at line 1 column 1 [type=json_invalid, input_value='hello', input_type=str]
+2026-12-01 17:02:59-05:00     For further information visit https://errors.pydantic.dev/2.13/v/json_invalid
+2026-12-01 17:02:59-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 86.3 ms, execution: 61.7 ms)
+2026-12-01 17:02:59-05:00 INFO:     172.20.32.47:16519 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:02:59-05:00 INFO:     connection open
+2026-12-01 17:02:59-05:00 WARNING slate.voice.api: Rejected device socket: invalid hello: the first frame was not text
+2026-12-01 17:02:59-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 89.9 ms, execution: 67.7 ms)
+2026-12-01 17:02:59-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:02:59-05:00 INFO:     172.20.32.47:58216 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:02:59-05:00 INFO:     connection open
+2026-12-01 17:02:59-05:00 INFO slate.voice.api: Device e243be432c5b4942a0aa4b2909b0bd37 connected at 16000 Hz with pcm audio
+2026-12-01 17:02:59-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 17:02:59-05:00 INFO slate.voice.session: Sent device e243be432c5b4942a0aa4b2909b0bd37 its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 17:02:59-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 17:02:59-05:00 Traceback (most recent call last):
+2026-12-01 17:02:59-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 17:02:59-05:00     await backend.warm.remote.aio()
+2026-12-01 17:02:59-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 17:02:59-05:00     await self.hydrate()
+2026-12-01 17:02:59-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 17:02:59-05:00     raise NotFoundError(
+2026-12-01 17:02:59-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 17:03:02-05:00 INFO slate.voice.session: Device e243be432c5b4942a0aa4b2909b0bd37 disconnected
+2026-12-01 17:03:02-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 3.09 s, execution: 3.07 s)
+2026-12-01 17:03:02-05:00 INFO:     172.20.32.47:60911 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:03:02-05:00 INFO:     connection open
+2026-12-01 17:03:02-05:00 INFO slate.voice.api: Device 44ffa44bd7654a43ac6a9d384de8af12 connected at 16000 Hz with pcm audio
+2026-12-01 17:03:02-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 17:03:02-05:00 INFO slate.voice.session: Sent device 44ffa44bd7654a43ac6a9d384de8af12 its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 17:03:02-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 17:03:02-05:00 Traceback (most recent call last):
+2026-12-01 17:03:02-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 17:03:02-05:00     await backend.warm.remote.aio()
+2026-12-01 17:03:02-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 17:03:02-05:00     await self.hydrate()
+2026-12-01 17:03:02-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 17:03:02-05:00     raise NotFoundError(
+2026-12-01 17:03:02-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 17:03:04-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:03:05-05:00 INFO slate.voice.session: Device 44ffa44bd7654a43ac6a9d384de8af12 disconnected
+2026-12-01 17:03:05-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 3.09 s, execution: 3.06 s)
+2026-12-01 17:03:06-05:00 INFO slate.devices: slate.devices: b3bbc77ec512715c revoked
+2026-12-01 17:03:06-05:00 INFO:     172.20.32.47:37091 - "DELETE /api/devices/b3bbc77ec512715c HTTP/1.1" 204 No Content
+2026-12-01 17:03:06-05:00  DELETE /api/devices/b3bbc77ec512715c -> 204 No Content  (duration: 75.8 ms, execution: 52.4 ms)
+2026-12-01 17:03:06-05:00 INFO slate.devices: slate.devices: Refusal probe linked as d9e38bcd41e2e961
+2026-12-01 17:03:06-05:00 INFO:     172.20.32.47:24142 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:03:06-05:00    POST /api/devices -> 200 OK  (duration: 85.3 ms, execution: 60.4 ms)
+2026-12-01 17:03:06-05:00 INFO:     172.20.32.47:55685 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:03:06-05:00 INFO:     connection open
+2026-12-01 17:03:06-05:00 INFO slate.voice.api: Device 5da4dc066d80434a8a243788b2c839f1 connected at 16000 Hz with pcm audio
+2026-12-01 17:03:06-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 17:03:06-05:00 INFO slate.voice.session: Sent device 5da4dc066d80434a8a243788b2c839f1 its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 17:03:06-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 17:03:06-05:00 Traceback (most recent call last):
+2026-12-01 17:03:06-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 17:03:06-05:00     await backend.warm.remote.aio()
+2026-12-01 17:03:06-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 17:03:06-05:00     await self.hydrate()
+2026-12-01 17:03:06-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 17:03:06-05:00     raise NotFoundError(
+2026-12-01 17:03:06-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 17:03:07-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:03:07-05:00 INFO slate.devices: slate.devices: d9e38bcd41e2e961 linked again with a new token
+2026-12-01 17:03:07-05:00 INFO slate.voice.session: Device 5da4dc066d80434a8a243788b2c839f1 disconnected
+2026-12-01 17:03:07-05:00 INFO:     172.20.32.47:28393 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:03:07-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 1.16 s, execution: 1.14 s)
+2026-12-01 17:03:07-05:00    POST /api/devices -> 200 OK  (duration: 88.7 ms, execution: 62.6 ms)
+2026-12-01 17:03:07-05:00 INFO slate.devices: slate.devices: d9e38bcd41e2e961 revoked
+2026-12-01 17:03:07-05:00 INFO:     172.20.32.47:64620 - "DELETE /api/devices/d9e38bcd41e2e961 HTTP/1.1" 204 No Content
+2026-12-01 17:03:07-05:00  DELETE /api/devices/d9e38bcd41e2e961 -> 204 No Content  (duration: 68.1 ms, execution: 43.3 ms)
+2026-12-01 17:03:07-05:00 INFO slate.devices: slate.devices: Refusal probe linked as 36a4f4536fa5adf7
+2026-12-01 17:03:07-05:00 INFO:     172.20.32.47:54336 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:03:07-05:00    POST /api/devices -> 200 OK  (duration: 71.9 ms, execution: 51.3 ms)
+2026-12-01 17:03:07-05:00 INFO:     172.20.32.47:49056 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:03:07-05:00 INFO:     connection open
+2026-12-01 17:03:07-05:00 INFO slate.voice.api: Device 5b6550d502414b0a9c366684bf62361f connected at 16000 Hz with pcm audio
+2026-12-01 17:03:07-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 17:03:07-05:00 INFO slate.voice.session: Sent device 5b6550d502414b0a9c366684bf62361f its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 17:03:07-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 17:03:07-05:00 Traceback (most recent call last):
+2026-12-01 17:03:07-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 17:03:07-05:00     await backend.warm.remote.aio()
+2026-12-01 17:03:07-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 17:03:07-05:00     await self.hydrate()
+2026-12-01 17:03:07-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 17:03:07-05:00     raise NotFoundError(
+2026-12-01 17:03:07-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 17:03:08-05:00 INFO slate.devices: slate.devices: 36a4f4536fa5adf7 revoked
+2026-12-01 17:03:08-05:00 INFO slate.voice.session: Device 5b6550d502414b0a9c366684bf62361f disconnected
+2026-12-01 17:03:08-05:00 INFO:     172.20.32.47:65126 - "DELETE /api/devices/36a4f4536fa5adf7 HTTP/1.1" 204 No Content
+2026-12-01 17:03:08-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 1.14 s, execution: 1.11 s)
+2026-12-01 17:03:08-05:00  DELETE /api/devices/36a4f4536fa5adf7 -> 204 No Content  (duration: 73.8 ms, execution: 52.7 ms)
+2026-12-01 17:03:09-05:00 INFO:     172.20.32.47:46893 - "WebSocket /api/events" [accepted]
+2026-12-01 17:03:09-05:00 INFO:     connection open
+2026-12-01 17:03:09-05:00 INFO slate.access.api: Closed an events socket without an owner session
+2026-12-01 17:03:09-05:00 CONNECT /api/events -> 101 Switching Protocols  (duration: 57.8 ms, execution: 36.1 ms)
+2026-12-01 17:03:09-05:00 INFO:     172.20.32.47:43241 - "WebSocket /api/events" [accepted]
+2026-12-01 17:03:09-05:00 INFO:     connection open
+2026-12-01 17:03:09-05:00 INFO slate.devices: slate.devices: Refusal probe linked as 1e137e6d5eb9f448
+2026-12-01 17:03:09-05:00 INFO:     172.20.32.47:49874 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:03:09-05:00    POST /api/devices -> 200 OK  (duration: 81.7 ms, execution: 58.2 ms)
+2026-12-01 17:03:09-05:00 INFO:     172.20.32.47:31856 - "PATCH /api/devices/1e137e6d5eb9f448 HTTP/1.1" 200 OK
+2026-12-01 17:03:09-05:00   PATCH /api/devices/1e137e6d5eb9f448 -> 200 OK  (duration: 61.4 ms, execution: 40.0 ms)
+2026-12-01 17:03:09-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:03:14-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:03:15-05:00 CONNECT /api/events -> 101 Switching Protocols  (duration: 5.78 s, execution: 5.75 s)
+2026-12-01 17:03:15-05:00 INFO slate.devices: slate.devices: 1e137e6d5eb9f448 revoked
+2026-12-01 17:03:15-05:00 INFO:     172.20.32.47:36922 - "DELETE /api/devices/1e137e6d5eb9f448 HTTP/1.1" 204 No Content
+2026-12-01 17:03:15-05:00 INFO slate.devices: slate.devices: owner invite created
+2026-12-01 17:03:15-05:00 INFO:     172.20.32.47:21953 - "POST /api/owner/invites HTTP/1.1" 200 OK
+2026-12-01 17:03:15-05:00  DELETE /api/devices/1e137e6d5eb9f448 -> 204 No Content  (duration: 65.6 ms, execution: 40.9 ms)
+2026-12-01 17:03:15-05:00    POST /api/owner/invites -> 200 OK  (duration: 61.1 ms, execution: 42.2 ms)
+2026-12-01 17:03:15-05:00 INFO slate.devices: slate.devices: owner signed in with a setup link
+2026-12-01 17:03:15-05:00 INFO:     172.20.32.47:59474 - "POST /api/owner/session HTTP/1.1" 204 No Content
+2026-12-01 17:03:15-05:00    POST /api/owner/session -> 204 No Content  (duration: 58.6 ms, execution: 38.7 ms)
+2026-12-01 17:03:15-05:00 INFO:     172.20.32.47:39599 - "WebSocket /api/events" [accepted]
+2026-12-01 17:03:15-05:00 INFO:     connection open
+2026-12-01 17:03:16-05:00 INFO:     172.20.32.47:18588 - "DELETE /api/owner/session HTTP/1.1" 204 No Content
+2026-12-01 17:03:16-05:00  DELETE /api/owner/session -> 204 No Content  (duration: 49.0 ms, execution: 30.9 ms)
+2026-12-01 17:03:16-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:03:40-05:00 INFO slate.access.api: Closed an events socket after its owner signed out
+2026-12-01 17:03:40-05:00 CONNECT /api/events -> 101 Switching Protocols  (duration: 25.1 s, execution: 25.0 s)
+2026-12-01 17:03:40-05:00 INFO:     172.20.32.47:27676 - "WebSocket /api/events" [accepted]
+2026-12-01 17:03:40-05:00 INFO:     connection open
+2026-12-01 17:03:40-05:00 INFO slate.access.api: Closed an events socket without an owner session
+2026-12-01 17:03:40-05:00 CONNECT /api/events -> 101 Switching Protocols  (duration: 59.5 ms, execution: 36.3 ms)
+2026-12-01 17:03:40-05:00 INFO:     172.20.32.47:40110 - "WebSocket /api/events" [accepted]
+2026-12-01 17:03:40-05:00 INFO:     connection open
+2026-12-01 17:03:41-05:00 INFO slate.devices: slate.devices: Refusal probe linked as 17d19f34dd5d70a7
+2026-12-01 17:03:41-05:00 INFO:     172.20.32.47:30376 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:03:41-05:00    POST /api/devices -> 200 OK  (duration: 81.2 ms, execution: 59.6 ms)
+2026-12-01 17:03:41-05:00 INFO:     172.20.32.47:32210 - "PATCH /api/devices/17d19f34dd5d70a7 HTTP/1.1" 200 OK
+2026-12-01 17:03:41-05:00   PATCH /api/devices/17d19f34dd5d70a7 -> 200 OK  (duration: 62.8 ms, execution: 39.9 ms)
+2026-12-01 17:03:42-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:03:46-05:00 CONNECT /api/events -> 101 Switching Protocols  (duration: 5.84 s, execution: 5.81 s)
+2026-12-01 17:03:46-05:00 INFO slate.devices: slate.devices: 17d19f34dd5d70a7 revoked
+2026-12-01 17:03:46-05:00 INFO:     172.20.32.47:45731 - "DELETE /api/devices/17d19f34dd5d70a7 HTTP/1.1" 204 No Content
+2026-12-01 17:03:46-05:00  DELETE /api/devices/17d19f34dd5d70a7 -> 204 No Content  (duration: 68.6 ms, execution: 45.3 ms)
+2026-12-01 17:03:47-05:00 INFO slate.devices: slate.devices: owner invite created
+2026-12-01 17:03:47-05:00 INFO:     172.20.32.47:41732 - "POST /api/owner/invites HTTP/1.1" 200 OK
+2026-12-01 17:03:47-05:00    POST /api/owner/invites -> 200 OK  (duration: 65.9 ms, execution: 41.9 ms)
+2026-12-01 17:03:47-05:00 INFO slate.devices: slate.devices: owner signed in with a setup link
+2026-12-01 17:03:47-05:00 INFO:     172.20.32.47:23936 - "POST /api/owner/session HTTP/1.1" 204 No Content
+2026-12-01 17:03:47-05:00    POST /api/owner/session -> 204 No Content  (duration: 67.1 ms, execution: 46.7 ms)
+2026-12-01 17:03:47-05:00 INFO:     172.20.32.47:50831 - "WebSocket /api/events" [accepted]
+2026-12-01 17:03:47-05:00 INFO:     connection open
+2026-12-01 17:03:47-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:03:47-05:00 INFO:     172.20.32.47:30699 - "DELETE /api/owner/session HTTP/1.1" 204 No Content
+2026-12-01 17:03:47-05:00  DELETE /api/owner/session -> 204 No Content  (duration: 58.8 ms, execution: 37.0 ms)
+2026-12-01 17:03:48-05:00 INFO:slate.cloud:slate.cloud: saved Hermes state to the volume
+2026-12-01 17:03:50-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:04:12-05:00 INFO slate.access.api: Closed an events socket after its owner signed out
+2026-12-01 17:04:12-05:00 CONNECT /api/events -> 101 Switching Protocols  (duration: 25.1 s, execution: 25.0 s)
+2026-12-01 17:04:12-05:00 INFO slate.devices: slate.devices: Refusal probe linked as f26e1db11e8e72c2
+2026-12-01 17:04:12-05:00 INFO:     172.20.32.47:52598 - "POST /api/devices HTTP/1.1" 200 OK
+2026-12-01 17:04:12-05:00    POST /api/devices -> 200 OK  (duration: 122.9 ms, execution: 98.0 ms)
+2026-12-01 17:04:12-05:00 INFO:     172.20.32.47:48003 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 17:04:12-05:00 INFO:     connection open
+2026-12-01 17:04:12-05:00 INFO slate.voice.api: Device 7b30bcff03ee4b5ab9b0108cfd809137 connected at 16000 Hz with pcm audio
+2026-12-01 17:04:12-05:00 INFO slate.tasks: slate.tasks: a device connected; replaying unspoken results
+2026-12-01 17:04:12-05:00 INFO slate.voice.session: Sent device 7b30bcff03ee4b5ab9b0108cfd809137 its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 17:04:12-05:00 WARNING slate.voice.client: slate.voice.warm: ping to slate-socket-refusal-4401-exp-stt failed
+2026-12-01 17:04:12-05:00 Traceback (most recent call last):
+2026-12-01 17:04:12-05:00   File "/opt/slate/server/slate/voice/client.py", line 48, in keep_warm
+2026-12-01 17:04:12-05:00     await backend.warm.remote.aio()
+2026-12-01 17:04:12-05:00   File "/pkg/modal/_object.py", line 45, in wrapped
+2026-12-01 17:04:12-05:00     await self.hydrate()
+2026-12-01 17:04:12-05:00   File "/pkg/modal/cls.py", line 710, in _load_remote
+2026-12-01 17:04:12-05:00     raise NotFoundError(
+2026-12-01 17:04:12-05:00 modal.exception.NotFoundError: Lookup failed for Cls 'SpeechToText' from the 'slate-socket-refusal-4401-exp-stt' app (in the 'main' environment): App 'slate-socket-refusal-4401-exp-stt' not found in environment 'main'.
+2026-12-01 17:04:12-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:12-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:12-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:12-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:13-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:13-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:13-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:13-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:13-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:13-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:13-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:13-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:13-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:13-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:13-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:13-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:13-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:13-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:13-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:13-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:13-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:13-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:13-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:14-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:14-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:14-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:14-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:14-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:14-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:14-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:14-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:14-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:14-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:14-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:14-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:14-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:14-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:14-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:14-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:14-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:14-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:14-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:14-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:15-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:15-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:15-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:15-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:15-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:15-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:15-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:15-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:15-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:15-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:15-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 17:04:15-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:15-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:15-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:15-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:15-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:15-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:15-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:15-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:15-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:15-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:16-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:16-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:16-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:16-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:16-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:16-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:16-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:16-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:16-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:16-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:16-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:16-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:16-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:16-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:16-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:16-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:16-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:16-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:16-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:16-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:17-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:17-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:17-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:17-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:17-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:17-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:17-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:17-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:17-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:17-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:17-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:17-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:17-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:17-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:17-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:17-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:17-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:17-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:17-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:17-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:17-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:18-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:18-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:18-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:18-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:18-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:18-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:18-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:18-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:18-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:18-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:18-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:18-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:18-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:18-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:18-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:18-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:18-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:18-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:18-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:18-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:19-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:19-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:19-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:19-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:19-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:19-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:19-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:19-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:19-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:19-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:19-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:19-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:19-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:19-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:19-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:19-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:19-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:19-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:19-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:20-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:20-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:20-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:20-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:20-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:20-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:20-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:20-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:20-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:20-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:20-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:20-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:20-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:20-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:20-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:20-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:20-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:20-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:20-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:20-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:20-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:21-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:21-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:21-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:21-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:21-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:21-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:21-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:21-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:21-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:21-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:21-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:21-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:21-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:21-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:21-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:21-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:21-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:21-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:21-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:21-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:21-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:21-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:22-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:22-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:22-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:22-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:22-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:22-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:22-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:22-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:22-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:22-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:22-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:22-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:22-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:22-05:00 WARNING slate.voice.session: Approval rejected: 'request_id'
+2026-12-01 17:04:22-05:00 INFO slate.voice.session: Device 7b30bcff03ee4b5ab9b0108cfd809137 disconnected
+2026-12-01 17:04:22-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 10.1 s, execution: 10.1 s)
+2026-12-01 17:04:22-05:00 INFO slate.devices: slate.devices: f26e1db11e8e72c2 revoked
+2026-12-01 17:04:22-05:00 INFO:     172.20.32.47:32665 - "DELETE /api/devices/f26e1db11e8e72c2 HTTP/1.1" 204 No Content
+2026-12-01 17:04:22-05:00  DELETE /api/devices/f26e1db11e8e72c2 -> 204 No Content  (duration: 59.5 ms, execution: 38.4 ms)
+2026-12-01 17:04:25-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume

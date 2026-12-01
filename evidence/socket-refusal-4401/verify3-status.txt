@@ -1,0 +1,10 @@
+sim onboarding exit 0
+sim cloud_link exit 1
+sim mic exit 0
+sim display exit 0
+sim device exit 0
+sim resources exit 0
+sim ble_setup exit 0
+sim speaker exit 1
+sim breadboard exit 1
+sim-tft-check exit 2

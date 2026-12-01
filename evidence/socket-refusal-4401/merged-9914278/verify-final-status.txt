@@ -1,0 +1,2 @@
+head 6c6b85d
+make check exit 0

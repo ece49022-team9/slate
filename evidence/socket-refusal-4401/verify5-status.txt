@@ -1,0 +1,4 @@
+head f955a68
+sim onboarding exit 0
+sim cloud_link exit 1
+slate.resources: cloud frame peak 38847/40000 us, audio peak 53/20000 us, heap min 18884 of 262752 bytes, largest block 34804, stack left loop=4668, control=3088, oled=1912, pdm=4976, cloud=2376, speaker=2648

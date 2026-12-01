@@ -1,0 +1,10 @@
+ℹ tests 65
+ℹ suites 0
+ℹ pass 65
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15452.526958
+slate.perf.budget ok: entry=39098B (13136B br), html=11396B (2911B br), fonts=19336B, wire=35383B, portal=5495B gz
+perf exit 0

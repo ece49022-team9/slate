@@ -1,0 +1,27 @@
+FAIL device: missing token: status=500 code=None reason=None frames=[] error="modal-http: internal server error: status Failure: WSServerHandshakeError(RequestInfo(url=URL('http://172.20.38.45:8000/ap
+FAIL device: wrong token: status=500 code=None reason=None frames=[] error="modal-http: internal server error: status Failure: WSServerHandshakeError(RequestInfo(url=URL('http://172.20.38.45:8000/api/
+FAIL device: oversized token: status=500 code=None reason=None frames=[] error="modal-http: internal server error: status Failure: WSServerHandshakeError(RequestInfo(url=URL('http://172.20.38.45:8000/
+FAIL device: browser subprotocol with a wrong token: status=500 code=None reason=None frames=[] error="modal-http: internal server error: status Failure: WSServerHandshakeError(RequestInfo(url=URL('ht
+FAIL device: browser from a foreign origin: status=500 code=None reason=None frames=[] error="modal-http: internal server error: status Failure: WSServerHandshakeError(RequestInfo(url=URL('http://172.
+FAIL device: removed device: status=101 code=1000 reason='' frames=[{'type': 'revoked'}] error=None 471 ms
+FAIL device: token replaced by a relink: status=101 code=1000 reason='' frames=[{'type': 'revoked'}] error=None 504 ms
+FAIL device: browser subprotocol for a removed device: status=101 code=1000 reason='' frames=[{'type': 'revoked'}] error=None 420 ms
+FAIL device: hello of the wrong type: status=101 code=1000 reason='' frames=[] error=None 535 ms
+FAIL device: hello that is not JSON: status=101 code=1000 reason='' frames=[] error=None 516 ms
+FAIL device: binary frame before hello: status=101 code=1000 reason='' frames=[] error=None 578 ms
+PASS device: linked device with a good hello: status=101 code=1000 reason='probe done' frames=[{'type': 'glance', 'tz': 'EST5EDT,M3.2.0,M11.1.0', 'ttl_s': 60}] error=None 3447 ms
+PASS device: browser subprotocol for a linked device: status=101 code=1000 reason='probe done' frames=[{'type': 'glance', 'tz': 'EST5EDT,M3.2.0,M11.1.0', 'ttl_s': 60}] error=None 3504 ms
+FAIL browser: missing token: status=500 code=None reason=None frames=[] error="modal-http: internal server error: status Failure: WSServerHandshakeError(RequestInfo(url=URL('http://172.20.38.45:8000/a
+FAIL browser: wrong token: status=500 code=None reason=None frames=[] error="modal-http: internal server error: status Failure: WSServerHandshakeError(RequestInfo(url=URL('http://172.20.38.45:8000/api
+FAIL browser: oversized token: status=500 code=None reason=None frames=[] error="modal-http: internal server error: status Failure: WSServerHandshakeError(RequestInfo(url=URL('http://172.20.38.45:8000
+FAIL browser: browser subprotocol with a wrong token: status=500 code=None reason=None frames=[] error="modal-http: internal server error: status Failure: WSServerHandshakeError(RequestInfo(url=URL('h
+FAIL browser: browser from a foreign origin: status=500 code=None reason=None frames=[] error="modal-http: internal server error: status Failure: WSServerHandshakeError(RequestInfo(url=URL('http://172
+FAIL browser: removed device: status=101 code=1000 reason='' frames=[] error=None 398 ms
+FAIL browser: token replaced by a relink: status=101 code=1000 reason='' frames=[] error=None 398 ms
+FAIL browser: browser subprotocol for a removed device: status=101 code=1000 reason='' frames=[] error=None 401 ms
+FAIL browser: hello of the wrong type: status=101 code=1000 reason='' frames=[] error=None 530 ms
+FAIL browser: hello that is not JSON: status=101 code=1000 reason='' frames=[] error=None 503 ms
+FAIL browser: binary frame before hello: status=101 code=1000 reason='' frames=[] error=None 492 ms
+FAIL browser: linked device with a good hello: status=101 code=1000 reason='' frames=[] error=None 517 ms
+FAIL browser: browser subprotocol for a linked device: status=101 code=1000 reason='' frames=[] error=None 544 ms
+round trips through the relay: {'count': 200, 'audio_frames_sent': 1000, 'p50_ms': 115.0, 'p95_ms': 197.8, 'max_ms': 239.5, 'close_code': 1000}

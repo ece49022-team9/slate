@@ -1,0 +1,324 @@
+{
+  "at": "2026-12-01T18:21:03+00:00",
+  "app": "slate-socket-refusal-4401-exp",
+  "outcomes": [
+    {
+      "case": "device: missing token",
+      "status": 500,
+      "subprotocol": null,
+      "frames": [],
+      "code": null,
+      "reason": null,
+      "error": "modal-http: internal server error: status Failure: WSServerHandshakeError(RequestInfo(url=URL('http://172.20.38.45:8000/api/device/socket'), method='GET', headers=<CIMultiDictProxy('host': 'sudarshan-",
+      "elapsed_ms": 288,
+      "passed": false
+    },
+    {
+      "case": "device: wrong token",
+      "status": 500,
+      "subprotocol": null,
+      "frames": [],
+      "code": null,
+      "reason": null,
+      "error": "modal-http: internal server error: status Failure: WSServerHandshakeError(RequestInfo(url=URL('http://172.20.38.45:8000/api/device/socket'), method='GET', headers=<CIMultiDictProxy('host': 'sudarshan-",
+      "elapsed_ms": 283,
+      "passed": false
+    },
+    {
+      "case": "device: oversized token",
+      "status": 500,
+      "subprotocol": null,
+      "frames": [],
+      "code": null,
+      "reason": null,
+      "error": "modal-http: internal server error: status Failure: WSServerHandshakeError(RequestInfo(url=URL('http://172.20.38.45:8000/api/device/socket'), method='GET', headers=<CIMultiDictProxy('host': 'sudarshan-",
+      "elapsed_ms": 294,
+      "passed": false
+    },
+    {
+      "case": "device: browser subprotocol with a wrong token",
+      "status": 500,
+      "subprotocol": null,
+      "frames": [],
+      "code": null,
+      "reason": null,
+      "error": "modal-http: internal server error: status Failure: WSServerHandshakeError(RequestInfo(url=URL('http://172.20.38.45:8000/api/device/socket'), method='GET', headers=<CIMultiDictProxy('host': 'sudarshan-",
+      "elapsed_ms": 292,
+      "passed": false
+    },
+    {
+      "case": "device: browser from a foreign origin",
+      "status": 500,
+      "subprotocol": null,
+      "frames": [],
+      "code": null,
+      "reason": null,
+      "error": "modal-http: internal server error: status Failure: WSServerHandshakeError(RequestInfo(url=URL('http://172.20.38.45:8000/api/device/socket'), method='GET', headers=<CIMultiDictProxy('host': 'sudarshan-",
+      "elapsed_ms": 297,
+      "passed": false
+    },
+    {
+      "case": "device: removed device",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [
+        {
+          "type": "revoked"
+        }
+      ],
+      "code": 1000,
+      "reason": "",
+      "error": null,
+      "elapsed_ms": 471,
+      "passed": false
+    },
+    {
+      "case": "device: token replaced by a relink",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [
+        {
+          "type": "revoked"
+        }
+      ],
+      "code": 1000,
+      "reason": "",
+      "error": null,
+      "elapsed_ms": 504,
+      "passed": false
+    },
+    {
+      "case": "device: browser subprotocol for a removed device",
+      "status": 101,
+      "subprotocol": "slate",
+      "frames": [
+        {
+          "type": "revoked"
+        }
+      ],
+      "code": 1000,
+      "reason": "",
+      "error": null,
+      "elapsed_ms": 420,
+      "passed": false
+    },
+    {
+      "case": "device: hello of the wrong type",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [],
+      "code": 1000,
+      "reason": "",
+      "error": null,
+      "elapsed_ms": 535,
+      "passed": false
+    },
+    {
+      "case": "device: hello that is not JSON",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [],
+      "code": 1000,
+      "reason": "",
+      "error": null,
+      "elapsed_ms": 516,
+      "passed": false
+    },
+    {
+      "case": "device: binary frame before hello",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [],
+      "code": 1000,
+      "reason": "",
+      "error": null,
+      "elapsed_ms": 578,
+      "passed": false
+    },
+    {
+      "case": "device: linked device with a good hello",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [
+        {
+          "type": "glance",
+          "tz": "EST5EDT,M3.2.0,M11.1.0",
+          "ttl_s": 60
+        }
+      ],
+      "code": 1000,
+      "reason": "probe done",
+      "error": null,
+      "elapsed_ms": 3447,
+      "passed": true
+    },
+    {
+      "case": "device: browser subprotocol for a linked device",
+      "status": 101,
+      "subprotocol": "slate",
+      "frames": [
+        {
+          "type": "glance",
+          "tz": "EST5EDT,M3.2.0,M11.1.0",
+          "ttl_s": 60
+        }
+      ],
+      "code": 1000,
+      "reason": "probe done",
+      "error": null,
+      "elapsed_ms": 3504,
+      "passed": true
+    },
+    {
+      "case": "browser: missing token",
+      "status": 500,
+      "subprotocol": null,
+      "frames": [],
+      "code": null,
+      "reason": null,
+      "error": "modal-http: internal server error: status Failure: WSServerHandshakeError(RequestInfo(url=URL('http://172.20.38.45:8000/api/device/socket'), method='GET', headers=<CIMultiDictProxy('host': 'sudarshan-",
+      "elapsed_ms": 295,
+      "passed": false
+    },
+    {
+      "case": "browser: wrong token",
+      "status": 500,
+      "subprotocol": null,
+      "frames": [],
+      "code": null,
+      "reason": null,
+      "error": "modal-http: internal server error: status Failure: WSServerHandshakeError(RequestInfo(url=URL('http://172.20.38.45:8000/api/device/socket'), method='GET', headers=<CIMultiDictProxy('host': 'sudarshan-",
+      "elapsed_ms": 301,
+      "passed": false
+    },
+    {
+      "case": "browser: oversized token",
+      "status": 500,
+      "subprotocol": null,
+      "frames": [],
+      "code": null,
+      "reason": null,
+      "error": "modal-http: internal server error: status Failure: WSServerHandshakeError(RequestInfo(url=URL('http://172.20.38.45:8000/api/device/socket'), method='GET', headers=<CIMultiDictProxy('host': 'sudarshan-",
+      "elapsed_ms": 320,
+      "passed": false
+    },
+    {
+      "case": "browser: browser subprotocol with a wrong token",
+      "status": 500,
+      "subprotocol": null,
+      "frames": [],
+      "code": null,
+      "reason": null,
+      "error": "modal-http: internal server error: status Failure: WSServerHandshakeError(RequestInfo(url=URL('http://172.20.38.45:8000/api/device/socket'), method='GET', headers=<CIMultiDictProxy('host': 'sudarshan-",
+      "elapsed_ms": 283,
+      "passed": false
+    },
+    {
+      "case": "browser: browser from a foreign origin",
+      "status": 500,
+      "subprotocol": null,
+      "frames": [],
+      "code": null,
+      "reason": null,
+      "error": "modal-http: internal server error: status Failure: WSServerHandshakeError(RequestInfo(url=URL('http://172.20.38.45:8000/api/device/socket'), method='GET', headers=<CIMultiDictProxy('host': 'sudarshan-",
+      "elapsed_ms": 292,
+      "passed": false
+    },
+    {
+      "case": "browser: removed device",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [],
+      "code": 1000,
+      "reason": "",
+      "error": null,
+      "elapsed_ms": 398,
+      "passed": false
+    },
+    {
+      "case": "browser: token replaced by a relink",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [],
+      "code": 1000,
+      "reason": "",
+      "error": null,
+      "elapsed_ms": 398,
+      "passed": false
+    },
+    {
+      "case": "browser: browser subprotocol for a removed device",
+      "status": 101,
+      "subprotocol": "slate",
+      "frames": [],
+      "code": 1000,
+      "reason": "",
+      "error": null,
+      "elapsed_ms": 401,
+      "passed": false
+    },
+    {
+      "case": "browser: hello of the wrong type",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [],
+      "code": 1000,
+      "reason": "",
+      "error": null,
+      "elapsed_ms": 530,
+      "passed": false
+    },
+    {
+      "case": "browser: hello that is not JSON",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [],
+      "code": 1000,
+      "reason": "",
+      "error": null,
+      "elapsed_ms": 503,
+      "passed": false
+    },
+    {
+      "case": "browser: binary frame before hello",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [],
+      "code": 1000,
+      "reason": "",
+      "error": null,
+      "elapsed_ms": 492,
+      "passed": false
+    },
+    {
+      "case": "browser: linked device with a good hello",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [],
+      "code": 1000,
+      "reason": "",
+      "error": null,
+      "elapsed_ms": 517,
+      "passed": false
+    },
+    {
+      "case": "browser: browser subprotocol for a linked device",
+      "status": 101,
+      "subprotocol": "slate",
+      "frames": [],
+      "code": 1000,
+      "reason": "",
+      "error": null,
+      "elapsed_ms": 544,
+      "passed": false
+    }
+  ],
+  "round_trips": {
+    "count": 200,
+    "audio_frames_sent": 1000,
+    "p50_ms": 115.0,
+    "p95_ms": 197.8,
+    "max_ms": 239.5,
+    "close_code": 1000
+  }
+}
