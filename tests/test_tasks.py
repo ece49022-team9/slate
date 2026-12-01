@@ -1,10 +1,12 @@
 import asyncio
 import logging
+import random
 import unittest
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from slate.tasks import service as service_module
 from slate.tasks import speech
 from slate.tasks.judge import RunTrace, judge
 from slate.tasks.ledger import RERUNS, Ledger, LedgerError, MootError
@@ -51,6 +53,10 @@ class Listener:
         self.heard: list[Delivery] = []
         self.cleared: list[str] = []
         self.answers = list(answers or [])
+        self.quiet = float("inf")
+
+    def quiet_seconds(self) -> float:
+        return self.quiet
 
     async def deliver(self, item: Delivery) -> str:
         self.heard.append(item)
@@ -1308,6 +1314,200 @@ class TaskServiceTests(unittest.IsolatedAsyncioTestCase):
         await tasks.deliver_all()
         self.assertEqual(last.heard[0].delivery_id, task.delivery_id + "-13")
         self.assertIsNotNone((await tasks.ledger.task(task.id)).spoken_at)
+
+    async def test_a_talked_over_result_waits_for_quiet_before_it_is_tried_again(self):
+        tasks, _ = self.service(answer("Ok."))
+        token, _ = turn_scope(tasks)
+        task = await tasks.accept(token, "Talked over", "r", True)
+        await settle(tasks)
+        listener = Listener(["cancelled"])
+        tasks.connect(listener)
+        await tasks.deliver_all()
+        for _ in range(140):
+            listener.quiet = 1.0
+            await tasks.deliver_all()
+        self.assertEqual(len(listener.heard), 1)
+        stored = await tasks.ledger.task(task.id)
+        self.assertEqual(stored.delivery_attempts, 1)
+        self.assertIsNone(stored.given_up_at)
+        listener.quiet = service_module.QUIET_SECONDS
+        await tasks.deliver_all()
+        self.assertEqual(
+            [item.delivery_id for item in listener.heard],
+            [task.delivery_id + "-1", task.delivery_id + "-2"],
+        )
+        self.assertIsNotNone((await tasks.ledger.task(task.id)).spoken_at)
+
+    async def test_retries_of_a_talked_over_result_back_off_with_quiet_windows(self):
+        rng = random.Random(20261201)
+        for _ in range(30):
+            tasks, _ = self.service(answer("Ok."))
+            token, _ = turn_scope(tasks)
+            task = await tasks.accept(token, "Busy user", "r", True)
+            await settle(tasks)
+            gaps = [
+                rng.choice([0.0, 2.0, 9.9, 10.0, 25.0, 50.0, 130.0]) for _ in range(30)
+            ]
+            listener = Listener(["cancelled"] * (len(gaps) + 1))
+            tasks.connect(listener)
+            await tasks.deliver_all()
+            expected = 1
+            for gap in gaps:
+                listener.quiet = gap
+                await tasks.deliver_all()
+                needed = min(10.0 * 2 ** (expected - 1), 120.0)
+                if gap >= needed:
+                    expected += 1
+                self.assertEqual(len(listener.heard), expected)
+            stored = await tasks.ledger.task(task.id)
+            self.assertEqual(stored.delivery_attempts, expected)
+            self.assertIsNone(stored.given_up_at)
+
+    async def test_a_result_talked_over_often_waits_at_most_two_minutes(self):
+        tasks, _ = self.service(answer("Ok."))
+        token, _ = turn_scope(tasks)
+        await tasks.accept(token, "Often", "r", True)
+        await settle(tasks)
+        listener = Listener(["cancelled"] * 12)
+        tasks.connect(listener)
+        await tasks.deliver_all()
+        for _ in range(11):
+            listener.quiet = service_module.LONGEST_QUIET_SECONDS
+            await tasks.deliver_all()
+        self.assertEqual(len(listener.heard), 12)
+
+    async def test_a_talked_over_approval_question_is_asked_again_after_quiet(self):
+        tasks, _ = self.service(answer("Ok."))
+        approval = Delivery(
+            delivery_id="aq1",
+            text="Slate needs your OK.",
+            screen="OK needed",
+            kind=None,
+            approval={"run_id": "r", "request_id": "q1", "command": "c"},
+        )
+        listener = Listener(["cancelled"])
+        listener.quiet = 0.0
+        with patch.object(
+            tasks, "pending_deliveries", AsyncMock(return_value=[approval])
+        ):
+            tasks.connect(listener)
+            await tasks.deliver_all()
+            await tasks.deliver_all()
+            self.assertEqual(len(listener.heard), 1)
+            listener.quiet = service_module.QUIET_SECONDS
+            await tasks.deliver_all()
+        self.assertEqual([item.delivery_id for item in listener.heard], ["aq1", "aq1"])
+
+    async def test_a_talked_over_note_is_kept_until_it_plays(self):
+        tasks, _ = self.service(answer("Ok."))
+        note = Delivery(
+            delivery_id="n1", text="Too late.", screen="Too late", kind=None
+        )
+        tasks.notes.append(note)
+        listener = Listener(["cancelled"])
+        listener.quiet = 0.0
+        tasks.connect(listener)
+        await tasks.deliver_all()
+        self.assertIn(note, tasks.notes)
+        listener.quiet = service_module.QUIET_SECONDS
+        await tasks.deliver_all()
+        self.assertNotIn(note, tasks.notes)
+        self.assertEqual([item.delivery_id for item in listener.heard], ["n1", "n1"])
+
+    async def test_a_result_the_user_keeps_dismissing_is_retired_after_eight(self):
+        tasks, _ = self.service(answer("Ok."))
+        token, _ = turn_scope(tasks)
+        task = await tasks.accept(token, "Dismissed", "r", True)
+        await settle(tasks)
+        listener = Listener(["dismissed"] * 20)
+        tasks.connect(listener)
+        with self.assertLogs("slate.tasks", "ERROR") as logs:
+            for _ in range(20):
+                listener.quiet = service_module.LONGEST_QUIET_SECONDS
+                await tasks.deliver_all()
+        stored = await tasks.ledger.task(task.id)
+        self.assertEqual(len(listener.heard), 8)
+        self.assertIsNotNone(stored.given_up_at)
+        self.assertIsNone(stored.spoken_at)
+        self.assertIn("dismissed", logs.output[0])
+
+    async def test_a_dismissed_note_is_dropped(self):
+        tasks, _ = self.service(answer("Ok."))
+        note = Delivery(
+            delivery_id="n2", text="Too late.", screen="Too late", kind=None
+        )
+        tasks.notes.append(note)
+        listener = Listener(["dismissed"])
+        tasks.connect(listener)
+        await tasks.deliver_all()
+        self.assertNotIn(note, tasks.notes)
+
+    async def test_a_talked_over_approval_is_said_in_a_live_call_at_once(self):
+        tasks, _ = self.service(answer("Ok."))
+        approval = Delivery(
+            delivery_id="aq2",
+            text="Slate needs your OK.",
+            screen="OK needed",
+            kind=None,
+            approval={"run_id": "r", "request_id": "q2", "command": "c"},
+        )
+        listener = Listener(["cancelled", "said in call"])
+        listener.quiet = 0.0
+        with patch.object(
+            tasks, "pending_deliveries", AsyncMock(return_value=[approval])
+        ):
+            tasks.connect(listener)
+            await tasks.deliver_all()
+            listener.call = object()
+            await tasks.deliver_all()
+        self.assertEqual([item.delivery_id for item in listener.heard], ["aq2", "aq2"])
+
+    async def test_quiet_timers_stop_with_their_connection(self):
+        tasks, _ = self.service(answer("Ok."))
+        token, _ = turn_scope(tasks)
+        await tasks.accept(token, "Timers", "r", True)
+        await settle(tasks)
+        first = Listener(["cancelled"])
+        first.quiet = 0.0
+        tasks.connect(first)
+        await tasks.deliver_all()
+        old = tasks.connections[None]
+        self.assertIsNotNone(old.waking)
+        tasks.connect(Listener())
+        self.assertIsNone(old.waking)
+        tasks.wake_after(old, 0.01)
+        self.assertIsNone(old.waking)
+        current = tasks.connections[None]
+        tasks.wake_after(current, 5)
+        self.assertIsNotNone(current.waking)
+        tasks.disconnect(current.listener)
+        self.assertIsNone(current.waking)
+
+    async def test_a_talked_over_result_wakes_the_delivery_loop_once_quiet(self):
+        with patch.object(service_module, "QUIET_SECONDS", 0.05):
+            tasks, _ = self.service(answer("Ok."))
+            token, _ = turn_scope(tasks)
+            await tasks.accept(token, "Talked over", "r", True)
+            await settle(tasks)
+            tasks.connect(Listener(["cancelled"]))
+            await tasks.deliver_all()
+            tasks.wake.clear()
+            await asyncio.wait_for(tasks.wake.wait(), 1)
+
+    async def test_a_new_connection_tries_a_talked_over_result_right_away(self):
+        tasks, _ = self.service(answer("Ok."))
+        token, _ = turn_scope(tasks)
+        task = await tasks.accept(token, "Reconnect", "r", True)
+        await settle(tasks)
+        first = Listener(["cancelled"])
+        first.quiet = 0.0
+        tasks.connect(first)
+        await tasks.deliver_all()
+        second = Listener()
+        second.quiet = 0.5
+        tasks.connect(second)
+        await tasks.deliver_all()
+        self.assertEqual(second.heard[0].delivery_id, task.delivery_id + "-2")
 
     async def test_an_occurrence_saved_but_never_started_starts_on_the_next_tick(self):
         clock = Clock()

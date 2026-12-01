@@ -210,7 +210,9 @@ def screen_detail(text: str) -> str:
 def agent_context(scope: str) -> str:
     return (
         f"This turn controls a Slate device. Its opaque scope is {scope}. "
-        "Use the slate-device MCP SDK to control it when requested. "
+        "Show answers through the screen block after --- in your final answer, "
+        "which needs no tool call. Use the slate-device MCP SDK only when the "
+        "user asks to change the orb or to show exact text right now. "
         "Only report device changes after a successful acknowledgment. "
         "Device text is printable ASCII, at most 64 characters. "
         "Orb color is #RRGGBB and radius is 10 through 45 pixels. "

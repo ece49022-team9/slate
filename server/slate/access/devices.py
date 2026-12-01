@@ -30,6 +30,11 @@ def digest(secret: str) -> str:
     return hashlib.sha256(secret.encode()).hexdigest()
 
 
+def shown_home(value: object) -> dict | None:
+    place = stored(value)
+    return place.model_dump() if place is not None else None
+
+
 def public(device_id: str, record: dict) -> dict:
     return {
         "id": device_id,
@@ -38,7 +43,7 @@ def public(device_id: str, record: dict) -> dict:
         "created_at": record["created_at"],
         "linked_at": record["linked_at"],
         "last_seen_at": record.get("last_seen_at"),
-        "home": record.get("home"),
+        "home": shown_home(record.get("home")),
     }
 
 

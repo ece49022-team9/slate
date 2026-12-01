@@ -50,6 +50,11 @@ class Rename(Body):
     name: str = Field(min_length=1, max_length=32)
 
 
+class Position(Body):
+    latitude: float = Field(ge=-90, le=90, allow_inf_nan=False)
+    longitude: float = Field(ge=-180, le=180, allow_inf_nan=False)
+
+
 class RedeemClaim(Body):
     code: str = Field(min_length=16, max_length=128)
     verifier: str = Field(min_length=64, max_length=64)
@@ -94,21 +99,27 @@ def session_of(request: Request, device_id: str):
 
 
 async def save_home(state, device_id: str | None, place: Place) -> dict:
+    sessions = state.voice.open()
+    before = [await session.place() for session in sessions]
     if device_id is None:
         device = await state.devices.set_bench_home(place)
     else:
         device = await state.devices.set_home(device_id, place)
-    session = state.voice.session(device_id)
-    online = session is not None
-    if online:
+    target = state.voice.session(device_id)
+    for session, was in zip(sessions, before, strict=True):
+        if session is not target and await session.place() == was:
+            continue
         try:
-            await session.send_time_zone()
+            await session.home_changed()
         except Exception:
-            logger.exception("slate.access: could not send %s its new time", device_id)
+            logger.exception(
+                "slate.access: could not tell %s its new home",
+                session.device_id or "the operator Slate",
+            )
     events = getattr(state, "events", None)
     if events is not None:
         events.publish({"type": "devices"})
-    return {**device, "online": online}
+    return {**device, "online": target is not None}
 
 
 def place_failed(error: PlaceError) -> HTTPException:
@@ -474,10 +485,10 @@ async def search_places(request: Request, q: str = "") -> dict:
     return {"places": [place.model_dump() for place in found]}
 
 
-@router.get("/places/near", dependencies=[Owner])
-async def place_near(request: Request, latitude: float, longitude: float) -> dict:
+@router.post("/places/near", dependencies=[Owner])
+async def place_near(request: Request, body: Position) -> dict:
     try:
-        found = await request.app.state.places.near(latitude, longitude)
+        found = await request.app.state.places.near(body.latitude, body.longitude)
     except PlaceError as error:
         raise place_failed(error) from error
     return found.model_dump()

@@ -5,6 +5,9 @@
 
 constexpr int SPEAKER_RATE = 16000;
 constexpr uint32_t SPEAKER_TAIL_MS = 60;
+constexpr int SPEAKER_TEST_HZ = 440;
+constexpr int SPEAKER_TEST_AMPLITUDE = 2000;
+constexpr int SPEAKER_TEST_MS = 500;
 
 void speaker_start();
 bool speaker_ready();

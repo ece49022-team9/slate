@@ -22,6 +22,8 @@ GATED_TOOL = re.compile(r"<([\w.-]+)>")
 TICK_SECONDS = 1.0
 RETRY_SECONDS = 30.0
 CONNECTION_TRIES = 1
+QUIET_SECONDS = 10.0
+LONGEST_QUIET_SECONDS = 120.0
 HEARTBEAT_SECONDS = 5.0
 RECOVER_SECONDS = 15.0
 TOUCH_SECONDS = 6 * 3600.0
@@ -78,6 +80,8 @@ class Listener(Protocol):
 
     async def clear(self, request_id: str) -> bool: ...
 
+    def quiet_seconds(self) -> float: ...
+
 
 @dataclass
 class Delivery:
@@ -118,11 +122,27 @@ class Live:
 class Connection:
     listener: Listener
     tries: dict[str, int] = field(default_factory=dict)
+    talked_over: dict[str, int] = field(default_factory=dict)
+    waking: asyncio.TimerHandle | None = None
     clearing: asyncio.Lock = field(default_factory=asyncio.Lock)
 
     @property
     def device_id(self) -> str | None:
         return getattr(self.listener, "device_id", None)
+
+    def held(self, item: "Delivery") -> float:
+        times = self.talked_over.get(item.key, 0)
+        if not times:
+            return 0.0
+        if item.approval is not None and getattr(self.listener, "call", None):
+            return 0.0
+        needed = min(QUIET_SECONDS * 2 ** (times - 1), LONGEST_QUIET_SECONDS)
+        return max(0.0, needed - self.listener.quiet_seconds())
+
+    def rest(self) -> None:
+        if self.waking is not None:
+            self.waking.cancel()
+            self.waking = None
 
 
 @dataclass
@@ -314,6 +334,8 @@ class Tasks:
                 )
 
     async def close(self) -> None:
+        for connection in self.connections.values():
+            connection.rest()
         if self.writes:
             await asyncio.wait(set(self.writes), timeout=HOME_WRITE_SECONDS)
         work = [
@@ -338,7 +360,9 @@ class Tasks:
                 "slate.tasks: ignored a closed connection for device %s", device_id
             )
             return
-        self.connections.pop(device_id, None)
+        replaced = self.connections.pop(device_id, None)
+        if replaced is not None:
+            replaced.rest()
         self.connections[device_id] = Connection(listener)
         logger.info(
             "slate.tasks: device %s connected; replaying its unspoken results",
@@ -349,12 +373,14 @@ class Tasks:
     def disconnect(self, listener: Listener) -> None:
         for device_id, connection in list(self.connections.items()):
             if connection.listener is listener:
+                connection.rest()
                 del self.connections[device_id]
                 self.kick()
 
     def open_connections(self) -> list[Connection]:
         for device_id, connection in list(self.connections.items()):
             if connection.listener.closed:
+                connection.rest()
                 del self.connections[device_id]
         return list(self.connections.values())
 
@@ -505,6 +531,17 @@ class Tasks:
             raise LedgerError("Background tasks cannot start or schedule other tasks")
         return entry
 
+    def require_home_turn(self, token: str) -> Scope:
+        entry = self.scopes.get(token)
+        if entry is None:
+            raise LedgerError("This turn has ended, so Slate's home was not changed")
+        if entry.kind != "turn":
+            raise LedgerError(
+                "Background tasks cannot change where Slate lives; only the user "
+                "can, in a voice turn or on the device page"
+            )
+        return entry
+
     def launch(self, task: Task) -> None:
         if task.id in self.running:
             return
@@ -557,6 +594,7 @@ class Tasks:
                     self.message(task, token),
                     progress,
                     place=await self.home(self.running_owners.get(task.id)),
+                    audience="task",
                 )
                 status, error = "completed", ""
             except asyncio.CancelledError:
@@ -923,15 +961,23 @@ class Tasks:
 
     async def deliver_to(self, connection: Connection) -> None:
         await self.send_clears_to(connection)
+        settled: set[str] = set()
         while not connection.listener.closed:
             if self.connections.get(connection.device_id) is not connection:
                 return
-            items = [
+            waiting = [
                 item
                 for item in await self.pending_deliveries()
                 if connection.tries.get(item.key, 0) < CONNECTION_TRIES
                 and self.route(item.owner) is connection
+                and item.key not in settled
             ]
+            holds = {item.key: connection.held(item) for item in waiting}
+            items = [item for item in waiting if not holds[item.key]]
+            if any(holds.values()):
+                self.wake_after(
+                    connection, min(hold for hold in holds.values() if hold)
+                )
             if any(item.key in self.inflight for item in items):
                 self.waiting.add(connection.device_id)
             items = [item for item in items if item.key not in self.inflight]
@@ -941,14 +987,56 @@ class Tasks:
             self.inflight.add(item.key)
             try:
                 if not await self.still_pending(item):
+                    settled.add(item.key)
                     continue
                 connection.tries[item.key] = CONNECTION_TRIES
                 result = await self.deliver_one(connection, item)
             finally:
                 self.inflight.discard(item.key)
                 self.wake_waiting(connection.device_id)
-            if result in ("busy", "closed", "cancelled"):
+            if result in ("busy", "closed", "cancelled", "dismissed"):
                 return
+
+    async def talked_over(
+        self, connection: Connection, item: Delivery, result: str
+    ) -> None:
+        connection.tries.pop(item.key, None)
+        connection.talked_over[item.key] = connection.talked_over.get(item.key, 0) + 1
+        if result == "dismissed" and item in self.notes:
+            self.notes.remove(item)
+            logger.info("slate.tasks: %s was dismissed; dropped the note", item.key)
+            return
+        if item.task_id is not None:
+            task = await self.ledger.note_delivery(item.task_id, result)
+            if task is not None and task.given_up_at is not None:
+                logger.error(
+                    "slate.tasks: gave up speaking %s after %d deliveries the user "
+                    "dismissed or did not confirm; it stays in the ledger unspoken",
+                    item.task_id,
+                    task.unconfirmed,
+                )
+                return
+        wait = connection.held(item) or QUIET_SECONDS
+        logger.info(
+            "slate.tasks: %s was talked over %d times on device %s; it waits for "
+            "%.0f s of quiet",
+            item.key,
+            connection.talked_over[item.key],
+            connection.device_id,
+            wait,
+        )
+        self.wake_after(connection, wait)
+
+    def wake_after(self, connection: Connection, seconds: float) -> None:
+        if (
+            self.connections.get(connection.device_id) is not connection
+            or connection.listener.closed
+        ):
+            return
+        connection.rest()
+        connection.waking = asyncio.get_running_loop().call_later(
+            seconds, self.wake.set
+        )
 
     def wake_waiting(self, slot: str | None) -> None:
         waiting, self.waiting = self.waiting - {slot}, self.waiting & {slot}
@@ -956,10 +1044,8 @@ class Tasks:
             self.start_worker(other)
 
     async def still_pending(self, item: Delivery) -> bool:
-        if item.approval is not None:
-            return item.approval["request_id"] in self.live
         if item.task_id is None:
-            return item in self.notes
+            return True
         task = await self.ledger.task(item.task_id)
         return (
             task is not None
@@ -985,6 +1071,9 @@ class Tasks:
         if result in ("busy", "closed"):
             connection.tries.pop(item.key, None)
             return result
+        if result in ("cancelled", "dismissed"):
+            await self.talked_over(connection, item, result)
+            return result
         if item in self.notes:
             self.notes.remove(item)
         if item.task_id is None:
@@ -999,8 +1088,6 @@ class Tasks:
                 item.task_id,
                 task.unconfirmed,
             )
-        if result == "cancelled":
-            connection.tries.pop(item.key, None)
         return result
 
     async def played(self, delivery_id: str) -> None:

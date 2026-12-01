@@ -632,6 +632,37 @@ class DeliveryLoopTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(len(first.heard) + len(late.heard), 1)
 
 
+class QuietTests(unittest.IsolatedAsyncioTestCase):
+    async def test_talk_over_waits_and_timers_belong_to_one_device(self):
+        tasks = Tasks(Ledger(MemoryStore()), lambda: Agent())
+        await tasks.accept(scope(tasks, "s1", A), "Mine", "r", True)
+        await tasks.accept(scope(tasks, "s2", B), "Yours", "r", True)
+        await settle(tasks)
+        talker = Timed(A, result="cancelled")
+        talker.release.set()
+        talker.quiet_seconds = lambda: 0.0
+        other = Timed(B)
+        other.quiet_seconds = lambda: 0.0
+        tasks.connect(talker)
+        tasks.connect(other)
+        await tasks.deliver_all()
+        self.assertEqual((len(talker.heard), len(other.heard)), (1, 1))
+        held = tasks.connections[A]
+        self.assertIsNotNone(held.waking)
+        self.assertIsNone(tasks.connections[B].waking)
+        await tasks.deliver_all()
+        self.assertEqual(len(talker.heard), 1)
+        tasks.wake_after(tasks.connections[B], 5)
+        tasks.disconnect(talker)
+        self.assertIsNone(held.waking)
+        self.assertIsNotNone(tasks.connections[B].waking)
+        tasks.connections[B].rest()
+        back = Timed(A)
+        tasks.connect(back)
+        await tasks.deliver_all()
+        self.assertEqual([entry[1:] for entry in back.heard], [("-2", True)])
+
+
 class BusySlotTests(unittest.IsolatedAsyncioTestCase):
     async def test_busy_devices_never_wake_each_other_in_a_loop(self):
         jitter = random.Random(11)
