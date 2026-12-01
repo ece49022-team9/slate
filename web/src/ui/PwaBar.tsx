@@ -63,8 +63,8 @@ export function InstallPrompt({ state }: { state: PwaState }) {
           </div>
           {showIos && (
             <ol className="howto" style={{ marginTop: '1rem' }}>
-              <li>Tap the <strong>Share</strong> button in Safari’s toolbar.</li>
-              <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+              <li>Tap <strong>Share</strong> in Safari’s toolbar (or open the <strong>Page Menu</strong>, then <strong>Share</strong>).</li>
+              <li>Tap <strong>Add to Home Screen</strong>.</li>
               <li>Tap <strong>Add</strong>, then open Slate from your Home Screen.</li>
             </ol>
           )}

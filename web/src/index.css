@@ -164,7 +164,7 @@ ol.howto li { margin-bottom: 0.55rem; line-height: 22px; font-size: 16px; }
     padding:
       env(safe-area-inset-top)
       max(20px, env(safe-area-inset-right))
-      calc(80px + env(safe-area-inset-bottom))
+      calc(120px + env(safe-area-inset-bottom))
       max(20px, env(safe-area-inset-left));
   }
   .bar { margin-bottom: 40px; padding: 14px 0 8px; }
