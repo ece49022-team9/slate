@@ -57,10 +57,13 @@ class ProtocolDeviceSilenceTests(unittest.IsolatedAsyncioTestCase):
             noticed = time.monotonic() - service.went_silent_at[0]
             self.assertGreaterEqual(noticed, SILENCE)
             self.assertLess(noticed, SILENCE + 1.0)
-            self.assertIsNotNone(device.lost)
-            self.assertIn("silent", [note["kind"] for note in notes])
+            self.assertIsNotNone(device.link_lost())
+            old_receiver, old_watcher = device.receiver, device.watcher
             await device.connect()
-            self.assertIsNone(device.lost)
+            self.assertIn("silent", [note["kind"] for note in notes])
+            self.assertTrue(old_receiver.done())
+            self.assertTrue(old_watcher is None or old_watcher.done())
+            self.assertIsNone(device.link_lost())
             await device.wait(lambda: service.connections == 2, 2)
             await device.close()
         self.assertEqual(
@@ -77,6 +80,26 @@ class ProtocolDeviceSilenceTests(unittest.IsolatedAsyncioTestCase):
                 await device.talk(b"\x01\x00" * 16000 * 3, seconds=5)
             self.assertLess(time.monotonic() - started, SILENCE + 1.5)
             await device.drop()
+            await device.close()
+
+    async def test_a_send_racing_the_silence_drop_raises_link_silent(self):
+        async with FakeService({"type": "keepalive"}) as service:
+            device = ProtocolDevice(service.url, "token")
+            await device.connect()
+            await device.wait(lambda: device.silence.armed, 2)
+            device.silence.silent_for = SILENCE
+            device.socket.transport.abort()
+            with self.assertRaises(LinkSilent):
+                await device.send(b"\x00\x00")
+            await device.drop()
+
+    async def test_arming_wakes_a_waiter_at_once(self):
+        async with FakeService({"type": "keepalive"}) as service:
+            device = ProtocolDevice(service.url, "token")
+            started = time.monotonic()
+            await device.connect()
+            await device.wait(lambda: device.silence.armed, 2)
+            self.assertLess(time.monotonic() - started, 0.5)
             await device.close()
 
     async def test_a_service_that_never_sends_keepalive_is_never_dropped(self):

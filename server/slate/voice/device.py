@@ -339,6 +339,8 @@ class ProtocolDevice:
         self.log(entry)
 
     async def connect(self) -> None:
+        if self.socket is not None:
+            await self.drop()
         self.socket = await websockets.connect(
             socket_url(self.url),
             additional_headers={"Authorization": f"Bearer {self.token}"},
@@ -382,16 +384,19 @@ class ProtocolDevice:
         self.socket = None
 
     async def receive(self) -> None:
-        silence = self.silence
+        socket, silence = self.socket, self.silence
         try:
-            async for message in self.socket:
+            async for message in socket:
                 silence.heard()
                 if isinstance(message, bytes):
                     self.on_audio(message)
                     continue
                 event = json.loads(message)
+                armed = silence.armed
                 silence.heard(event)
                 if event.get("type") == "keepalive":
+                    if silence.armed and not armed:
+                        self.changed.set()
                     continue
                 event["received_at"] = time.time()
                 self.events.append(event)
@@ -399,20 +404,29 @@ class ProtocolDevice:
                 self.changed.set()
         except websockets.ConnectionClosed as closed:
             self.note("socket closed", code=closed.code)
+        if self.silence is not silence:
+            return
         if silence.silent_for is not None:
             self.lost = silence.error()
             self.note("silent", seconds=round(silence.silent_for, 1))
             self.active = None
         self.changed.set()
 
-    async def send(self, data: str | bytes) -> None:
+    def link_lost(self) -> LinkSilent | None:
         if self.lost is not None:
-            raise self.lost
+            return self.lost
+        if self.silence is not None and self.silence.silent_for is not None:
+            return self.silence.error()
+        return None
+
+    async def send(self, data: str | bytes) -> None:
+        if (lost := self.link_lost()) is not None:
+            raise lost
         try:
             await self.socket.send(data)
         except websockets.ConnectionClosed as closed:
-            if self.lost is not None:
-                raise self.lost from closed
+            if (lost := self.link_lost()) is not None:
+                raise lost from closed
             raise
 
     def on_audio(self, pcm: bytes) -> None:
@@ -494,8 +508,8 @@ class ProtocolDevice:
     async def wait(self, check: Callable[[], object], seconds: float) -> object:
         deadline = time.monotonic() + seconds
         while not (found := check()):
-            if self.lost is not None:
-                raise self.lost
+            if (lost := self.link_lost()) is not None:
+                raise lost
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 raise TimeoutError("slate.device: waited too long")
