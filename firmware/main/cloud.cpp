@@ -2100,7 +2100,9 @@ static void cloud_task(void* starter) {
       socket.disconnect();
     }
     uint32_t drain_started = millis();
-    while (millis() - drain_started < EVENT_DRAIN_MS && xQueueReceive(events, &event, 0) == pdTRUE) {
+    bool drain_cut = false;
+    while (!(drain_cut = millis() - drain_started >= EVENT_DRAIN_MS) &&
+           xQueueReceive(events, &event, 0) == pdTRUE) {
       if (!connected) continue;
       if (event.answer) {
         answer_approval(event.answer == 1);
@@ -2148,7 +2150,8 @@ static void cloud_task(void* starter) {
         drop_turn();
       }
     }
-    if (end_at && int32_t(millis() - end_at) >= 0) {
+    drain_cut = drain_cut && uxQueueMessagesWaiting(events) > 0;
+    if (end_at && !drain_cut && int32_t(millis() - end_at) >= 0) {
       end_at = 0;
       recording = false;
       turn_heard_at = millis();
