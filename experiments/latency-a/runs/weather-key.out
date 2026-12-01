@@ -1,1 +1,15 @@
 env -u MODAL_TOKEN_ID -u MODAL_TOKEN_SECRET -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u http_proxy -u https_proxy -u all_proxy MODAL_PROFILE=sudarshan-1 SLATE_APP=slate-lat-exp PYTHONPATH=scripts uv run python -u -m scripts.profile_turns --runs 5 --kinds lookup,home_weather --output /tmp/lat-a/weather-key.jsonl
+lookup: transcript 1303 ms, first audio 4516 ms, 'The latest observation near West Lafayette, at 2:54 PM, was '
+home_weather: transcript 1378 ms, first audio 4182 ms, 'The latest report for West Lafayette was clear and 48 degree'
+lookup: transcript 1131 ms, first audio 3832 ms, 'Chicago is reporting partly sunny skies and 42 degrees Fahre'
+home_weather: transcript 1354 ms, first audio 7206 ms, 'In West Lafayette, the latest report is fair skies and 48 de'
+lookup: transcript 1122 ms, first audio 5261 ms, 'The latest Denver-area observation reports partly cloudy ski'
+home_weather: transcript 1268 ms, first audio 5488 ms, 'In West Lafayette, it’s fair and 48 degrees Fahrenheit, feel'
+lookup: transcript 1182 ms, first audio 4106 ms, 'The latest Boston report I found was from 10:54 AM: fair ski'
+home_weather: transcript 1264 ms, first audio 4345 ms, 'In West Lafayette, the latest report is fair and 48 degrees '
+lookup: transcript 1235 ms, first audio 4344 ms, 'Seattle’s latest report shows overcast skies and 50 degrees '
+home_weather: transcript 1330 ms, first audio 4321 ms, 'In West Lafayette, the latest report is fair skies and 48 de'
+| Turn type | Runs | Transcript s | Agent first words s | First audio s | Over 10 s | Correct |
+|---|---|---|---|---|---|---|
+| lookup | 5 | 1.2 (1.1 to 1.3) | 4.0 (3.5 to 4.9) | 4.3 (3.8 to 5.3) | 0 | 5/5 |
+| home_weather | 5 | 1.3 (1.3 to 1.4) | 4.0 (3.8 to 6.8) | 4.3 (4.2 to 7.2) | 0 | 5/5 |
