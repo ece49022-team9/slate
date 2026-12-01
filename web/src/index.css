@@ -133,7 +133,7 @@ input[type='file'] { padding: 11px 18px; }
 
 .note { margin: 0 0 1.25rem; padding: 18px 24px; border-radius: 24px; background: var(--tile); }
 .open .note { background: var(--page); }
-.note p { font-size: 16px; line-height: 22px; letter-spacing: -0.015em; margin: 0; }
+.note p:not(.mono):not(.hint) { font-size: 16px; line-height: 22px; letter-spacing: -0.015em; margin: 0; }
 .note.bad strong { color: var(--danger-ink); }
 .note strong { font-weight: 500; }
 
