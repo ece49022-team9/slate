@@ -2083,6 +2083,12 @@ static void cloud_task(void* starter) {
         if (!configured) console_line("slate.cloud: invalid URL");
       }
       if (configured) socket.poll();
+      if (connected && link_keepalive_heard && millis() - service_heard_at >= LINK_SILENCE_MS) {
+        console_printf("slate.cloud: no frame from the service for %lu s; reconnecting\n",
+                       static_cast<unsigned long>((millis() - service_heard_at) / 1000));
+        link_keepalive_heard = false;
+        socket.disconnect();
+      }
     } else if (connected) {
       socket.disconnect();
     }
@@ -2139,12 +2145,6 @@ static void cloud_task(void* starter) {
       recording = false;
       turn_heard_at = millis();
       send_turn("end");
-    }
-    if (connected && link_keepalive_heard && millis() - service_heard_at >= LINK_SILENCE_MS) {
-      console_printf("slate.cloud: no frame from the service for %lu s; reconnecting\n",
-                     static_cast<unsigned long>((millis() - service_heard_at) / 1000));
-      link_keepalive_heard = false;
-      socket.disconnect();
     }
     SlateState state = slate_get_state();
     if (connected && active_turn && !live.load() &&

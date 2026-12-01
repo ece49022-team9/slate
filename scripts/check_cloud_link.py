@@ -130,11 +130,15 @@ async def drain(socket) -> None:
 
 
 async def silent_service(bench, socket, sockets: asyncio.Queue):
+    await socket.send(json.dumps({"type": "keepalive", "turn_id": "old-server"}))
     await bench.sleep(20)
     assert not any(SILENT_LINE in entry for entry in bench.link.lines), (
         "a service that never sent a turnless keepalive was dropped"
     )
-    print("slate.cloud.check: 20 s without keepalive or frames kept the link")
+    print(
+        "slate.cloud.check: 20 s after only a per-turn keepalive, as an old server "
+        "sends, kept the link"
+    )
     for _ in range(5):
         await socket.send(json.dumps({"type": "keepalive"}))
         await bench.sleep(5)
