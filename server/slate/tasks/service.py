@@ -69,6 +69,8 @@ class Listener(Protocol):
 
     async def deliver(self, item: "Delivery") -> str: ...
 
+    async def clear(self, request_id: str) -> bool: ...
+
 
 @dataclass
 class Delivery:
@@ -159,6 +161,8 @@ class Tasks:
         self.connection: Connection | None = None
         self.started = False
         self.notes: list[Delivery] = []
+        self.clears: list[str] = []
+        self.clearing = asyncio.Lock()
         self.recovered_at = float("-inf")
         self.touched_at = float("-inf")
 
@@ -191,11 +195,8 @@ class Tasks:
         alive = await self.ledger.live_boots() | {self.ledger.boot}
         for approval in await self.ledger.open_approvals():
             if approval.boot not in alive:
-                await self.ledger.close_approval(
-                    approval.request_id,
-                    "cancelled",
-                    "restart",
-                    start=("pending", "deciding"),
+                await self.cancel_approval(
+                    approval.request_id, "restart", start=("pending", "deciding")
                 )
         for task in await self.ledger.recover():
             self.launch(task)
@@ -395,9 +396,7 @@ class Tasks:
             for request_id, live in list(self.live.items()):
                 if live.task_id == task.id:
                     self.live.pop(request_id, None)
-                    await self.ledger.close_approval(
-                        request_id, "cancelled", "run ended"
-                    )
+                    await self.cancel_approval(request_id, "run ended")
             await agent.close()
 
     async def save_outcome(self, task_id: str, outcome: Outcome) -> None:
@@ -545,7 +544,38 @@ class Tasks:
         for request_id, live in list(self.live.items()):
             if live.trace is trace:
                 self.live.pop(request_id, None)
-                await self.ledger.close_approval(request_id, "cancelled", "turn ended")
+                await self.cancel_approval(request_id, "turn ended")
+
+    async def cancel_approval(
+        self, request_id: str, by: str, start: tuple[str, ...] = ("pending",)
+    ) -> None:
+        closed = await self.ledger.close_approval(
+            request_id, "cancelled", by, start=start
+        )
+        if closed is None:
+            return
+        if request_id not in self.clears:
+            self.clears.append(request_id)
+        await self.flush_clears()
+
+    async def flush_clears(self) -> None:
+        async with self.clearing:
+            await self.send_clears()
+
+    async def send_clears(self) -> None:
+        connection = self.connection
+        while self.clears and connection is not None and not connection.listener.closed:
+            request_id = self.clears[0]
+            if not await connection.listener.clear(request_id):
+                logger.warning(
+                    "slate.tasks: could not clear approval %s; it waits for the "
+                    "next connection",
+                    request_id,
+                )
+                return
+            if self.clears and self.clears[0] == request_id:
+                self.clears.pop(0)
+            logger.info("slate.tasks: cleared approval %s on the device", request_id)
 
     async def tell_hermes(
         self, agent: Agent, run_id: str, request_id: str, choice: str
@@ -622,6 +652,7 @@ class Tasks:
         return items
 
     async def deliver_all(self) -> None:
+        await self.flush_clears()
         while (connection := self.connection) is not None:
             if connection.listener.closed:
                 self.connection = None
