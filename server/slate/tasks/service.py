@@ -101,6 +101,8 @@ class Scope:
     device_id: str | None = None
     place: Place | None = None
     weather: list[Forecast] = field(default_factory=list)
+    screen: bool = False
+    visuals: list[dict] = field(default_factory=list)
 
 
 @dataclass
@@ -365,6 +367,21 @@ class Tasks:
         entry.weather.append(forecast)
         if entry.notice is not None and entry.kind == "turn":
             await entry.notice("weather", {"forecasts": list(entry.weather)})
+
+    async def visual(self, token: str, card: dict, bitmap: object | None) -> bool:
+        entry = self.scopes.get(token)
+        if entry is None:
+            raise LedgerError("This turn or task has ended")
+        entry.visuals.append(card)
+        if entry.notice is None or entry.kind != "turn" or not entry.screen:
+            logger.info(
+                "slate.tasks: kept a %s card off the screen for a %s scope",
+                card["kind"],
+                entry.kind,
+            )
+            return False
+        await entry.notice("card", {"card": card, "bitmap": bitmap})
+        return True
 
     def require_turn(self, token: str) -> Scope:
         entry = self.scopes.get(token)

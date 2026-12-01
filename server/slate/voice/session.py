@@ -87,6 +87,17 @@ READ_TOOLS = (
     "report_outcome",
     "get_weather",
 )
+VISUAL_CARDS = 2
+VISUAL_LABELS = {
+    "show_stock": "Getting prices",
+    "show_stocks": "Getting prices",
+    "show_score": "Checking the score",
+    "show_scores": "Checking the scores",
+    "show_standings": "Checking the table",
+    "show_chart": "Drawing a chart",
+    "show_pixel_art": "Drawing",
+    "show_picture": "Finding a picture",
+}
 WEATHER_TOOL = "get_weather"
 WEATHER_LABEL = "Checking the forecast"
 PROFILE = os.getenv("SLATE_PROFILE") == "1"
@@ -101,6 +112,7 @@ class Hello(BaseModel):
     codec: Literal["pcm", "opus"] = "pcm"
     profile: StrictBool = False
     mcu: str | None = Field(default=None, max_length=32)
+    cards: int = Field(default=1, ge=1, le=99)
 
     @model_validator(mode="after")
     def opus_rate(self) -> "Hello":
@@ -127,6 +139,9 @@ def reads_only(tool: str) -> bool:
 def tool_fields(tool: str) -> dict:
     if tool.endswith(WEATHER_TOOL):
         return {"label": WEATHER_LABEL}
+    for name, label in VISUAL_LABELS.items():
+        if tool.endswith(name):
+            return {"label": label}
     return {}
 
 
@@ -152,6 +167,8 @@ class VoiceSession:
         self.tasks = tasks or Tasks.in_memory(create_task_agent)
         self.playouts: dict[str, asyncio.Future] = {}
         self.board = hello.mcu is not None
+        self.visuals = hello.cards >= VISUAL_CARDS
+        self.pictures = 0
         self.profile = hello.profile or PROFILE
         self.send_timing = hello.profile
         self.reports: dict[str, dict] = {}
@@ -506,6 +523,8 @@ class VoiceSession:
                 await say(detail["text"])
             elif kind == "weather":
                 await self.show_card(turn, weather_card(turn.id, detail["forecasts"]))
+            elif kind == "card":
+                await self.show_visual(turn, turn.id, detail)
             elif kind == "approval":
                 approval = detail["approval"]
                 await self.publish(
@@ -530,6 +549,34 @@ class VoiceSession:
         logger.info(
             "Sent device %s a %s card for %s", self.id, card["kind"], card["turn_id"]
         )
+
+    async def show_visual(self, turn: Turn, turn_id: str, detail: dict) -> None:
+        card = detail["card"]
+        message = {
+            "type": "card",
+            "turn_id": turn_id,
+            "kind": card["kind"],
+            "ttl_s": card.get("ttl_s", 120),
+            "data": dict(card["data"]),
+        }
+        chunks: list[dict] = []
+        bitmap = detail.get("bitmap")
+        if bitmap is not None:
+            self.pictures += 1
+            name = f"p{self.pictures}"
+            message["data"]["bitmap"] = bitmap.meta(name)
+            chunks = bitmap.chunks(name, turn_id)
+        refused = [part for part in [*chunks, message] if verdict(part) != "show"]
+        if refused:
+            logger.error(
+                "Turn %s built a %s card the board would refuse", turn.id, card["kind"]
+            )
+            return
+        for chunk in chunks:
+            if self.closed or self.turn is not turn:
+                return
+            await self.send(chunk)
+        await self.show_card(turn, message)
 
     async def publish(self, turn: Turn, event_type: str, /, **fields: Any) -> None:
         if self.closed or self.turn is not turn:
@@ -771,6 +818,7 @@ class VoiceSession:
                 turn_id=turn.id,
                 device_id=self.device_id,
                 place=place,
+                screen=self.visuals,
             ),
         )
         try:
@@ -1026,6 +1074,10 @@ class VoiceSession:
             if kind == "weather":
                 await self.show_call_card(turn, detail["forecasts"])
                 return
+            if kind == "card":
+                if (call := self.call) is not None:
+                    await self.show_visual(turn, call.id, detail)
+                return
             if kind != "approval":
                 await spoken_notice(kind, detail)
                 return
@@ -1060,6 +1112,7 @@ class VoiceSession:
                 turn_id=turn.id,
                 device_id=self.device_id,
                 place=place,
+                screen=self.visuals,
             ),
         )
         try:
