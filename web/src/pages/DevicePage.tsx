@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { api, NetworkError, type Device } from '../api.ts'
+import { deviceProblem, type DeviceProblem } from '../deviceProblem.ts'
 import { localTime } from '../setup/home.ts'
 import { homeApi } from '../setup/homeApi.ts'
 import { events } from '../events.ts'
@@ -14,6 +15,8 @@ const HomeStep = lazy(() => import('../setup/HomeStep.tsx').then(m => ({ default
 export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
   const [device, setDevice] = useState<Device | undefined>(() => readCachedDevices()?.devices.find(item => item.id === id))
   const [error, setError] = useState('')
+  const [problem, setProblem] = useState<DeviceProblem | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const [name, setName] = useState('')
   const [renaming, setRenaming] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -25,12 +28,18 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
       .then(found => {
         if (!live) return
         setDevice(found)
-        setError('')
+        setProblem(null)
       })
       .catch(failure => {
         if (!live) return
         if (failure instanceof NetworkError) return
-        setError(String(failure.message))
+        const found = deviceProblem(failure)
+        console.warn('slate.device: could not load', id, failure.status, failure.message)
+        if (found.missing) {
+          forgetDevice(id)
+          setDevice(undefined)
+        }
+        setProblem(found)
       })
     load()
     const unsubscribe = events.subscribe(event => {
@@ -44,7 +53,7 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
       if (!events.connected && document.visibilityState === 'visible') load()
     }, 30_000)
     return () => { live = false; unsubscribe(); clearInterval(timer) }
-  }, [id, offline])
+  }, [id, offline, attempt])
 
   useEffect(() => {
     if (device?.name) document.title = device.name
@@ -55,7 +64,20 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
     : 'This Slate shows here once you reconnect.')
 
   if (!device) {
-    if (error) return <><h1>This Slate isn’t on your account</h1><p className="error" role="alert">{error}</p></>
+    if (problem) {
+      return (
+        <>
+          <Label tone={problem.missing ? 'off' : 'bad'}>{problem.missing ? 'Not found' : 'Not loaded'}</Label>
+          <h1>{problem.heading}</h1>
+          <p className="error" role="alert">{problem.message}</p>
+          <div className="actions">
+            {problem.missing
+              ? <a className="pill solid" href="#/">Your Slates</a>
+              : <button type="button" className="pill solid" disabled={offline} onClick={() => { setProblem(null); setAttempt(count => count + 1) }}>Try again</button>}
+          </div>
+        </>
+      )
+    }
     if (offline) return <><Label tone="off">Not loaded yet</Label><h1>Your Slate</h1></>
     return null
   }
@@ -134,7 +156,7 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
           </div>
         </>
       )}
-      {error && <p className="error" role="alert">{error}</p>}
+      {(error || problem) && <p className="error" role="alert">{error || problem?.message}</p>}
     </>
   )
 }
