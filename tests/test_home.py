@@ -728,7 +728,82 @@ class RouteTests(unittest.TestCase):
             )
 
 
-class TaskScopeTests(unittest.TestCase):
+class EndingPlaces(FakePlaces):
+    def __init__(self, during) -> None:
+        super().__init__()
+        self.during = during
+
+    async def best(self, query: str) -> Place:
+        found = await super().best(query)
+        await self.during()
+        return found
+
+
+class TurnEndTests(unittest.TestCase):
+    def open_turn(self, client, device_id: str | None) -> None:
+        client.app.state.tasks.open_scope(
+            "turn-scope",
+            Scope(
+                kind="turn",
+                trace=RunTrace(read_only=False),
+                turn_id="t1",
+                device_id=device_id,
+            ),
+        )
+
+    def move(self, client) -> httpx.Response:
+        return client.post(
+            "/api/home",
+            json={"place": "Chicago, Illinois"},
+            headers={"Authorization": "Bearer turn-scope"},
+        )
+
+    def test_a_turn_that_ends_during_the_lookup_saves_nothing(self):
+        with service() as client:
+            signed_in(client)
+            _, device = link(client)
+            tasks = client.app.state.tasks
+
+            async def cancelled():
+                tasks.close_scope("turn-scope")
+
+            client.app.state.places = EndingPlaces(cancelled)
+            self.open_turn(client, device["id"])
+            with self.assertLogs("slate.tasks.api", "WARNING"):
+                refused = self.move(client)
+            self.assertEqual(refused.status_code, 409, refused.text)
+            self.assertIn("nothing was saved", refused.json()["detail"])
+            again = client.get(f"/api/devices/{device['id']}").json()
+            self.assertIsNone(again["home"])
+
+    def test_a_turn_replaced_by_the_next_during_the_lookup_saves_nothing(self):
+        with service() as client:
+            signed_in(client)
+            _, device = link(client)
+
+            async def replaced():
+                self.open_turn(client, device["id"])
+
+            client.app.state.places = EndingPlaces(replaced)
+            self.open_turn(client, device["id"])
+            self.assertEqual(self.move(client).status_code, 409)
+            self.assertIsNone(client.get(f"/api/devices/{device['id']}").json()["home"])
+
+    def test_a_slate_removed_mid_turn_is_a_clear_404_not_a_crash(self):
+        with service() as client:
+            signed_in(client)
+            _, device = link(client)
+            devices = client.app.state.devices
+
+            async def removed():
+                await devices.revoke(device["id"])
+
+            client.app.state.places = EndingPlaces(removed)
+            self.open_turn(client, device["id"])
+            gone = self.move(client)
+            self.assertEqual(gone.status_code, 404, gone.text)
+            self.assertEqual(gone.json()["detail"], "No such Slate")
+
     def test_a_background_task_is_told_it_cannot_move_slate(self):
         with service() as client:
             client.app.state.places = FakePlaces()
