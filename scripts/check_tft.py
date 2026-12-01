@@ -20,9 +20,9 @@ from slate.device import (
     TextRequest,
     screen_detail,
 )
-from slate.screen.fixtures import SCENES
+from slate.screen.fixtures import SCENES, WINDOW_MS
 from slate.screen.host import scene_input
-from slate.screen.screens import Outcome, Scene, render
+from slate.screen.screens import FOLLOW, Outcome, Scene, render
 from slate.st7789 import HEIGHT, WIDTH, Faults, St7789, png, rgb888
 from slate.voice.device import CLOUD
 from slate.voice.firmware import speak_turn, stereo_pcm
@@ -647,9 +647,9 @@ async def normal_run(report: "Report", font: np.ndarray, mockups: Path) -> list[
 
         await show(bench, BASE, "base", pin_eyes=False)
         await bench.sleep(0.3)
-        for state in range(6):
+        for state in range(FOLLOW + 1):
             await show_state(bench, state)
-            scene = replace(BASE, state=state)
+            scene = replace(BASE, state=state, follow_ms=WINDOW_MS)
             await verify_scene(
                 report, bench, scene, f"key-{state}", f"state key {state}"
             )
