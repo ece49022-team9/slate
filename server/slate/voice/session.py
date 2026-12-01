@@ -66,6 +66,18 @@ PLAYED_GRACE_SECONDS = 15
 TIME_ZONE_GLANCE_SECONDS = 60
 MAX_SHOWN_TASKS = 99
 HANDOFF_SECONDS = 8.0
+CARD_GRACE_SECONDS = 25.0
+CARD_TOOLS = (
+    "get_weather",
+    "show_stock",
+    "show_stocks",
+    "show_score",
+    "show_scores",
+    "show_standings",
+    "show_chart",
+    "show_pixel_art",
+    "show_picture",
+)
 READ_TOOLS = (
     "web_search",
     "web_extract",
@@ -653,6 +665,8 @@ class VoiceSession:
     async def respond(self, turn: Turn, text: str, tts_timing: list) -> tuple[str, str]:
         loop = asyncio.get_running_loop()
         deadline = loop.time() + HANDOFF_SECONDS
+        card_deadline = loop.time() + CARD_GRACE_SECONDS
+        drawing: set[str] = set()
         queue: asyncio.Queue[str | None] = asyncio.Queue()
         agent = self.agent
         trace = turn.trace
@@ -726,8 +740,12 @@ class VoiceSession:
                 return
             await self.tasks.observe(event, agent, trace, notice, None, turn.id)
             kind = event["type"]
+            if kind == "tool.completed":
+                drawing.discard(str(event.get("tool") or ""))
             if kind == "tool.started":
                 tool = str(event.get("tool") or "tool")
+                if tool.endswith(CARD_TOOLS):
+                    drawing.add(tool)
                 await self.publish(turn, "tool", tool=tool)
                 if not reads_only(tool):
                     if not held:
@@ -764,6 +782,14 @@ class VoiceSession:
 
         async def wait_or_hand_off(run: "asyncio.Task[str]") -> bool:
             await asyncio.wait({run}, timeout=max(0, deadline - loop.time()))
+            if drawing and not run.done():
+                logger.info(
+                    "Turn %s waits past the handoff for %s to reach the screen",
+                    turn.id,
+                    ", ".join(sorted(drawing)),
+                )
+            while drawing and not run.done() and loop.time() < card_deadline:
+                await asyncio.wait({run}, timeout=0.05)
             if run.done():
                 return False
             async with gate:

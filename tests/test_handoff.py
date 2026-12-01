@@ -215,6 +215,46 @@ class HandoffTests(unittest.IsolatedAsyncioTestCase):
         self.assertIs(self.session.agent, agent)
         self.assertNotIn(speech.HANDOFF, self.spoken)
 
+    async def test_a_ten_second_pixel_art_turn_keeps_its_turn_and_its_picture(self):
+        tool = "mcp__slate_device__show_pixel_art"
+        answer = "Here is a pixel cat."
+
+        class Drawing(SlowAgent):
+            async def run(self, message, progress=None, **_):
+                self.messages.append(message)
+                await progress({"type": "tool.started", "tool": tool})
+                await asyncio.sleep(0.4)
+                await progress({"type": "tool.completed", "tool": tool})
+                await progress({"type": "answer.complete", "text": answer})
+                return answer
+
+        await self.busy()
+        with patch("slate.voice.session.CARD_GRACE_SECONDS", 2.0):
+            turn, result, took = await self.turn(Drawing())
+        self.assertEqual(result, (answer, "completed"))
+        self.assertGreater(took, 0.35)
+        self.assertIsNone(turn.background_task)
+        self.assertNotIn(speech.HANDOFF, self.spoken)
+        self.assertEqual(await self.tasks.ledger.tasks(), [])
+
+    async def test_a_picture_that_never_finishes_still_hands_off_after_the_grace(self):
+        tool = "mcp__slate_device__show_picture"
+
+        class Stuck(SlowAgent):
+            async def run(self, message, progress=None, **_):
+                self.messages.append(message)
+                await progress({"type": "tool.started", "tool": tool})
+                await self.release.wait()
+                return ANSWER
+
+        agent = Stuck()
+        await self.busy()
+        with patch("slate.voice.session.CARD_GRACE_SECONDS", 0.3):
+            turn, result, took = await self.turn(agent)
+        self.assertEqual(result, (speech.HANDOFF, "completed"))
+        self.assertGreaterEqual(took, 0.25)
+        agent.release.set()
+
     async def test_firmware_without_device_state_never_hands_off(self):
         agent = SlowAgent(answer="Done at last.")
 
