@@ -612,10 +612,18 @@ class VoiceSession:
             if trace.decisions or trace.accepted or trace.scheduled:
                 held = True
             if kind in ("tool.started", "message.interim"):
-                if streamed.strip():
+                if streamed.strip() and not held:
+                    await stream(streamed, final=True)
+                    turn.timing.mark("preamble_spoken")
                     logger.info(
-                        "Turn %s streamed %d characters before %s; they are not "
-                        "the answer",
+                        "Turn %s said %d characters before %s",
+                        turn.id,
+                        len(streamed),
+                        kind,
+                    )
+                elif streamed.strip():
+                    logger.info(
+                        "Turn %s held %d characters before %s",
                         turn.id,
                         len(streamed),
                         kind,

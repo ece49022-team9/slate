@@ -505,6 +505,73 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
             answer, kind = await session.respond(session.turn, "request", [])
         self.assertEqual(spoken, ["I saved the note."])
 
+    async def preamble_turn(self, steps: list[dict], answer: str) -> tuple[list, list]:
+        session = self.session()
+        spoken: list[str] = []
+        order: list[str] = []
+
+        async def generate(message, progress, *, device_context):
+            for step in steps:
+                await progress(step)
+                order.append(step["type"])
+                await asyncio.sleep(0.01)
+            order.append("answer")
+            return answer
+
+        async def speak(text, *, timings):
+            spoken.append(text)
+            order.append("spoke")
+            yield b"\x01\x00"
+
+        session.agent.run = generate
+        with patch("slate.voice.session.speak_stream", speak):
+            await session.respond(session.turn, "request", [])
+        return spoken, order
+
+    async def test_speaks_a_one_sentence_preamble_when_its_read_tool_starts(self):
+        steps = [
+            {"type": "message.delta", "delta": "Let me check the weather "},
+            {"type": "message.delta", "delta": "in Denver."},
+            {"type": "message.interim", "text": "Let me check the weather in Denver."},
+            {"type": "tool.started", "tool": "web_search"},
+            {"type": "message.delta", "delta": "It is sunny and 50 degrees."},
+        ]
+        spoken, order = await self.preamble_turn(steps, "It is sunny and 50 degrees.")
+        self.assertEqual(
+            spoken,
+            ["Let me check the weather in Denver.", "It is sunny and 50 degrees."],
+        )
+        self.assertLess(order.index("spoke"), order.index("answer"))
+
+    async def test_speaks_a_preamble_cut_by_a_tool_without_commentary(self):
+        steps = [
+            {"type": "message.delta", "delta": "Got it, your locker is 281."},
+            {"type": "tool.started", "tool": "memory"},
+            {"type": "message.delta", "delta": "It is saved."},
+        ]
+        spoken, _ = await self.preamble_turn(steps, "It is saved.")
+        self.assertEqual(spoken, ["Got it, your locker is 281.", "It is saved."])
+
+    async def test_holds_an_unfinished_preamble_cut_by_a_tool_that_may_act(self):
+        steps = [
+            {"type": "message.delta", "delta": "Writing the note"},
+            {"type": "tool.started", "tool": "write_file"},
+            {"type": "message.delta", "delta": "I saved the note."},
+        ]
+        spoken, _ = await self.preamble_turn(steps, "I saved the note.")
+        self.assertEqual(spoken, ["I saved the note."])
+
+    async def test_says_no_preamble_after_a_tool_that_may_act(self):
+        steps = [
+            {"type": "tool.started", "tool": "write_file"},
+            {"type": "message.delta", "delta": "Now checking the file."},
+            {"type": "message.interim", "text": "Now checking the file."},
+            {"type": "tool.started", "tool": "read_file"},
+            {"type": "message.delta", "delta": "The note says hello."},
+        ]
+        spoken, _ = await self.preamble_turn(steps, "The note says hello.")
+        self.assertEqual(spoken, ["The note says hello."])
+
     async def reply_with_details(self, streamed: bool) -> tuple[list, list, str]:
         session = self.session()
         spoken = []
