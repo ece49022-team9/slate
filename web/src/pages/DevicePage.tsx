@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { api, NetworkError, type Device } from '../api.ts'
+import { localTime, placeLabel } from '../setup/home.ts'
 import { events } from '../events.ts'
 import { readCachedDevices } from '../pwa.ts'
 import { Label } from '../ui/Label.tsx'
 import { seen } from '../seen.ts'
+
+const HomeStep = lazy(() => import('../setup/HomeStep.tsx').then(m => ({ default: m.HomeStep })))
 
 export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
   const [device, setDevice] = useState<Device | undefined>(() => readCachedDevices()?.devices.find(item => item.id === id))
@@ -11,6 +14,7 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
   const [name, setName] = useState('')
   const [renaming, setRenaming] = useState(false)
   const [confirming, setConfirming] = useState(false)
+  const [moving, setMoving] = useState(false)
 
   useEffect(() => {
     let live = true
@@ -72,6 +76,25 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
 
   const liveOnline = !offline && device.online
 
+  if (moving) {
+    return (
+      <Suspense fallback={null}>
+        <HomeStep
+          title={`Where does ${device.name} live?`}
+          intro="Slate uses its home for the weather, the time and places nearby, and its clock follows it."
+          current={device.home}
+          offline={offline}
+          saveLabel="Save home"
+          onSave={async place => {
+            setDevice({ ...await api.setHome(device.id, place), online: device.online })
+            setMoving(false)
+          }}
+          onCancel={() => setMoving(false)}
+        />
+      </Suspense>
+    )
+  }
+
   return (
     <>
       <Label tone={liveOnline ? 'good' : 'off'}>{offline ? 'Offline, cached' : seen(device)}</Label>
@@ -89,6 +112,7 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
       )}
 
       <ul className="tiles">
+        <li><button type="button" className="tile" disabled={offline} onClick={() => setMoving(true)}><span className="grow">{device.home ? `Home: ${placeLabel(device.home)}` : 'Set where Slate lives'}</span><span className="meta">{offline ? 'Needs internet' : device.home ? localTime(device.home.time_zone) : 'For weather and time'}</span></button></li>
         <li><button type="button" className="tile" onClick={() => { location.hash = `#/device/${device.id}/wifi` }}><span className="grow">Change or add Wi-Fi</span><span className="meta">Up to four networks</span></button></li>
         {!renaming && <li><button type="button" className="tile" disabled={offline} onClick={() => { setName(device.name); setRenaming(true) }}><span className="grow">Rename</span>{offline && <span className="meta">Needs internet</span>}</button></li>}
         {!confirming && <li><button type="button" className="tile danger" disabled={offline} onClick={() => setConfirming(true)}><span className="grow">Remove from your account</span>{offline && <span className="meta">Needs internet</span>}</button></li>}
