@@ -14,6 +14,7 @@ from slate.visuals.market import Instrument, MarketError, yahoo_series
 from slate.visuals.preview import PICTURES, screen_png
 from slate.visuals.routes import Visuals
 from slate.visuals.sports import Sports
+from slate.voice.session import VISUAL_LABELS, reads_only
 from test_voice_session import AUTH, FakeAgent, cloud, receive_until_final
 from test_weather_turns import scope_of
 
@@ -130,6 +131,12 @@ ART = (
         "title": "Cat",
     },
 )
+
+
+class ReadOnlyTests(unittest.TestCase):
+    def test_every_visual_tool_only_reads_so_speech_is_not_held(self):
+        for name in VISUAL_LABELS:
+            self.assertTrue(reads_only(f"mcp_slate_device_{name}"), name)
 
 
 class VisualTurnTests(unittest.TestCase):
