@@ -1517,5 +1517,4151 @@
    }
   },
   "verdict": "reject"
+ },
+ {
+  "name": "visual: chart week as designed",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "chart",
+   "data": {
+    "label": "Apple, past week",
+    "icon": "show_chart",
+    "value": "$351.14",
+    "change": "+2.4%",
+    "tone": "up",
+    "style": "area",
+    "series": [
+     {
+      "points": [
+       328,
+       420,
+       491,
+       539,
+       562,
+       567,
+       561,
+       553,
+       552,
+       565,
+       596,
+       645,
+       706,
+       773,
+       837,
+       887,
+       916,
+       920,
+       897,
+       851,
+       790,
+       722,
+       657,
+       604,
+       569,
+       553,
+       555,
+       568,
+       585,
+       597,
+       594,
+       571,
+       526,
+       461,
+       382,
+       297,
+       216,
+       148,
+       101,
+       80,
+       82,
+       105,
+       140,
+       179,
+       213,
+       233,
+       236,
+       222,
+       194,
+       160,
+       128,
+       107,
+       107,
+       132,
+       183,
+       257,
+       347,
+       445,
+       540,
+       624,
+       690,
+       736,
+       763,
+       776,
+       784
+      ]
+     }
+    ],
+    "base": 210,
+    "y": [
+     {
+      "at": 900,
+      "text": "355"
+     },
+     {
+      "at": 500,
+      "text": "350"
+     },
+     {
+      "at": 100,
+      "text": "345"
+     }
+    ],
+    "x": [
+     {
+      "at": 0,
+      "text": "Wed"
+     },
+     {
+      "at": 250,
+      "text": "Thu"
+     },
+     {
+      "at": 500,
+      "text": "Fri"
+     },
+     {
+      "at": 750,
+      "text": "Mon"
+     },
+     {
+      "at": 1000,
+      "text": "Tue"
+     }
+    ],
+    "source": "Nasdaq, Dec 1 2:22 PM ET"
+   }
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "visual: chart day as designed",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "chart",
+   "data": {
+    "label": "S&P 500, today",
+    "icon": "insights",
+    "value": "6,842.10",
+    "change": "-0.6%",
+    "tone": "down",
+    "style": "line",
+    "series": [
+     {
+      "points": [
+       920,
+       887,
+       866,
+       857,
+       857,
+       862,
+       868,
+       868,
+       858,
+       835,
+       798,
+       748,
+       690,
+       629,
+       570,
+       520,
+       481,
+       456,
+       443,
+       440,
+       441,
+       442,
+       436,
+       420,
+       392,
+       352,
+       304,
+       252,
+       201,
+       159,
+       128,
+       112,
+       111,
+       122,
+       142,
+       164,
+       183,
+       195,
+       195,
+       185,
+       165,
+       139,
+       112,
+       91,
+       80,
+       82,
+       99,
+       129,
+       169,
+       213,
+       256,
+       292,
+       317,
+       330,
+       330,
+       322,
+       308,
+       296,
+       290,
+       294,
+       311,
+       340,
+       379,
+       423,
+       466,
+       503,
+       528,
+       540,
+       537,
+       521,
+       497,
+       469,
+       444,
+       427,
+       419,
+       423,
+       437,
+       458
+      ]
+     }
+    ],
+    "base": 820,
+    "y": [
+     {
+      "at": 850,
+      "text": "6,880"
+     },
+     {
+      "at": 150,
+      "text": "6,830"
+     }
+    ],
+    "x": [
+     {
+      "at": 0,
+      "text": "9:30"
+     },
+     {
+      "at": 470,
+      "text": "12:00"
+     },
+     {
+      "at": 1000,
+      "text": "4:00"
+     }
+    ],
+    "source": "Yahoo Finance, 2:24 PM ET"
+   }
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "visual: chart bars as designed",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "chart",
+   "data": {
+    "label": "Arsenal goals, last 8",
+    "icon": "bar_chart",
+    "value": "19 goals",
+    "tone": "info",
+    "style": "bar",
+    "series": [
+     {
+      "points": [
+       500,
+       250,
+       750,
+       1000,
+       250,
+       500,
+       0,
+       750
+      ]
+     }
+    ],
+    "highlight": 7,
+    "y": [
+     {
+      "at": 1000,
+      "text": "4"
+     },
+     {
+      "at": 500,
+      "text": "2"
+     }
+    ],
+    "x": [
+     {
+      "at": 0,
+      "text": "Oct 4"
+     },
+     {
+      "at": 1000,
+      "text": "Nov 29"
+     }
+    ],
+    "source": "ESPN"
+   }
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "visual: stat as designed",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "stat",
+   "data": {
+    "label": "Bitcoin",
+    "icon": "currency_bitcoin",
+    "value": "$91,204",
+    "change": "+3.1% today",
+    "tone": "up",
+    "sub": "High $91,880, low $88,120",
+    "spark": [
+     427,
+     433,
+     426,
+     414,
+     400,
+     393,
+     394,
+     405,
+     423,
+     446,
+     467,
+     479,
+     479,
+     462,
+     427,
+     378,
+     317,
+     252,
+     191,
+     139,
+     101,
+     82,
+     80,
+     92,
+     114,
+     139,
+     162,
+     178,
+     184,
+     181,
+     172,
+     162,
+     156,
+     162,
+     184,
+     225,
+     284,
+     360,
+     447,
+     539,
+     627,
+     706,
+     772,
+     822,
+     858,
+     882,
+     901,
+     920
+    ],
+    "source": "CoinGecko, 2:25 PM ET"
+   }
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "visual: score live as designed",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "score",
+   "data": {
+    "league": "Premier League",
+    "icon": "sports_soccer",
+    "status": "72'",
+    "live": true,
+    "home": {
+     "name": "Arsenal",
+     "abbr": "ARS",
+     "score": 2,
+     "color": "EF0107"
+    },
+    "away": {
+     "name": "Chelsea",
+     "abbr": "CHE",
+     "score": 1,
+     "color": "034694"
+    },
+    "events": [
+     {
+      "side": "home",
+      "text": "Saka 23'",
+      "kind": "goal"
+     },
+     {
+      "side": "away",
+      "text": "Palmer 41' (P)",
+      "kind": "penalty"
+     },
+     {
+      "side": "home",
+      "text": "Havertz 66'",
+      "kind": "goal"
+     },
+     {
+      "side": "away",
+      "text": "Caicedo 70'",
+      "kind": "red_card"
+     }
+    ],
+    "source": "ESPN, 3:41 PM"
+   }
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "visual: score before kickoff as designed",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "score",
+   "data": {
+    "league": "Champions League",
+    "icon": "emoji_events",
+    "status": "Wed 3:00 PM",
+    "home": {
+     "name": "Real Madrid",
+     "abbr": "RMA",
+     "color": "FEBE10"
+    },
+    "away": {
+     "name": "Man City",
+     "abbr": "MNC",
+     "color": "6CABDD"
+    },
+    "note": "Santiago Bernabeu",
+    "source": "ESPN, kickoff in your time"
+   }
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "visual: table standings as designed",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "table",
+   "data": {
+    "label": "Premier League",
+    "icon": "leaderboard",
+    "columns": [
+     {
+      "text": "TEAM",
+      "align": "left"
+     },
+     {
+      "text": "P"
+     },
+     {
+      "text": "GD"
+     },
+     {
+      "text": "PTS"
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       "1  Arsenal",
+       "13",
+       "+19",
+       "30"
+      ],
+      "color": "EF0107",
+      "mark": true
+     },
+     {
+      "cells": [
+       "2  Man City",
+       "13",
+       "+14",
+       "26"
+      ],
+      "color": "6CABDD"
+     },
+     {
+      "cells": [
+       "3  Chelsea",
+       "13",
+       "+11",
+       "24"
+      ],
+      "color": "034694"
+     },
+     {
+      "cells": [
+       "4  Aston Villa",
+       "13",
+       "+6",
+       "24"
+      ],
+      "color": "670E36"
+     },
+     {
+      "cells": [
+       "5  Liverpool",
+       "13",
+       "+3",
+       "22"
+      ],
+      "color": "C8102E"
+     },
+     {
+      "cells": [
+       "6  Brighton",
+       "13",
+       "+4",
+       "21"
+      ],
+      "color": "0057B8"
+     }
+    ],
+    "source": "ESPN, Dec 1"
+   }
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "visual: table watchlist as designed",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "table",
+   "data": {
+    "label": "Your stocks today",
+    "icon": "trending_up",
+    "columns": [
+     {
+      "text": "",
+      "align": "left"
+     },
+     {
+      "text": "PRICE"
+     },
+     {
+      "text": "DAY"
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       "AAPL",
+       "351.14",
+       "-0.8%"
+      ],
+      "tone": "down",
+      "spark": [
+       746,
+       821,
+       878,
+       912,
+       920,
+       900,
+       855,
+       791,
+       715,
+       631,
+       548,
+       469,
+       398,
+       336,
+       281,
+       234,
+       193,
+       156,
+       125,
+       100,
+       84,
+       80,
+       90,
+       117
+      ]
+     },
+     {
+      "cells": [
+       "NVDA",
+       "212.40",
+       "+1.9%"
+      ],
+      "tone": "up",
+      "spark": [
+       280,
+       275,
+       254,
+       226,
+       194,
+       164,
+       138,
+       118,
+       103,
+       92,
+       85,
+       80,
+       80,
+       85,
+       101,
+       131,
+       179,
+       247,
+       335,
+       442,
+       561,
+       687,
+       809,
+       920
+      ]
+     },
+     {
+      "cells": [
+       "MSFT",
+       "538.02",
+       "+0.4%"
+      ],
+      "tone": "up",
+      "spark": [
+       454,
+       404,
+       356,
+       312,
+       269,
+       228,
+       187,
+       149,
+       115,
+       90,
+       80,
+       89,
+       121,
+       180,
+       263,
+       367,
+       484,
+       605,
+       719,
+       815,
+       884,
+       920,
+       919,
+       883
+      ]
+     },
+     {
+      "cells": [
+       "TSLA",
+       "402.77",
+       "-2.3%"
+      ],
+      "tone": "down",
+      "spark": [
+       920,
+       915,
+       890,
+       848,
+       791,
+       725,
+       654,
+       583,
+       515,
+       451,
+       393,
+       339,
+       290,
+       243,
+       200,
+       160,
+       126,
+       99,
+       83,
+       80,
+       90,
+       113,
+       148,
+       191
+      ]
+     }
+    ],
+    "source": "Nasdaq, 2:22 PM ET"
+   }
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "visual: image art as designed",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "image",
+   "data": {
+    "bitmap": {
+     "id": "b1",
+     "w": 16,
+     "h": 16,
+     "frames": 4,
+     "fps": 4,
+     "scale": 8,
+     "colors": 6,
+     "bytes": 112,
+     "crc": 2811056753,
+     "clear": 5
+    },
+    "layout": "art",
+    "title": "Pixel cat",
+    "caption": "16x16, 5 colors, blinks"
+   }
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "visual: image photo as designed",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "image",
+   "data": {
+    "bitmap": {
+     "id": "b1",
+     "w": 224,
+     "h": 184,
+     "frames": 1,
+     "fps": 1,
+     "scale": 1,
+     "colors": 15,
+     "bytes": 318,
+     "crc": 1675420849
+    },
+    "layout": "photo",
+    "title": "Sunset over Monterey Bay",
+    "caption": "Photo from Wikimedia Commons"
+   }
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "visual: chart point above 1000",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "chart",
+   "data": {
+    "label": "Apple, past week",
+    "icon": "show_chart",
+    "value": "$351.14",
+    "change": "+2.4%",
+    "tone": "up",
+    "style": "area",
+    "series": [
+     {
+      "points": [
+       328,
+       420,
+       491,
+       1001,
+       562,
+       567,
+       561,
+       553,
+       552,
+       565,
+       596,
+       645,
+       706,
+       773,
+       837,
+       887,
+       916,
+       920,
+       897,
+       851,
+       790,
+       722,
+       657,
+       604,
+       569,
+       553,
+       555,
+       568,
+       585,
+       597,
+       594,
+       571,
+       526,
+       461,
+       382,
+       297,
+       216,
+       148,
+       101,
+       80,
+       82,
+       105,
+       140,
+       179,
+       213,
+       233,
+       236,
+       222,
+       194,
+       160,
+       128,
+       107,
+       107,
+       132,
+       183,
+       257,
+       347,
+       445,
+       540,
+       624,
+       690,
+       736,
+       763,
+       776,
+       784
+      ]
+     }
+    ],
+    "base": 210,
+    "y": [
+     {
+      "at": 900,
+      "text": "355"
+     },
+     {
+      "at": 500,
+      "text": "350"
+     },
+     {
+      "at": 100,
+      "text": "345"
+     }
+    ],
+    "x": [
+     {
+      "at": 0,
+      "text": "Wed"
+     },
+     {
+      "at": 250,
+      "text": "Thu"
+     },
+     {
+      "at": 500,
+      "text": "Fri"
+     },
+     {
+      "at": 750,
+      "text": "Mon"
+     },
+     {
+      "at": 1000,
+      "text": "Tue"
+     }
+    ],
+    "source": "Nasdaq, Dec 1 2:22 PM ET"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: chart point negative",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "chart",
+   "data": {
+    "label": "Apple, past week",
+    "icon": "show_chart",
+    "value": "$351.14",
+    "change": "+2.4%",
+    "tone": "up",
+    "style": "area",
+    "series": [
+     {
+      "points": [
+       -1,
+       420,
+       491,
+       539,
+       562,
+       567,
+       561,
+       553,
+       552,
+       565,
+       596,
+       645,
+       706,
+       773,
+       837,
+       887,
+       916,
+       920,
+       897,
+       851,
+       790,
+       722,
+       657,
+       604,
+       569,
+       553,
+       555,
+       568,
+       585,
+       597,
+       594,
+       571,
+       526,
+       461,
+       382,
+       297,
+       216,
+       148,
+       101,
+       80,
+       82,
+       105,
+       140,
+       179,
+       213,
+       233,
+       236,
+       222,
+       194,
+       160,
+       128,
+       107,
+       107,
+       132,
+       183,
+       257,
+       347,
+       445,
+       540,
+       624,
+       690,
+       736,
+       763,
+       776,
+       784
+      ]
+     }
+    ],
+    "base": 210,
+    "y": [
+     {
+      "at": 900,
+      "text": "355"
+     },
+     {
+      "at": 500,
+      "text": "350"
+     },
+     {
+      "at": 100,
+      "text": "345"
+     }
+    ],
+    "x": [
+     {
+      "at": 0,
+      "text": "Wed"
+     },
+     {
+      "at": 250,
+      "text": "Thu"
+     },
+     {
+      "at": 500,
+      "text": "Fri"
+     },
+     {
+      "at": 750,
+      "text": "Mon"
+     },
+     {
+      "at": 1000,
+      "text": "Tue"
+     }
+    ],
+    "source": "Nasdaq, Dec 1 2:22 PM ET"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: chart point is a float",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "chart",
+   "data": {
+    "label": "Apple, past week",
+    "icon": "show_chart",
+    "value": "$351.14",
+    "change": "+2.4%",
+    "tone": "up",
+    "style": "area",
+    "series": [
+     {
+      "points": [
+       1.5,
+       420,
+       491,
+       539,
+       562,
+       567,
+       561,
+       553,
+       552,
+       565,
+       596,
+       645,
+       706,
+       773,
+       837,
+       887,
+       916,
+       920,
+       897,
+       851,
+       790,
+       722,
+       657,
+       604,
+       569,
+       553,
+       555,
+       568,
+       585,
+       597,
+       594,
+       571,
+       526,
+       461,
+       382,
+       297,
+       216,
+       148,
+       101,
+       80,
+       82,
+       105,
+       140,
+       179,
+       213,
+       233,
+       236,
+       222,
+       194,
+       160,
+       128,
+       107,
+       107,
+       132,
+       183,
+       257,
+       347,
+       445,
+       540,
+       624,
+       690,
+       736,
+       763,
+       776,
+       784
+      ]
+     }
+    ],
+    "base": 210,
+    "y": [
+     {
+      "at": 900,
+      "text": "355"
+     },
+     {
+      "at": 500,
+      "text": "350"
+     },
+     {
+      "at": 100,
+      "text": "345"
+     }
+    ],
+    "x": [
+     {
+      "at": 0,
+      "text": "Wed"
+     },
+     {
+      "at": 250,
+      "text": "Thu"
+     },
+     {
+      "at": 500,
+      "text": "Fri"
+     },
+     {
+      "at": 750,
+      "text": "Mon"
+     },
+     {
+      "at": 1000,
+      "text": "Tue"
+     }
+    ],
+    "source": "Nasdaq, Dec 1 2:22 PM ET"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: chart point is true",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "chart",
+   "data": {
+    "label": "Apple, past week",
+    "icon": "show_chart",
+    "value": "$351.14",
+    "change": "+2.4%",
+    "tone": "up",
+    "style": "area",
+    "series": [
+     {
+      "points": [
+       true,
+       420,
+       491,
+       539,
+       562,
+       567,
+       561,
+       553,
+       552,
+       565,
+       596,
+       645,
+       706,
+       773,
+       837,
+       887,
+       916,
+       920,
+       897,
+       851,
+       790,
+       722,
+       657,
+       604,
+       569,
+       553,
+       555,
+       568,
+       585,
+       597,
+       594,
+       571,
+       526,
+       461,
+       382,
+       297,
+       216,
+       148,
+       101,
+       80,
+       82,
+       105,
+       140,
+       179,
+       213,
+       233,
+       236,
+       222,
+       194,
+       160,
+       128,
+       107,
+       107,
+       132,
+       183,
+       257,
+       347,
+       445,
+       540,
+       624,
+       690,
+       736,
+       763,
+       776,
+       784
+      ]
+     }
+    ],
+    "base": 210,
+    "y": [
+     {
+      "at": 900,
+      "text": "355"
+     },
+     {
+      "at": 500,
+      "text": "350"
+     },
+     {
+      "at": 100,
+      "text": "345"
+     }
+    ],
+    "x": [
+     {
+      "at": 0,
+      "text": "Wed"
+     },
+     {
+      "at": 250,
+      "text": "Thu"
+     },
+     {
+      "at": 500,
+      "text": "Fri"
+     },
+     {
+      "at": 750,
+      "text": "Mon"
+     },
+     {
+      "at": 1000,
+      "text": "Tue"
+     }
+    ],
+    "source": "Nasdaq, Dec 1 2:22 PM ET"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: chart line with one point",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "chart",
+   "data": {
+    "label": "Apple, past week",
+    "icon": "show_chart",
+    "value": "$351.14",
+    "change": "+2.4%",
+    "tone": "up",
+    "style": "area",
+    "series": [
+     {
+      "points": [
+       5
+      ]
+     }
+    ],
+    "base": 210,
+    "y": [
+     {
+      "at": 900,
+      "text": "355"
+     },
+     {
+      "at": 500,
+      "text": "350"
+     },
+     {
+      "at": 100,
+      "text": "345"
+     }
+    ],
+    "x": [
+     {
+      "at": 0,
+      "text": "Wed"
+     },
+     {
+      "at": 250,
+      "text": "Thu"
+     },
+     {
+      "at": 500,
+      "text": "Fri"
+     },
+     {
+      "at": 750,
+      "text": "Mon"
+     },
+     {
+      "at": 1000,
+      "text": "Tue"
+     }
+    ],
+    "source": "Nasdaq, Dec 1 2:22 PM ET"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: chart line with 121 points",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "chart",
+   "data": {
+    "label": "Apple, past week",
+    "icon": "show_chart",
+    "value": "$351.14",
+    "change": "+2.4%",
+    "tone": "up",
+    "style": "area",
+    "series": [
+     {
+      "points": [
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5
+      ]
+     }
+    ],
+    "base": 210,
+    "y": [
+     {
+      "at": 900,
+      "text": "355"
+     },
+     {
+      "at": 500,
+      "text": "350"
+     },
+     {
+      "at": 100,
+      "text": "345"
+     }
+    ],
+    "x": [
+     {
+      "at": 0,
+      "text": "Wed"
+     },
+     {
+      "at": 250,
+      "text": "Thu"
+     },
+     {
+      "at": 500,
+      "text": "Fri"
+     },
+     {
+      "at": 750,
+      "text": "Mon"
+     },
+     {
+      "at": 1000,
+      "text": "Tue"
+     }
+    ],
+    "source": "Nasdaq, Dec 1 2:22 PM ET"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: chart line with 120 points",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "chart",
+   "data": {
+    "label": "S&P 500, today",
+    "icon": "insights",
+    "value": "6,842.10",
+    "change": "-0.6%",
+    "tone": "down",
+    "style": "line",
+    "series": [
+     {
+      "points": [
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5
+      ]
+     }
+    ],
+    "base": 820,
+    "y": [
+     {
+      "at": 850,
+      "text": "6,880"
+     },
+     {
+      "at": 150,
+      "text": "6,830"
+     }
+    ],
+    "x": [
+     {
+      "at": 0,
+      "text": "9:30"
+     },
+     {
+      "at": 470,
+      "text": "12:00"
+     },
+     {
+      "at": 1000,
+      "text": "4:00"
+     }
+    ],
+    "source": "Yahoo Finance, 2:24 PM ET"
+   }
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "visual: chart bars with 25 bars",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "chart",
+   "data": {
+    "label": "Arsenal goals, last 8",
+    "icon": "bar_chart",
+    "value": "19 goals",
+    "tone": "info",
+    "style": "bar",
+    "series": [
+     {
+      "points": [
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5
+      ]
+     }
+    ],
+    "highlight": 7,
+    "y": [
+     {
+      "at": 1000,
+      "text": "4"
+     },
+     {
+      "at": 500,
+      "text": "2"
+     }
+    ],
+    "x": [
+     {
+      "at": 0,
+      "text": "Oct 4"
+     },
+     {
+      "at": 1000,
+      "text": "Nov 29"
+     }
+    ],
+    "source": "ESPN"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: chart bars with two series",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "chart",
+   "data": {
+    "label": "Arsenal goals, last 8",
+    "icon": "bar_chart",
+    "value": "19 goals",
+    "tone": "info",
+    "style": "bar",
+    "series": [
+     {
+      "points": [
+       500,
+       250,
+       750,
+       1000,
+       250,
+       500,
+       0,
+       750
+      ]
+     },
+     {
+      "points": [
+       1,
+       2
+      ]
+     }
+    ],
+    "highlight": 7,
+    "y": [
+     {
+      "at": 1000,
+      "text": "4"
+     },
+     {
+      "at": 500,
+      "text": "2"
+     }
+    ],
+    "x": [
+     {
+      "at": 0,
+      "text": "Oct 4"
+     },
+     {
+      "at": 1000,
+      "text": "Nov 29"
+     }
+    ],
+    "source": "ESPN"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: chart three series",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "chart",
+   "data": {
+    "label": "S&P 500, today",
+    "icon": "insights",
+    "value": "6,842.10",
+    "change": "-0.6%",
+    "tone": "down",
+    "style": "line",
+    "series": [
+     {
+      "points": [
+       920,
+       887,
+       866,
+       857,
+       857,
+       862,
+       868,
+       868,
+       858,
+       835,
+       798,
+       748,
+       690,
+       629,
+       570,
+       520,
+       481,
+       456,
+       443,
+       440,
+       441,
+       442,
+       436,
+       420,
+       392,
+       352,
+       304,
+       252,
+       201,
+       159,
+       128,
+       112,
+       111,
+       122,
+       142,
+       164,
+       183,
+       195,
+       195,
+       185,
+       165,
+       139,
+       112,
+       91,
+       80,
+       82,
+       99,
+       129,
+       169,
+       213,
+       256,
+       292,
+       317,
+       330,
+       330,
+       322,
+       308,
+       296,
+       290,
+       294,
+       311,
+       340,
+       379,
+       423,
+       466,
+       503,
+       528,
+       540,
+       537,
+       521,
+       497,
+       469,
+       444,
+       427,
+       419,
+       423,
+       437,
+       458
+      ]
+     },
+     {
+      "points": [
+       1,
+       2
+      ]
+     },
+     {
+      "points": [
+       1,
+       2
+      ]
+     }
+    ],
+    "base": 820,
+    "y": [
+     {
+      "at": 850,
+      "text": "6,880"
+     },
+     {
+      "at": 150,
+      "text": "6,830"
+     }
+    ],
+    "x": [
+     {
+      "at": 0,
+      "text": "9:30"
+     },
+     {
+      "at": 470,
+      "text": "12:00"
+     },
+     {
+      "at": 1000,
+      "text": "4:00"
+     }
+    ],
+    "source": "Yahoo Finance, 2:24 PM ET"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: chart no series",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "chart",
+   "data": {
+    "label": "S&P 500, today",
+    "icon": "insights",
+    "value": "6,842.10",
+    "change": "-0.6%",
+    "tone": "down",
+    "style": "line",
+    "series": [],
+    "base": 820,
+    "y": [
+     {
+      "at": 850,
+      "text": "6,880"
+     },
+     {
+      "at": 150,
+      "text": "6,830"
+     }
+    ],
+    "x": [
+     {
+      "at": 0,
+      "text": "9:30"
+     },
+     {
+      "at": 470,
+      "text": "12:00"
+     },
+     {
+      "at": 1000,
+      "text": "4:00"
+     }
+    ],
+    "source": "Yahoo Finance, 2:24 PM ET"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: chart unknown style",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "chart",
+   "data": {
+    "label": "S&P 500, today",
+    "icon": "insights",
+    "value": "6,842.10",
+    "change": "-0.6%",
+    "tone": "down",
+    "style": "pie",
+    "series": [
+     {
+      "points": [
+       920,
+       887,
+       866,
+       857,
+       857,
+       862,
+       868,
+       868,
+       858,
+       835,
+       798,
+       748,
+       690,
+       629,
+       570,
+       520,
+       481,
+       456,
+       443,
+       440,
+       441,
+       442,
+       436,
+       420,
+       392,
+       352,
+       304,
+       252,
+       201,
+       159,
+       128,
+       112,
+       111,
+       122,
+       142,
+       164,
+       183,
+       195,
+       195,
+       185,
+       165,
+       139,
+       112,
+       91,
+       80,
+       82,
+       99,
+       129,
+       169,
+       213,
+       256,
+       292,
+       317,
+       330,
+       330,
+       322,
+       308,
+       296,
+       290,
+       294,
+       311,
+       340,
+       379,
+       423,
+       466,
+       503,
+       528,
+       540,
+       537,
+       521,
+       497,
+       469,
+       444,
+       427,
+       419,
+       423,
+       437,
+       458
+      ]
+     }
+    ],
+    "base": 820,
+    "y": [
+     {
+      "at": 850,
+      "text": "6,880"
+     },
+     {
+      "at": 150,
+      "text": "6,830"
+     }
+    ],
+    "x": [
+     {
+      "at": 0,
+      "text": "9:30"
+     },
+     {
+      "at": 470,
+      "text": "12:00"
+     },
+     {
+      "at": 1000,
+      "text": "4:00"
+     }
+    ],
+    "source": "Yahoo Finance, 2:24 PM ET"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: chart unknown icon",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "chart",
+   "data": {
+    "label": "S&P 500, today",
+    "icon": "rocket",
+    "value": "6,842.10",
+    "change": "-0.6%",
+    "tone": "down",
+    "style": "line",
+    "series": [
+     {
+      "points": [
+       920,
+       887,
+       866,
+       857,
+       857,
+       862,
+       868,
+       868,
+       858,
+       835,
+       798,
+       748,
+       690,
+       629,
+       570,
+       520,
+       481,
+       456,
+       443,
+       440,
+       441,
+       442,
+       436,
+       420,
+       392,
+       352,
+       304,
+       252,
+       201,
+       159,
+       128,
+       112,
+       111,
+       122,
+       142,
+       164,
+       183,
+       195,
+       195,
+       185,
+       165,
+       139,
+       112,
+       91,
+       80,
+       82,
+       99,
+       129,
+       169,
+       213,
+       256,
+       292,
+       317,
+       330,
+       330,
+       322,
+       308,
+       296,
+       290,
+       294,
+       311,
+       340,
+       379,
+       423,
+       466,
+       503,
+       528,
+       540,
+       537,
+       521,
+       497,
+       469,
+       444,
+       427,
+       419,
+       423,
+       437,
+       458
+      ]
+     }
+    ],
+    "base": 820,
+    "y": [
+     {
+      "at": 850,
+      "text": "6,880"
+     },
+     {
+      "at": 150,
+      "text": "6,830"
+     }
+    ],
+    "x": [
+     {
+      "at": 0,
+      "text": "9:30"
+     },
+     {
+      "at": 470,
+      "text": "12:00"
+     },
+     {
+      "at": 1000,
+      "text": "4:00"
+     }
+    ],
+    "source": "Yahoo Finance, 2:24 PM ET"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: chart five y ticks",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "chart",
+   "data": {
+    "label": "S&P 500, today",
+    "icon": "insights",
+    "value": "6,842.10",
+    "change": "-0.6%",
+    "tone": "down",
+    "style": "line",
+    "series": [
+     {
+      "points": [
+       920,
+       887,
+       866,
+       857,
+       857,
+       862,
+       868,
+       868,
+       858,
+       835,
+       798,
+       748,
+       690,
+       629,
+       570,
+       520,
+       481,
+       456,
+       443,
+       440,
+       441,
+       442,
+       436,
+       420,
+       392,
+       352,
+       304,
+       252,
+       201,
+       159,
+       128,
+       112,
+       111,
+       122,
+       142,
+       164,
+       183,
+       195,
+       195,
+       185,
+       165,
+       139,
+       112,
+       91,
+       80,
+       82,
+       99,
+       129,
+       169,
+       213,
+       256,
+       292,
+       317,
+       330,
+       330,
+       322,
+       308,
+       296,
+       290,
+       294,
+       311,
+       340,
+       379,
+       423,
+       466,
+       503,
+       528,
+       540,
+       537,
+       521,
+       497,
+       469,
+       444,
+       427,
+       419,
+       423,
+       437,
+       458
+      ]
+     }
+    ],
+    "base": 820,
+    "y": [
+     {
+      "at": 1,
+      "text": "a"
+     },
+     {
+      "at": 1,
+      "text": "a"
+     },
+     {
+      "at": 1,
+      "text": "a"
+     },
+     {
+      "at": 1,
+      "text": "a"
+     },
+     {
+      "at": 1,
+      "text": "a"
+     }
+    ],
+    "x": [
+     {
+      "at": 0,
+      "text": "9:30"
+     },
+     {
+      "at": 470,
+      "text": "12:00"
+     },
+     {
+      "at": 1000,
+      "text": "4:00"
+     }
+    ],
+    "source": "Yahoo Finance, 2:24 PM ET"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: chart x tick text too long",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "chart",
+   "data": {
+    "label": "S&P 500, today",
+    "icon": "insights",
+    "value": "6,842.10",
+    "change": "-0.6%",
+    "tone": "down",
+    "style": "line",
+    "series": [
+     {
+      "points": [
+       920,
+       887,
+       866,
+       857,
+       857,
+       862,
+       868,
+       868,
+       858,
+       835,
+       798,
+       748,
+       690,
+       629,
+       570,
+       520,
+       481,
+       456,
+       443,
+       440,
+       441,
+       442,
+       436,
+       420,
+       392,
+       352,
+       304,
+       252,
+       201,
+       159,
+       128,
+       112,
+       111,
+       122,
+       142,
+       164,
+       183,
+       195,
+       195,
+       185,
+       165,
+       139,
+       112,
+       91,
+       80,
+       82,
+       99,
+       129,
+       169,
+       213,
+       256,
+       292,
+       317,
+       330,
+       330,
+       322,
+       308,
+       296,
+       290,
+       294,
+       311,
+       340,
+       379,
+       423,
+       466,
+       503,
+       528,
+       540,
+       537,
+       521,
+       497,
+       469,
+       444,
+       427,
+       419,
+       423,
+       437,
+       458
+      ]
+     }
+    ],
+    "base": 820,
+    "y": [
+     {
+      "at": 850,
+      "text": "6,880"
+     },
+     {
+      "at": 150,
+      "text": "6,830"
+     }
+    ],
+    "x": [
+     {
+      "at": 0,
+      "text": "1234567"
+     },
+     {
+      "at": 470,
+      "text": "12:00"
+     },
+     {
+      "at": 1000,
+      "text": "4:00"
+     }
+    ],
+    "source": "Yahoo Finance, 2:24 PM ET"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: chart highlight ignored on a line",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "chart",
+   "data": {
+    "label": "S&P 500, today",
+    "icon": "insights",
+    "value": "6,842.10",
+    "change": "-0.6%",
+    "tone": "down",
+    "style": "line",
+    "series": [
+     {
+      "points": [
+       920,
+       887,
+       866,
+       857,
+       857,
+       862,
+       868,
+       868,
+       858,
+       835,
+       798,
+       748,
+       690,
+       629,
+       570,
+       520,
+       481,
+       456,
+       443,
+       440,
+       441,
+       442,
+       436,
+       420,
+       392,
+       352,
+       304,
+       252,
+       201,
+       159,
+       128,
+       112,
+       111,
+       122,
+       142,
+       164,
+       183,
+       195,
+       195,
+       185,
+       165,
+       139,
+       112,
+       91,
+       80,
+       82,
+       99,
+       129,
+       169,
+       213,
+       256,
+       292,
+       317,
+       330,
+       330,
+       322,
+       308,
+       296,
+       290,
+       294,
+       311,
+       340,
+       379,
+       423,
+       466,
+       503,
+       528,
+       540,
+       537,
+       521,
+       497,
+       469,
+       444,
+       427,
+       419,
+       423,
+       437,
+       458
+      ]
+     }
+    ],
+    "base": 820,
+    "y": [
+     {
+      "at": 850,
+      "text": "6,880"
+     },
+     {
+      "at": 150,
+      "text": "6,830"
+     }
+    ],
+    "x": [
+     {
+      "at": 0,
+      "text": "9:30"
+     },
+     {
+      "at": 470,
+      "text": "12:00"
+     },
+     {
+      "at": 1000,
+      "text": "4:00"
+     }
+    ],
+    "source": "Yahoo Finance, 2:24 PM ET",
+    "highlight": 99
+   }
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "visual: chart bar highlight 24",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "chart",
+   "data": {
+    "label": "Arsenal goals, last 8",
+    "icon": "bar_chart",
+    "value": "19 goals",
+    "tone": "info",
+    "style": "bar",
+    "series": [
+     {
+      "points": [
+       500,
+       250,
+       750,
+       1000,
+       250,
+       500,
+       0,
+       750
+      ]
+     }
+    ],
+    "highlight": 24,
+    "y": [
+     {
+      "at": 1000,
+      "text": "4"
+     },
+     {
+      "at": 500,
+      "text": "2"
+     }
+    ],
+    "x": [
+     {
+      "at": 0,
+      "text": "Oct 4"
+     },
+     {
+      "at": 1000,
+      "text": "Nov 29"
+     }
+    ],
+    "source": "ESPN"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: stat without value",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "stat",
+   "data": {
+    "label": "Bitcoin",
+    "icon": "currency_bitcoin",
+    "change": "+3.1% today",
+    "tone": "up",
+    "sub": "High $91,880, low $88,120",
+    "spark": [
+     427,
+     433,
+     426,
+     414,
+     400,
+     393,
+     394,
+     405,
+     423,
+     446,
+     467,
+     479,
+     479,
+     462,
+     427,
+     378,
+     317,
+     252,
+     191,
+     139,
+     101,
+     82,
+     80,
+     92,
+     114,
+     139,
+     162,
+     178,
+     184,
+     181,
+     172,
+     162,
+     156,
+     162,
+     184,
+     225,
+     284,
+     360,
+     447,
+     539,
+     627,
+     706,
+     772,
+     822,
+     858,
+     882,
+     901,
+     920
+    ],
+    "source": "CoinGecko, 2:25 PM ET"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: stat spark with 49 points",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "stat",
+   "data": {
+    "label": "Bitcoin",
+    "icon": "currency_bitcoin",
+    "value": "$91,204",
+    "change": "+3.1% today",
+    "tone": "up",
+    "sub": "High $91,880, low $88,120",
+    "spark": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "source": "CoinGecko, 2:25 PM ET"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: score without status",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "score",
+   "data": {
+    "league": "Premier League",
+    "icon": "sports_soccer",
+    "live": true,
+    "home": {
+     "name": "Arsenal",
+     "abbr": "ARS",
+     "score": 2,
+     "color": "EF0107"
+    },
+    "away": {
+     "name": "Chelsea",
+     "abbr": "CHE",
+     "score": 1,
+     "color": "034694"
+    },
+    "events": [
+     {
+      "side": "home",
+      "text": "Saka 23'",
+      "kind": "goal"
+     },
+     {
+      "side": "away",
+      "text": "Palmer 41' (P)",
+      "kind": "penalty"
+     },
+     {
+      "side": "home",
+      "text": "Havertz 66'",
+      "kind": "goal"
+     },
+     {
+      "side": "away",
+      "text": "Caicedo 70'",
+      "kind": "red_card"
+     }
+    ],
+    "source": "ESPN, 3:41 PM"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: score side not an object",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "score",
+   "data": {
+    "league": "Premier League",
+    "icon": "sports_soccer",
+    "status": "72'",
+    "live": true,
+    "home": "Arsenal",
+    "away": {
+     "name": "Chelsea",
+     "abbr": "CHE",
+     "score": 1,
+     "color": "034694"
+    },
+    "events": [
+     {
+      "side": "home",
+      "text": "Saka 23'",
+      "kind": "goal"
+     },
+     {
+      "side": "away",
+      "text": "Palmer 41' (P)",
+      "kind": "penalty"
+     },
+     {
+      "side": "home",
+      "text": "Havertz 66'",
+      "kind": "goal"
+     },
+     {
+      "side": "away",
+      "text": "Caicedo 70'",
+      "kind": "red_card"
+     }
+    ],
+    "source": "ESPN, 3:41 PM"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: score abbreviation of five",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "score",
+   "data": {
+    "league": "Premier League",
+    "icon": "sports_soccer",
+    "status": "72'",
+    "live": true,
+    "home": {
+     "name": "Arsenal",
+     "abbr": "ARSNL",
+     "score": 2,
+     "color": "EF0107"
+    },
+    "away": {
+     "name": "Chelsea",
+     "abbr": "CHE",
+     "score": 1,
+     "color": "034694"
+    },
+    "events": [
+     {
+      "side": "home",
+      "text": "Saka 23'",
+      "kind": "goal"
+     },
+     {
+      "side": "away",
+      "text": "Palmer 41' (P)",
+      "kind": "penalty"
+     },
+     {
+      "side": "home",
+      "text": "Havertz 66'",
+      "kind": "goal"
+     },
+     {
+      "side": "away",
+      "text": "Caicedo 70'",
+      "kind": "red_card"
+     }
+    ],
+    "source": "ESPN, 3:41 PM"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: score color with a hash",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "score",
+   "data": {
+    "league": "Premier League",
+    "icon": "sports_soccer",
+    "status": "72'",
+    "live": true,
+    "home": {
+     "name": "Arsenal",
+     "abbr": "ARS",
+     "score": 2,
+     "color": "#EF010"
+    },
+    "away": {
+     "name": "Chelsea",
+     "abbr": "CHE",
+     "score": 1,
+     "color": "034694"
+    },
+    "events": [
+     {
+      "side": "home",
+      "text": "Saka 23'",
+      "kind": "goal"
+     },
+     {
+      "side": "away",
+      "text": "Palmer 41' (P)",
+      "kind": "penalty"
+     },
+     {
+      "side": "home",
+      "text": "Havertz 66'",
+      "kind": "goal"
+     },
+     {
+      "side": "away",
+      "text": "Caicedo 70'",
+      "kind": "red_card"
+     }
+    ],
+    "source": "ESPN, 3:41 PM"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: score color not hex",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "score",
+   "data": {
+    "league": "Premier League",
+    "icon": "sports_soccer",
+    "status": "72'",
+    "live": true,
+    "home": {
+     "name": "Arsenal",
+     "abbr": "ARS",
+     "score": 2,
+     "color": "EF01GG"
+    },
+    "away": {
+     "name": "Chelsea",
+     "abbr": "CHE",
+     "score": 1,
+     "color": "034694"
+    },
+    "events": [
+     {
+      "side": "home",
+      "text": "Saka 23'",
+      "kind": "goal"
+     },
+     {
+      "side": "away",
+      "text": "Palmer 41' (P)",
+      "kind": "penalty"
+     },
+     {
+      "side": "home",
+      "text": "Havertz 66'",
+      "kind": "goal"
+     },
+     {
+      "side": "away",
+      "text": "Caicedo 70'",
+      "kind": "red_card"
+     }
+    ],
+    "source": "ESPN, 3:41 PM"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: score live as a string",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "score",
+   "data": {
+    "league": "Premier League",
+    "icon": "sports_soccer",
+    "status": "72'",
+    "live": "yes",
+    "home": {
+     "name": "Arsenal",
+     "abbr": "ARS",
+     "score": 2,
+     "color": "EF0107"
+    },
+    "away": {
+     "name": "Chelsea",
+     "abbr": "CHE",
+     "score": 1,
+     "color": "034694"
+    },
+    "events": [
+     {
+      "side": "home",
+      "text": "Saka 23'",
+      "kind": "goal"
+     },
+     {
+      "side": "away",
+      "text": "Palmer 41' (P)",
+      "kind": "penalty"
+     },
+     {
+      "side": "home",
+      "text": "Havertz 66'",
+      "kind": "goal"
+     },
+     {
+      "side": "away",
+      "text": "Caicedo 70'",
+      "kind": "red_card"
+     }
+    ],
+    "source": "ESPN, 3:41 PM"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: score seven events",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "score",
+   "data": {
+    "league": "Premier League",
+    "icon": "sports_soccer",
+    "status": "72'",
+    "live": true,
+    "home": {
+     "name": "Arsenal",
+     "abbr": "ARS",
+     "score": 2,
+     "color": "EF0107"
+    },
+    "away": {
+     "name": "Chelsea",
+     "abbr": "CHE",
+     "score": 1,
+     "color": "034694"
+    },
+    "events": [
+     {
+      "side": "home",
+      "text": "Saka 23'",
+      "kind": "goal"
+     },
+     {
+      "side": "away",
+      "text": "Palmer 41' (P)",
+      "kind": "penalty"
+     },
+     {
+      "side": "home",
+      "text": "Havertz 66'",
+      "kind": "goal"
+     },
+     {
+      "side": "away",
+      "text": "Caicedo 70'",
+      "kind": "red_card"
+     },
+     {
+      "side": "home",
+      "text": "Saka 23'",
+      "kind": "goal"
+     },
+     {
+      "side": "away",
+      "text": "Palmer 41' (P)",
+      "kind": "penalty"
+     },
+     {
+      "side": "home",
+      "text": "Havertz 66'",
+      "kind": "goal"
+     }
+    ],
+    "source": "ESPN, 3:41 PM"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: score of 1000",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "score",
+   "data": {
+    "league": "Premier League",
+    "icon": "sports_soccer",
+    "status": "72'",
+    "live": true,
+    "home": {
+     "name": "Arsenal",
+     "abbr": "ARS",
+     "score": 1000,
+     "color": "EF0107"
+    },
+    "away": {
+     "name": "Chelsea",
+     "abbr": "CHE",
+     "score": 1,
+     "color": "034694"
+    },
+    "events": [
+     {
+      "side": "home",
+      "text": "Saka 23'",
+      "kind": "goal"
+     },
+     {
+      "side": "away",
+      "text": "Palmer 41' (P)",
+      "kind": "penalty"
+     },
+     {
+      "side": "home",
+      "text": "Havertz 66'",
+      "kind": "goal"
+     },
+     {
+      "side": "away",
+      "text": "Caicedo 70'",
+      "kind": "red_card"
+     }
+    ],
+    "source": "ESPN, 3:41 PM"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: table row with too few cells",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "table",
+   "data": {
+    "label": "Premier League",
+    "icon": "leaderboard",
+    "columns": [
+     {
+      "text": "TEAM",
+      "align": "left"
+     },
+     {
+      "text": "P"
+     },
+     {
+      "text": "GD"
+     },
+     {
+      "text": "PTS"
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       "1  Arsenal",
+       "13",
+       "+19"
+      ],
+      "color": "EF0107",
+      "mark": true
+     },
+     {
+      "cells": [
+       "2  Man City",
+       "13",
+       "+14",
+       "26"
+      ],
+      "color": "6CABDD"
+     },
+     {
+      "cells": [
+       "3  Chelsea",
+       "13",
+       "+11",
+       "24"
+      ],
+      "color": "034694"
+     },
+     {
+      "cells": [
+       "4  Aston Villa",
+       "13",
+       "+6",
+       "24"
+      ],
+      "color": "670E36"
+     },
+     {
+      "cells": [
+       "5  Liverpool",
+       "13",
+       "+3",
+       "22"
+      ],
+      "color": "C8102E"
+     },
+     {
+      "cells": [
+       "6  Brighton",
+       "13",
+       "+4",
+       "21"
+      ],
+      "color": "0057B8"
+     }
+    ],
+    "source": "ESPN, Dec 1"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: table seven rows",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "table",
+   "data": {
+    "label": "Premier League",
+    "icon": "leaderboard",
+    "columns": [
+     {
+      "text": "TEAM",
+      "align": "left"
+     },
+     {
+      "text": "P"
+     },
+     {
+      "text": "GD"
+     },
+     {
+      "text": "PTS"
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       "1  Arsenal",
+       "13",
+       "+19",
+       "30"
+      ],
+      "color": "EF0107",
+      "mark": true
+     },
+     {
+      "cells": [
+       "2  Man City",
+       "13",
+       "+14",
+       "26"
+      ],
+      "color": "6CABDD"
+     },
+     {
+      "cells": [
+       "3  Chelsea",
+       "13",
+       "+11",
+       "24"
+      ],
+      "color": "034694"
+     },
+     {
+      "cells": [
+       "4  Aston Villa",
+       "13",
+       "+6",
+       "24"
+      ],
+      "color": "670E36"
+     },
+     {
+      "cells": [
+       "5  Liverpool",
+       "13",
+       "+3",
+       "22"
+      ],
+      "color": "C8102E"
+     },
+     {
+      "cells": [
+       "6  Brighton",
+       "13",
+       "+4",
+       "21"
+      ],
+      "color": "0057B8"
+     },
+     {
+      "cells": [
+       "1  Arsenal",
+       "13",
+       "+19",
+       "30"
+      ],
+      "color": "EF0107",
+      "mark": true
+     }
+    ],
+    "source": "ESPN, Dec 1"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: table five columns",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "table",
+   "data": {
+    "label": "Your stocks today",
+    "icon": "trending_up",
+    "columns": [
+     {
+      "text": "",
+      "align": "left"
+     },
+     {
+      "text": "PRICE"
+     },
+     {
+      "text": "DAY"
+     },
+     {
+      "text": "",
+      "align": "left"
+     },
+     {
+      "text": "PRICE"
+     },
+     {
+      "text": "DAY"
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       "AAPL",
+       "351.14",
+       "-0.8%"
+      ],
+      "tone": "down",
+      "spark": [
+       746,
+       821,
+       878,
+       912,
+       920,
+       900,
+       855,
+       791,
+       715,
+       631,
+       548,
+       469,
+       398,
+       336,
+       281,
+       234,
+       193,
+       156,
+       125,
+       100,
+       84,
+       80,
+       90,
+       117
+      ]
+     },
+     {
+      "cells": [
+       "NVDA",
+       "212.40",
+       "+1.9%"
+      ],
+      "tone": "up",
+      "spark": [
+       280,
+       275,
+       254,
+       226,
+       194,
+       164,
+       138,
+       118,
+       103,
+       92,
+       85,
+       80,
+       80,
+       85,
+       101,
+       131,
+       179,
+       247,
+       335,
+       442,
+       561,
+       687,
+       809,
+       920
+      ]
+     },
+     {
+      "cells": [
+       "MSFT",
+       "538.02",
+       "+0.4%"
+      ],
+      "tone": "up",
+      "spark": [
+       454,
+       404,
+       356,
+       312,
+       269,
+       228,
+       187,
+       149,
+       115,
+       90,
+       80,
+       89,
+       121,
+       180,
+       263,
+       367,
+       484,
+       605,
+       719,
+       815,
+       884,
+       920,
+       919,
+       883
+      ]
+     },
+     {
+      "cells": [
+       "TSLA",
+       "402.77",
+       "-2.3%"
+      ],
+      "tone": "down",
+      "spark": [
+       920,
+       915,
+       890,
+       848,
+       791,
+       725,
+       654,
+       583,
+       515,
+       451,
+       393,
+       339,
+       290,
+       243,
+       200,
+       160,
+       126,
+       99,
+       83,
+       80,
+       90,
+       113,
+       148,
+       191
+      ]
+     }
+    ],
+    "source": "Nasdaq, 2:22 PM ET"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: table cell is null",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "table",
+   "data": {
+    "label": "Premier League",
+    "icon": "leaderboard",
+    "columns": [
+     {
+      "text": "TEAM",
+      "align": "left"
+     },
+     {
+      "text": "P"
+     },
+     {
+      "text": "GD"
+     },
+     {
+      "text": "PTS"
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       "1  Arsenal",
+       null,
+       "+19",
+       "30"
+      ],
+      "color": "EF0107",
+      "mark": true
+     },
+     {
+      "cells": [
+       "2  Man City",
+       "13",
+       "+14",
+       "26"
+      ],
+      "color": "6CABDD"
+     },
+     {
+      "cells": [
+       "3  Chelsea",
+       "13",
+       "+11",
+       "24"
+      ],
+      "color": "034694"
+     },
+     {
+      "cells": [
+       "4  Aston Villa",
+       "13",
+       "+6",
+       "24"
+      ],
+      "color": "670E36"
+     },
+     {
+      "cells": [
+       "5  Liverpool",
+       "13",
+       "+3",
+       "22"
+      ],
+      "color": "C8102E"
+     },
+     {
+      "cells": [
+       "6  Brighton",
+       "13",
+       "+4",
+       "21"
+      ],
+      "color": "0057B8"
+     }
+    ],
+    "source": "ESPN, Dec 1"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: table mark as a number",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "table",
+   "data": {
+    "label": "Premier League",
+    "icon": "leaderboard",
+    "columns": [
+     {
+      "text": "TEAM",
+      "align": "left"
+     },
+     {
+      "text": "P"
+     },
+     {
+      "text": "GD"
+     },
+     {
+      "text": "PTS"
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       "1  Arsenal",
+       "13",
+       "+19",
+       "30"
+      ],
+      "color": "EF0107",
+      "mark": 1
+     },
+     {
+      "cells": [
+       "2  Man City",
+       "13",
+       "+14",
+       "26"
+      ],
+      "color": "6CABDD"
+     },
+     {
+      "cells": [
+       "3  Chelsea",
+       "13",
+       "+11",
+       "24"
+      ],
+      "color": "034694"
+     },
+     {
+      "cells": [
+       "4  Aston Villa",
+       "13",
+       "+6",
+       "24"
+      ],
+      "color": "670E36"
+     },
+     {
+      "cells": [
+       "5  Liverpool",
+       "13",
+       "+3",
+       "22"
+      ],
+      "color": "C8102E"
+     },
+     {
+      "cells": [
+       "6  Brighton",
+       "13",
+       "+4",
+       "21"
+      ],
+      "color": "0057B8"
+     }
+    ],
+    "source": "ESPN, Dec 1"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: image bitmap too wide",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "image",
+   "data": {
+    "bitmap": {
+     "id": "b1",
+     "w": 225,
+     "h": 16,
+     "frames": 4,
+     "fps": 4,
+     "scale": 8,
+     "colors": 6,
+     "bytes": 112,
+     "crc": 2811056753,
+     "clear": 5
+    },
+    "layout": "art",
+    "title": "Pixel cat",
+    "caption": "16x16, 5 colors, blinks"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: image scale past the card",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "image",
+   "data": {
+    "bitmap": {
+     "id": "b1",
+     "w": 64,
+     "h": 16,
+     "frames": 4,
+     "fps": 4,
+     "scale": 8,
+     "colors": 6,
+     "bytes": 112,
+     "crc": 2811056753,
+     "clear": 5
+    },
+    "layout": "art",
+    "title": "Pixel cat",
+    "caption": "16x16, 5 colors, blinks"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: image too many pixels",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "image",
+   "data": {
+    "bitmap": {
+     "id": "b1",
+     "w": 224,
+     "h": 184,
+     "frames": 2,
+     "fps": 4,
+     "scale": 1,
+     "colors": 6,
+     "bytes": 112,
+     "crc": 2811056753,
+     "clear": 5
+    },
+    "layout": "art",
+    "title": "Pixel cat",
+    "caption": "16x16, 5 colors, blinks"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: image bytes past 32 KB",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "image",
+   "data": {
+    "bitmap": {
+     "id": "b1",
+     "w": 16,
+     "h": 16,
+     "frames": 4,
+     "fps": 4,
+     "scale": 8,
+     "colors": 6,
+     "bytes": 32769,
+     "crc": 2811056753,
+     "clear": 5
+    },
+    "layout": "art",
+    "title": "Pixel cat",
+    "caption": "16x16, 5 colors, blinks"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: image negative crc",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "image",
+   "data": {
+    "bitmap": {
+     "id": "b1",
+     "w": 16,
+     "h": 16,
+     "frames": 4,
+     "fps": 4,
+     "scale": 8,
+     "colors": 6,
+     "bytes": 112,
+     "crc": -1,
+     "clear": 5
+    },
+    "layout": "art",
+    "title": "Pixel cat",
+    "caption": "16x16, 5 colors, blinks"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: image crc past 32 bits",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "image",
+   "data": {
+    "bitmap": {
+     "id": "b1",
+     "w": 16,
+     "h": 16,
+     "frames": 4,
+     "fps": 4,
+     "scale": 8,
+     "colors": 6,
+     "bytes": 112,
+     "crc": 4294967296,
+     "clear": 5
+    },
+    "layout": "art",
+    "title": "Pixel cat",
+    "caption": "16x16, 5 colors, blinks"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: image id with a newline",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "image",
+   "data": {
+    "bitmap": {
+     "id": "b1\n",
+     "w": 16,
+     "h": 16,
+     "frames": 4,
+     "fps": 4,
+     "scale": 8,
+     "colors": 6,
+     "bytes": 112,
+     "crc": 2811056753,
+     "clear": 5
+    },
+    "layout": "art",
+    "title": "Pixel cat",
+    "caption": "16x16, 5 colors, blinks"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: image id of 17",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "image",
+   "data": {
+    "bitmap": {
+     "id": "bbbbbbbbbbbbbbbbb",
+     "w": 16,
+     "h": 16,
+     "frames": 4,
+     "fps": 4,
+     "scale": 8,
+     "colors": 6,
+     "bytes": 112,
+     "crc": 2811056753,
+     "clear": 5
+    },
+    "layout": "art",
+    "title": "Pixel cat",
+    "caption": "16x16, 5 colors, blinks"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: image without bitmap",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "image",
+   "data": {
+    "layout": "art",
+    "title": "Pixel cat",
+    "caption": "16x16, 5 colors, blinks"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: image 257 colors",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "image",
+   "data": {
+    "bitmap": {
+     "id": "b1",
+     "w": 16,
+     "h": 16,
+     "frames": 4,
+     "fps": 4,
+     "scale": 8,
+     "colors": 257,
+     "bytes": 112,
+     "crc": 2811056753,
+     "clear": 5
+    },
+    "layout": "art",
+    "title": "Pixel cat",
+    "caption": "16x16, 5 colors, blinks"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: image nine frames",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "image",
+   "data": {
+    "bitmap": {
+     "id": "b1",
+     "w": 16,
+     "h": 16,
+     "frames": 9,
+     "fps": 4,
+     "scale": 8,
+     "colors": 6,
+     "bytes": 112,
+     "crc": 2811056753,
+     "clear": 5
+    },
+    "layout": "art",
+    "title": "Pixel cat",
+    "caption": "16x16, 5 colors, blinks"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: bitmap chunk as built",
+  "message": {
+   "type": "bitmap",
+   "turn_id": "t1",
+   "id": "b1",
+   "index": 0,
+   "count": 1,
+   "data": "eNrtT7ENgDAMcxz6CzzB5ZzBISxMDNA2Ja1gYEIsWJFqp1YS69Cv076M8waEG3Ch1WMMUhqFQEQQIekt2oEkSfskTauaVjWd0DV+oQnmgdnACF+AZnxoN9bDxMrv9nrGn//P/27+0wx8n/8Aj24P9g=="
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "visual: bitmap chunk index past count",
+  "message": {
+   "type": "bitmap",
+   "turn_id": "t1",
+   "id": "b1",
+   "index": 1,
+   "count": 1,
+   "data": "eNrtT7ENgDAMcxz6CzzB5ZzBISxMDNA2Ja1gYEIsWJFqp1YS69Cv076M8waEG3Ch1WMMUhqFQEQQIekt2oEkSfskTauaVjWd0DV+oQnmgdnACF+AZnxoN9bDxMrv9nrGn//P/27+0wx8n/8Aj24P9g=="
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: bitmap chunk count of nine",
+  "message": {
+   "type": "bitmap",
+   "turn_id": "t1",
+   "id": "b1",
+   "index": 0,
+   "count": 9,
+   "data": "eNrtT7ENgDAMcxz6CzzB5ZzBISxMDNA2Ja1gYEIsWJFqp1YS69Cv076M8waEG3Ch1WMMUhqFQEQQIekt2oEkSfskTauaVjWd0DV+oQnmgdnACF+AZnxoN9bDxMrv9nrGn//P/27+0wx8n/8Aj24P9g=="
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: bitmap chunk not base64",
+  "message": {
+   "type": "bitmap",
+   "turn_id": "t1",
+   "id": "b1",
+   "index": 0,
+   "count": 1,
+   "data": "@@@@"
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: bitmap chunk bad padding",
+  "message": {
+   "type": "bitmap",
+   "turn_id": "t1",
+   "id": "b1",
+   "index": 0,
+   "count": 1,
+   "data": "QQ=A"
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: bitmap chunk empty data",
+  "message": {
+   "type": "bitmap",
+   "turn_id": "t1",
+   "id": "b1",
+   "index": 0,
+   "count": 1,
+   "data": ""
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: bitmap chunk over 4 KB",
+  "message": {
+   "type": "bitmap",
+   "turn_id": "t1",
+   "id": "b1",
+   "index": 0,
+   "count": 1,
+   "data": "QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFB"
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: bitmap chunk exactly 4 KB",
+  "message": {
+   "type": "bitmap",
+   "turn_id": "t1",
+   "id": "b1",
+   "index": 0,
+   "count": 1,
+   "data": "QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQQ=="
+  },
+  "verdict": "show"
+ },
+ {
+  "name": "visual: visual card over 4 KB",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "stat",
+   "data": {
+    "value": "1",
+    "source": "x",
+    "pad": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+   }
+  },
+  "verdict": "reject"
+ },
+ {
+  "name": "visual: visual card of 3 KB",
+  "message": {
+   "type": "card",
+   "turn_id": "t1",
+   "kind": "stat",
+   "data": {
+    "value": "1",
+    "pad": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+   }
+  },
+  "verdict": "show"
  }
 ]
