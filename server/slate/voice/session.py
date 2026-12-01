@@ -554,6 +554,8 @@ class VoiceSession:
         speaking = True
         held = False
         shown: str | None = None
+        preamble: str | None = None
+        preambled = False
 
         async def say(sentence: str) -> None:
             nonlocal held
@@ -594,8 +596,15 @@ class VoiceSession:
 
         notice = self.turn_notices(turn, say)
 
+        async def say_preamble(sentence: str) -> None:
+            await self.publish(turn, "reply", text=for_display(sentence), final=False)
+            turn.timing.mark("reply_text_published")
+            turn.timing.mark("preamble_spoken")
+            for piece in pieces(sentence):
+                await queue.put(piece)
+
         async def progress(event: dict) -> None:
-            nonlocal streamed, held, shown
+            nonlocal streamed, held, shown, preamble, preambled
             if self.turn is not turn:
                 return
             await self.tasks.observe(event, self.agent, trace, notice, None, turn.id)
@@ -611,10 +620,28 @@ class VoiceSession:
                     held = True
             if trace.decisions or trace.accepted or trace.scheduled:
                 held = True
+            if (
+                kind == "message.interim"
+                and not event.get("already_streamed")
+                and not streamed.strip()
+            ):
+                interim = event.get("text")
+                if isinstance(interim, str) and interim.strip() and not preambled:
+                    preamble = interim.strip()
+            elif kind == "tool.started" and preamble:
+                if held:
+                    logger.info("Turn %s held its preamble before %s", turn.id, tool)
+                else:
+                    logger.info("Turn %s says its preamble before %s", turn.id, tool)
+                    await say_preamble(preamble)
+                preamble = None
+                preambled = True
+            elif kind in ("message.delta", "reply.delta") and preamble:
+                logger.info("Turn %s dropped its preamble; the answer is here", turn.id)
+                preamble = None
             if kind in ("tool.started", "message.interim"):
                 if streamed.strip() and not held:
                     await stream(streamed, final=True)
-                    turn.timing.mark("preamble_spoken")
                     logger.info(
                         "Turn %s said %d characters before %s",
                         turn.id,
