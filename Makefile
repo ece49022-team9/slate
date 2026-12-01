@@ -1,4 +1,4 @@
-.PHONY: setup check web cloud-setup cloud-deploy cloud-logs voice-deploy voice-check dashboard demo browser-view agent-setup agent-login agent agent-check browser browser-stop board firmware flash monitor pcb-check pins hear provision pair bench sim-setup sim sim-check sim-tft-check sim-voice screenshot device-code-check profile eval
+.PHONY: setup check web cloud-setup cloud-deploy warm warm-status cloud-logs voice-deploy voice-check dashboard demo browser-view agent-setup agent-login agent agent-check browser browser-stop board firmware flash monitor pcb-check pins hear provision pair bench sim-setup sim sim-check sim-tft-check sim-voice screenshot device-code-check profile eval
 
 FIRMWARE_ENV ?= slate-s3-voice-test
 MODAL_PROFILE ?= sudarshan-1
@@ -45,6 +45,12 @@ cloud-setup:
 
 cloud-deploy:
 	$(CLOUD_KEYS) $(MODAL) uv run python -m slate.cloud deploy
+
+warm:
+	$(MODAL) uv run python -m slate.warm $(if $(filter 1,$(ON)),on,off) --hours $(or $(HOURS),12) $(if $(filter 0,$(PROBE)),--no-probe,)
+
+warm-status:
+	$(MODAL) uv run python -m slate.warm status
 
 cloud-logs:
 	$(MODAL) uv run modal app logs $(APP)
