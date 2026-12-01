@@ -26,7 +26,7 @@ REDIRECTS = 3
 TILE = 256
 MAP_ZOOM = 14
 NOMINATIM = "https://nominatim.openstreetmap.org/search"
-ZOOMS = ((4, 4), (8, 6), (12, 8), (16, 12), (20, 14), (25, 15))
+ZOOMS = ((4, 4), (8, 6), (12, 8), (16, 12), (20, 14))
 TAGS = re.compile(r"<[^>]+>")
 
 
@@ -70,7 +70,7 @@ def zoom_for(rank: int) -> int:
     for limit, zoom in ZOOMS:
         if rank <= limit:
             return zoom
-    return 16
+    return 15
 
 
 def night(image: Image.Image) -> Image.Image:
