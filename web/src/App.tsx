@@ -106,7 +106,7 @@ export default function App() {
   const isDev = where.page === 'dev'
 
   useEffect(() => {
-    const changed = () => setWhere(routeFromLocation())
+    const changed = () => { setWhere(routeFromLocation()); setBootDevices(undefined) }
     window.addEventListener('hashchange', changed)
     window.addEventListener('popstate', changed)
     return () => {

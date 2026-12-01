@@ -28,7 +28,7 @@ export function Home({ offline, pwaState, initialDevices, bootReady = true }: { 
         if (failure instanceof NetworkError) return
         setError(String(failure.message ?? failure))
       })
-    if (!initialDevices) load()
+    load()
     const unsubscribe = events.subscribe(event => {
       if (event.type === 'device') {
         setLiveDevices(current => {

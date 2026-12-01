@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError, NetworkError, api, type Claim, type Device } from '../api.ts'
+import { rememberDevice } from '../cachedDevices.ts'
 import { events } from '../events.ts'
 import { readCachedDevices, readCachedOrigin, writeCachedOrigin } from '../pwa.ts'
 import { SlateLink, SetupError, type JoinStep } from '../setup/link.ts'
@@ -95,6 +96,7 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
   const sawOffline = useRef(false)
   const reachPause = useRef({ since: 0, at: 0, total: 0 })
   useEffect(() => { phaseRef.current = phase }, [phase])
+  useEffect(() => { if (device && !deviceId) rememberDevice(device) }, [device, deviceId])
   useOfflineHint(offline ? offlineHintFor(phase, wifiOnly) : '')
 
   useEffect(() => { void support().then(setAbilities) }, [])

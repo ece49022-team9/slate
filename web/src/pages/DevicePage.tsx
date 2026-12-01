@@ -3,6 +3,7 @@ import { api, NetworkError, type Device } from '../api.ts'
 import { localTime } from '../setup/home.ts'
 import { homeApi } from '../setup/homeApi.ts'
 import { events } from '../events.ts'
+import { forgetDevice, rememberDevice } from '../cachedDevices.ts'
 import { readCachedDevices } from '../pwa.ts'
 import { useOfflineHint } from '../ui/hint.ts'
 import { Label } from '../ui/Label.tsx'
@@ -61,7 +62,9 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
 
   const rename = async () => {
     try {
-      setDevice({ ...await api.rename(device.id, name.trim()), online: device.online })
+      const renamed = { ...await api.rename(device.id, name.trim()), online: device.online }
+      rememberDevice(renamed)
+      setDevice(renamed)
       setRenaming(false)
       setError('')
     } catch (failure) {
@@ -72,6 +75,7 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
   const forget = async () => {
     try {
       await api.forget(device.id)
+      forgetDevice(device.id)
       location.hash = '#/'
     } catch (failure) {
       setError(failure instanceof NetworkError ? `${device.name} is still on your account because the connection dropped.` : (failure as Error).message)
