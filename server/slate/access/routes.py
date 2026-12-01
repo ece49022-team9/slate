@@ -4,8 +4,18 @@ import json
 import logging
 import os
 from typing import Annotated
+from urllib.parse import urlsplit
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    Request,
+    Response,
+    WebSocket,
+    WebSocketDisconnect,
+)
+from fastapi.requests import HTTPConnection
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -16,6 +26,8 @@ logger = logging.getLogger("slate.access.api")
 router = APIRouter(tags=["devices"])
 SESSION_SECONDS = 365 * 86400
 REQUEST_HEADER = "x-slate-request"
+EVENT_PING_SECONDS = 25.0
+SIGNED_OUT = 4401
 
 
 class Body(BaseModel):
@@ -147,6 +159,10 @@ def publish_event(request: Request, event: dict) -> None:
         events.publish(event)
 
 
+def event_text(event: dict) -> str:
+    return json.dumps(event, separators=(",", ":"))
+
+
 @router.get("/events", dependencies=[Owner])
 async def event_stream(request: Request) -> StreamingResponse:
     events = getattr(request.app.state, "events", None)
@@ -160,8 +176,10 @@ async def event_stream(request: Request) -> StreamingResponse:
                 if await request.is_disconnected():
                     break
                 try:
-                    event = await asyncio.wait_for(queue.get(), timeout=25.0)
-                    yield f"data: {json.dumps(event, separators=(',', ':'))}\n\n"
+                    event = await asyncio.wait_for(
+                        queue.get(), timeout=EVENT_PING_SECONDS
+                    )
+                    yield f"data: {event_text(event)}\n\n"
                 except TimeoutError:
                     yield ": ping\n\n"
 
@@ -173,6 +191,65 @@ async def event_stream(request: Request) -> StreamingResponse:
             "X-Accel-Buffering": "no",
         },
     )
+
+
+async def owner_socket(connection: HTTPConnection) -> bool:
+    origin = connection.headers.get("origin")
+    if origin is not None and urlsplit(origin).netloc != connection.headers.get(
+        "host", ""
+    ):
+        return False
+    return await connection.app.state.devices.owner(
+        connection.cookies.get(OWNER_COOKIE)
+    )
+
+
+async def until_closed(socket: WebSocket) -> None:
+    while (await socket.receive())["type"] != "websocket.disconnect":
+        pass
+
+
+async def relay_events(
+    socket: WebSocket, queue: asyncio.Queue[dict], closed: asyncio.Task
+) -> None:
+    while not closed.done():
+        waiting = asyncio.ensure_future(queue.get())
+        done, _ = await asyncio.wait(
+            {waiting, closed},
+            timeout=EVENT_PING_SECONDS,
+            return_when=asyncio.FIRST_COMPLETED,
+        )
+        if closed in done:
+            waiting.cancel()
+            return
+        if waiting in done:
+            await socket.send_text(event_text(waiting.result()))
+            continue
+        waiting.cancel()
+        if not await owner_socket(socket):
+            logger.info("Closed an events socket after its owner signed out")
+            await socket.close(SIGNED_OUT, "Signed out")
+            return
+        await socket.send_text(event_text({"type": "ping"}))
+
+
+@router.websocket("/events")
+async def event_socket(socket: WebSocket) -> None:
+    if not await owner_socket(socket):
+        await socket.accept()
+        logger.info("Closed an events socket without an owner session")
+        await socket.close(SIGNED_OUT, "Open your Slate setup link to sign in")
+        return
+    async with socket.app.state.events.subscribe() as queue:
+        await socket.accept()
+        closed = asyncio.create_task(until_closed(socket))
+        try:
+            await relay_events(socket, queue, closed)
+        except WebSocketDisconnect:
+            logger.info("Events socket closed while sending")
+        finally:
+            closed.cancel()
+            await asyncio.gather(closed, return_exceptions=True)
 
 
 @router.get("/bootstrap")
