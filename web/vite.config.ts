@@ -180,6 +180,9 @@ function slatePwa(): Plugin {
 
 export default defineConfig({
   plugins: [react(), inlineCss(), slatePwa(), precompress()],
+  build: {
+    cssCodeSplit: false,
+  },
   resolve: {
     alias: {
       react: 'preact/compat',

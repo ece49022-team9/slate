@@ -153,5 +153,9 @@ test('built PWA artifacts include valid manifest, icons, viewport-fit, and preca
   for (const asset of readdirSync(join(DIST, 'assets'))) {
     if (asset.endsWith('.br') || asset.endsWith('.gz')) continue
     assert.ok(sw.includes(`/assets/${asset}`), `sw.js missing precache entry for /assets/${asset}`)
+    if (asset.endsWith('.js')) {
+      const code = readFileSync(join(DIST, 'assets', asset), 'utf8')
+      assert.doesNotMatch(code, /assets\/[^"']+\.css/, `${asset} references a deleted inlined CSS file`)
+    }
   }
 })
