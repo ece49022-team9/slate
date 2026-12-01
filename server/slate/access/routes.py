@@ -38,6 +38,11 @@ class Rename(Body):
     name: str = Field(min_length=1, max_length=32)
 
 
+class Position(Body):
+    latitude: float = Field(ge=-90, le=90, allow_inf_nan=False)
+    longitude: float = Field(ge=-180, le=180, allow_inf_nan=False)
+
+
 class RedeemClaim(Body):
     code: str = Field(min_length=16, max_length=128)
     verifier: str = Field(min_length=64, max_length=64)
@@ -396,10 +401,10 @@ async def search_places(request: Request, q: str = "") -> dict:
     return {"places": [place.model_dump() for place in found]}
 
 
-@router.get("/places/near", dependencies=[Owner])
-async def place_near(request: Request, latitude: float, longitude: float) -> dict:
+@router.post("/places/near", dependencies=[Owner])
+async def place_near(request: Request, body: Position) -> dict:
     try:
-        found = await request.app.state.places.near(latitude, longitude)
+        found = await request.app.state.places.near(body.latitude, body.longitude)
     except PlaceError as error:
         raise place_failed(error) from error
     return found.model_dump()

@@ -1,4 +1,4 @@
-import type { Place } from './setup/home.ts'
+import { cityLevel, type Place } from './setup/home.ts'
 
 export type { Place }
 
@@ -188,7 +188,7 @@ export const api = {
   institutions: (search: string) => call<{ institutions: Institution[] }>('GET', `/wifi/eduroam?search=${encodeURIComponent(search)}`),
   places: (query: string) => call<{ places: Place[] }>('GET', `/places?q=${encodeURIComponent(query)}`),
   placeNear: (latitude: number, longitude: number) =>
-    call<Place>('GET', `/places/near?latitude=${latitude.toFixed(4)}&longitude=${longitude.toFixed(4)}`),
+    call<Place>('POST', '/places/near', { latitude: cityLevel(latitude), longitude: cityLevel(longitude) }),
   setHome: (id: string, place: Place) => call<Device>('PUT', `/devices/${id}/home`, {
     city: place.city,
     region: place.region,

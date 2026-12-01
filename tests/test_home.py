@@ -546,6 +546,7 @@ class StorageTests(unittest.IsolatedAsyncioTestCase):
 class FakePlaces:
     def __init__(self) -> None:
         self.asked: list[str] = []
+        self.near_at: list[tuple[float, float]] = []
 
     async def search(self, query: str) -> list[Place]:
         self.asked.append(query)
@@ -566,6 +567,7 @@ class FakePlaces:
         raise PlaceError(404, f"Couldn't find a place called {query}")
 
     async def near(self, latitude: float, longitude: float) -> Place:
+        self.near_at.append((latitude, longitude))
         return LAFAYETTE
 
     async def close(self) -> None:
@@ -619,10 +621,24 @@ class RouteTests(unittest.TestCase):
             self.assertIsNone(device["home"])
             found = client.get("/api/places", params={"q": "West Lafayette"}).json()
             self.assertEqual(found["places"][0]["time_zone"], LAFAYETTE.time_zone)
-            near = client.get(
-                "/api/places/near", params={"latitude": 40.4, "longitude": -86.9}
-            ).json()
-            self.assertEqual(near["city"], "West Lafayette")
+            spot = {"latitude": 40.425869, "longitude": -86.908066}
+            self.assertEqual(
+                client.post("/api/places/near", json=spot).status_code, 403
+            )
+            self.assertEqual(
+                client.get("/api/places/near", params=spot).status_code, 405
+            )
+            near = client.post("/api/places/near", json=spot, headers=CHANGE)
+            self.assertEqual(near.status_code, 200, near.text)
+            self.assertEqual(near.json()["city"], "West Lafayette")
+            self.assertEqual(client.app.state.places.near_at, [(40.425869, -86.908066)])
+            for bad in (
+                {"latitude": 91, "longitude": 0},
+                {"latitude": 1},
+                {**spot, "x": 1},
+            ):
+                refused = client.post("/api/places/near", json=bad, headers=CHANGE)
+                self.assertEqual(refused.status_code, 422, bad)
             with client.websocket_connect(
                 "/api/device/socket", headers={"Authorization": f"Bearer {token}"}
             ) as socket:

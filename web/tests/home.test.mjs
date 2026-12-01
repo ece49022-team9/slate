@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import fc from 'fast-check'
-import { localTime, locationProblem, placeLabel, samePlace, zoneCity } from '../src/setup/home.ts'
+import { api } from '../src/api.ts'
+import { cityLevel, localTime, locationProblem, placeLabel, samePlace, zoneCity } from '../src/setup/home.ts'
 
 const lafayette = {
   city: 'West Lafayette',
@@ -54,4 +55,33 @@ test('labels say each part once and same-place compares what the user sees', () 
 
 test('location failures always point to typing a city', () => {
   for (const code of [undefined, 1, 2, 3]) assert.match(locationProblem(code), /Type your city instead\.$/)
+})
+
+test('browser coordinates leave the page only at city precision', () => {
+  fc.assert(fc.property(fc.double({ min: -90, max: 90, noNaN: true }), latitude => {
+    const kept = cityLevel(latitude)
+    assert.ok(Math.abs(kept - latitude) <= 0.005 + 1e-9, `${latitude} -> ${kept}`)
+    assert.ok(Object.is(kept, Math.round(kept * 100) / 100 + 0), `${kept}`)
+    assert.ok(!Object.is(kept, -0))
+  }))
+})
+
+test('the nearest town is asked for in a POST body, never in the address', async () => {
+  const sent = []
+  const real = globalThis.fetch
+  globalThis.fetch = async (url, options) => {
+    sent.push({ url, options })
+    return new Response(JSON.stringify(lafayette), { status: 200, headers: { 'content-type': 'application/json' } })
+  }
+  try {
+    const place = await api.placeNear(40.425869, -86.908066)
+    assert.equal(place.city, 'West Lafayette')
+  } finally {
+    globalThis.fetch = real
+  }
+  assert.equal(sent.length, 1)
+  assert.equal(sent[0].url, '/api/places/near')
+  assert.equal(sent[0].options.method, 'POST')
+  assert.equal(sent[0].options.headers['X-Slate-Request'], '1')
+  assert.deepEqual(JSON.parse(sent[0].options.body), { latitude: 40.43, longitude: -86.91 })
 })
