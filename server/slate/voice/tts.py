@@ -3,12 +3,12 @@ import time
 
 import modal
 
-from slate.stack import TTS_APP
+from slate.stack import TTS_APP, TTS_MODELS
 from slate.voice.audio import IDLE_SECONDS, write_wav
 from slate.voice.queues import QueueSender
 
 app = modal.App(TTS_APP)
-cache = modal.Volume.from_name("slate-tts-models", create_if_missing=True)
+cache = modal.Volume.from_name(TTS_MODELS, create_if_missing=True)
 image = (
     modal.Image.debian_slim(python_version="3.12")
     .apt_install("build-essential")
