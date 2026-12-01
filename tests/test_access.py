@@ -121,6 +121,27 @@ class OwnerTests(unittest.TestCase):
             )
             self.assertEqual(again.status_code, 410)
 
+    def test_every_refused_setup_link_says_so_in_one_plain_sentence(self):
+        with service() as client:
+            invite = asyncio.run(client.app.state.devices.invite())
+            client.post("/api/owner/session", json={"invite": invite}, headers=CHANGE)
+            client.cookies.clear()
+            for sent, status in (
+                (invite, 410),
+                ("", 400),
+                ("x" * 300, 400),
+                (secrets.token_urlsafe(32), 404),
+            ):
+                with self.subTest(sent=sent[:8], status=status):
+                    response = client.post(
+                        "/api/owner/session", json={"invite": sent}, headers=CHANGE
+                    )
+                    self.assertEqual(response.status_code, status)
+                    detail = response.json()["detail"]
+                    self.assertIsInstance(detail, str)
+                    self.assertTrue(detail.startswith("That setup link "), detail)
+                    self.assertEqual(detail.count("That setup link"), 1)
+
     def test_expired_and_unknown_setup_links_are_refused(self):
         clock = Clock()
         devices = Devices(MemoryStore(), clock)
