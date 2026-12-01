@@ -186,7 +186,7 @@ static void report_device() {
 #endif
 
 static void send_audio(const int16_t* samples, size_t count) {
-  static uint8_t frame[3 + MIC_FRAME_SAMPLES * sizeof(int16_t)];
+  uint8_t frame[3 + MIC_FRAME_SAMPLES * sizeof(int16_t)];
   count = count < MIC_FRAME_SAMPLES ? count : MIC_FRAME_SAMPLES;
   uint16_t bytes = count * sizeof(int16_t);
   frame[0] = 0;
