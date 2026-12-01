@@ -36,13 +36,14 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    const invite = new URLSearchParams(location.hash.replace(/^#/, '')).get('invite')
     const check = async () => {
+      const invite = new URLSearchParams(location.hash.replace(/^#/, '')).get('invite')
       if (invite) {
         history.replaceState(null, '', `${location.pathname}${location.search}#/`)
         setWhere({ page: 'home' })
         try {
           await api.signIn(invite)
+          setError('')
         } catch (failure) {
           setError(`That setup link didn’t work: ${(failure as Error).message}`)
         }
@@ -51,10 +52,14 @@ export default function App() {
       setSignedIn(owner)
       if (owner && demoSlate.token && demoSlate.origin === location.origin) demoSlate.goOnline()
     }
-    check().catch(failure => {
+    const run = () => check().catch(failure => {
       setError(`Can’t reach your Slate service: ${(failure as Error).message}`)
       setSignedIn(false)
     })
+    void run()
+    const invited = () => { if (location.hash.includes('invite=')) void run() }
+    window.addEventListener('hashchange', invited)
+    return () => window.removeEventListener('hashchange', invited)
   }, [])
 
   const tab = where.page === 'talk' ? 'talk' : 'slates'
