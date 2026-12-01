@@ -340,10 +340,15 @@ class HandoffTests(unittest.IsolatedAsyncioTestCase):
         task = await self.only_task()
         self.assertEqual(task.outcome.kind, "finished")
 
-    def test_a_bare_ok_after_a_started_task_never_reaches_the_screen(self):
+    def test_new_firmware_never_shows_a_bare_ok_after_a_started_task(self):
         trace = RunTrace()
         trace.accepted.append("t1")
         told = ["Started in the background: Espresso."]
+        self.assertEqual(
+            self.session.settle(trace, "OK.", told),
+            ("", "Started in the background: Espresso. OK.", "completed"),
+        )
+        self.session.resting = True
         self.assertEqual(
             self.session.settle(trace, "OK.", told),
             ("", "Started in the background: Espresso.", "completed"),

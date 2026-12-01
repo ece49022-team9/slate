@@ -761,11 +761,12 @@ class VoiceSession:
             said = "I couldn't save that task, so it has not started."
             return said, " ".join([said, answer.strip()]), "unsuccessful"
         if trace.accepted or trace.scheduled:
-            if prose.rstrip(".!").lower() in ("", "ok", "okay"):
+            bare = prose.rstrip(".!").lower() in ("", "ok", "okay")
+            if bare and self.resting is not None:
                 rest = answer.lstrip()[len(prose) :].rstrip()
                 return "", (" ".join(told) + rest).strip(), "completed"
             shown = " ".join([*told, answer.strip()]).strip()
-            return prose, shown, "completed"
+            return ("" if bare else prose), shown, "completed"
         return prose, answer, "completed"
 
     async def respond(self, turn: Turn, text: str, tts_timing: list) -> tuple[str, str]:
