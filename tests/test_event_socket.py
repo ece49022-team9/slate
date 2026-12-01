@@ -1,0 +1,386 @@
+import asyncio
+import gc
+import json
+import os
+import time
+import unittest
+from unittest.mock import patch
+
+import uvicorn
+from hypothesis import settings
+from hypothesis import strategies as st
+from hypothesis.stateful import (
+    RuleBasedStateMachine,
+    invariant,
+    precondition,
+    rule,
+)
+from modal._runtime.asgi import web_server_proxy
+from slate.access import routes
+from slate.app import app
+from starlette.websockets import WebSocketDisconnect
+from test_access import BENCH, CHANGE, HELLO, FakeAgent, link, service, signed_in
+
+HOST = "slate.test"
+ORIGIN = f"https://{HOST}"
+
+
+def settle(check, seconds: float = 2.0) -> None:
+    deadline = time.monotonic() + seconds
+    while not check():
+        if time.monotonic() > deadline:
+            raise AssertionError("condition did not settle")
+        time.sleep(0.005)
+
+
+def owner(client, origin: str = "http://testserver") -> dict:
+    return {
+        "Cookie": f"slate_owner={client.cookies['slate_owner']}",
+        "Origin": origin,
+    }
+
+
+def subscribers(client) -> int:
+    return len(client.app.state.events.subscribers)
+
+
+class EventSocketTests(unittest.TestCase):
+    def test_the_owner_gets_rename_and_online_events_in_order(self):
+        with service() as client:
+            signed_in(client)
+            token, device = link(client)
+            with client.websocket_connect(
+                "/api/events", headers=owner(client)
+            ) as events:
+                renamed = client.patch(
+                    f"/api/devices/{device['id']}",
+                    json={"name": "Kitchen"},
+                    headers=CHANGE,
+                )
+                self.assertEqual(renamed.status_code, 200)
+                with client.websocket_connect(
+                    "/api/device/socket", headers={"Authorization": f"Bearer {token}"}
+                ) as slate:
+                    slate.send_text(HELLO)
+                    self.assertEqual(events.receive_json(), {"type": "devices"})
+                    self.assertEqual(
+                        events.receive_json(),
+                        {"type": "device", "device_id": device["id"], "online": True},
+                    )
+                self.assertEqual(
+                    events.receive_json(),
+                    {"type": "device", "device_id": device["id"], "online": False},
+                )
+            settle(lambda: subscribers(client) == 0)
+
+    def test_without_an_owner_session_it_is_accepted_then_closed_4401(self):
+        with service() as client:
+            with client.websocket_connect("/api/events") as events:
+                self.assertEqual(events.receive_json(), {"type": "signed_out"})
+                with self.assertRaises(WebSocketDisconnect) as closed:
+                    events.receive_text()
+            self.assertEqual(closed.exception.code, 4401)
+            self.assertEqual(subscribers(client), 0)
+
+    def test_a_page_from_another_origin_is_closed_4401(self):
+        with service() as client:
+            signed_in(client)
+            with client.websocket_connect(
+                "/api/events", headers=owner(client, "https://elsewhere.example")
+            ) as events:
+                self.assertEqual(events.receive_json(), {"type": "signed_out"})
+                with self.assertRaises(WebSocketDisconnect) as closed:
+                    events.receive_text()
+            self.assertEqual(closed.exception.code, 4401)
+            self.assertEqual(subscribers(client), 0)
+
+    def test_a_device_token_is_not_an_owner(self):
+        with service() as client:
+            with client.websocket_connect(
+                "/api/events", headers={"Authorization": f"Bearer {BENCH}"}
+            ) as events:
+                self.assertEqual(events.receive_json(), {"type": "signed_out"})
+                with self.assertRaises(WebSocketDisconnect) as closed:
+                    events.receive_text()
+            self.assertEqual(closed.exception.code, 4401)
+
+    def test_quiet_streams_ping_and_close_once_the_owner_signs_out(self):
+        with service() as client, patch.object(routes, "EVENT_PING_SECONDS", 0.05):
+            signed_in(client)
+            with client.websocket_connect(
+                "/api/events", headers=owner(client)
+            ) as events:
+                self.assertEqual(events.receive_json(), {"type": "ping"})
+                self.assertEqual(events.receive_json(), {"type": "ping"})
+                signed_out = client.delete("/api/owner/session")
+                self.assertEqual(signed_out.status_code, 204)
+                received = []
+                with self.assertRaises(WebSocketDisconnect) as closed:
+                    while True:
+                        received.append(events.receive_json())
+                self.assertEqual(received[-1], {"type": "signed_out"})
+                self.assertTrue(all(item == {"type": "ping"} for item in received[:-1]))
+            self.assertEqual(closed.exception.code, 4401)
+            settle(lambda: subscribers(client) == 0)
+
+
+EVENTS = st.one_of(
+    st.just({"type": "devices"}),
+    st.builds(
+        lambda device, online: {
+            "type": "device",
+            "device_id": device,
+            "online": online,
+        },
+        st.text(min_size=1, max_size=12),
+        st.booleans(),
+    ),
+    st.builds(
+        lambda claim, status: {"type": "claim", "id": claim, "status": status},
+        st.text(max_size=16),
+        st.sampled_from(["claimed", "cancelled", "linked"]),
+    ),
+    st.builds(
+        lambda device, turn, transcript, reply: {
+            "type": "turn",
+            "device_id": device,
+            "turn_id": turn,
+            "transcript": transcript,
+            "reply": reply,
+            "online": True,
+        },
+        st.text(min_size=1, max_size=12),
+        st.text(min_size=1, max_size=12),
+        st.text(max_size=80),
+        st.text(max_size=80),
+    ),
+)
+
+
+class EventSocketMachine(RuleBasedStateMachine):
+    client = None
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.open: list[tuple[object, object, list[dict]]] = []
+        settle(lambda: subscribers(self.client) == 0)
+
+    @precondition(lambda self: len(self.open) < 4)
+    @rule()
+    def connect(self) -> None:
+        context = self.client.websocket_connect(
+            "/api/events", headers=owner(self.client)
+        )
+        socket = context.__enter__()
+        self.open.append((context, socket, []))
+
+    @precondition(lambda self: self.open)
+    @rule(data=st.data())
+    def leave(self, data) -> None:
+        index = data.draw(st.integers(0, len(self.open) - 1))
+        context, _, _ = self.open.pop(index)
+        context.__exit__(None, None, None)
+
+    @rule(event=EVENTS)
+    def publish(self, event: dict) -> None:
+        self.client.portal.call(self.client.app.state.events.publish, event)
+        for _, _, expected in self.open:
+            expected.append(event)
+
+    @invariant()
+    def every_open_socket_gets_every_event_once_in_order(self) -> None:
+        for _, socket, expected in self.open:
+            while expected:
+                assert socket.receive_json() == expected.pop(0)
+
+    @invariant()
+    def subscribers_match_open_sockets(self) -> None:
+        settle(lambda: subscribers(self.client) == len(self.open))
+
+    def teardown(self) -> None:
+        while self.open:
+            context, _, _ = self.open.pop()
+            context.__exit__(None, None, None)
+        settle(lambda: subscribers(self.client) == 0)
+
+
+class EventSocketPropertyTests(unittest.TestCase):
+    def test_sockets_opening_leaving_and_events_interleaved(self):
+        with service() as client:
+            signed_in(client)
+            EventSocketMachine.client = client
+            try:
+                runner = EventSocketMachine.TestCase()
+                runner.settings = settings(
+                    max_examples=40, stateful_step_count=25, deadline=None
+                )
+                runner.runTest()
+            finally:
+                EventSocketMachine.client = None
+
+
+class ModalProxyTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self) -> None:
+        self.problems: list[dict] = []
+        asyncio.get_running_loop().set_exception_handler(
+            lambda loop, context: self.problems.append(context)
+        )
+        environment = patch.dict(
+            os.environ,
+            {
+                "SLATE_DEVICE_TOKEN": BENCH,
+                "SLATE_DEVICES": "memory",
+                "SLATE_PUBLIC_URL": "",
+            },
+        )
+        environment.start()
+        self.addCleanup(environment.stop)
+        agent = patch("slate.voice.session.create_agent", return_value=FakeAgent())
+        agent.start()
+        self.addCleanup(agent.stop)
+        self.server = uvicorn.Server(
+            uvicorn.Config(
+                app, host="127.0.0.1", port=0, log_config=None, lifespan="on"
+            )
+        )
+        self.serving = asyncio.create_task(self.server.serve())
+        while not self.server.started:
+            await asyncio.sleep(0.01)
+        port = self.server.servers[0].sockets[0].getsockname()[1]
+        self.proxy = web_server_proxy("127.0.0.1", port)
+        self.state: dict = {}
+        self.lifespan = asyncio.Queue()
+        started = asyncio.Event()
+
+        async def lifespan_send(message):
+            if message["type"] == "lifespan.startup.complete":
+                started.set()
+
+        await self.lifespan.put({"type": "lifespan.startup"})
+        self.lifespan_task = asyncio.create_task(
+            self.proxy(
+                {"type": "lifespan", "state": self.state},
+                self.lifespan.get,
+                lifespan_send,
+            )
+        )
+        await started.wait()
+        devices = app.state.devices
+        self.owner = await devices.sign_in(await devices.invite())
+
+    async def asyncTearDown(self) -> None:
+        await self.lifespan.put({"type": "lifespan.shutdown"})
+        await self.lifespan_task
+        self.server.should_exit = True
+        await self.serving
+
+    def headers(self, owner: bool = True) -> list[tuple[bytes, bytes]]:
+        found = [(b"host", HOST.encode()), (b"origin", ORIGIN.encode())]
+        if owner:
+            found.append((b"cookie", f"slate_owner={self.owner}".encode()))
+        return found
+
+    async def unretrieved(self) -> list[str]:
+        for _ in range(3):
+            gc.collect()
+            await asyncio.sleep(0.05)
+        return [
+            f"{problem.get('message')} {problem.get('exception')!r}"
+            for problem in self.problems
+        ]
+
+    async def settled_subscribers(self) -> int:
+        for _ in range(200):
+            if not app.state.events.subscribers:
+                break
+            await asyncio.sleep(0.005)
+        return len(app.state.events.subscribers)
+
+    async def socket(self, owner: bool = True):
+        inbox: asyncio.Queue = asyncio.Queue()
+        outbox: asyncio.Queue = asyncio.Queue()
+        await inbox.put({"type": "websocket.connect"})
+        scope = {
+            "type": "websocket",
+            "path": "/api/events",
+            "query_string": b"",
+            "headers": self.headers(owner),
+            "client": ("203.0.113.7", 50000),
+            "subprotocols": [],
+            "state": self.state,
+        }
+        task = asyncio.create_task(self.proxy(scope, inbox.get, outbox.put))
+        return task, inbox, outbox
+
+    async def test_a_browser_leaving_the_events_socket_logs_nothing(self):
+        codes = [1000, 1001, 1005, 1006, None]
+        for cycle in range(30):
+            task, inbox, outbox = await self.socket()
+            accepted = await asyncio.wait_for(outbox.get(), 5)
+            self.assertEqual(accepted["type"], "websocket.accept")
+            for sequence in range(cycle % 3 + 1):
+                app.state.events.publish({"type": "devices", "sequence": sequence})
+            for sequence in range(cycle % 3 + 1):
+                message = await asyncio.wait_for(outbox.get(), 5)
+                self.assertEqual(message["type"], "websocket.send")
+                self.assertEqual(
+                    json.loads(message["text"]),
+                    {"type": "devices", "sequence": sequence},
+                )
+            code = codes[cycle % len(codes)]
+            leaving = {"type": "websocket.disconnect"}
+            if code is not None:
+                leaving["code"] = code
+            await inbox.put(leaving)
+            await asyncio.wait_for(task, 5)
+        self.assertEqual(await self.settled_subscribers(), 0)
+        self.assertEqual(await self.unretrieved(), [])
+
+    async def test_a_page_without_a_session_is_refused_without_a_traceback(self):
+        task, _, outbox = await self.socket(owner=False)
+        await asyncio.wait_for(task, 5)
+        sent = [outbox.get_nowait() for _ in range(outbox.qsize())]
+        self.assertEqual(
+            [message["type"] for message in sent],
+            ["websocket.accept", "websocket.send", "websocket.close"],
+        )
+        self.assertEqual(json.loads(sent[1]["text"]), {"type": "signed_out"})
+        self.assertEqual(await self.settled_subscribers(), 0)
+        self.assertEqual(await self.unretrieved(), [])
+
+    async def test_witness_leaving_the_old_sse_stream_logs_the_proxy_traceback(self):
+        inbox: asyncio.Queue = asyncio.Queue()
+        await inbox.put({"type": "http.request", "body": b"", "more_body": False})
+        first = asyncio.Event()
+
+        async def send(message):
+            if message["type"] == "http.response.body" and message.get("body"):
+                first.set()
+
+        scope = {
+            "type": "http",
+            "method": "GET",
+            "path": "/api/events",
+            "query_string": b"",
+            "headers": self.headers(),
+            "client": ("203.0.113.7", 50000),
+            "state": self.state,
+        }
+        task = asyncio.create_task(self.proxy(scope, inbox.get, send))
+        await asyncio.wait_for(first.wait(), 5)
+        await inbox.put({"type": "http.disconnect"})
+        await asyncio.wait_for(task, 5)
+        found = await self.unretrieved()
+        self.assertTrue(
+            any(
+                "Task exception was never retrieved" in line
+                and "ClientPayloadError" in line
+                for line in found
+            ),
+            found,
+        )
+        self.problems.clear()
+
+
+if __name__ == "__main__":
+    unittest.main()
