@@ -412,7 +412,8 @@ def owner_client() -> httpx.Client:
 
 def set_home(place: str, device: str | None) -> None:
     put_home = {"X-Slate-Request": "1"}
-    with owner_client() as client:
+    client = owner_client()
+    try:
         found = client.get("/api/places", params={"q": place})
         found.raise_for_status()
         places = found.json()["places"]
@@ -451,6 +452,8 @@ def set_home(place: str, device: str | None) -> None:
                 f"({home['time_zone']}); online={saved.json()['online']}"
             )
         client.delete("/api/owner/session", headers={"X-Slate-Request": "1"})
+    finally:
+        client.close()
 
 
 def main() -> None:
