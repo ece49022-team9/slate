@@ -47,6 +47,12 @@ async def refuse(socket: WebSocket, protocol: str | None, reason: str) -> None:
     await socket.close(REFUSED, reason)
 
 
+async def tell_removed(socket: WebSocket) -> None:
+    logger.warning("Told a removed device to forget its token")
+    await socket.send_text(json.dumps({"type": "revoked"}))
+    await socket.close(REMOVED, "Device removed")
+
+
 async def principal(connection: HTTPConnection, token: str) -> Principal | None:
     devices = connection.app.state.devices
     found = await devices.authenticate(token)
@@ -105,10 +111,8 @@ async def device_socket(socket: WebSocket) -> None:
     token, protocol = credential(socket)
     found = await principal(socket, token)
     if found is None and await socket.app.state.devices.revoked(token):
-        logger.warning("Told a removed device to forget its token")
         await socket.accept(subprotocol=protocol)
-        await socket.send_text(json.dumps({"type": "revoked"}))
-        await socket.close(REMOVED, "Device removed")
+        await tell_removed(socket)
         return
     if found is None:
         reason = "Unknown device token" if token else "Missing device token"
@@ -128,9 +132,16 @@ async def device_socket(socket: WebSocket) -> None:
         logger.warning("Rejected device socket: invalid hello: %s", error)
         await socket.close(BAD_HELLO, "Send hello first")
         return
+    if found.device_id is not None and await socket.app.state.devices.revoked(token):
+        await tell_removed(socket)
+        return
     session = await socket.app.state.voice.connect(socket, hello)
     session.device_id = found.device_id
     session.verifier = digest(token) if found.device_id is not None else None
+    if found.device_id is not None and await socket.app.state.devices.revoked(token):
+        await tell_removed(socket)
+        await session.close()
+        return
     if found.device_id is not None:
         await socket.app.state.devices.seen(found.device_id)
         events = getattr(socket.app.state, "events", None)

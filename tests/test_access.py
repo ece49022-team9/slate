@@ -245,6 +245,24 @@ class DeviceLinkTests(unittest.TestCase):
                 socket.send_text(json.dumps({"type": "approve"}))
                 self.assertEqual(json.loads(socket.receive_text())["type"], "error")
 
+    def test_a_device_removed_before_its_hello_is_told_and_closed(self):
+        with service() as client:
+            signed_in(client)
+            token, device = link(client)
+            with client.websocket_connect(
+                "/api/device/socket", headers={"Authorization": f"Bearer {token}"}
+            ) as socket:
+                removed = client.delete(f"/api/devices/{device['id']}", headers=CHANGE)
+                self.assertEqual(removed.status_code, 204)
+                socket.send_text(HELLO)
+                self.assertEqual(json.loads(socket.receive_text()), {"type": "revoked"})
+                with self.assertRaises(WebSocketDisconnect) as caught:
+                    socket.receive_text()
+            self.assertEqual(
+                (caught.exception.code, caught.exception.reason),
+                (4401, "Device removed"),
+            )
+
     def test_forgetting_a_device_tells_it_closes_it_and_refuses_it_after(self):
         with service() as client:
             signed_in(client)
