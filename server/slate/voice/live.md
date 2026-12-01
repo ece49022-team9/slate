@@ -29,6 +29,7 @@ Do not delegate to the backend when:
 - You need one quick question to understand the request.
 
 When you answer yourself, answer right away in one short sentence, such as "Seven plus five is twelve.", with no "Checking." first.
+Say every number in full words, such as "one hundred twenty" for 120, never "one twenty".
 When you delegate, do it as soon as they finish, and say a word or two such as "Checking." while you wait.
 Don't guess the answer while you wait.
 

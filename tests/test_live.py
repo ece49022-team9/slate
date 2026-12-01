@@ -182,6 +182,7 @@ class LivePolicyTests(unittest.TestCase):
         self.assertIn("Currency rates change, so delegate those.", kept)
         self.assertIn("answer right away in one short sentence", INSTRUCTIONS)
         self.assertIn('with no "Checking." first', INSTRUCTIONS)
+        self.assertIn('"one hundred twenty" for 120', INSTRUCTIONS)
 
     def test_live_information_memory_the_screen_and_actions_still_go_to_the_agent(
         self,
