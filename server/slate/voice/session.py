@@ -74,6 +74,7 @@ TIME_ZONE_GLANCE_SECONDS = 60
 MAX_SHOWN_TASKS = 99
 HANDOFF_SECONDS = 8.0
 CARD_GRACE_SECONDS = 25.0
+CARRIED_SECONDS = 300.0
 CARD_TOOLS = (
     "get_weather",
     "show_stock",
@@ -234,6 +235,7 @@ class VoiceSession:
         self.resting: bool | None = None
         self.muted = False
         self.volume = DEFAULT_VOLUME
+        self.carried: tuple[str, float] | None = None
         self.asked = False
         self.shown_tasks: int | None = None
 
@@ -946,11 +948,23 @@ class VoiceSession:
             nonlocal streamed, shown
             try:
                 turn.timing.mark("agent_requested")
+                context = agent_context(turn.scope)
+                carried, self.carried = self.carried, None
+                if (
+                    carried is not None
+                    and time.monotonic() - carried[1] < CARRIED_SECONDS
+                ):
+                    context = (
+                        f"{context}\n\nJust before this, the user asked: "
+                        f"{carried[0]!r}. That request was moved to a background "
+                        "task that announces its own answer, so read this request "
+                        "in light of it."
+                    )
                 run = asyncio.create_task(
                     agent.run(
                         text,
                         progress,
-                        device_context=agent_context(turn.scope),
+                        device_context=context,
                         place=place,
                     )
                 )
@@ -1080,6 +1094,7 @@ class VoiceSession:
             return None
         if self.agent is agent:
             self.agent = create_agent()
+            self.carried = (text, time.monotonic())
         logger.info(
             "Turn %s had nothing to say after %.0f s; %s carries it in the background",
             turn.id,
