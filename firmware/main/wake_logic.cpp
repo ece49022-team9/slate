@@ -18,9 +18,7 @@ float wake_level_db(const int16_t* samples, size_t count) {
   return float(20.0 * log10(rms));
 }
 
-bool wake_armed(const WakeGate& gate) {
-  return gate.enabled && gate.state == IDLE && !gate.live && !gate.speaking;
-}
+bool wake_armed(const WakeGate& gate) { return gate.turn_armed && !gate.speaking && !gate.live; }
 
 WakeDetector::WakeDetector(WakeSettings settings) : settings_(settings) {
   if (settings_.window < 1) settings_.window = 1;
@@ -46,6 +44,12 @@ bool WakeDetector::step(bool inferred, uint8_t probability) {
   if (sum <= uint32_t(settings_.cutoff) * settings_.window) return false;
   reset();
   return true;
+}
+
+void WakeDetector::clear_window() {
+  memset(recent_, 0, sizeof(recent_));
+  index_ = 0;
+  if (ignore_ < 0) ++ignore_;
 }
 
 uint8_t WakeDetector::average() const {

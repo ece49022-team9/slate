@@ -382,28 +382,56 @@ class EndpointTest(unittest.TestCase):
 
 
 class GateTest(unittest.TestCase):
-    def test_only_an_idle_unmuted_quiet_device_listens(self) -> None:
+    def test_wake_word_needs_the_turn_machine_and_a_quiet_speaker(self) -> None:
         rows = [
-            (enabled, state, live, speaking)
-            for enabled in (0, 1)
-            for state in STATES.values()
-            for live in (0, 1)
+            (turn_armed, speaking, live)
+            for turn_armed in (0, 1)
             for speaking in (0, 1)
+            for live in (0, 1)
         ]
         values = [len(rows)] + [v for row in rows for v in row]
         lines = device().run("gate", values)
         for row, line in zip(rows, lines, strict=True):
-            enabled, state, live, speaking = row
-            expected = (
-                enabled == 1 and state == STATES["IDLE"] and not live and not speaking
-            )
+            turn_armed, speaking, live = row
+            expected = turn_armed == 1 and not speaking and not live
             self.assertEqual(line == "1", expected, row)
-        muted = [
-            line
-            for row, line in zip(rows, lines, strict=True)
-            if row[1] == STATES["MUTE"]
-        ]
-        self.assertTrue(all(line == "0" for line in muted))
+
+
+class RearmTest(unittest.TestCase):
+    def test_second_hey_slate_right_after_a_turn_is_heard_without_a_new_warmup(
+        self,
+    ) -> None:
+        config = WakeSettings(cutoff=200, window=4, warmup=100)
+        warm = [(True, 10)] * 100
+        first = [(True, 250)] * 4
+        disarmed = [(2, 0)] * 300
+        second = [(True, 250)] * 4
+        lines = device_detector(config, warm + first + disarmed + second)
+        heard = [i for i, (h, _) in enumerate(lines) if h]
+        self.assertEqual(len(heard), 2, heard)
+        self.assertLess(heard[1] - (len(warm) + len(first) + len(disarmed)), 4)
+
+    def test_old_rearm_reset_needed_a_full_second_of_warmup(self) -> None:
+        detector = WakeDetector(WakeSettings(cutoff=200, window=4, warmup=100))
+        for _ in range(100):
+            detector.step(True, 10)
+        detector.reset()
+        heard = [detector.step(True, 250) for _ in range(4)]
+        self.assertFalse(any(heard))
+
+    def test_python_twin_clears_the_window_like_the_device(self) -> None:
+        config = WakeSettings(cutoff=200, window=4, warmup=10)
+        steps = [(True, 10)] * 10 + [(True, 240)] * 2 + [(2, 0)] + [(True, 240)] * 2
+        detector = WakeDetector(config)
+        expected = []
+        for inferred, probability in steps:
+            if inferred == 2:
+                detector.clear_window()
+                expected.append((0, detector.average()))
+            else:
+                heard = detector.step(inferred, probability)
+                expected.append((int(heard), detector.average()))
+        self.assertEqual(device_detector(config, steps), expected)
 
 
 class LevelTest(unittest.TestCase):
@@ -506,11 +534,11 @@ class ModelGeneratorTest(unittest.TestCase):
 
 
 class MicGateSourceTest(unittest.TestCase):
-    def test_wake_opens_the_mic_only_from_idle_and_never_from_cloud(self) -> None:
+    def test_wake_opens_the_mic_only_through_the_turn_machine(self) -> None:
         wake_src = (ROOT / "firmware/main/wake.cpp").read_text()
-        self.assertIn("slate_request_state_from(IDLE, SLATE_LISTEN)", wake_src)
-        self.assertNotIn("slate_request_state(SLATE_LISTEN)", wake_src)
-        self.assertNotIn("slate_request_remote_state", wake_src)
+        self.assertIn("slate_event(TurnEvent::WAKE)", wake_src)
+        self.assertIn("slate_wake_armed()", wake_src)
+        self.assertNotIn("slate_request_state", wake_src)
         self.assertNotIn("cloud_audio", wake_src)
         device_cmd = (ROOT / "firmware/main/device_command.cpp").read_text()
         self.assertNotIn("wake_", device_cmd)

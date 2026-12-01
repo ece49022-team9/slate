@@ -14,6 +14,11 @@ static void detector() {
   for (unsigned i = 0; i < count; ++i) {
     unsigned inferred, probability;
     if (scanf("%u %u", &inferred, &probability) != 2) exit(2);
+    if (inferred == 2) {
+      detector.clear_window();
+      printf("0 %u\n", unsigned(detector.average()));
+      continue;
+    }
     bool heard = detector.step(inferred != 0, uint8_t(probability));
     printf("%d %u\n", heard ? 1 : 0, unsigned(detector.average()));
   }
@@ -67,9 +72,9 @@ static void gate() {
   unsigned count;
   if (scanf("%u", &count) != 1) exit(2);
   for (unsigned i = 0; i < count; ++i) {
-    unsigned enabled, state, live, speaking;
-    if (scanf("%u %u %u %u", &enabled, &state, &live, &speaking) != 4) exit(2);
-    WakeGate gate = {enabled != 0, SlateState(state), live != 0, speaking != 0};
+    unsigned turn_armed, speaking, live;
+    if (scanf("%u %u %u", &turn_armed, &speaking, &live) != 3) exit(2);
+    WakeGate gate = {turn_armed != 0, speaking != 0, live != 0};
     printf("%d\n", wake_armed(gate) ? 1 : 0);
   }
 }

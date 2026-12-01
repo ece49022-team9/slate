@@ -12,10 +12,9 @@ int8_t wake_quantize(uint16_t feature);
 float wake_level_db(const int16_t* samples, size_t count);
 
 struct WakeGate {
-  bool enabled;
-  SlateState state;
-  bool live;
+  bool turn_armed;
   bool speaking;
+  bool live;
 };
 
 bool wake_armed(const WakeGate& gate);
@@ -30,6 +29,7 @@ class WakeDetector {
  public:
   explicit WakeDetector(WakeSettings settings);
   void reset();
+  void clear_window();
   bool step(bool inferred, uint8_t probability);
   uint8_t average() const;
 

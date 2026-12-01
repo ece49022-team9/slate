@@ -39,6 +39,7 @@ static std::atomic<bool> enabled{true};
 static std::atomic<bool> test_mode{false};
 static std::atomic<bool> feeding{false};
 static std::atomic<uint32_t> dropped{0};
+static std::atomic<float> noise_floor_db{-70.0f};
 static float previous_input;
 static float previous_output;
 
@@ -189,7 +190,7 @@ static void restart_model(WakeDetector& detector, uint8_t& step) {
 }
 
 static bool infer_feature(const int8_t* row, WakeDetector& detector, uint8_t& step, Perf& perf,
-                          uint8_t& score) {
+                          uint8_t& score, bool armed) {
   memcpy(input->data.int8 + WAKE_FEATURES * step, row, WAKE_FEATURES);
   bool inferred = ++step >= stride;
   uint8_t probability = 0;
@@ -207,6 +208,10 @@ static bool infer_feature(const int8_t* row, WakeDetector& detector, uint8_t& st
     ++perf.inferences;
     probability = output->data.uint8[0];
   }
+  if (!armed) {
+    detector.clear_window();
+    return false;
+  }
   bool heard = detector.step(inferred, probability);
   uint8_t average = heard ? 255 : detector.average();
   if (average > score) score = average;
@@ -215,7 +220,6 @@ static bool infer_feature(const int8_t* row, WakeDetector& detector, uint8_t& st
 
 static void run(void*) {
   WakeDetector detector({wake_model_cutoff, wake_model_window, WAKE_DEFAULTS.warmup});
-  Endpointer endpointer(ENDPOINT_DEFAULTS);
   EnergyGate energy_gate(ENERGY_GATE_DEFAULTS);
   NoiseFloor floor;
   Perf perf;
@@ -228,21 +232,16 @@ static void run(void*) {
   size_t ring_head = 0;
   size_t ring_count = 0;
   uint8_t step = 0;
-  bool was_armed = false;
-  bool turn = false;
-  int64_t turn_at = 0;
+  bool was_fed = false;
   uint8_t score = 0;
   int64_t score_at = 0;
   for (;;) {
     SlateState state = slate_get_state();
-    bool armed = wake_armed({enabled.load(), state, cloud_live(), speaker_playing()});
-    if (turn && (state == SLATE_MUTE ||
-                 (state != SLATE_LISTEN && esp_timer_get_time() - turn_at > TURN_SETTLE_US))) {
-      turn = false;
-      console_printf("slate.wake: turn left listening after %.1f s\n", endpointer.frames() / 100.0f);
-    }
-    feeding.store(armed || turn);
-    if (armed && !was_armed) {
+    bool playing = speaker_playing();
+    bool fed = enabled.load() && state != SLATE_MUTE;
+    bool armed = fed && wake_armed({slate_wake_armed(), playing, cloud_live()});
+    feeding.store(fed);
+    if (fed && !was_fed) {
       xStreamBufferReset(buffer);
       filled = 0;
       ring_head = 0;
@@ -251,7 +250,11 @@ static void run(void*) {
       energy_gate.reset();
       restart_model(detector, step);
     }
-    was_armed = armed;
+    was_fed = fed;
+    if (!fed) {
+      vTaskDelay(pdMS_TO_TICKS(50));
+      continue;
+    }
     size_t got = xStreamBufferReceive(buffer, hop + filled, (WAKE_HOP_SAMPLES - filled) * sizeof(int16_t),
                                       pdMS_TO_TICKS(50));
     filled += got / sizeof(int16_t);
@@ -259,20 +262,10 @@ static void run(void*) {
     filled = 0;
     float level = wake_level_db(hop, WAKE_HOP_SAMPLES);
     int64_t now = esp_timer_get_time();
-    if (turn && state == SLATE_LISTEN) {
-      EndpointAction action = endpointer.step(level);
-      if (action == EndpointAction::FINISH) {
-        console_printf("slate.wake: request ended after %.1f s\n", endpointer.frames() / 100.0f);
-        slate_request_state_from(SLATE_LISTEN, SLATE_TRANSCRIBE);
-        turn = false;
-      } else if (action == EndpointAction::ABANDON) {
-        console_line("slate.wake: no request heard after the wake word");
-        slate_request_state_from(SLATE_LISTEN, IDLE);
-        turn = false;
-      }
+    if (!playing) {
+      floor.update(level);
+      noise_floor_db.store(floor.value());
     }
-    if (!armed) continue;
-    floor.update(level);
     for (size_t i = 0; i < WAKE_HOP_SAMPLES; ++i) {
       float current = float(hop[i]);
       float emphasized = (current - PREEMPH_ALPHA * preemph_prev) * PREEMPH_GAIN;
@@ -308,13 +301,13 @@ static void run(void*) {
       size_t start = (ring_head + WAKE_PREROLL_HOPS - ring_count) % WAKE_PREROLL_HOPS;
       for (size_t i = 0; i < ring_count && !heard && enabled.load(); ++i) {
         const int8_t* past = feature_ring + ((start + i) % WAKE_PREROLL_HOPS) * WAKE_FEATURES;
-        heard = infer_feature(past, detector, step, perf, score);
+        heard = infer_feature(past, detector, step, perf, score, armed);
       }
       ring_count = 0;
       ring_head = 0;
     }
     if (!heard && has_features && enabled.load()) {
-      heard = infer_feature(quantized, detector, step, perf, score);
+      heard = infer_feature(quantized, detector, step, perf, score, armed);
     }
     if (test_mode.load() && now - score_at >= SCORE_US) {
       if (score >= 64) console_printf("slate.wake.score: %.2f\n", score / 255.0f);
@@ -324,12 +317,7 @@ static void run(void*) {
     if (heard) {
       bool testing = test_mode.load();
       console_printf("slate.wake: heard hey slate%s\n", testing ? " (test mode, no turn)" : "");
-      if (!testing && slate_request_state_from(IDLE, SLATE_LISTEN)) {
-        turn = true;
-        turn_at = now;
-        endpointer.start(floor.value());
-        feeding.store(true);
-      }
+      if (!testing) slate_event(TurnEvent::WAKE);
     }
     if (now - perf.since >= REPORT_US) report(perf, floor.value(), now);
   }
@@ -381,6 +369,8 @@ void wake_submit(const int16_t* stereo, size_t frames) {
   size_t bytes = frames * sizeof(int16_t);
   if (xStreamBufferSend(buffer, mono, bytes, 0) != bytes) dropped.fetch_add(1);
 }
+
+float wake_noise_floor_db() { return noise_floor_db.load(); }
 
 void wake_toggle() {
   bool now = !enabled.load();

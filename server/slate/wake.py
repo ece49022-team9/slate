@@ -46,6 +46,12 @@ class WakeDetector:
         self.index = 0
         self.ignore = -self.settings.warmup
 
+    def clear_window(self) -> None:
+        self.recent = [0] * self.settings.window
+        self.index = 0
+        if self.ignore < 0:
+            self.ignore += 1
+
     def step(self, inferred: bool, probability: int) -> bool:
         if inferred:
             self.index = (self.index + 1) % self.settings.window
