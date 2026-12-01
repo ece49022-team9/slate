@@ -652,6 +652,7 @@ static void receive_settings(JsonDocument& document) {
   if (volume.is<int>() && volume.as<int>() >= 0 && volume.as<int>() <= 100) {
     speaker_set_volume(uint8_t(volume.as<int>()));
     console_printf("slate.speaker: volume %d%%\n", volume.as<int>());
+    report_state(slate_get_state());
   }
   if ((document["mute"] | false) == true) {
     console_line("slate.mute: muted from the cloud; only the device can unmute");
@@ -664,13 +665,16 @@ static int reported_state = -1;
 static void report_state(SlateState state) {
   int& reported = reported_state;
   bool resting = state == IDLE || state == SLATE_MUTE;
-  int value = resting ? (state == SLATE_MUTE ? 2 : 1) : 0;
+  bool muted = slate_turn_muted();
+  uint8_t volume = speaker_volume();
+  int value = (resting ? 1 : 0) | (muted ? 2 : 0) | (int(volume) << 2);
   if (!connected || value == reported) return;
   reported = value;
   JsonDocument document;
   document["type"] = "device_state";
   document["resting"] = resting;
-  document["muted"] = state == SLATE_MUTE;
+  document["muted"] = muted;
+  document["volume"] = volume;
   send_json(document);
 }
 

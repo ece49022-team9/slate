@@ -54,6 +54,7 @@ static std::atomic<bool> preroll{false};
 static std::atomic<bool> release_tail{false};
 static std::atomic<bool> held{false};
 static std::atomic<bool> heard{false};
+static std::atomic<bool> muted{false};
 static std::atomic<uint32_t> dropped_levels{0};
 static const char* names[] = {"IDLE", "LISTEN", "MUTE", "TRANSCRIBE", "RESPOND", "ERROR", "FOLLOW"};
 static const char* origins[] = {"none", "wake", "button", "follow_up"};
@@ -116,6 +117,7 @@ TurnOrigin slate_turn_origin() { return turn_origin.load(); }
 bool slate_wake_armed() { return armed.load(); }
 bool slate_turn_held() { return held.load(); }
 bool slate_turn_heard() { return heard.load(); }
+bool slate_turn_muted() { return muted.load(); }
 bool slate_take_preroll() { return preroll.exchange(false); }
 bool slate_take_release_tail() { return release_tail.exchange(false); }
 
@@ -136,6 +138,7 @@ static void act(const TurnOutput& out, uint32_t listen_at) {
   armed.store(machine.wake_armed());
   held.store(machine.held());
   heard.store(machine.heard_speech());
+  muted.store(machine.muted());
   if (out.changed()) {
     console_printf("slate.turn: %s -> %s origin=%s\n", turn_state_name(out.from),
                    turn_state_name(out.to), origins[uint8_t(machine.origin())]);

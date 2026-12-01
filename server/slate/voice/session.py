@@ -365,6 +365,15 @@ class VoiceSession:
         first = self.resting is None
         changed = resting != self.resting or muted != self.muted
         self.resting, self.muted = resting, muted
+        volume = message.get("volume")
+        if (
+            isinstance(volume, int)
+            and not isinstance(volume, bool)
+            and 0 <= volume <= 100
+        ):
+            if volume != self.volume:
+                self.volume = volume
+                self.share_settings()
         if changed:
             logger.info(
                 "Device %s is %s%s",

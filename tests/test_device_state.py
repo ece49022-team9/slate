@@ -126,6 +126,16 @@ class DeviceStateTests(unittest.IsolatedAsyncioTestCase):
         }
         self.assertEqual(replies, {task.delivery_id + "-1"})
 
+    async def test_the_device_volume_is_learned_on_every_state(self):
+        await self.session.control(
+            {"type": "device_state", "resting": True, "muted": False, "volume": 30}
+        )
+        self.assertEqual(self.session.volume, 30)
+        await self.session.control(
+            {"type": "device_state", "resting": True, "muted": False, "volume": 300}
+        )
+        self.assertEqual(self.session.volume, 30)
+
     async def test_busy_never_spends_a_try_however_often_it_is_asked(self):
         self.tasks.connect(self.session)
         await self.state(False)

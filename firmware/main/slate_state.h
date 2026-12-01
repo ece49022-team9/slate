@@ -23,5 +23,6 @@ TurnOrigin slate_turn_origin();
 bool slate_wake_armed();
 bool slate_turn_held();
 bool slate_turn_heard();
+bool slate_turn_muted();
 bool slate_take_preroll();
 bool slate_take_release_tail();
