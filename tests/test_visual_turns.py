@@ -90,7 +90,7 @@ class CallsTools(FakeAgent):
         self.calls = calls
         self.answers = []
 
-    async def run(self, message, progress, *, device_context):
+    async def run(self, message, progress, *, device_context, place=None):
         self.messages.append(message)
         scope = scope_of(device_context)
         async with httpx.AsyncClient(
