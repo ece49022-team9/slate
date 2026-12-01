@@ -19,10 +19,12 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 from slate.agent import create_agent, create_task_agent
 from slate.device import DeviceCommand, DeviceSDK, agent_context
 from slate.plain_text import PlainStream, for_display, for_speech
+from slate.screen.cards import verdict
 from slate.tasks import speech
 from slate.tasks.judge import RunTrace, judge
 from slate.tasks.ledger import LedgerError, MootError
 from slate.tasks.service import Delivery, Scope, Tasks
+from slate.time_zone import device_time_zone
 from slate.voice.audio import SAMPLE_BYTES, SAMPLE_RATE
 from slate.voice.client import (
     WARM_IDLE_SECONDS,
@@ -52,6 +54,7 @@ KEEPALIVE_SECONDS = 30
 TURN_ID = re.compile(r"[0-9A-Za-z-]{1,64}")
 DELIVERY_ID = re.compile(r"[0-9A-Za-z-]{1,80}")
 PLAYED_GRACE_SECONDS = 15
+TIME_ZONE_GLANCE_SECONDS = 60
 READ_TOOLS = (
     "web_search",
     "web_extract",
@@ -89,6 +92,7 @@ class Hello(BaseModel):
     speaker_buffer_ms: int | None = Field(default=None, ge=40, le=60_000)
     codec: Literal["pcm", "opus"] = "pcm"
     profile: StrictBool = False
+    mcu: str | None = Field(default=None, max_length=32)
 
     @model_validator(mode="after")
     def opus_rate(self) -> "Hello":
@@ -123,6 +127,7 @@ class VoiceSession:
         self.socket = socket
         self.tasks = tasks or Tasks.in_memory(create_task_agent)
         self.playouts: dict[str, asyncio.Future] = {}
+        self.board = hello.mcu is not None
         self.profile = hello.profile or PROFILE
         self.send_timing = hello.profile
         self.reports: dict[str, dict] = {}
@@ -178,6 +183,8 @@ class VoiceSession:
         for name, backend in speech_backends().items():
             self.spawn(keep_warm(name, backend, self.speech_wanted))
         self.tasks.connect(self)
+        if self.board:
+            self.spawn(self.send_time_zone())
         try:
             while True:
                 message = await self.socket.receive()
@@ -376,6 +383,17 @@ class VoiceSession:
                     "message": "The agent did not take the approval",
                 }
             )
+
+    async def send_time_zone(self) -> None:
+        zone = device_time_zone()
+        if zone is None:
+            return
+        frame = {"type": "glance", "tz": zone, "ttl_s": TIME_ZONE_GLANCE_SECONDS}
+        if verdict(frame) != "show":
+            logger.error("Time zone %r does not fit a glance frame; not sent", zone)
+            return
+        await self.send(frame)
+        logger.info("Sent device %s its time zone %s", self.id, zone)
 
     async def clear(self, request_id: str) -> bool:
         if self.closed:
