@@ -35,7 +35,8 @@ INSTRUCTIONS = (
     'for something to remember, "Got it, I\'ll remember your locker is 281.", '
     "then call the "
     "tool, and don't repeat that sentence in your answer. That sentence never "
-    "says something was sent, bought, saved or finished. Don't say later progress "
+    "says something was sent, bought, saved or finished, and never promises to "
+    "send, buy, post or pay. Don't say later progress "
     "updates or your private reasoning. For work that will "
     "take more than about a minute, like research, browsing several pages, or "
     "coding, call the slate-device start_background_task tool with the turn's "
