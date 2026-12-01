@@ -27,6 +27,7 @@
 #endif
 
 static std::atomic<bool> speaker_test_running{false};
+static constexpr size_t PREROLL_FRAMES = 15;
 
 static void finish_shutdown() {
   static bool requested = false;
@@ -75,6 +76,31 @@ void loop() {
 }
 #else
 
+static std::atomic<bool> echo_running{false};
+
+static void play_echo_tones(void*) {
+  static const int16_t levels[] = {2000, 8000, 20000};
+  int16_t buffer[256];
+  vTaskDelay(pdMS_TO_TICKS(1000));
+  for (int16_t amplitude : levels) {
+    console_printf("slate.echo: tone %d starts at %lu ms\n", amplitude,
+                   static_cast<unsigned long>(millis()));
+    const int samples = SPEAKER_RATE / 2;
+    for (int i = 0; i < samples; i += 128) {
+      for (int j = 0; j < 128; ++j) {
+        int16_t sample = int16_t(sinf(2.0f * float(M_PI) * 1000.0f * float(i + j) / SPEAKER_RATE) * amplitude);
+        buffer[j * 2] = sample;
+        buffer[j * 2 + 1] = sample;
+      }
+      speaker_write(reinterpret_cast<const uint8_t*>(buffer), sizeof(buffer));
+    }
+    vTaskDelay(pdMS_TO_TICKS(1000));
+  }
+  console_line("slate.echo: done");
+  echo_running.store(false);
+  vTaskDelete(nullptr);
+}
+
 static void play_speaker_test(void*) {
   speaker_test();
   speaker_test_running.store(false);
@@ -113,7 +139,7 @@ void setup() {
   pinMode(CONSOLE_BOOT, INPUT_PULLUP);
 #endif
 #ifdef SLATE_TFT
-  console_line("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, y or n to answer an approval, z to clear the display, b for TFT color bars, k for the next TFT SPI clock, u to turn the TFT upside down, v to send the screen as an image"
+  console_line("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, e to measure speaker echo at the mic, p/h/j/d for button press/hold/release/double, c to toggle a live call, y or n to answer an approval, z to clear the display, b for TFT color bars, k for the next TFT SPI clock, u to turn the TFT upside down, v to send the screen as an image"
 #ifdef SLATE_WAKE
                ", w to toggle the wake word, q to toggle wake word test mode"
 #endif
@@ -121,44 +147,59 @@ void setup() {
 #else
   console_printf("slate.boot: OLED on CLK=%d MOSI=%d CS=%d DC=%d RESET=%d at %u Hz\n",
                 OLED_CLK, OLED_DATA, OLED_CS, OLED_DC, OLED_RESET, OLED_SPI_HZ);
-  console_line("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, y or n to answer an approval, z to clear the display");
+  console_line("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, e to measure speaker echo at the mic, p/h/j/d for button press/hold/release/double, c to toggle a live call, y or n to answer an approval, z to clear the display");
 #endif
   console_line("slate.state: 0");
 }
 
-#ifdef SLATE_BOARD_S3
-static void read_boot_button() {
-  static bool armed = false, pressed = false, raw = false, answered = false, pending = false;
-  static uint32_t changed_at = 0, pressed_at = 0;
-  uint32_t now = millis();
-  bool level = digitalRead(CONSOLE_BOOT) == LOW;
-  if (level != raw) {
-    raw = level;
-    changed_at = now;
-  }
-  if (now - changed_at < 30) return;
-  if (!armed) {
-    armed = !raw;
-    pressed = raw;
-    return;
-  }
-  if (raw != pressed) {
-    pressed = raw;
-    if (pressed) {
-      pressed_at = now;
-      answered = false;
-      pending = cloud_approval_pending();
-    } else if (pending && !answered && cloud_approval_pending()) {
-      cloud_answer_approval(false);
-    }
-  }
-  if (pressed && pending && !answered && now - pressed_at >= 1000 &&
-      cloud_approval_pending()) {
-    answered = true;
-    cloud_answer_approval(true);
-  }
+#ifdef SLATE_PCB
+static bool status_led(TurnState state, uint32_t now) {
+  if (state == TurnState::MUTED) return true;
+  if (state == TurnState::LISTENING || state == TurnState::LIVE) return (now / 100) % 2;
+  if (state == TurnState::FOLLOW_UP) return (now / 250) % 2;
+  return now % 2000 < 80;
 }
 #endif
+
+static void read_buttons() {
+  uint32_t now = millis();
+  TurnEvent event;
+#ifdef SLATE_BOARD_S3
+  static ButtonGesture boot;
+  static bool setup_fired = false;
+  if (boot.step(digitalRead(CONSOLE_BOOT) == LOW, now, event)) {
+    console_printf("slate.button: boot %s\n", turn_event_name(event));
+    if (!(setup_fired && event == TurnEvent::RELEASE)) slate_event(event);
+  }
+  if (!boot.down()) setup_fired = false;
+  if (boot.down() && !setup_fired && boot.held_ms(now) >= SETUP_HOLD_MS && !slate_turn_heard() &&
+      !cloud_approval_pending()) {
+    setup_fired = true;
+    console_line("slate.button: boot held 5 s without speech; reopening setup");
+    slate_event(TurnEvent::RELEASE);
+    cloud_provision("setup");
+  }
+#endif
+#if POWER_ENABLED
+  static ButtonGesture power;
+  static uint32_t countdown_second = 0;
+  if (power.step(power_button_down(), now, event)) {
+    console_printf("slate.button: power %s\n", turn_event_name(event));
+    slate_event(event);
+  }
+  uint32_t held = power.held_ms(now);
+  bool counting = power.down() && held >= POWER_COUNTDOWN_MS && !slate_turn_heard() &&
+                  !cloud_approval_pending();
+  if (!counting) {
+    countdown_second = 0;
+  } else if (held / 1000 != countdown_second) {
+    countdown_second = held / 1000;
+    console_printf("slate.power: turning off in %lu s unless released\n",
+                   static_cast<unsigned long>((POWER_OFF_HOLD_MS - held + 999) / 1000));
+    display_set_hint(DisplayHint::POWER_OFF);
+  }
+#endif
+}
 
 #ifdef SLATE_DISPLAY_FIXTURES
 static void show_fixture(const char* text) {
@@ -208,6 +249,7 @@ static void send_audio(const int16_t* samples, size_t count) {
 
 void loop() {
   power_set_approval(cloud_approval_pending());
+  power_set_talking(slate_turn_state() == TurnState::LISTENING && slate_turn_heard());
   bool shutting_down = power_update();
   static SlateState reported_state = IDLE;
   static bool streaming = false;
@@ -280,6 +322,22 @@ void loop() {
         speaker_test_running.store(false);
         console_line("slate.speaker: could not start test");
       }
+    } else if (key == 'e' && slate_get_state() == IDLE && !echo_running.exchange(true)) {
+      mic_set_state(SLATE_LISTEN);
+      if (xTaskCreate(play_echo_tones, "echo-test", 4096, nullptr, 5, nullptr) != pdPASS) {
+        echo_running.store(false);
+        mic_set_state(IDLE);
+        console_line("slate.echo: could not start");
+      } else {
+        console_line("slate.echo: measuring how loud the speaker is at the mic");
+      }
+    } else if (key == 'p' || key == 'h' || key == 'j' || key == 'd') {
+      TurnEvent event = key == 'p'   ? TurnEvent::PRESS
+                        : key == 'h' ? TurnEvent::HOLD
+                        : key == 'j' ? TurnEvent::RELEASE
+                                     : TurnEvent::DOUBLE;
+      console_printf("slate.button: serial %s\n", turn_event_name(event));
+      slate_event(event);
     } else if (key == 'c') {
       cloud_toggle_live();
     } else if (key == 'y' || key == 'n') {
@@ -308,23 +366,56 @@ void loop() {
 #ifdef SLATE_TFT
   report_device();
 #endif
-  PowerPress press = power_take_press();
-  if (press != PowerPress::NONE && cloud_approval_pending()) {
-    cloud_answer_approval(press == PowerPress::HOLD);
+  power_take_press();
+  read_buttons();
+  static bool echo_was_running = false;
+  if (echo_running.load()) {
+    echo_was_running = true;
+    int16_t samples[MIC_FRAME_SAMPLES];
+    size_t count;
+    while ((count = mic_read(samples, MIC_FRAME_SAMPLES)) > 0) {
+      console_printf("slate.echo: t=%lu level_db=%.1f playing=%d\n",
+                     static_cast<unsigned long>(millis()), turn_level_db(samples, count),
+                     int(speaker_playing()));
+    }
+  } else if (echo_was_running) {
+    echo_was_running = false;
+    mic_set_state(slate_get_state());
   }
-#ifdef SLATE_BOARD_S3
-  read_boot_button();
-#endif
   SlateState state = slate_get_state();
   if (state != reported_state) {
     console_printf("slate.state: %u\n", static_cast<unsigned>(state));
     reported_state = state;
   }
-  if ((cloud_live() && state != SLATE_MUTE) || state == SLATE_LISTEN ||
+  static int16_t preroll[PREROLL_FRAMES][MIC_FRAME_SAMPLES];
+  static size_t preroll_count[PREROLL_FRAMES];
+  static size_t preroll_head, preroll_used;
+  if (slate_take_preroll()) {
+    size_t start = (preroll_head + PREROLL_FRAMES - preroll_used) % PREROLL_FRAMES;
+    for (size_t i = 0; i < preroll_used; ++i) {
+      size_t index = (start + i) % PREROLL_FRAMES;
+      cloud_audio(preroll[index], preroll_count[index]);
+    }
+    console_printf("slate.turn: sent %u ms of audio from before speech started\n",
+                   unsigned(preroll_used * MIC_FRAME_SAMPLES * 1000 / MIC_SAMPLE_HZ));
+    preroll_used = 0;
+  }
+  if (state != SLATE_FOLLOW) preroll_used = 0;
+  if ((cloud_live() && state != SLATE_MUTE) || state == SLATE_LISTEN || state == SLATE_FOLLOW ||
       (state == SLATE_TRANSCRIBE && cloud_recording())) {
     int16_t samples[MIC_FRAME_SAMPLES];
     size_t count;
     while ((count = mic_read(samples, MIC_FRAME_SAMPLES)) > 0) {
+      if (state == SLATE_LISTEN || state == SLATE_FOLLOW) {
+        slate_audio_level(turn_level_db(samples, count));
+      }
+      if (state == SLATE_FOLLOW) {
+        memcpy(preroll[preroll_head], samples, count * sizeof(int16_t));
+        preroll_count[preroll_head] = count;
+        preroll_head = (preroll_head + 1) % PREROLL_FRAMES;
+        if (preroll_used < PREROLL_FRAMES) ++preroll_used;
+        continue;
+      }
       if (streaming) send_audio(samples, count);
       cloud_audio(samples, count);
       for (size_t i = 0; i < count; ++i) {
@@ -352,7 +443,7 @@ void loop() {
   }
   perf_stack(PerfTask::LOOP);
 #ifdef SLATE_PCB
-  digitalWrite(LED_STATUS, (millis() / 500) % 2 ? HIGH : LOW);
+  digitalWrite(LED_STATUS, status_led(slate_turn_state(), millis()) ? HIGH : LOW);
 #endif
   delay(20);
 }

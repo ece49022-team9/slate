@@ -38,7 +38,7 @@ MicChannel mic_channel() {
 
 void mic_set_state(SlateState state) {
   xSemaphoreTake(lock, portMAX_DELAY);
-  bool next = state == SLATE_LISTEN;
+  bool next = state == SLATE_LISTEN || state == SLATE_FOLLOW;
   if ((next && !listening) || (!next && state != SLATE_TRANSCRIBE)) {
     xStreamBufferReset(buffer);
     previous_input = 0;

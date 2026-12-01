@@ -39,6 +39,8 @@
 struct CloudEvent {
   SlateState state;
   bool toggle_live;
+  bool stop_speech;
+  bool hang_up;
   uint8_t answer;
   uint16_t bytes;
   uint8_t audio[MIC_FRAME_SAMPLES * sizeof(int16_t)];
@@ -126,10 +128,11 @@ static String turn_id;
 static std::atomic<bool> live{false};
 static std::atomic<bool> provisioned{false};
 static unsigned long retry_ms = 1000;
-static unsigned long finish_at, error_at, turn_heard_at, end_at;
+static unsigned long finish_at, turn_heard_at, end_at;
 static size_t reply_bytes;
 static constexpr unsigned long TURN_SILENCE_MS = 120000;
 static constexpr unsigned long END_TAIL_MS = 50;
+static constexpr unsigned long RELEASE_TAIL_MS = 250;
 static constexpr unsigned long DRAIN_LIMIT_MS = 10000;
 static constexpr size_t DELIVERY_ID_MAX = 64;
 static constexpr size_t PLAYED_MEMORY = 16;
@@ -428,6 +431,7 @@ static void close_approval(const char* why) {
   approval.pending = false;
   approval_open.store(false);
   display_set_approval(false);
+  slate_event(TurnEvent::APPROVAL_CLOSED);
 }
 
 static void open_approval(JsonDocument& document) {
@@ -443,6 +447,7 @@ static void open_approval(JsonDocument& document) {
   approval = next;
   approval_open.store(true);
   display_set_approval(true);
+  slate_event(TurnEvent::APPROVAL_OPENED);
   char shown[SCREEN_TEXT_MAX + 1] = {};
   device_screen_detail(document["command"] | "", shown, sizeof(shown));
   if (*shown) display_set_text(shown);
@@ -492,7 +497,7 @@ static void begin_turn() {
   char id[17];
   snprintf(id, sizeof(id), "%08lx%08lx", static_cast<unsigned long>(esp_random()),
            static_cast<unsigned long>(esp_random()));
-  finish_at = error_at = end_at = 0;
+  finish_at = end_at = 0;
   reply_bytes = 0;
   close_approval("superseded by a new turn");
   flush_speech();
@@ -501,7 +506,13 @@ static void begin_turn() {
   active_turn = recording = true;
   replying = text_shown = false;
   turn_heard_at = millis();
-  send_turn("start");
+  JsonDocument start;
+  start["type"] = "start";
+  start["turn_id"] = turn_id;
+  static const char* const origins[] = {"", "wake", "button", "follow_up"};
+  TurnOrigin origin = slate_turn_origin();
+  if (origin != TurnOrigin::NONE) start["origin"] = origins[uint8_t(origin)];
+  send_json(start);
 }
 
 static void drop_turn() {
@@ -518,8 +529,7 @@ static void finish_reply() {
   seal_delivery();
   repeating = false;
   drop_turn();
-  slate_request_state_from(SLATE_RESPOND, IDLE);
-  slate_request_state_from(SLATE_TRANSCRIBE, IDLE);
+  slate_event(TurnEvent::REPLY_DONE);
 }
 
 #ifdef SLATE_TFT
@@ -589,6 +599,33 @@ static void show_tool(JsonDocument& document) {
 }
 #endif
 
+static void receive_settings(JsonDocument& document) {
+  JsonVariantConst volume = document["volume"];
+  if (volume.is<int>() && volume.as<int>() >= 0 && volume.as<int>() <= 100) {
+    speaker_set_volume(uint8_t(volume.as<int>()));
+    console_printf("slate.speaker: volume %d%%\n", volume.as<int>());
+  }
+  if ((document["mute"] | false) == true) {
+    console_line("slate.mute: muted from the cloud; only the device can unmute");
+    slate_event(TurnEvent::REMOTE_MUTE);
+  }
+}
+
+static int reported_state = -1;
+
+static void report_state(SlateState state) {
+  int& reported = reported_state;
+  bool resting = state == IDLE || state == SLATE_MUTE;
+  int value = resting ? (state == SLATE_MUTE ? 2 : 1) : 0;
+  if (!connected || value == reported) return;
+  reported = value;
+  JsonDocument document;
+  document["type"] = "device_state";
+  document["resting"] = resting;
+  document["muted"] = state == SLATE_MUTE;
+  send_json(document);
+}
+
 static void receive_text(uint8_t* payload, size_t length) {
   if (length > 8192) {
     console_line("slate.cloud.error: text frame too large");
@@ -634,7 +671,7 @@ static void receive_text(uint8_t* payload, size_t length) {
       const char* error = document["error"] | "";
       if (*error) line += " error=" + String(error);
       console_line(line);
-      if (live.exchange(false)) slate_request_remote_state(IDLE);
+      if (live.exchange(false)) slate_event(TurnEvent::LIVE_ENDED);
     }
     return;
   }
@@ -652,6 +689,27 @@ static void receive_text(uint8_t* payload, size_t length) {
   }
   const char* incoming_turn = document["turn_id"] | "";
   if (!strcmp(type, "turn")) return;
+  if (!strcmp(type, "settings")) {
+    receive_settings(document);
+    return;
+  }
+  if (!strcmp(type, "tasks")) {
+    int running = document["running"] | -1;
+    if (running >= 0 && running <= 99) {
+      display_set_background(uint8_t(running));
+      console_printf("slate.tasks: %d running in the background\n", running);
+    }
+    return;
+  }
+  if (!strcmp(type, "endpoint")) {
+    const char* hint = document["state"] | "";
+    if (active_turn && recording && turn_id == incoming_turn &&
+        (!strcmp(hint, "done") || !strcmp(hint, "pending"))) {
+      console_printf("slate.endpoint: %s\n", hint);
+      slate_event(!strcmp(hint, "done") ? TurnEvent::HINT_DONE : TurnEvent::HINT_PENDING);
+    }
+    return;
+  }
 #ifdef SLATE_TFT
   if (!strcmp(type, "glance")) {
     receive_glance(document, length);
@@ -661,7 +719,8 @@ static void receive_text(uint8_t* payload, size_t length) {
   bool announcement = (document["announcement"] | false) || (document["replay"] | false);
   bool global_error = !strcmp(type, "error") && !incoming_turn[0];
   SlateState now = slate_get_state();
-  if (announcement && !active_turn && !live.load() && (now == IDLE || now == SLATE_MUTE) &&
+  if (announcement && !active_turn && !live.load() &&
+      (now == IDLE || now == SLATE_MUTE || now == SLATE_FOLLOW) &&
       incoming_turn[0]) {
     active_turn = true;
     turn_id = incoming_turn;
@@ -693,10 +752,16 @@ static void receive_text(uint8_t* payload, size_t length) {
     active_turn = true;
     if (!repeating) {
       replying = true;
-      slate_request_remote_state(SLATE_RESPOND);
+      slate_event(TurnEvent::REPLY_AUDIO);
     }
     if (document["final"] | false) {
       console_printf("slate.reply: %s\n", document["text"] | "");
+      if (document["expects_reply"] | false) slate_event(TurnEvent::EXPECTS_REPLY);
+      if ((document["mute"] | false) == true) slate_event(TurnEvent::REMOTE_MUTE);
+      JsonVariantConst volume = document["volume"];
+      if (volume.is<int>() && volume.as<int>() >= 0 && volume.as<int>() <= 100) {
+        speaker_set_volume(uint8_t(volume.as<int>()));
+      }
       if (!repeating) show_detail(document);
       finish_at = millis() + 1000;
     }
@@ -714,14 +779,13 @@ static void receive_text(uint8_t* payload, size_t length) {
       latch_outcome(TurnOutcome::UNSUCCESSFUL, turn_id.c_str(), "error");
     }
     drop_turn();
-    slate_request_remote_state(SLATE_ERROR);
-    error_at = millis() + 1000;
+    slate_event(TurnEvent::FAILED);
   } else if (!strcmp(type, "cancelled")) {
     const char* message = document["message"] | "";
     if (*message) console_printf("slate.cloud: cancelled %s\n", message);
     drop_turn();
     flush_speech();
-    slate_request_remote_state(IDLE);
+    slate_event(TurnEvent::CANCELLED);
   }
 }
 
@@ -748,7 +812,9 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     hello["codec"] = "opus";
 #endif
     send_json(hello);
-    if (slate_get_state() == SLATE_LISTEN) begin_turn();
+    reported_state = -1;
+    report_state(slate_get_state());
+    if (slate_get_state() == SLATE_LISTEN && !live.load()) begin_turn();
   } else if (type == WStype_DISCONNECTED) {
     ready.store(false);
     bool interrupted = active_turn || live.load();
@@ -760,7 +826,7 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     console_printf("slate.cloud: disconnected %.*s\n", int(length), payload ? reinterpret_cast<char*>(payload) : "");
     socket.setReconnectInterval(retry_ms);
     retry_ms = min(retry_ms * 2, 30000UL);
-    if (interrupted) slate_request_remote_state(IDLE);
+    if (interrupted) console_line("slate.cloud: the turn was interrupted by the lost link");
   } else if (type == WStype_TEXT) {
     receive_text(payload, length);
   } else if (type == WStype_BIN) {
@@ -1491,28 +1557,47 @@ static void cloud_task(void* starter) {
     }
     while (xQueueReceive(events, &event, 0) == pdTRUE) {
       if (!connected) continue;
+      if (!event.bytes && !event.answer && !event.toggle_live && !event.stop_speech &&
+          !event.hang_up) {
+        report_state(event.state);
+      }
       if (event.answer) {
         answer_approval(event.answer == 1);
+      } else if (event.stop_speech) {
+        if (active_turn) {
+          send_turn("cancel");
+          drop_turn();
+        }
+        flush_speech();
+        console_line("slate.speaker: stopped by the button");
+      } else if (event.hang_up) {
+        if (live.exchange(false)) {
+          flush_speech();
+          send_type("hangup");
+          console_line("slate.live: hangup");
+        }
       } else if (event.toggle_live) {
         flush_speech();
         if (live.exchange(!live.load())) {
           send_type("hangup");
-          slate_request_state(IDLE);
+          slate_event(TurnEvent::LIVE_ENDED);
           console_line("slate.live: hangup");
+        } else if (slate_get_state() == SLATE_MUTE) {
+          live.store(false);
+          console_line("slate.live: muted; no call");
         } else {
           if (active_turn) send_turn("cancel");
           drop_turn();
-          error_at = 0;
-          slate_request_state_unless_muted(SLATE_LISTEN);
+          slate_event(TurnEvent::LIVE_STARTED);
           send_type("live");
           console_line("slate.live: requested");
         }
       } else if (live.load() && !event.bytes) {
-        if (event.state == IDLE) {
+        if (event.state == IDLE || event.state == SLATE_MUTE) {
           flush_speech();
           send_type("hangup");
           live.store(false);
-          slate_request_state(IDLE);
+          slate_event(TurnEvent::LIVE_ENDED);
           console_line("slate.live: hangup");
         }
       } else if (event.bytes) {
@@ -1527,10 +1612,10 @@ static void cloud_task(void* starter) {
       } else if (event.state == SLATE_LISTEN) {
         begin_turn();
       } else if (event.state == SLATE_TRANSCRIBE && recording) {
-        end_at = millis() + END_TAIL_MS;
+        end_at = millis() + (slate_take_release_tail() ? RELEASE_TAIL_MS : END_TAIL_MS);
       } else if (event.state == SLATE_TRANSCRIBE && !active_turn) {
         console_line("slate.cloud: no recording to send");
-        slate_request_state_from(SLATE_TRANSCRIBE, IDLE);
+        slate_event(TurnEvent::CANCELLED);
       } else if ((event.state == IDLE || (event.state == SLATE_MUTE && recording)) &&
                  active_turn) {
         send_turn("cancel");
@@ -1552,7 +1637,7 @@ static void cloud_task(void* starter) {
       send_turn("cancel");
       drop_turn();
       flush_speech();
-      slate_request_state_from(state, IDLE);
+      slate_event(TurnEvent::FAILED);
     }
     if (finish_at && int32_t(millis() - finish_at) >= 0 &&
         (!speaker_playing() || millis() - finish_at >= DRAIN_LIMIT_MS)) {
@@ -1566,9 +1651,11 @@ static void cloud_task(void* starter) {
     display_set_link(!network_up.load() ? LinkStatus::NO_WIFI
                      : ready.load()     ? LinkStatus::ONLINE
                                         : LinkStatus::NO_CLOUD);
-    if (error_at && int32_t(millis() - error_at) >= 0) {
-      error_at = 0;
-      slate_request_state_from(SLATE_ERROR, IDLE);
+    static int reported_online = -1;
+    int online = !provisioned.load() || ready.load();
+    if (online != reported_online) {
+      reported_online = online;
+      slate_event(online ? TurnEvent::LINK_UP : TurnEvent::LINK_DOWN);
     }
     perf_stack(PerfTask::CLOUD);
     vTaskDelay(pdMS_TO_TICKS(10));
@@ -1678,7 +1765,7 @@ void cloud_state(SlateState state) {
   if (!ready.load()) {
     if (state == SLATE_TRANSCRIBE && provisioned.load()) {
       console_line("slate.cloud: offline; recording not sent");
-      slate_request_state_from(SLATE_TRANSCRIBE, IDLE);
+      slate_event(TurnEvent::FAILED);
     }
     return;
   }
@@ -1708,6 +1795,20 @@ void cloud_answer_approval(bool approve) {
   CloudEvent event = {};
   event.answer = approve ? 1 : 2;
   if (xQueueSend(events, &event, 0) != pdTRUE) console_line("slate.approval: queue full");
+}
+
+void cloud_stop_speech() {
+  if (!events) return;
+  CloudEvent event = {};
+  event.stop_speech = true;
+  if (xQueueSend(events, &event, 0) != pdTRUE) console_line("slate.speaker: stop queue full");
+}
+
+void cloud_hang_up() {
+  if (!events) return;
+  CloudEvent event = {};
+  event.hang_up = true;
+  if (xQueueSend(events, &event, 0) != pdTRUE) console_line("slate.live: control queue full");
 }
 
 void cloud_toggle_live() {
