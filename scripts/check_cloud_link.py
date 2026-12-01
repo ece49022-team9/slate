@@ -10,6 +10,7 @@ from slate.breadboard import breadboard, build_image, tone
 from slate.display import mic_slot_pcm
 from slate.link import Link
 from websockets.asyncio.server import serve
+from websockets.exceptions import ConnectionClosed
 
 TOKEN = "slate-offline-fixture"
 REPLY_TONE = tone(1000, 8000, 0.25, 16000)
@@ -117,6 +118,75 @@ def audible(pcm: bytes) -> bool:
     return any(struct.unpack(f"<{len(pcm) // 2}h", pcm[: len(pcm) // 2 * 2]))
 
 
+SILENT_LINE = "slate.cloud: no frame from the service"
+
+
+async def drain(socket) -> None:
+    try:
+        async for _ in socket:
+            pass
+    except ConnectionClosed:
+        pass
+
+
+async def silent_service(bench, socket, sockets: asyncio.Queue):
+    await bench.sleep(20)
+    assert not any(SILENT_LINE in entry for entry in bench.link.lines), (
+        "a service that never sent a turnless keepalive was dropped"
+    )
+    print("slate.cloud.check: 20 s without keepalive or frames kept the link")
+    for _ in range(5):
+        await socket.send(json.dumps({"type": "keepalive"}))
+        await bench.sleep(5)
+    assert not any(SILENT_LINE in entry for entry in bench.link.lines), (
+        "a service sending keepalives every 5 s was dropped"
+    )
+    print("slate.cloud.check: keepalives every 5 s for 25 s kept the link")
+    await socket.send(json.dumps({"type": "keepalive"}))
+    silent_at = bench.now
+    print(await bench.link.wait_for(SILENT_LINE, 25))
+    noticed = (bench.now - silent_at) / 1e9
+    async with asyncio.timeout(30):
+        socket = await sockets.get()
+    await receive(socket, "hello")
+    back = (bench.now - silent_at) / 1e9
+    assert 15 <= noticed < 17, noticed
+    assert back < 20, back
+    print(
+        f"slate.cloud.check: idle service silent; board noticed after {noticed:.2f} s "
+        f"and reconnected after {back:.2f} s"
+    )
+    await socket.send(json.dumps({"type": "keepalive"}))
+    await bench.sleep(0.2)
+    bench.link.type("1")
+    cut = (await receive(socket, "start"))["turn_id"]
+    await socket.send(json.dumps({"type": "turn", "turn_id": cut}))
+    await socket.send(json.dumps({"type": "keepalive", "turn_id": cut}))
+    silent_at = bench.now
+    reader = asyncio.create_task(drain(socket))
+    print(await bench.link.wait_for(SILENT_LINE, 25))
+    noticed = (bench.now - silent_at) / 1e9
+    print(await line(bench.link, f"slate.outcome: interrupted {cut} cloud link lost"))
+    await line(bench.link, "slate.state: 0")
+    async with asyncio.timeout(30):
+        socket = await sockets.get()
+    await receive(socket, "hello")
+    back = (bench.now - silent_at) / 1e9
+    async with asyncio.timeout(10):
+        await reader
+    assert 15 <= noticed < 17, noticed
+    assert back < 20, back
+    await bench.sleep(0.1)
+    await shows(bench, 0, set())
+    await shows(bench, 1, {0xFD20})
+    assert not any("ignored keepalive" in entry for entry in bench.link.lines)
+    print(
+        f"slate.cloud.check: service silent mid-turn; board noticed after "
+        f"{noticed:.2f} s, latched {cut} interrupted, reconnected after {back:.2f} s"
+    )
+    return socket
+
+
 async def offline(realtime: bool) -> None:
     sockets: asyncio.Queue = asyncio.Queue()
     release = asyncio.Event()
@@ -140,6 +210,7 @@ async def offline(realtime: bool) -> None:
                         "rate": 16000,
                         "speaker_rate": 16000,
                         "speaker_buffer_ms": 256,
+                        "keepalive": True,
                     }
                     print(await line(bench.link, "slate.net: up"))
                     print(await line(bench.link, "slate.cloud: connected"))
@@ -746,6 +817,7 @@ async def offline(realtime: bool) -> None:
                     await line(bench.link, "slate.outcome: unsuccessful replay-2")
                     await bench.sleep(0.1)
                     await shows(bench, 1, {0xF800})
+                    socket = await silent_service(bench, socket, sockets)
                     assert not any(TOKEN in entry for entry in bench.link.lines)
                     print(
                         f"slate.cloud.check: realtime={realtime} hello, bearer, "
@@ -753,7 +825,8 @@ async def offline(realtime: bool) -> None:
                         "pixels, nonzero mic PCM, start/end, reply speech on the I2S "
                         "speaker, played receipts, the repeat filter, outcomes, the "
                         "reply detail, interruption on link loss, mute in a live call, "
-                        "cancellation, live call and live reply speech passed"
+                        "cancellation, live call and live reply speech, and "
+                        "reconnecting after a silent service passed"
                     )
                 finally:
                     release.set()

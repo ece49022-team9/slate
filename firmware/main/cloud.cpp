@@ -171,6 +171,9 @@ static unsigned long retry_ms = 1000;
 static unsigned long finish_at, error_at, turn_heard_at, end_at;
 static size_t reply_bytes;
 static constexpr unsigned long TURN_SILENCE_MS = 120000;
+static constexpr uint32_t LINK_SILENCE_MS = 15000;
+static uint32_t service_heard_at;
+static bool link_keepalive_heard;
 static constexpr unsigned long END_TAIL_MS = 50;
 static constexpr unsigned long DRAIN_LIMIT_MS = 10000;
 static constexpr size_t DELIVERY_ID_MAX = 64;
@@ -642,6 +645,12 @@ static void receive_text(uint8_t* payload, size_t length) {
     return;
   }
   const char* type = document["type"] | "";
+  if (!strcmp(type, "keepalive")) {
+    const char* keepalive_turn = document["turn_id"] | "";
+    if (!*keepalive_turn) link_keepalive_heard = true;
+    else if (active_turn && turn_id == keepalive_turn) turn_heard_at = millis();
+    return;
+  }
   if (!strcmp(type, "setup")) {
     console_line("slate.cloud: the service asked to open setup");
     setup_requested = true;
@@ -791,6 +800,8 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     revoked_heard = false;
     retry_ms = 1000;
     socket.setReconnectInterval(retry_ms);
+    service_heard_at = millis();
+    link_keepalive_heard = false;
     console_line("slate.cloud: connected");
     JsonDocument hello;
     hello["type"] = "hello";
@@ -798,6 +809,7 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     hello["rate"] = MIC_SAMPLE_HZ;
     hello["speaker_rate"] = SPEAKER_RATE;
     hello["speaker_buffer_ms"] = speaker_buffer_ms();
+    hello["keepalive"] = true;
 #ifdef SLATE_BOARD_S3
     hello["codec"] = "opus";
 #endif
@@ -821,8 +833,10 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     retry_ms = min(retry_ms * 2, 30000UL);
     if (interrupted) slate_request_remote_state(IDLE);
   } else if (type == WStype_TEXT) {
+    service_heard_at = millis();
     receive_text(payload, length);
   } else if (type == WStype_BIN) {
+    service_heard_at = millis();
     if (live.load()) {
       note_reply_audio();
       speaker_play(payload, length);
@@ -2125,6 +2139,12 @@ static void cloud_task(void* starter) {
       recording = false;
       turn_heard_at = millis();
       send_turn("end");
+    }
+    if (connected && link_keepalive_heard && millis() - service_heard_at >= LINK_SILENCE_MS) {
+      console_printf("slate.cloud: no frame from the service for %lu s; reconnecting\n",
+                     static_cast<unsigned long>((millis() - service_heard_at) / 1000));
+      link_keepalive_heard = false;
+      socket.disconnect();
     }
     SlateState state = slate_get_state();
     if (connected && active_turn && !live.load() &&
