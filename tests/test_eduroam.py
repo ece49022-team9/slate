@@ -80,6 +80,12 @@ class DirectoryTests(unittest.TestCase):
         self.assertTrue(result["supported"])
         self.assertEqual(asyncio.run(found.search("")), [])
 
+    def test_a_profile_without_a_server_name_is_not_supported(self):
+        found, _ = directory(
+            EAP_CONFIG.replace(b"<ServerID>eduroam.pnc.edu</ServerID>", b"")
+        )
+        self.assertFalse(asyncio.run(found.settings("1180"))["supported"])
+
     def test_unsupported_methods_and_outages_say_so(self):
         found, _ = directory(TTLS_ONLY)
         result = asyncio.run(found.settings("1180"))

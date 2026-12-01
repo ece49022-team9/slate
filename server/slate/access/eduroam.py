@@ -154,7 +154,11 @@ class Directory:
                 profile=str(profile["id"]),
             )
             settings = profile_settings(document.content)
-            if settings is not None:
+            if (
+                settings is not None
+                and settings["ca_pem"]
+                and settings["server_domain"]
+            ):
                 logger.info(
                     "slate.eduroam: profile %s of %s fits Slate",
                     profile["id"],
