@@ -1,0 +1,185 @@
+{
+  "app": "slate-viz-exp",
+  "at": "2026-12-01T20:04:58+00:00",
+  "turns": [
+    {
+      "request": "How's Apple stock doing this week?",
+      "transcript": "How's Apple stock doing this week?",
+      "tools": [
+        "mcp__slate_device__show_stock"
+      ],
+      "reply": "Apple is at $351.25, down about 0.4% over the past week. It\u2019s traded between roughly $346 and $359, with the market still open.",
+      "cards": [
+        "chart"
+      ],
+      "valid": true,
+      "seconds_after_end": {
+        "first_card": 5.02,
+        "first_audio": 12.59
+      },
+      "screen": "/tmp/g2/probe2/screen-00.png",
+      "card": {
+        "label": "AAPL, past week",
+        "icon": "show_chart",
+        "value": "$351.25",
+        "change": "-0.4%",
+        "tone": "down",
+        "style": "area",
+        "series": [
+          {
+            "points": [
+              500,
+              421,
+              379,
+              431,
+              402,
+              518,
+              557,
+              539,
+              461,
+              502,
+              455,
+              451,
+              603,
+              361,
+              88,
+              69,
+              201,
+              279,
+              416,
+              528,
+              644,
+              633,
+              685,
+              638,
+              613,
+              685,
+              713,
+              881,
+              931,
+              783,
+              854,
+              853,
+              900,
+              903,
+              765,
+              731,
+              670,
+              588,
+              494,
+              540,
+              646,
+              665,
+              661,
+              669,
+              642,
+              728,
+              484,
+              356,
+              338,
+              397,
+              380,
+              371,
+              377,
+              338,
+              322,
+              357,
+              397,
+              409,
+              409,
+              409
+            ]
+          }
+        ],
+        "y": [
+          {
+            "at": 327,
+            "text": "350"
+          }
+        ],
+        "x": [
+          {
+            "at": 0,
+            "text": "Tue"
+          },
+          {
+            "at": 220,
+            "text": "Wed"
+          },
+          {
+            "at": 441,
+            "text": "Fri"
+          },
+          {
+            "at": 576,
+            "text": "Mon"
+          },
+          {
+            "at": 797,
+            "text": "Tue"
+          }
+        ],
+        "source": "Yahoo Finance, 3:04 PM EST"
+      }
+    },
+    {
+      "request": "What's the score of the Arsenal game?",
+      "transcript": "What's the score of the Arsenal game?",
+      "tools": [
+        "mcp__slate_device__show_score"
+      ],
+      "reply": "Arsenal drew 2\u20132 with Manchester City in their latest match on November 29. Timber scored Arsenal\u2019s equalizer in the 83rd minute.",
+      "cards": [
+        "score"
+      ],
+      "valid": true,
+      "seconds_after_end": {
+        "first_card": 5.26,
+        "first_audio": 8.35
+      },
+      "screen": "/tmp/g2/probe2/screen-01.png",
+      "card": {
+        "league": "Premier League",
+        "icon": "sports_soccer",
+        "status": "FT",
+        "live": false,
+        "home": {
+          "name": "Arsenal",
+          "abbr": "ARS",
+          "score": 2,
+          "color": "E20520"
+        },
+        "away": {
+          "name": "Man City",
+          "abbr": "MNC",
+          "score": 2,
+          "color": "99C5EA"
+        },
+        "events": [
+          {
+            "side": "away",
+            "text": "Haaland 34'",
+            "kind": "goal"
+          },
+          {
+            "side": "home",
+            "text": "Havertz 40'",
+            "kind": "goal"
+          },
+          {
+            "side": "away",
+            "text": "Fernandez 48'",
+            "kind": "goal"
+          },
+          {
+            "side": "home",
+            "text": "Timber 83'",
+            "kind": "goal"
+          }
+        ],
+        "note": "Emirates Stadium",
+        "source": "ESPN, 3:04 PM EST"
+      }
+    }
+  ]
+}

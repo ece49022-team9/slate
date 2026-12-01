@@ -1,0 +1,899 @@
+{
+  "app": "slate-viz-exp",
+  "at": "2026-12-01T20:20:06+00:00",
+  "turns": [
+    {
+      "request": "How's Apple stock doing this week?",
+      "transcript": "How's Apple stock doing this week?",
+      "tools": [
+        "mcp__slate_device__show_stock"
+      ],
+      "reply": "Apple is down about 0.45% this week, trading at $351.02 as of 3:14 p.m. Eastern. It\u2019s ranged from about $346 to $359 over the week.",
+      "cards": [
+        "chart"
+      ],
+      "valid": true,
+      "seconds_after_end": {
+        "first_card": 6.06,
+        "first_audio": 9.51
+      },
+      "screen": "/tmp/g2/probe4/screen-00.png",
+      "card": {
+        "label": "AAPL, past week",
+        "icon": "show_chart",
+        "value": "$351.02",
+        "change": "-0.5%",
+        "tone": "down",
+        "style": "area",
+        "series": [
+          {
+            "points": [
+              500,
+              421,
+              379,
+              431,
+              402,
+              518,
+              557,
+              539,
+              461,
+              502,
+              455,
+              451,
+              603,
+              361,
+              88,
+              69,
+              201,
+              279,
+              416,
+              528,
+              644,
+              633,
+              685,
+              638,
+              613,
+              685,
+              713,
+              881,
+              931,
+              783,
+              854,
+              853,
+              900,
+              903,
+              765,
+              731,
+              670,
+              588,
+              494,
+              540,
+              646,
+              665,
+              661,
+              669,
+              642,
+              728,
+              484,
+              356,
+              338,
+              397,
+              380,
+              371,
+              377,
+              338,
+              322,
+              357,
+              397,
+              409,
+              396,
+              395
+            ]
+          }
+        ],
+        "y": [
+          {
+            "at": 327,
+            "text": "350"
+          },
+          {
+            "at": 656,
+            "text": "355"
+          }
+        ],
+        "x": [
+          {
+            "at": 0,
+            "text": "Tue"
+          },
+          {
+            "at": 220,
+            "text": "Wed"
+          },
+          {
+            "at": 441,
+            "text": "Fri"
+          },
+          {
+            "at": 576,
+            "text": "Mon"
+          },
+          {
+            "at": 797,
+            "text": "Tue"
+          }
+        ],
+        "source": "Yahoo Finance, 3:14 PM EST"
+      }
+    },
+    {
+      "request": "What's the score of the Arsenal game?",
+      "transcript": "What's the score of the Arsenal game?",
+      "tools": [
+        "mcp__slate_device__show_score"
+      ],
+      "reply": "Arsenal\u2019s latest game finished 2\u20132 against Manchester City on November 29. Jurrien Timber scored Arsenal\u2019s equalizer in the 83rd minute.",
+      "cards": [
+        "score"
+      ],
+      "valid": true,
+      "seconds_after_end": {
+        "first_card": 5.25,
+        "first_audio": 8.6
+      },
+      "screen": "/tmp/g2/probe4/screen-01.png",
+      "card": {
+        "league": "Premier League",
+        "icon": "sports_soccer",
+        "status": "FT",
+        "live": false,
+        "home": {
+          "name": "Arsenal",
+          "abbr": "ARS",
+          "score": 2,
+          "color": "E20520"
+        },
+        "away": {
+          "name": "Man City",
+          "abbr": "MNC",
+          "score": 2,
+          "color": "99C5EA"
+        },
+        "events": [
+          {
+            "side": "away",
+            "text": "Haaland 34'",
+            "kind": "goal"
+          },
+          {
+            "side": "home",
+            "text": "Havertz 40'",
+            "kind": "goal"
+          },
+          {
+            "side": "away",
+            "text": "Fernandez 48'",
+            "kind": "goal"
+          },
+          {
+            "side": "home",
+            "text": "Timber 83'",
+            "kind": "goal"
+          }
+        ],
+        "note": "Emirates Stadium",
+        "source": "ESPN, 3:15 PM EST"
+      }
+    },
+    {
+      "request": "Draw me a pixel art cat.",
+      "transcript": "draw me a pixel art cat?",
+      "tools": [
+        "mcp__slate_device__show_pixel_art",
+        "mcp__slate_device__report_outcome"
+      ],
+      "reply": "Here\u2019s your little golden pixel cat.",
+      "cards": [
+        "image"
+      ],
+      "valid": true,
+      "seconds_after_end": {
+        "first_bitmap": 10.43,
+        "first_card": 10.43,
+        "first_audio": 18.33
+      },
+      "screen": "/tmp/g2/probe4/screen-02.png",
+      "card": {
+        "layout": "art",
+        "title": "Pixel Cat",
+        "caption": "A little golden cat",
+        "bitmap": {
+          "id": "p1",
+          "w": 24,
+          "h": 22,
+          "frames": 1,
+          "fps": 4,
+          "scale": 8,
+          "colors": 6,
+          "bytes": 126,
+          "crc": 544248075,
+          "clear": 5
+        }
+      }
+    },
+    {
+      "request": "How is the S and P 500 doing today?",
+      "transcript": "How is the S and P500 doing today?",
+      "tools": [
+        "mcp__slate_device__show_stock"
+      ],
+      "reply": "The S&P 500 is up 0.87% today, gaining about 64 points to 7,408.90 as of 3:16 p.m. Eastern. The market is still open, and the index is near its high for the day.",
+      "cards": [
+        "chart"
+      ],
+      "valid": true,
+      "seconds_after_end": {
+        "first_card": 4.91,
+        "first_audio": 8.58
+      },
+      "screen": "/tmp/g2/probe4/screen-03.png",
+      "card": {
+        "label": "S&P 500, today",
+        "icon": "show_chart",
+        "value": "7,408.90",
+        "change": "+0.9%",
+        "tone": "up",
+        "style": "line",
+        "series": [
+          {
+            "points": [
+              388,
+              330,
+              549,
+              703,
+              724,
+              748,
+              559,
+              446,
+              187,
+              313,
+              300,
+              382,
+              528,
+              646,
+              738,
+              740,
+              735,
+              812,
+              774,
+              858,
+              833,
+              727,
+              708,
+              813,
+              809,
+              713,
+              720,
+              850,
+              898,
+              763,
+              788,
+              729,
+              697,
+              682,
+              697,
+              770,
+              747,
+              790,
+              816,
+              834,
+              871,
+              776,
+              811,
+              838,
+              800,
+              798,
+              764,
+              761,
+              771,
+              773,
+              829,
+              860,
+              856,
+              820,
+              928,
+              864,
+              860,
+              931,
+              892,
+              854,
+              840,
+              873,
+              856,
+              895,
+              906,
+              875,
+              905,
+              900,
+              921,
+              905,
+              912
+            ]
+          }
+        ],
+        "y": [
+          {
+            "at": 270,
+            "text": "7,360"
+          },
+          {
+            "at": 532,
+            "text": "7,380"
+          },
+          {
+            "at": 795,
+            "text": "7,400"
+          }
+        ],
+        "x": [
+          {
+            "at": 429,
+            "text": "12p"
+          },
+          {
+            "at": 771,
+            "text": "2p"
+          }
+        ],
+        "source": "Yahoo Finance, 3:16 PM EST",
+        "base": 69
+      }
+    },
+    {
+      "request": "How did the Lakers do last night?",
+      "transcript": "How did the Lakers do last night?",
+      "tools": [
+        "mcp__slate_device__show_score"
+      ],
+      "reply": "The Lakers lost to the Rockets last night, 110\u2013105 in Houston. They\u2019re now 16\u20135.",
+      "cards": [
+        "score"
+      ],
+      "valid": true,
+      "seconds_after_end": {
+        "first_card": 5.06,
+        "first_audio": 8.79
+      },
+      "screen": "/tmp/g2/probe4/screen-04.png",
+      "card": {
+        "league": "NBA",
+        "icon": "sports_basketball",
+        "status": "Final",
+        "live": false,
+        "home": {
+          "name": "Rockets",
+          "abbr": "HOU",
+          "score": 110,
+          "color": "CE0E2D"
+        },
+        "away": {
+          "name": "Lakers",
+          "abbr": "LAL",
+          "score": 105,
+          "color": "552583"
+        },
+        "events": [],
+        "note": "Toyota Center (Houston)",
+        "source": "ESPN, 3:16 PM EST"
+      }
+    },
+    {
+      "request": "Show me the Premier League table.",
+      "transcript": "show me the Premier League table.",
+      "tools": [
+        "mcp__slate_device__show_standings"
+      ],
+      "reply": "Arsenal lead with 29 points, six ahead of Manchester City. Brighton and Liverpool round out the top four.",
+      "cards": [
+        "table"
+      ],
+      "valid": true,
+      "seconds_after_end": {
+        "first_card": 5.54,
+        "first_audio": 9.24
+      },
+      "screen": "/tmp/g2/probe4/screen-05.png",
+      "card": {
+        "label": "Premier League",
+        "icon": "leaderboard",
+        "columns": [
+          {
+            "text": "TEAM",
+            "align": "left"
+          },
+          {
+            "text": "P"
+          },
+          {
+            "text": "GD"
+          },
+          {
+            "text": "PTS"
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "1 Arsenal",
+              "12",
+              "+10",
+              "29"
+            ],
+            "color": "E20520"
+          },
+          {
+            "cells": [
+              "2 Man City",
+              "12",
+              "+8",
+              "23"
+            ],
+            "color": "99C5EA"
+          },
+          {
+            "cells": [
+              "3 Brighton",
+              "12",
+              "+16",
+              "22"
+            ],
+            "color": "0606FA"
+          },
+          {
+            "cells": [
+              "4 Liverpool",
+              "12",
+              "+8",
+              "22"
+            ],
+            "color": "D11317"
+          },
+          {
+            "cells": [
+              "5 Bournemouth",
+              "12",
+              "+5",
+              "21"
+            ],
+            "color": "F42727"
+          },
+          {
+            "cells": [
+              "6 Brentford",
+              "12",
+              "+13",
+              "20"
+            ],
+            "color": "F42727"
+          }
+        ],
+        "source": "ESPN, 3:17 PM EST"
+      }
+    },
+    {
+      "request": "What does a red panda look like?",
+      "transcript": "What does a red panda look like?",
+      "tools": [
+        "mcp__slate_device__show_picture"
+      ],
+      "reply": "A red panda looks a bit like a rusty-red raccoon, with a white-marked face, fluffy ears, black legs and belly, and a long, bushy tail with reddish rings. It\u2019s about the size of a house cat, with extra fluff.",
+      "cards": [
+        "image"
+      ],
+      "valid": true,
+      "seconds_after_end": {
+        "first_bitmap": 6.28,
+        "first_card": 6.38,
+        "first_audio": 10.42
+      },
+      "screen": "/tmp/g2/probe4/screen-06.png",
+      "card": {
+        "layout": "photo",
+        "title": "Red panda",
+        "caption": "",
+        "source": "Mathias Appel, Wikimedia Commons",
+        "bitmap": {
+          "id": "p1",
+          "w": 224,
+          "h": 184,
+          "frames": 1,
+          "fps": 1,
+          "scale": 1,
+          "colors": 128,
+          "bytes": 24322,
+          "crc": 2909711080
+        }
+      }
+    },
+    {
+      "request": "Show me the album cover of Abbey Road.",
+      "transcript": "Show me the album cover of Abbey Road.",
+      "tools": [
+        "mcp__slate_device__show_picture"
+      ],
+      "reply": "Here\u2019s the Abbey Road album cover by the Beatles.",
+      "cards": [
+        "image"
+      ],
+      "valid": true,
+      "seconds_after_end": {
+        "first_bitmap": 8.05,
+        "first_card": 8.14,
+        "first_audio": 11.61
+      },
+      "screen": "/tmp/g2/probe4/screen-07.png",
+      "card": {
+        "layout": "photo",
+        "title": "Abbey Road",
+        "caption": "The Beatles",
+        "source": "Apple Music",
+        "bitmap": {
+          "id": "p1",
+          "w": 224,
+          "h": 184,
+          "frames": 1,
+          "fps": 1,
+          "scale": 1,
+          "colors": 64,
+          "bytes": 23856,
+          "crc": 995707326
+        }
+      }
+    },
+    {
+      "request": "How's bitcoin doing this month?",
+      "transcript": "How's Bitcoin doing this month?",
+      "tools": [
+        "mcp__slate_device__show_stock"
+      ],
+      "reply": "Bitcoin\u2019s had a rough past month, down about 22.7% to roughly $60,460. That\u2019s the trailing month, rather than December alone, since today is December 1.",
+      "cards": [
+        "chart"
+      ],
+      "valid": true,
+      "seconds_after_end": {
+        "first_card": 6.41,
+        "first_audio": 10.17
+      },
+      "screen": "/tmp/g2/probe4/screen-08.png",
+      "card": {
+        "label": "Bitcoin, past month",
+        "icon": "currency_bitcoin",
+        "value": "$60,460",
+        "change": "-22.7%",
+        "tone": "down",
+        "style": "area",
+        "series": [
+          {
+            "points": [
+              845,
+              782,
+              809,
+              931,
+              753,
+              745,
+              745,
+              699,
+              724,
+              664,
+              674,
+              569,
+              446,
+              282,
+              329,
+              311,
+              312,
+              236,
+              193,
+              69,
+              121,
+              163,
+              165,
+              107,
+              132,
+              137,
+              112,
+              90,
+              115,
+              98,
+              135
+            ]
+          }
+        ],
+        "y": [
+          {
+            "at": 117,
+            "text": "60,000"
+          },
+          {
+            "at": 516,
+            "text": "70,000"
+          },
+          {
+            "at": 915,
+            "text": "80,000"
+          }
+        ],
+        "x": [
+          {
+            "at": 67,
+            "text": "Nov 2"
+          },
+          {
+            "at": 300,
+            "text": "Nov 9"
+          },
+          {
+            "at": 533,
+            "text": "Nov 16"
+          },
+          {
+            "at": 767,
+            "text": "Nov 23"
+          },
+          {
+            "at": 1000,
+            "text": "Nov 30"
+          }
+        ],
+        "source": "Yahoo Finance, 3:18 PM EST"
+      }
+    },
+    {
+      "request": "How are Nvidia, Microsoft and Tesla doing today?",
+      "transcript": "How are Nvidia, Microsoft, and Tesla doing today?",
+      "tools": [
+        "mcp__slate_device__show_stocks"
+      ],
+      "reply": "Nvidia is leading today, up 3.01%, and Tesla is up 1.97%, while Microsoft is down 2.17%. That\u2019s as of 3:18 p.m. Eastern, with markets still open.",
+      "cards": [
+        "table"
+      ],
+      "valid": true,
+      "seconds_after_end": {
+        "first_card": 5.8,
+        "first_audio": 10.8
+      },
+      "screen": "/tmp/g2/probe4/screen-09.png",
+      "card": {
+        "label": "Stocks, today",
+        "icon": "trending_up",
+        "columns": [
+          {
+            "text": "",
+            "align": "left"
+          },
+          {
+            "text": "PRICE"
+          },
+          {
+            "text": "DAY"
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "NVDA",
+              "157.13",
+              "+3.0%"
+            ],
+            "tone": "up",
+            "spark": [
+              497,
+              421,
+              931,
+              424,
+              329,
+              387,
+              733,
+              558,
+              732,
+              614,
+              466,
+              402,
+              485,
+              340,
+              405,
+              412,
+              278,
+              419,
+              293,
+              255,
+              261,
+              259,
+              69,
+              211,
+              220,
+              163,
+              321,
+              368,
+              391,
+              410,
+              354,
+              362
+            ]
+          },
+          {
+            "cells": [
+              "MSFT",
+              "476.63",
+              "-2.2%"
+            ],
+            "tone": "down",
+            "spark": [
+              914,
+              669,
+              931,
+              827,
+              710,
+              581,
+              623,
+              646,
+              575,
+              614,
+              554,
+              345,
+              296,
+              155,
+              166,
+              71,
+              69,
+              231,
+              227,
+              331,
+              384,
+              337,
+              311,
+              377,
+              424,
+              442,
+              471,
+              546,
+              488,
+              377,
+              453,
+              440
+            ]
+          },
+          {
+            "cells": [
+              "TSLA",
+              "421.88",
+              "+2.0%"
+            ],
+            "tone": "up",
+            "spark": [
+              69,
+              285,
+              308,
+              285,
+              542,
+              330,
+              318,
+              403,
+              754,
+              669,
+              885,
+              711,
+              820,
+              931,
+              712,
+              752,
+              865,
+              793,
+              672,
+              683,
+              681,
+              721,
+              709,
+              751,
+              726,
+              673,
+              612,
+              596,
+              673,
+              678,
+              656,
+              628
+            ]
+          }
+        ],
+        "source": "Yahoo Finance, 3:18 PM EST"
+      }
+    },
+    {
+      "request": "What are today's Champions League games?",
+      "transcript": "What are today's Champions League games?",
+      "tools": [
+        "mcp__slate_device__show_scores"
+      ],
+      "reply": "There are no Champions League matches today, Tuesday, December 1.",
+      "cards": [],
+      "valid": true,
+      "seconds_after_end": {
+        "first_audio": 8.97
+      }
+    },
+    {
+      "request": "Draw a tiny rocket that blasts off.",
+      "transcript": "draw a tiny rocket that blasts off.",
+      "tools": [
+        "mcp__slate_device__show_pixel_art",
+        "mcp__slate_device__report_outcome"
+      ],
+      "reply": "Your tiny rocket is blasting off!",
+      "cards": [
+        "image"
+      ],
+      "valid": true,
+      "seconds_after_end": {
+        "first_bitmap": 11.06,
+        "first_card": 11.06,
+        "first_audio": 19.02
+      },
+      "screen": "/tmp/g2/probe4/screen-11.png",
+      "card": {
+        "layout": "art",
+        "title": "Blast off!",
+        "caption": "Tiny rocket, big adventure.",
+        "bitmap": {
+          "id": "p1",
+          "w": 16,
+          "h": 16,
+          "frames": 3,
+          "fps": 4,
+          "scale": 8,
+          "colors": 7,
+          "bytes": 96,
+          "crc": 2383314876,
+          "clear": 6
+        }
+      }
+    },
+    {
+      "request": "Show me a map of downtown Chicago.",
+      "transcript": "Show me a map of downtown Chicago.",
+      "tools": [
+        "mcp__slate_device__show_picture"
+      ],
+      "reply": "Here\u2019s a map of downtown Chicago.",
+      "cards": [
+        "image"
+      ],
+      "valid": true,
+      "seconds_after_end": {
+        "first_bitmap": 6.01,
+        "first_card": 6.1,
+        "first_audio": 9.14
+      },
+      "screen": "/tmp/g2/probe4/screen-12.png",
+      "card": {
+        "layout": "photo",
+        "title": "Downtown Chicago",
+        "caption": "Chicago",
+        "source": "OpenStreetMap contributors",
+        "bitmap": {
+          "id": "p1",
+          "w": 224,
+          "h": 184,
+          "frames": 1,
+          "fps": 1,
+          "scale": 1,
+          "colors": 256,
+          "bytes": 14313,
+          "crc": 888623952
+        }
+      }
+    }
+  ]
+}

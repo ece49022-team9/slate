@@ -1,0 +1,9 @@
+test_device_and_server_agree_on_any_visual_message (test_display_visuals.VisualParserTests.test_device_and_server_agree_on_any_visual_message) ... ok
+test_device_and_server_agree_on_any_bitmap_chunk (test_display_visuals.VisualParserTests.test_device_and_server_agree_on_any_bitmap_chunk) ... ok
+test_every_visual_card_within_limits_parses_and_draws_like_the_reference (test_display_visuals.VisualParserTests.test_every_visual_card_within_limits_parses_and_draws_like_the_reference) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 69.480s
+
+OK
+exit 0

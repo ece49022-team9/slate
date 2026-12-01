@@ -1,0 +1,499 @@
+uv run python scripts/check_tft.py 
+uv run python -m slate.board
+slate.board: warning: oled: SPI at 16 MHz is above the datasheet limit of 4.5 MHz; confirm on the bench
+slate.board: warning: console: boot on GPIO0: boot pin; download boot
+slate.board: warning: oled: cs on GPIO5: boot pin; sets flash timing at boot; keep it high during reset
+slate.board: warning: oled: SPI at 8 MHz is above the datasheet limit of 4.5 MHz; confirm on the bench
+slate.board: warning: tft: cs on GPIO5: boot pin; sets flash timing at boot; keep it high during reset
+slate.board: warning: power: sense on GPIO15: boot pin; silences boot messages when low
+slate.board: esp32-s3-wroom-1-n16r8 wiring ok, 6 warnings
+uv tool run --from pioarduino==6.2.0 pio run -d firmware -e sim-tft
+Processing sim-tft (platform: https://github.com/pioarduino/platform-espressif32/releases/download/55.03.312-1/platform-espressif32.zip; board: esp32dev; framework: arduino)
+--------------------------------------------------------------------------------
+Verbose mode can be enabled via `-v, --verbose` option
+CONFIGURATION: https://docs.platformio.org/page/boards/espressif32/esp32dev.html
+PLATFORM: Espressif 32 (55.3.312) > Espressif ESP32 Dev Module
+HARDWARE: ESP32 240MHz, 320KB RAM, 4MB Flash
+DEBUG: Current (cmsis-dap) External (cmsis-dap, esp-bridge, esp-prog, esp-prog-2, iot-bus-jtag, jlink, minimodule, olimex-arm-usb-ocd, olimex-arm-usb-ocd-h, olimex-arm-usb-tiny-h, olimex-jtag-tiny, tumpa)
+PACKAGES: 
+ - contrib-piohome @ 3.4.4 
+ - framework-arduinoespressif32 @ 3.3.12 
+ - framework-arduinoespressif32-libs @ 5.5.5+sha.b774170ff46 
+ - framework-espidf @ 3.50505.0 (5.5.5) 
+ - tool-cmake @ 4.0.3 
+ - tool-esp-rom-elfs @ 2026.5.28 
+ - tool-esptoolpy @ 5.4.0 
+ - tool-ninja @ 1.13.1 
+ - tool-scons @ 4.41101.0 (4.11.1) 
+ - tool-xtensa-esp-elf-gdb @ 17.1.0+20260402 
+ - toolchain-xtensa-esp-elf @ 14.2.0+20260121
+LDF: Library Dependency Finder -> https://bit.ly/configure-pio-ldf
+LDF Modes: Finder ~ chain, Compatibility ~ soft
+Found 59 compatible libraries
+Scanning dependencies...
+Dependency Graph
+|-- Adafruit SSD1351 library @ 1.3.3
+|-- Adafruit GFX Library @ 1.12.6
+|-- Adafruit DRV2605 Library @ 1.2.4
+|-- Adafruit BusIO @ 1.17.4
+|-- WebSockets @ 2.7.2
+|-- ArduinoJson @ 7.4.2
+|-- Adafruit ST7735 and ST7789 Library @ 1.12.0
+|-- Networking @ 3.3.12
+|-- Preferences @ 3.3.12
+|-- Wire @ 3.3.12
+|-- WiFi @ 3.3.12
+|-- SPI @ 3.3.12
+Building in release mode
+Compiling .pio/build/sim-tft/libc78/Wire/Wire.cpp.o
+Compiling .pio/build/sim-tft/lib3fc/SPI/SPI.cpp.o
+Compiling .pio/build/sim-tft/lib258/Adafruit BusIO/Adafruit_BusIO_Register.cpp.o
+Compiling .pio/build/sim-tft/lib258/Adafruit BusIO/Adafruit_GenericDevice.cpp.o
+Compiling .pio/build/sim-tft/lib258/Adafruit BusIO/Adafruit_I2CDevice.cpp.o
+Compiling .pio/build/sim-tft/lib258/Adafruit BusIO/Adafruit_SPIDevice.cpp.o
+Compiling .pio/build/sim-tft/liba67/Adafruit GFX Library@1.12.6/Adafruit_GFX.cpp.o
+Compiling .pio/build/sim-tft/liba67/Adafruit GFX Library@1.12.6/Adafruit_GrayOLED.cpp.o
+Compiling .pio/build/sim-tft/liba67/Adafruit GFX Library@1.12.6/Adafruit_SPITFT.cpp.o
+Compiling .pio/build/sim-tft/liba67/Adafruit GFX Library@1.12.6/glcdfont.c.o
+Compiling .pio/build/sim-tft/lib2d5/Adafruit SSD1351 library/Adafruit_SSD1351.cpp.o
+Compiling .pio/build/sim-tft/libbe1/Adafruit DRV2605 Library/Adafruit_DRV2605.cpp.o
+Compiling .pio/build/sim-tft/lib3dd/Network/NetworkClient.cpp.o
+Compiling .pio/build/sim-tft/lib3dd/Network/NetworkEvents.cpp.o
+Compiling .pio/build/sim-tft/lib3dd/Network/NetworkInterface.cpp.o
+Compiling .pio/build/sim-tft/lib3dd/Network/NetworkManager.cpp.o
+Compiling .pio/build/sim-tft/lib3dd/Network/NetworkServer.cpp.o
+Compiling .pio/build/sim-tft/lib3dd/Network/NetworkUdp.cpp.o
+Compiling .pio/build/sim-tft/lib8ec/Ethernet/ETH.cpp.o
+Compiling .pio/build/sim-tft/lib04c/WiFi/AP.cpp.o
+Compiling .pio/build/sim-tft/lib04c/WiFi/STA.cpp.o
+Compiling .pio/build/sim-tft/lib04c/WiFi/WiFi.cpp.o
+Compiling .pio/build/sim-tft/lib04c/WiFi/WiFiAP.cpp.o
+Compiling .pio/build/sim-tft/lib04c/WiFi/WiFiGeneric.cpp.o
+Compiling .pio/build/sim-tft/lib04c/WiFi/WiFiMulti.cpp.o
+Compiling .pio/build/sim-tft/lib04c/WiFi/WiFiSTA.cpp.o
+Compiling .pio/build/sim-tft/lib04c/WiFi/WiFiScan.cpp.o
+Compiling .pio/build/sim-tft/libd35/NetworkClientSecure/NetworkClientSecure.cpp.o
+Compiling .pio/build/sim-tft/libd35/NetworkClientSecure/ssl_client.cpp.o
+Compiling .pio/build/sim-tft/libbb7/WebSockets/SocketIOclient.cpp.o
+Compiling .pio/build/sim-tft/libbb7/WebSockets/WebSockets.cpp.o
+Compiling .pio/build/sim-tft/libbb7/WebSockets/WebSocketsClient.cpp.o
+Compiling .pio/build/sim-tft/libbb7/WebSockets/WebSocketsServer.cpp.o
+Compiling .pio/build/sim-tft/libbb7/WebSockets/libb64/cdecode.c.o
+Compiling .pio/build/sim-tft/libbb7/WebSockets/libb64/cencode.c.o
+Compiling .pio/build/sim-tft/libbb7/WebSockets/libsha1/libsha1.c.o
+Compiling .pio/build/sim-tft/lib884/Adafruit ST7735 and ST7789 Library/Adafruit_ST7735.cpp.o
+Compiling .pio/build/sim-tft/lib884/Adafruit ST7735 and ST7789 Library/Adafruit_ST7789.cpp.o
+Compiling .pio/build/sim-tft/lib884/Adafruit ST7735 and ST7789 Library/Adafruit_ST7796S.cpp.o
+Compiling .pio/build/sim-tft/lib884/Adafruit ST7735 and ST7789 Library/Adafruit_ST77xx.cpp.o
+Compiling .pio/build/sim-tft/lib6f9/Preferences/Preferences.cpp.o
+Compiling .pio/build/sim-tft/src/bitmap.cpp.o
+Compiling .pio/build/sim-tft/src/ble_setup.cpp.o
+Compiling .pio/build/sim-tft/src/bringup.cpp.o
+Compiling .pio/build/sim-tft/src/card_parse.cpp.o
+Compiling .pio/build/sim-tft/src/cloud.cpp.o
+Compiling .pio/build/sim-tft/src/console.cpp.o
+Compiling .pio/build/sim-tft/src/controller.cpp.o
+Compiling .pio/build/sim-tft/src/device_command.cpp.o
+Compiling .pio/build/sim-tft/src/display.cpp.o
+Compiling .pio/build/sim-tft/src/display_fixture.cpp.o
+Compiling .pio/build/sim-tft/src/display_tft.cpp.o
+Compiling .pio/build/sim-tft/src/ethernet.cpp.o
+Compiling .pio/build/sim-tft/src/haptics.cpp.o
+Compiling .pio/build/sim-tft/src/main.cpp.o
+Compiling .pio/build/sim-tft/src/mic.cpp.o
+Compiling .pio/build/sim-tft/src/pdm.cpp.o
+Compiling .pio/build/sim-tft/src/perf.cpp.o
+Compiling .pio/build/sim-tft/src/portal_setup.cpp.o
+Compiling .pio/build/sim-tft/src/power.cpp.o
+Compiling .pio/build/sim-tft/src/radio_sim.cpp.o
+Compiling .pio/build/sim-tft/src/setup_line.cpp.o
+Compiling .pio/build/sim-tft/src/speaker.cpp.o
+Compiling .pio/build/sim-tft/src/tft.cpp.o
+Compiling .pio/build/sim-tft/src/tft_assets.cpp.o
+Compiling .pio/build/sim-tft/src/wifi_login.cpp.o
+Building .pio/build/sim-tft/bootloader.bin
+Generating partitions .pio/build/sim-tft/partitions.bin
+Compiling .pio/build/sim-tft/FrameworkArduino/ColorFormat.c.o
+esptool v5.4.0
+Creating ESP32 image...
+Merged 2 ELF sections.
+Successfully created ESP32 image.
+Compiling .pio/build/sim-tft/FrameworkArduino/Esp.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/FirmwareMSC.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/FunctionalInterrupt.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/HEXBuilder.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/HWCDC.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/HardwareSerial.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/HashBuilder.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/IPAddress.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/MD5Builder.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/MacAddress.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/Print.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/Stream.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/StreamString.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/StringUtils.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/Tone.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/USB.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/USBCDC.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/USBHost.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/USBMSC.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/WMath.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/WString.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/base64.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/cbuf.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/chip-debug-report.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-adc.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-cpu.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-dac.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-gpio.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-hosted.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-i2c-ng.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-i2c-slave.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-i2c.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-ldo.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-ledc.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-log-wrapper.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-matrix.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-misc.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-periman.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-psram.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-rgb-led.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-rmt.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-sigmadelta.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-spi.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-time.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-timer.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-tinyusb.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-touch-ng.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-touch.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/esp32-hal-uart.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/firmware_msc_fat.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/freertos_stats.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/idf_openthread_mpool_wrapper.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/libb64/cdecode.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/libb64/cencode.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/main.cpp.o
+Compiling .pio/build/sim-tft/FrameworkArduino/stdlib_noniso.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/wiring_pulse.c.o
+Compiling .pio/build/sim-tft/FrameworkArduino/wiring_shift.c.o
+Archiving .pio/build/sim-tft/libFrameworkArduino.a
+Indexing .pio/build/sim-tft/libFrameworkArduino.a
+Linking .pio/build/sim-tft/firmware.elf
+                            Memory Type Usage Summary                             
+┏━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Memory Type/Section ┃ Used [bytes] ┃ Used [%] ┃ Remain [bytes] ┃ Total [bytes] ┃
+┡━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ Flash Code          │       800672 │          │                │               │
+│    .text            │       800672 │          │                │               │
+│ Flash Data          │       423872 │          │                │               │
+│    .rodata          │       402396 │          │                │               │
+│    .eh_frame        │        21220 │          │                │               │
+│    .appdesc         │          256 │          │                │               │
+│ IRAM                │        80479 │     61.4 │          50593 │        131072 │
+│    .text            │        79451 │    60.62 │                │               │
+│    .vectors         │         1028 │     0.78 │                │               │
+│ DRAM                │        41678 │    23.06 │         139058 │        180736 │
+│    .bss             │        26512 │    14.67 │                │               │
+│    .data            │        15166 │     8.39 │                │               │
+│ RTC SLOW            │            4 │     0.05 │           7676 │          7680 │
+│    .rtc_noinit      │            4 │     0.05 │                │               │
+└─────────────────────┴──────────────┴──────────┴────────────────┴───────────────┘
+Total image size: 1320189 bytes (.bin may be padded larger)
+Note: The reported total sizes may be smaller than those in the technical reference manual due to reserved memory and application configuration. The total flash size available for the application is not included by default, as it cannot be reliably determined due to the presence of other data like the bootloader, partition table, and application partition size. The total external RAM size is not included either, because the amount of RAM connected to the chip is detected at boot and is not known during the build.
+Retrieving maximum program size .pio/build/sim-tft/firmware.elf
+Checking size .pio/build/sim-tft/firmware.elf
+Advanced Memory Usage is available via "PlatformIO Home > Project Inspect"
+RAM:   [=         ]  12.7% (used 41680 bytes from 327680 bytes)
+Flash: [====      ]  41.3% (used 1298713 bytes from 3145728 bytes)
+Building .pio/build/sim-tft/firmware.bin
+esptool v5.4.0
+Creating ESP32 image...
+Merged 3 ELF sections.
+Successfully created ESP32 image.
+Creating binary "firmware.factory.bin" with:
+    Offset   | File
+ -  0x1000   | bootloader.bin
+ -  0x8000   | partitions.bin
+ -  0xe000   | boot_app0.bin
+ -  0x10000  | firmware.bin
+Successfully created combined binary image.
+========================= [SUCCESS] Took 15.77 seconds =========================
+
+Environment    Status    Duration
+-------------  --------  ------------
+sim-tft        SUCCESS   00:00:15.771
+========================= 1 succeeded in 00:00:15.771 =========================
+slate.tft: ok: boot log names the TFT pins
+slate.tft: ok: boot log reports setup at 8 MHz and drawing at 26.67 MHz
+slate.tft: ok: boot log has no display error
+slate.tft: ok: boot: init sequence is ['0x1', '0x11', '0x3a', '0x36', '0x2a', '0x2b', '0x21', '0x13', '0x29', '0x36', '0x36']
+slate.tft: ok: boot: SLPOUT 150.0 ms after SWRESET, at least 120 ms
+slate.tft: ok: the first pixels arrive after DISPON
+slate.tft: ok: 01-idle: 20 frames to compare
+slate.tft: ok: 01-idle: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 01-idle: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 01-idle: at most 8 pushes per frame (1)
+slate.tft: ok: 02-idle-glance: 20 frames to compare
+slate.tft: ok: 02-idle-glance: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 02-idle-glance: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 02-idle-glance: at most 8 pushes per frame (1)
+slate.tft: ok: 03-listening: 20 frames to compare
+slate.tft: ok: 03-listening: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 03-listening: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 03-listening: at most 8 pushes per frame (1)
+slate.tft: ok: 04-mic-off: 20 frames to compare
+slate.tft: ok: 04-mic-off: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 04-mic-off: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 04-mic-off: at most 8 pushes per frame (1)
+slate.tft: ok: 05-thinking: 20 frames to compare
+slate.tft: ok: 05-thinking: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 05-thinking: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 05-thinking: at most 8 pushes per frame (1)
+slate.tft: ok: 06-speaking: 20 frames to compare
+slate.tft: ok: 06-speaking: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 06-speaking: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 06-speaking: at most 8 pushes per frame (1)
+slate.tft: ok: 07-note: 20 frames to compare
+slate.tft: ok: 07-note: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 07-note: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 07-note: at most 8 pushes per frame (1)
+slate.tft: ok: 08-card-weather: 20 frames to compare
+slate.tft: ok: 08-card-weather: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 08-card-weather: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 08-card-weather: at most 8 pushes per frame (1)
+slate.tft: ok: 09-card-timer: 20 frames to compare
+slate.tft: ok: 09-card-timer: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 09-card-timer: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 09-card-timer: at most 8 pushes per frame (1)
+slate.tft: ok: 10-card-list: 20 frames to compare
+slate.tft: ok: 10-card-list: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 10-card-list: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 10-card-list: at most 8 pushes per frame (1)
+slate.tft: ok: 11-card-answer: 20 frames to compare
+slate.tft: ok: 11-card-answer: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 11-card-answer: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 11-card-answer: at most 8 pushes per frame (1)
+slate.tft: ok: 12-confirm: 20 frames to compare
+slate.tft: ok: 12-confirm: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 12-confirm: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 12-confirm: at most 8 pushes per frame (1)
+slate.tft: ok: 13-background: 20 frames to compare
+slate.tft: ok: 13-background: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 13-background: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 13-background: at most 8 pushes per frame (1)
+slate.tft: ok: 14-completed: 20 frames to compare
+slate.tft: ok: 14-completed: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 14-completed: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 14-completed: at most 8 pushes per frame (1)
+slate.tft: ok: 15-unsuccessful: 20 frames to compare
+slate.tft: ok: 15-unsuccessful: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 15-unsuccessful: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 15-unsuccessful: at most 8 pushes per frame (1)
+slate.tft: ok: 16-unable: 20 frames to compare
+slate.tft: ok: 16-unable: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 16-unable: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 16-unable: at most 8 pushes per frame (1)
+slate.tft: ok: 17-interrupted: 20 frames to compare
+slate.tft: ok: 17-interrupted: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 17-interrupted: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 17-interrupted: at most 8 pushes per frame (1)
+slate.tft: ok: 18-offline: 20 frames to compare
+slate.tft: ok: 18-offline: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 18-offline: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 18-offline: at most 8 pushes per frame (1)
+slate.tft: ok: 19-offline-strip: 21 frames to compare
+slate.tft: ok: 19-offline-strip: all 21 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 19-offline-strip: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 19-offline-strip: at most 8 pushes per frame (1)
+slate.tft: ok: 20-cloud-down: 20 frames to compare
+slate.tft: ok: 20-cloud-down: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 20-cloud-down: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 20-cloud-down: at most 8 pushes per frame (1)
+slate.tft: ok: 25-error: 20 frames to compare
+slate.tft: ok: 25-error: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 25-error: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 25-error: at most 8 pushes per frame (1)
+slate.tft: ok: 26-completed-default: 20 frames to compare
+slate.tft: ok: 26-completed-default: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 26-completed-default: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 26-completed-default: at most 8 pushes per frame (1)
+slate.tft: ok: 27-listening-empty: 20 frames to compare
+slate.tft: ok: 27-listening-empty: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 27-listening-empty: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 27-listening-empty: at most 8 pushes per frame (1)
+slate.tft: ok: 21-approval: 20 frames to compare
+slate.tft: ok: 21-approval: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 21-approval: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 21-approval: at most 8 pushes per frame (1)
+slate.tft: ok: 22-pairing: 20 frames to compare
+slate.tft: ok: 22-pairing: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 22-pairing: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 22-pairing: at most 8 pushes per frame (1)
+slate.tft: ok: 28-set-orb: 20 frames to compare
+slate.tft: ok: 28-set-orb: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 28-set-orb: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 28-set-orb: at most 8 pushes per frame (1)
+slate.tft: ok: 29-idle-no-status: 20 frames to compare
+slate.tft: ok: 29-idle-no-status: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 29-idle-no-status: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 29-idle-no-status: at most 8 pushes per frame (1)
+slate.tft: ok: 30-timer-pill-speaking: 20 frames to compare
+slate.tft: ok: 30-timer-pill-speaking: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 30-timer-pill-speaking: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 30-timer-pill-speaking: at most 8 pushes per frame (1)
+slate.tft: ok: 31-loudest: 20 frames to compare
+slate.tft: ok: 31-loudest: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 31-loudest: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 31-loudest: at most 8 pushes per frame (1)
+slate.tft: ok: 40-eyes-asleep: 10 frames to compare
+slate.tft: ok: 40-eyes-asleep: all 10 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 40-eyes-asleep: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 40-eyes-asleep: at most 8 pushes per frame (1)
+slate.tft: ok: 41-eyes-tween: 20 frames to compare
+slate.tft: ok: 41-eyes-tween: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 41-eyes-tween: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 41-eyes-tween: at most 8 pushes per frame (1)
+slate.tft: ok: 42-eyes-laughing: 20 frames to compare
+slate.tft: ok: 42-eyes-laughing: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 42-eyes-laughing: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 42-eyes-laughing: at most 8 pushes per frame (1)
+slate.tft: ok: 43-eyes-angry-header: 20 frames to compare
+slate.tft: ok: 43-eyes-angry-header: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: 43-eyes-angry-header: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: 43-eyes-angry-header: at most 8 pushes per frame (1)
+slate.tft: contact sheet of simulator frames next to the mockups: /Users/sudarshan/.blob/worktrees/slate-0b5fa3b7/.local/tft-sim/contact-sheet.png
+slate.tft: ok: state key 0: 20 frames to compare
+slate.tft: ok: state key 0: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: state key 0: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: state key 0: at most 8 pushes per frame (1)
+slate.tft: ok: state key 1: 20 frames to compare
+slate.tft: ok: state key 1: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: state key 1: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: state key 1: at most 8 pushes per frame (1)
+slate.tft: ok: state key 2: 20 frames to compare
+slate.tft: ok: state key 2: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: state key 2: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: state key 2: at most 8 pushes per frame (1)
+slate.tft: ok: state key 3: 20 frames to compare
+slate.tft: ok: state key 3: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: state key 3: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: state key 3: at most 8 pushes per frame (1)
+slate.tft: ok: state key 4: 20 frames to compare
+slate.tft: ok: state key 4: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: state key 4: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: state key 4: at most 8 pushes per frame (1)
+slate.tft: ok: state key 5: 20 frames to compare
+slate.tft: ok: state key 5: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: state key 5: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: state key 5: at most 8 pushes per frame (1)
+slate.tft: ok: back to idle: 20 frames to compare
+slate.tft: ok: back to idle: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: back to idle: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: back to idle: at most 8 pushes per frame (1)
+slate.tft: ok: set_orb: 20 frames to compare
+slate.tft: ok: set_orb: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: set_orb: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: set_orb: at most 8 pushes per frame (1)
+slate.tft: ok: show_text note card: 20 frames to compare
+slate.tft: ok: show_text note card: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: show_text note card: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: show_text note card: at most 8 pushes per frame (1)
+slate.tft: ok: z clears text and orb: 20 frames to compare
+slate.tft: ok: z clears text and orb: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: z clears text and orb: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: z clears text and orb: at most 8 pushes per frame (1)
+slate.tft: 03-listening: 33.3 frames per emulated second on the panel, firmware says [33.6, 33.3] fps; render [4178.0, 3266.0] us (max [4705.0, 4145.0]); SPI [12049.0, 9512.0] us (max [13351.0, 11750.0]); 29508 bytes per frame (max 35912), 10.36 ms on the bus per frame (max 12.64); internal heap free [89128.0, 89128.0], largest block [86004.0, 86004.0]; display task stack left [3844.0, 3844.0] words
+slate.tft: 05-thinking: 33.5 frames per emulated second on the panel, firmware says [33.4, 33.2] fps; render [7135.0, 6979.0] us (max [10047.0, 9214.0]); SPI [10305.0, 8042.0] us (max [18668.0, 10789.0]); 24109 bytes per frame (max 29282), 8.36 ms on the bus per frame (max 10.74); internal heap free [89128.0, 89128.0], largest block [86004.0, 86004.0]; display task stack left [3844.0, 3844.0] words
+slate.tft: 08-card-weather: 33.3 frames per emulated second on the panel, firmware says [32.9, 33.3] fps; render [6375.0, 3068.0] us (max [26140.0, 3663.0]); SPI [7823.0, 3985.0] us (max [42589.0, 4897.0]); 10057 bytes per frame (max 12800), 3.27 ms on the bus per frame (max 4.59); internal heap free [89128.0, 89128.0], largest block [86004.0, 86004.0]; display task stack left [3844.0, 3844.0] words
+slate.tft: 09-card-timer: 33.3 frames per emulated second on the panel, firmware says [32.7, 33.3, 33.4] fps; render [3404.0, 6237.0, 5000.0] us (max [23913.0, 6805.0, 6183.0]); SPI [4285.0, 3954.0, 3226.0] us (max [46490.0, 4316.0, 3888.0]); 9803 bytes per frame (max 11858), 2.91 ms on the bus per frame (max 3.85); internal heap free [89128.0, 89128.0, 89128.0], largest block [86004.0, 86004.0, 86004.0]; display task stack left [3844.0, 3844.0, 3844.0] words
+slate.tft: 12-confirm: 33.3 frames per emulated second on the panel, firmware says [32.5, 33.3] fps; render [2817.0, 1621.0] us (max [26976.0, 1953.0]); SPI [4683.0, 3025.0] us (max [56305.0, 3967.0]); 9699 bytes per frame (max 11552), 3.04 ms on the bus per frame (max 4.07); internal heap free [89128.0, 89128.0], largest block [86004.0, 86004.0]; display task stack left [3844.0, 3844.0] words
+slate.tft: 28-set-orb: 33.5 frames per emulated second on the panel, firmware says [32.7, 33.3] fps; render [4367.0, 5875.0] us (max [7720.0, 6587.0]); SPI [11551.0, 15653.0] us (max [47573.0, 17066.0]); 43456 bytes per frame (max 46208), 15.56 ms on the bus per frame (max 16.93); internal heap free [89128.0, 89128.0], largest block [86004.0, 86004.0]; display task stack left [3844.0, 3844.0] words
+slate.tft: 31-loudest: 33.5 frames per emulated second on the panel, firmware says [33.3, 33.3, 33.3] fps; render [6273.0, 6574.0, 6553.0] us (max [7221.0, 6792.0, 6794.0]); SPI [16840.0, 17061.0, 17071.0] us (max [22601.0, 17456.0, 17477.0]); 45955 bytes per frame (max 47432), 16.44 ms on the bus per frame (max 17.32); internal heap free [89128.0, 89128.0, 89128.0], largest block [86004.0, 86004.0, 86004.0]; display task stack left [3844.0, 3844.0, 3844.0] words
+slate.tft: ok: steady idle pushes only the orb box below the status bar [(61, 74, 118, 118), (62, 75, 116, 116), (63, 76, 114, 114), (64, 77, 112, 112)]
+slate.tft: ok: every push fills its whole window
+slate.tft: ok: color bars match the reference (0 differ)
+slate.tft: ok: corner labels TL TR BL BR land in their own corners {'TL': (96, 288), 'TR': (124, 260), 'BL': (124, 260), 'BR': (152, 232)}
+slate.tft: ok: bars read upright
+slate.tft: ok: color bars: every corner label sits 4 px from both edges {'TL': (4, 4), 'TR': (4, 4), 'BL': (4, 4), 'BR': (4, 4)}
+slate.tft: ok: color bars: each text line's glyph cells are centered within 1 px, so within half a pixel when the line is an even width, (left, right) {'ST7789 240x320': (37, 37), 'SPI 26.67 MHZ ROT 0': (7, 7), 'b: back to the orb   k: next SPI clock': (6, 7)}
+slate.tft: ok: color bars: each bar's name is centered in its bar, offsets [(0.0, 0.0), (-0.5, -0.5), (0.0, 0.0), (-0.5, -0.5)]
+slate.tft: ok: k step 1 pulses reset once
+slate.tft: ok: k step 1: init sequence is ['0x1', '0x11', '0x3a', '0x36', '0x2a', '0x2b', '0x21', '0x13', '0x29', '0x36', '0x36']
+slate.tft: ok: k step 1: SLPOUT 150.0 ms after SWRESET, at least 120 ms
+slate.tft: ok: k step 1 redraws the bars at 16.00 MHz (0 differ)
+slate.tft: ok: k step 1: bar fills move 14.1 Mbit/s at 16.00 MHz
+slate.tft: ok: k step 2 pulses reset once
+slate.tft: ok: k step 2: init sequence is ['0x1', '0x11', '0x3a', '0x36', '0x2a', '0x2b', '0x21', '0x13', '0x29', '0x36', '0x36']
+slate.tft: ok: k step 2: SLPOUT 150.0 ms after SWRESET, at least 120 ms
+slate.tft: ok: k step 2 redraws the bars at 8.00 MHz (0 differ)
+slate.tft: ok: k step 2: bar fills move 7.4 Mbit/s at 8.00 MHz
+slate.tft: ok: k step 3 pulses reset once
+slate.tft: ok: k step 3: init sequence is ['0x1', '0x11', '0x3a', '0x36', '0x2a', '0x2b', '0x21', '0x13', '0x29', '0x36', '0x36']
+slate.tft: ok: k step 3: SLPOUT 150.0 ms after SWRESET, at least 120 ms
+slate.tft: ok: k step 3 redraws the bars at 40.00 MHz (0 differ)
+slate.tft: ok: k step 3: bar fills move 31.1 Mbit/s at 40.00 MHz
+slate.tft: ok: k step 4 pulses reset once
+slate.tft: ok: k step 4: init sequence is ['0x1', '0x11', '0x3a', '0x36', '0x2a', '0x2b', '0x21', '0x13', '0x29', '0x36', '0x36']
+slate.tft: ok: k step 4: SLPOUT 150.0 ms after SWRESET, at least 120 ms
+slate.tft: ok: k step 4 redraws the bars at 26.67 MHz (0 differ)
+slate.tft: ok: k step 4: bar fills move 22.4 Mbit/s at 26.67 MHz
+slate.tft: ok: SPI data rate rises with every faster clock [7.4, 14.1, 22.4, 31.1]
+slate.tft: ok: the screen after the bars: 20 frames to compare
+slate.tft: ok: the screen after the bars: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: the screen after the bars: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: the screen after the bars: at most 8 pushes per frame (1)
+slate.tft: ok: u turns the panel upside down until reboot: every frame equals the reference turned 180 degrees (0 differ)
+slate.tft: ok: u again turns it back: 20 frames to compare
+slate.tft: ok: u again turns it back: all 20 frames equal the reference renderer bit for bit (0 differ)
+slate.tft: ok: u again turns it back: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+slate.tft: ok: u again turns it back: at most 8 pushes per frame (1)
+slate.tft: ok: fault row-order shows as 'flipped top to bottom'
+slate.tft: ok: fault column-order shows as 'mirrored left to right'
+slate.tft: ok: fault rotation-3 shows as 'turned 180 degrees'
+slate.tft: ok: fault bgr shows as 'red and blue swapped'
+slate.tft: ok: fault inversion-off shows as 'colors inverted'
+slate.tft: ok: the model flagged nothing on the correct wiring {}
+slate.st7789: 1002.894 ms: 0x3A COLMOD got 0 of 1 parameters before the next command
+slate.st7789: 1002.903 ms: 0x36 MADCTL got 0 of 1 parameters before the next command
+slate.st7789: 1002.916 ms: 0x2A CASET got 0 of 4 parameters before the next command
+slate.st7789: 1002.929 ms: 0x2B RASET got 0 of 4 parameters before the next command
+slate.tft: ok: D/C and CS swapped: the panel wakes but gets no pixel data, so it shows its power-on noise (12002 commands, 1783252 bytes ignored)
+slate.st7789: 832.896 ms: reset pulse of 1.5 us is shorter than the datasheet's 10 us minimum; the model does not reset
+slate.st7789: 992.895 ms: 1 data bytes with no command in progress were dropped
+slate.tft: ok: D/C and RESET swapped: every command byte pulls reset low, so the panel never wakes and stays black (0 commands, 2 resets, {'short reset': 12000, 'orphan data': 12641})
+slate.tft: ok: dead panel with CS unwired: black screen, firmware keeps running and changes state; it cannot tell, since the panel never answers (1795254 bytes ignored)
+slate.tft: ok: dead panel: boot log still claims setup and b still answers
+slate.tft: ok: no PSRAM: boot log says 'slate.display: ERROR no PSRAM for the 153600 byte frame buffer (0 bytes free); the TFT stays off, voice and serial keep working'
+slate.tft: ok: no PSRAM: state changes keep working and b points at the boot log
+slate.tft: ok: no PSRAM: nothing reaches the panel
+slate.tft: ok: the TFT image announces cards version 2 ({'type': 'hello', 'mcu': 'esp32-wroom-32', 'rate': 16000, 'speaker_rate': 16000, 'speaker_buffer_ms': 256, 'cards': 2})
+slate.tft: ok: online and idle through F's link setter: 20 frames to compare
+slate.tft: ok: online and idle through F's link setter: all 20 frames equal the reference bit for bit (0 differ; clock shown ['no clock'])
+slate.tft: ok: online and idle through F's link setter: at most 8 pushes per frame
+slate.tft: ok: glance frame on the idle home screen: 20 frames to compare
+slate.tft: ok: glance frame on the idle home screen: all 20 frames equal the reference bit for bit (0 differ; clock shown ['no clock'])
+slate.tft: ok: glance frame on the idle home screen: at most 8 pushes per frame
+slate.tft: ok: set_orb outside a turn gets turn_expired ({'type': 'receipt', 'request_id': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 'ok': False, 'error': {'code': 'turn_expired'}})
+slate.tft: ok: a transcript partial shows on the listening screen through receive_text (mic ring on)
+slate.tft: ok: tool label on the thinking screen: 20 frames to compare
+slate.tft: ok: tool label on the thinking screen: all 20 frames equal the reference bit for bit (0 differ; clock shown ['20:07'])
+slate.tft: ok: tool label on the thinking screen: at most 8 pushes per frame
+slate.tft: ok: answer card while thinking: 20 frames to compare
+slate.tft: ok: answer card while thinking: all 20 frames equal the reference bit for bit (0 differ; clock shown ['20:07'])
+slate.tft: ok: answer card while thinking: at most 8 pushes per frame
+slate.tft: ok: a card for another turn and a card over its limit are dropped and logged
+slate.tft: ok: answer card stays with the green done orb: 20 frames to compare
+slate.tft: ok: answer card stays with the green done orb: all 20 frames equal the reference bit for bit (0 differ; clock shown ['20:07'])
+slate.tft: ok: answer card stays with the green done orb: at most 8 pushes per frame
+slate.tft: ok: unsuccessful outcome card with the server's words: 20 frames to compare
+slate.tft: ok: unsuccessful outcome card with the server's words: all 20 frames equal the reference bit for bit (0 differ; clock shown ['20:07'])
+slate.tft: ok: unsuccessful outcome card with the server's words: at most 8 pushes per frame
+slate.tft: ok: the replayed result plays as its own delivery ({'type': 'played', 'delivery_id': 'replay-1'})
+slate.tft: ok: a replayed announcement clears the unsuccessful turn and shows its own card and done: 20 frames to compare
+slate.tft: ok: a replayed announcement clears the unsuccessful turn and shows its own card and done: all 20 frames equal the reference bit for bit (0 differ; clock shown ['20:07'])
+slate.tft: ok: a replayed announcement clears the unsuccessful turn and shows its own card and done: at most 8 pushes per frame
+slate.breadboard: QEMU sent no emulated tick for 30s of wall time at 13.545s emulated; see /Users/sudarshan/.blob/worktrees/slate-0b5fa3b7/.local/qemu.log
+slate.tft: FAIL: the cloud run stopped: RuntimeError: slate.breadboard: QEMU sent no emulated tick for 30s of wall time at 13.545s emulated; see /Users/sudarshan/.blob/worktrees/slate-0b5fa3b7/.local/qemu.log
+slate.tft: voice turn skipped: --skip-voice or no cloud settings
+slate.tft: 1 failures; frames and report in /Users/sudarshan/.blob/worktrees/slate-0b5fa3b7/.local/tft-sim
+make: *** [sim-tft-check] Error 1
