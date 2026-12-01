@@ -208,11 +208,12 @@ class DeviceLinkTests(unittest.TestCase):
                     socket.receive_text()
                 self.assertEqual(closed.exception.code, 4401)
             self.assertEqual(first["id"], second["id"])
-            with self.assertRaises(WebSocketDisconnect) as caught:
-                with client.websocket_connect(
-                    "/api/device/socket", headers={"Authorization": f"Bearer {old}"}
-                ):
-                    pass
+            with client.websocket_connect(
+                "/api/device/socket", headers={"Authorization": f"Bearer {old}"}
+            ) as stale:
+                self.assertEqual(json.loads(stale.receive_text()), {"type": "revoked"})
+                with self.assertRaises(WebSocketDisconnect) as caught:
+                    stale.receive_text()
             self.assertEqual(caught.exception.code, 4401)
             with client.websocket_connect(
                 "/api/device/socket", headers={"Authorization": f"Bearer {new}"}
@@ -233,9 +234,10 @@ class DeviceLinkTests(unittest.TestCase):
                     socket.receive_text()
                 self.assertEqual(caught.exception.code, 4401)
             self.assertEqual(client.get("/api/devices").json(), [])
-            with self.assertRaises(WebSocketDisconnect) as caught:
-                with client.websocket_connect("/api/device/socket", headers=auth):
-                    pass
+            with client.websocket_connect("/api/device/socket", headers=auth) as late:
+                self.assertEqual(json.loads(late.receive_text()), {"type": "revoked"})
+                with self.assertRaises(WebSocketDisconnect) as caught:
+                    late.receive_text()
             self.assertEqual(caught.exception.code, 4401)
             relinked = client.post(
                 "/api/devices",

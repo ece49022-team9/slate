@@ -1,3 +1,4 @@
+import json
 import logging
 from urllib.parse import urlsplit
 
@@ -90,6 +91,12 @@ async def reports(request: Request) -> dict[str, dict]:
 async def device_socket(socket: WebSocket) -> None:
     token, protocol = credential(socket)
     found = await principal(socket, token)
+    if found is None and await socket.app.state.devices.revoked(token):
+        logger.warning("Told a removed device to forget its token")
+        await socket.accept(subprotocol=protocol)
+        await socket.send_text(json.dumps({"type": "revoked"}))
+        await socket.close(4401, "Device removed")
+        return
     if found is None:
         logger.warning("Rejected device socket: missing, wrong or removed device token")
         await socket.close(4401, "Unauthorized device")

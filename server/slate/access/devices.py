@@ -204,6 +204,17 @@ class Devices:
         if record is not None and not record.get("revoked_at"):
             await self.store.put(key, {**record, "last_seen_at": self.clock()})
 
+    async def revoked(self, token: str) -> bool:
+        if not token or len(token) > 256:
+            return False
+        mapping = await self.store.get(f"token:{digest(token)}")
+        if mapping is None:
+            return False
+        if mapping.get("revoked"):
+            return True
+        device = await self.store.get(f"device:{mapping['device_id']}")
+        return device is None or bool(device.get("revoked_at"))
+
     async def authenticate(self, token: str) -> Principal | None:
         if not token or len(token) > 256:
             return None
