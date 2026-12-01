@@ -6,6 +6,7 @@ import time
 import unittest
 from unittest.mock import patch
 
+import anyio
 import uvicorn
 from hypothesis import settings
 from hypothesis import strategies as st
@@ -40,6 +41,16 @@ def owner(client, origin: str = "http://testserver") -> dict:
     }
 
 
+def receive(socket, seconds: float = 5.0) -> dict:
+    async def bounded():
+        with anyio.fail_after(seconds):
+            return await socket._send_rx.receive()
+
+    message = socket.portal.call(bounded)
+    socket._raise_on_close(message)
+    return json.loads(message["text"])
+
+
 def subscribers(client) -> int:
     return len(client.app.state.events.subscribers)
 
@@ -62,13 +73,13 @@ class EventSocketTests(unittest.TestCase):
                     "/api/device/socket", headers={"Authorization": f"Bearer {token}"}
                 ) as slate:
                     slate.send_text(HELLO)
-                    self.assertEqual(events.receive_json(), {"type": "devices"})
+                    self.assertEqual(receive(events), {"type": "devices"})
                     self.assertEqual(
-                        events.receive_json(),
+                        receive(events),
                         {"type": "device", "device_id": device["id"], "online": True},
                     )
                 self.assertEqual(
-                    events.receive_json(),
+                    receive(events),
                     {"type": "device", "device_id": device["id"], "online": False},
                 )
             settle(lambda: subscribers(client) == 0)
@@ -76,9 +87,9 @@ class EventSocketTests(unittest.TestCase):
     def test_without_an_owner_session_it_is_accepted_then_closed_4401(self):
         with service() as client:
             with client.websocket_connect("/api/events") as events:
-                self.assertEqual(events.receive_json(), {"type": "signed_out"})
+                self.assertEqual(receive(events), {"type": "signed_out"})
                 with self.assertRaises(WebSocketDisconnect) as closed:
-                    events.receive_text()
+                    receive(events)
             self.assertEqual(closed.exception.code, 4401)
             self.assertEqual(subscribers(client), 0)
 
@@ -88,9 +99,9 @@ class EventSocketTests(unittest.TestCase):
             with client.websocket_connect(
                 "/api/events", headers=owner(client, "https://elsewhere.example")
             ) as events:
-                self.assertEqual(events.receive_json(), {"type": "signed_out"})
+                self.assertEqual(receive(events), {"type": "signed_out"})
                 with self.assertRaises(WebSocketDisconnect) as closed:
-                    events.receive_text()
+                    receive(events)
             self.assertEqual(closed.exception.code, 4401)
             self.assertEqual(subscribers(client), 0)
 
@@ -99,9 +110,9 @@ class EventSocketTests(unittest.TestCase):
             with client.websocket_connect(
                 "/api/events", headers={"Authorization": f"Bearer {BENCH}"}
             ) as events:
-                self.assertEqual(events.receive_json(), {"type": "signed_out"})
+                self.assertEqual(receive(events), {"type": "signed_out"})
                 with self.assertRaises(WebSocketDisconnect) as closed:
-                    events.receive_text()
+                    receive(events)
             self.assertEqual(closed.exception.code, 4401)
 
     def test_quiet_streams_ping_and_close_once_the_owner_signs_out(self):
@@ -110,14 +121,14 @@ class EventSocketTests(unittest.TestCase):
             with client.websocket_connect(
                 "/api/events", headers=owner(client)
             ) as events:
-                self.assertEqual(events.receive_json(), {"type": "ping"})
-                self.assertEqual(events.receive_json(), {"type": "ping"})
+                self.assertEqual(receive(events), {"type": "ping"})
+                self.assertEqual(receive(events), {"type": "ping"})
                 signed_out = client.delete("/api/owner/session")
                 self.assertEqual(signed_out.status_code, 204)
                 received = []
                 with self.assertRaises(WebSocketDisconnect) as closed:
                     while True:
-                        received.append(events.receive_json())
+                        received.append(receive(events))
                 self.assertEqual(received[-1], {"type": "signed_out"})
                 self.assertTrue(all(item == {"type": "ping"} for item in received[:-1]))
             self.assertEqual(closed.exception.code, 4401)
@@ -191,13 +202,19 @@ class EventSocketMachine(RuleBasedStateMachine):
     def every_open_socket_gets_every_event_once_in_order(self) -> None:
         for _, socket, expected in self.open:
             while expected:
-                assert socket.receive_json() == expected.pop(0)
+                assert receive(socket) == expected.pop(0)
 
     @invariant()
     def subscribers_match_open_sockets(self) -> None:
         settle(lambda: subscribers(self.client) == len(self.open))
 
     def teardown(self) -> None:
+        for _, socket, _ in self.open:
+            try:
+                extra = receive(socket, 0.05)
+            except TimeoutError:
+                extra = None
+            assert extra is None, extra
         while self.open:
             context, _, _ = self.open.pop()
             context.__exit__(None, None, None)
@@ -222,6 +239,7 @@ class EventSocketPropertyTests(unittest.TestCase):
 class ModalProxyTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
         self.problems: list[dict] = []
+        self.requests: list[asyncio.Task] = []
         asyncio.get_running_loop().set_exception_handler(
             lambda loop, context: self.problems.append(context)
         )
@@ -240,7 +258,12 @@ class ModalProxyTests(unittest.IsolatedAsyncioTestCase):
         self.addCleanup(agent.stop)
         self.server = uvicorn.Server(
             uvicorn.Config(
-                app, host="127.0.0.1", port=0, log_config=None, lifespan="on"
+                app,
+                host="127.0.0.1",
+                port=0,
+                log_config=None,
+                lifespan="on",
+                timeout_graceful_shutdown=2,
             )
         )
         self.serving = asyncio.create_task(self.server.serve())
@@ -269,6 +292,9 @@ class ModalProxyTests(unittest.IsolatedAsyncioTestCase):
         self.owner = await devices.sign_in(await devices.invite())
 
     async def asyncTearDown(self) -> None:
+        for task in self.requests:
+            task.cancel()
+        await asyncio.gather(*self.requests, return_exceptions=True)
         await self.lifespan.put({"type": "lifespan.shutdown"})
         await self.lifespan_task
         self.server.should_exit = True
@@ -310,6 +336,7 @@ class ModalProxyTests(unittest.IsolatedAsyncioTestCase):
             "state": self.state,
         }
         task = asyncio.create_task(self.proxy(scope, inbox.get, outbox.put))
+        self.requests.append(task)
         return task, inbox, outbox
 
     async def test_a_browser_leaving_the_events_socket_logs_nothing(self):
@@ -367,6 +394,7 @@ class ModalProxyTests(unittest.IsolatedAsyncioTestCase):
             "state": self.state,
         }
         task = asyncio.create_task(self.proxy(scope, inbox.get, send))
+        self.requests.append(task)
         await asyncio.wait_for(first.wait(), 5)
         await inbox.put({"type": "http.disconnect"})
         await asyncio.wait_for(task, 5)
