@@ -287,7 +287,8 @@ class StateMachineProperties(unittest.TestCase):
                 if onset:
                     self.assertEqual(out.origin, Origin.FOLLOW_UP)
                     self.assertIn(Action.SEND_PREROLL, out.actions)
-            if machine.state == State.FOLLOW_UP and before != State.FOLLOW_UP:
+            entered = machine.state == State.FOLLOW_UP and before != State.FOLLOW_UP
+            if entered and step[0] != "f":
                 self.assertIn(before, (State.SPEAKING, State.THINKING))
                 self.assertFalse(machine.muted)
 

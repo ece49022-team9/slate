@@ -241,7 +241,7 @@ async def offline(realtime: bool) -> None:
                     if not realtime:
                         check_speaker(bytes(bench.speaker_pcm), REPLY_TONE)
                     await bench.sleep(0.1)
-                    assert bench.link.state() == 0
+                    assert bench.link.state() == 6
                     await socket.send(
                         json.dumps(
                             {"type": "outcome", "turn_id": fixture, "kind": "completed"}

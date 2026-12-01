@@ -163,7 +163,7 @@ static void control_task(void*) {
       static const TurnState forced[] = {TurnState::IDLE,     TurnState::LISTENING,
                                          TurnState::MUTED,    TurnState::THINKING,
                                          TurnState::SPEAKING, TurnState::ERROR,
-                                         TurnState::IDLE};
+                                         TurnState::FOLLOW_UP};
       out = machine.force(forced[input.state], now);
     }
     act(out, listen_at);

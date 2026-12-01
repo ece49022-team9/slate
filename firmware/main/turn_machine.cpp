@@ -470,9 +470,10 @@ TurnOutput TurnMachine::force(TurnState state, uint32_t now_ms) {
                        now_ms);
     case TurnState::THINKING:
       if (state_ == TurnState::LISTENING) return go(TurnState::THINKING, ACT_END_TURN, now_ms);
-      return stay();
+      return go(TurnState::THINKING, ACT_NONE, now_ms);
     case TurnState::SPEAKING:
     case TurnState::ERROR:
+    case TurnState::FOLLOW_UP:
       return go(state, ACT_NONE, now_ms);
     default:
       return stay();

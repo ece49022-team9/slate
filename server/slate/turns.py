@@ -501,8 +501,8 @@ class Machine:
         if state == State.THINKING:
             if st == State.LISTENING:
                 return self.go(State.THINKING, Action.END_TURN, now)
-            return self.stay()
-        if state in (State.SPEAKING, State.ERROR):
+            return self.go(State.THINKING, Action.NONE, now)
+        if state in (State.SPEAKING, State.ERROR, State.FOLLOW_UP):
             return self.go(state, Action.NONE, now)
         return self.stay()
 
