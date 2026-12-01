@@ -142,6 +142,61 @@ class FakeLive:
         return await self.events.get()
 
 
+def section(text: str, start: str, end: str) -> str:
+    return text[text.index(start) : text.index(end, text.index(start))]
+
+
+class LivePolicyTests(unittest.TestCase):
+    def test_simple_timeless_answers_stay_with_the_voice_model(self):
+        kept = section(
+            INSTRUCTIONS, "Do not delegate to the backend when:", "When you answer"
+        )
+        for gone in (
+            "answers facts, numbers, and math",
+            "wants a fact, a number, or some math",
+        ):
+            self.assertNotIn(gone, INSTRUCTIONS)
+        for answered in (
+            "simple math",
+            "unit conversion",
+            "what a word means",
+            "general fact that doesn't change",
+            "current local time, the date, or the day of the week",
+        ):
+            self.assertIn(answered, kept)
+        self.assertIn("Currency rates change, so delegate those.", kept)
+        self.assertIn("answer right away in one short sentence", INSTRUCTIONS)
+        self.assertIn('with no "Checking." first', INSTRUCTIONS)
+
+    def test_live_information_memory_the_screen_and_actions_still_go_to_the_agent(
+        self,
+    ):
+        handed = section(
+            INSTRUCTIONS, "Delegate to the backend when:", "Do not delegate"
+        )
+        for needed in (
+            "the weather",
+            "news",
+            "sports scores",
+            "stock prices",
+            "look up on the web",
+            "asks you to remember something",
+            "their own facts, preferences, or past conversations",
+            "on Slate's screen, or the orb changed",
+            "send a message",
+            "a reminder, a timer, or a schedule",
+            "use the browser",
+            "anything in their accounts or tools",
+            "corrects a request that is still being worked on",
+            "answers a question that an update asked",
+        ):
+            self.assertIn(needed, handed)
+        tool = section(INSTRUCTIONS, "Backend tools:", "Delegate to the backend")
+        self.assertNotIn("math", tool)
+        self.assertIn("as soon as they finish", INSTRUCTIONS)
+        self.assertIn("Don't guess the answer while you wait.", INSTRUCTIONS)
+
+
 class LiveCallTests(unittest.IsolatedAsyncioTestCase):
     def call(self, live: FakeLive, delegate, approve=None) -> LiveCall:
         call = LiveCall(
