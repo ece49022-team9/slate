@@ -52,6 +52,7 @@ HANGUP_SECONDS = 5
 KEPT_REPORTS = 50
 DEVICE_FRAME_LIMIT = 8000
 KEEPALIVE_SECONDS = 30
+LINK_KEEPALIVE_SECONDS = 5
 TURN_ID = re.compile(r"[0-9A-Za-z-]{1,64}")
 DELIVERY_ID = re.compile(r"[0-9A-Za-z-]{1,80}")
 PLAYED_GRACE_SECONDS = 15
@@ -93,6 +94,7 @@ class Hello(BaseModel):
     speaker_buffer_ms: int | None = Field(default=None, ge=40, le=60_000)
     codec: Literal["pcm", "opus"] = "pcm"
     profile: StrictBool = False
+    keepalive: StrictBool = False
     mcu: str | None = Field(default=None, max_length=32)
 
     @model_validator(mode="after")
@@ -134,6 +136,7 @@ class VoiceSession:
         self.tasks = tasks or Tasks.in_memory(create_task_agent)
         self.playouts: dict[str, asyncio.Future] = {}
         self.board = hello.mcu is not None
+        self.link_keepalive = hello.keepalive
         self.profile = hello.profile or PROFILE
         self.send_timing = hello.profile
         self.reports: dict[str, dict] = {}
@@ -192,6 +195,8 @@ class VoiceSession:
         self.tasks.connect(self)
         if self.board:
             self.spawn(self.send_time_zone())
+        if self.link_keepalive:
+            self.spawn(self.send_link_keepalives())
         try:
             while True:
                 message = await self.socket.receive()
@@ -332,6 +337,16 @@ class VoiceSession:
             if self.closed or self.turn is not turn:
                 return
             await self.publish(turn, "keepalive")
+
+    async def send_link_keepalives(self) -> None:
+        try:
+            while not self.closed:
+                await self.send({"type": "keepalive"})
+                await asyncio.sleep(LINK_KEEPALIVE_SECONDS)
+        except (WebSocketDisconnect, RuntimeError, OSError) as error:
+            logger.info(
+                "slate.voice.keepalive: stopped for device %s: %r", self.id, error
+            )
 
     async def end_turn(self, turn_id: str | None = None) -> None:
         turn = self.turn
