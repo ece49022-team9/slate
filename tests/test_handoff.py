@@ -215,6 +215,26 @@ class HandoffTests(unittest.IsolatedAsyncioTestCase):
         self.assertIs(self.session.agent, agent)
         self.assertNotIn(speech.HANDOFF, self.spoken)
 
+    async def test_a_spoken_preamble_does_not_stop_the_handoff(self):
+        class Preamble(SlowAgent):
+            async def run(self, message, progress=None, **_):
+                self.messages.append(message)
+                await progress(
+                    {"type": "reply.delta", "delta": "Let me look that up. "}
+                )
+                await progress(
+                    {"type": "tool.started", "tool": "mcp__slate_device__web_search"}
+                )
+                await self.release.wait()
+                return ANSWER
+
+        agent = Preamble()
+        await self.busy()
+        turn, result, _ = await self.turn(agent)
+        self.assertEqual(result, (speech.HANDOFF, "handed_off"))
+        self.assertIsNotNone(turn.background_task)
+        agent.release.set()
+
     async def test_a_ten_second_pixel_art_turn_keeps_its_turn_and_its_picture(self):
         tool = "mcp__slate_device__show_pixel_art"
         answer = "Here is a pixel cat."

@@ -832,7 +832,7 @@ class VoiceSession:
             turn.timing.mark("reply_text_published")
             turn.timing.mark("preamble_spoken")
             for piece in pieces(sentence):
-                await utter(piece)
+                await queue.put(piece)
 
         async def progress(event: dict) -> None:
             async with gate:
@@ -844,7 +844,7 @@ class VoiceSession:
                 await follow(event)
 
         async def follow(event: dict) -> None:
-            nonlocal streamed, held, shown, preamble, preambled
+            nonlocal streamed, held, shown, preamble, preambled, spoke
             if self.turn is not turn:
                 return
             await self.tasks.observe(event, agent, trace, notice, None, turn.id)
@@ -900,6 +900,7 @@ class VoiceSession:
                         kind,
                     )
                 restart()
+                spoke = False
             elif kind in ("message.delta", "reply.delta") and not held:
                 delta = event.get("delta")
                 if not isinstance(delta, str) or not delta:
