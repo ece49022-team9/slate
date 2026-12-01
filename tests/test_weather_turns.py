@@ -183,6 +183,34 @@ class WeatherRouteTests(unittest.TestCase):
         self.assertEqual(odd.status_code, 422)
 
 
+class TaskScopeTests(unittest.IsolatedAsyncioTestCase):
+    async def test_a_background_task_lookup_is_recorded_without_a_card(self):
+        from slate.agent import create_task_agent
+        from slate.tasks.judge import RunTrace
+        from slate.tasks.service import Scope, Tasks
+        from slate.weather import forecast_from
+
+        tasks = Tasks.in_memory(create_task_agent)
+        notices = []
+
+        async def notice(kind, detail):
+            notices.append(kind)
+
+        place = json.loads((FIXTURES / "geocode-san-francisco.json").read_text())
+        data = json.loads((FIXTURES / "forecast-san-francisco.json").read_text())
+        forecast = forecast_from(place["results"][0], data, "fahrenheit")
+        tasks.open_scope(
+            "task-scope", Scope(kind="task", trace=RunTrace(), notice=notice)
+        )
+        tasks.open_scope(
+            "turn-scope", Scope(kind="turn", trace=RunTrace(), notice=notice)
+        )
+        await tasks.weather("task-scope", forecast)
+        await tasks.weather("turn-scope", forecast)
+        self.assertEqual(notices, ["weather"])
+        self.assertEqual(tasks.scope("task-scope").weather, [forecast])
+
+
 class LiveWeatherTests(unittest.TestCase):
     def test_a_live_call_weather_answer_sends_its_card_for_the_call(self):
         agent = AsksWeather(reply="It's 57 and partly cloudy in San Francisco.")
