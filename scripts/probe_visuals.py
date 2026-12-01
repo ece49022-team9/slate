@@ -34,6 +34,7 @@ REQUESTS = [
     "How are Nvidia, Microsoft and Tesla doing today?",
     "What are today's Champions League games?",
     "Draw a tiny rocket that blasts off.",
+    "Show me a map of downtown Chicago.",
 ]
 
 
