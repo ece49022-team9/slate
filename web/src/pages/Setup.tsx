@@ -395,7 +395,7 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
             <li>{wifiOnly ? 'On the Slate setup page that opens, choose your new Wi-Fi network.' : 'On the Slate setup page that opens, paste the setup code and choose your Wi-Fi network.'}</li>
             <li>Return here. This screen continues automatically once Slate is online.</li>
           </ol>
-          <p className="hint" style={{ marginTop: '1rem' }}>If the setup page does not pop up automatically, open <strong>http://192.168.4.1</strong> in Safari.</p>
+          <p className="hint" style={{ marginTop: '1rem' }}>If the setup page does not pop up automatically, open <strong>http://192.168.4.1</strong> in {abilities?.ios ? 'Safari' : 'your browser'}.</p>
           <div className="actions">
             <button
               type="button"
