@@ -149,7 +149,7 @@ def write_profile(key: str, host: str = "127.0.0.1") -> None:
 
 
 def environment() -> dict[str, str]:
-    env = dict(os.environ, HERMES_HOME=str(PROFILE))
+    env = dict(os.environ, HERMES_HOME=str(PROFILE), **search_environment())
     env.pop("VIRTUAL_ENV", None)
     if settings()["provider"] == "openai-codex":
         env.pop("OPENAI_API_KEY", None)
@@ -235,7 +235,8 @@ def setup() -> None:
             "--no-sync",
             "python",
             "-c",
-            "import pm; pm.sync_venv(['messaging', 'mcp', 'modal'], explicit=True)",
+            "import pm; pm.sync_venv(['messaging', 'mcp', 'modal', 'parallel-web'], "
+            "explicit=True)",
         ],
         cwd=SOURCE,
         env=environment(),
