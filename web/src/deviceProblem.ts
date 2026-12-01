@@ -9,7 +9,7 @@ export function deviceProblem(failure: unknown): DeviceProblem {
   const status = failure instanceof ApiError ? failure.status : 0
   const said = String((failure as Error)?.message ?? '').trim()
   const message = status >= 500 || !said
-    ? `Slate’s service ran into a problem${status ? ` (${status})` : ''}. Your Slate is fine. Try again in a moment.`
+    ? `Slate’s service ran into a problem${status ? ` (${status})` : ''}. Try again in a moment.`
     : said
   return { missing: false, heading: 'Couldn’t load this Slate', message }
 }
