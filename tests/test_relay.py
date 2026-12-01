@@ -1,0 +1,323 @@
+import asyncio
+import json
+import socket
+import threading
+import time
+import unittest
+import uuid
+
+import uvicorn
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from hypothesis import HealthCheck, given, settings
+from hypothesis import strategies as st
+from modal._runtime import asgi
+from slate import relay
+
+ORIGINAL = asgi._proxy_websocket_request
+DEFLATE = (b"sec-websocket-extensions", b"permessage-deflate; client_max_window_bits")
+upstream = FastAPI()
+heard: dict[str, dict] = {}
+
+
+@upstream.websocket("/script")
+async def script(socket: WebSocket) -> None:
+    await socket.accept(
+        subprotocol="slate" if "slate" in socket.scope["subprotocols"] else None
+    )
+    plan = json.loads(await socket.receive_text())
+    for item in plan["send"]:
+        if "text" in item:
+            await socket.send_text(item["text"])
+        else:
+            await socket.send_bytes(bytes.fromhex(item["bytes"]))
+    await socket.close(plan["code"], plan["reason"])
+
+
+@upstream.websocket("/listen/{run}")
+async def listen(socket: WebSocket, run: str) -> None:
+    await socket.accept()
+    record = heard[run] = {"messages": [], "code": None}
+    try:
+        while True:
+            message = await socket.receive()
+            if message["type"] == "websocket.disconnect":
+                record["code"] = message.get("code")
+                return
+            if message.get("text") is not None:
+                record["messages"].append({"text": message["text"]})
+            else:
+                record["messages"].append({"bytes": message["bytes"].hex()})
+    except WebSocketDisconnect as error:
+        record["code"] = error.code
+
+
+@upstream.websocket("/refuse")
+async def refuse(socket: WebSocket) -> None:
+    await socket.close(4401, "Unauthorized device")
+
+
+def free_port() -> int:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
+class Upstream:
+    def __init__(self) -> None:
+        self.port = free_port()
+        self.server = uvicorn.Server(
+            uvicorn.Config(
+                upstream, host="127.0.0.1", port=self.port, log_level="error"
+            )
+        )
+        self.thread = threading.Thread(target=self.server.run, daemon=True)
+
+    def __enter__(self) -> "Upstream":
+        self.thread.start()
+        deadline = time.monotonic() + 10
+        while not self.server.started:
+            if time.monotonic() > deadline:
+                raise RuntimeError("upstream uvicorn did not start")
+            time.sleep(0.02)
+        return self
+
+    def __exit__(self, *_) -> None:
+        self.server.should_exit = True
+        self.thread.join(10)
+
+
+class Edge:
+    def __init__(self, port: int) -> None:
+        self.port = port
+        self.app = asgi.web_server_proxy("127.0.0.1", port)
+        self.state: dict = {}
+        self.lifespan_in: asyncio.Queue = asyncio.Queue()
+        self.lifespan_out: asyncio.Queue = asyncio.Queue()
+
+    async def __aenter__(self) -> "Edge":
+        self.lifespan = asyncio.create_task(
+            self.app(
+                {"type": "lifespan", "state": self.state},
+                self.lifespan_in.get,
+                self.lifespan_out.put,
+            )
+        )
+        await self.lifespan_in.put({"type": "lifespan.startup"})
+        assert (await self.lifespan_out.get())["type"] == "lifespan.startup.complete"
+        return self
+
+    async def __aexit__(self, *_) -> None:
+        await self.lifespan_in.put({"type": "lifespan.shutdown"})
+        await asyncio.wait_for(self.lifespan, 10)
+
+    async def call(
+        self,
+        path: str,
+        sent: list[dict],
+        offer_deflate: bool = False,
+        subprotocols: list[str] | None = None,
+        disconnect: int | None = None,
+    ) -> list[dict]:
+        inbox: asyncio.Queue = asyncio.Queue()
+        outbox: list[dict] = []
+        closed = asyncio.Event()
+        headers = [
+            (b"host", f"127.0.0.1:{self.port}".encode()),
+            (b"user-agent", b"slate-relay-test"),
+        ]
+        if offer_deflate:
+            headers.append(DEFLATE)
+        scope = {
+            "type": "websocket",
+            "path": path,
+            "query_string": b"",
+            "headers": headers,
+            "subprotocols": subprotocols or [],
+            "state": dict(self.state),
+        }
+
+        async def send(message: dict) -> None:
+            outbox.append(message)
+            if message["type"] == "websocket.close":
+                closed.set()
+
+        await inbox.put({"type": "websocket.connect"})
+        for message in sent:
+            await inbox.put({"type": "websocket.receive", **message})
+        call = asyncio.create_task(self.app(scope, inbox.get, send))
+        if disconnect is not None:
+            await asyncio.sleep(0.2)
+            await inbox.put({"type": "websocket.disconnect", "code": disconnect})
+            await asyncio.wait_for(call, 10)
+            return outbox
+        await asyncio.wait_for(closed.wait(), 10)
+        await inbox.put({"type": "websocket.disconnect", "code": 1000})
+        await asyncio.wait_for(call, 10)
+        return outbox
+
+
+def plan(send: list[dict], code: int, reason: str) -> dict:
+    return {"text": json.dumps({"send": send, "code": code, "reason": reason})}
+
+
+def after_accept(outbox: list[dict]) -> tuple[list[dict], dict]:
+    assert outbox[0]["type"] == "websocket.accept", outbox
+    frames = []
+    for message in outbox[1:-1]:
+        assert message["type"] == "websocket.send", message
+        if message.get("text") is not None:
+            frames.append({"text": message["text"]})
+        else:
+            frames.append({"bytes": message["bytes"].hex()})
+    return frames, outbox[-1]
+
+
+class RelayTests(unittest.TestCase):
+    upstream: Upstream
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.upstream = Upstream().__enter__()
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.upstream.__exit__()
+
+    def tearDown(self) -> None:
+        asgi._proxy_websocket_request = ORIGINAL
+
+    def relay(self, *calls) -> list[list[dict]]:
+        async def run() -> list[list[dict]]:
+            async with Edge(self.upstream.port) as edge:
+                return [await edge.call(*args, **options) for args, options in calls]
+
+        return asyncio.run(run())
+
+    def test_modal_relay_drops_close_codes_and_compressed_frames(self):
+        revoked = plan([{"text": '{"type": "revoked"}'}], 4401, "Device removed")
+        plain, compressed = self.relay(
+            (("/script", [revoked]), {}),
+            (("/script", [revoked]), {"offer_deflate": True}),
+        )
+        frames, close = after_accept(plain)
+        self.assertEqual(frames, [{"text": '{"type": "revoked"}'}])
+        self.assertNotIn("code", close)
+        frames, close = after_accept(compressed)
+        self.assertEqual(frames, [])
+        self.assertNotIn("code", close)
+
+    def test_installed_relay_forwards_frames_close_code_and_reason(self):
+        self.assertTrue(relay.install())
+        self.assertIs(asgi._proxy_websocket_request, relay.relay_websocket)
+        revoked = plan([{"text": '{"type": "revoked"}'}], 4401, "Device removed")
+        for offer_deflate in (False, True):
+            with self.subTest(offer_deflate=offer_deflate):
+                (outbox,) = self.relay(
+                    (("/script", [revoked]), {"offer_deflate": offer_deflate})
+                )
+                frames, close = after_accept(outbox)
+                self.assertEqual(frames, [{"text": '{"type": "revoked"}'}])
+                self.assertEqual(
+                    close,
+                    {
+                        "type": "websocket.close",
+                        "code": 4401,
+                        "reason": "Device removed",
+                    },
+                )
+
+    def test_refused_upgrade_closes_before_accept_without_raising(self):
+        relay.install()
+        (outbox,) = self.relay((("/refuse", []), {}))
+        self.assertEqual([message["type"] for message in outbox], ["websocket.close"])
+
+    def test_subprotocol_is_selected_through_the_relay(self):
+        relay.install()
+        (outbox,) = self.relay(
+            (
+                ("/script", [plan([], 4403, "Unknown device token")]),
+                {"subprotocols": ["slate", "token"]},
+            )
+        )
+        self.assertEqual(
+            outbox[0], {"type": "websocket.accept", "subprotocol": "slate"}
+        )
+        self.assertEqual(outbox[-1]["code"], 4403)
+
+    def test_client_close_reaches_the_service_with_a_sendable_code(self):
+        relay.install()
+        for code, expected in ((1005, 1000), (1006, 1000), (4000, 4000), (1001, 1001)):
+            with self.subTest(code=code):
+                run = uuid.uuid4().hex
+                self.relay(
+                    (
+                        (f"/listen/{run}", [{"text": "hello"}, {"bytes": b"\x01\x02"}]),
+                        {"disconnect": code},
+                    )
+                )
+                deadline = time.monotonic() + 5
+                while heard.get(run, {}).get("code") is None:
+                    self.assertLess(time.monotonic(), deadline)
+                    time.sleep(0.02)
+                self.assertEqual(
+                    heard[run]["messages"], [{"text": "hello"}, {"bytes": "0102"}]
+                )
+                self.assertEqual(heard[run]["code"], expected)
+
+    def test_install_refuses_a_relay_of_another_shape(self):
+        async def other(scope, receive, send):
+            return None
+
+        asgi._proxy_websocket_request = other
+        self.assertFalse(relay.install())
+        self.assertIs(asgi._proxy_websocket_request, other)
+
+    @settings(
+        max_examples=40,
+        deadline=None,
+        suppress_health_check=[HealthCheck.too_slow],
+    )
+    @given(
+        frames=st.lists(
+            st.one_of(
+                st.builds(lambda text: {"text": text}, st.text(max_size=300)),
+                st.builds(lambda data: {"bytes": data.hex()}, st.binary(max_size=2000)),
+            ),
+            max_size=12,
+        ),
+        code=st.one_of(
+            st.sampled_from([1000, 1001, 1003, 1007, 1008, 1009, 1011]),
+            st.integers(3000, 4999),
+        ),
+        reason=st.text(st.characters(min_codepoint=32, max_codepoint=126), max_size=60),
+        offer_deflate=st.booleans(),
+    )
+    def test_every_frame_and_the_close_reach_the_client_in_order(
+        self, frames, code, reason, offer_deflate
+    ):
+        relay.install()
+        (outbox,) = self.relay(
+            (
+                ("/script", [plan(frames, code, reason)]),
+                {"offer_deflate": offer_deflate},
+            )
+        )
+        received, close = after_accept(outbox)
+        self.assertEqual(received, frames)
+        self.assertEqual(
+            close, {"type": "websocket.close", "code": code, "reason": reason}
+        )
+
+
+class SendableTests(unittest.TestCase):
+    @given(st.integers(-10, 70000))
+    def test_only_codes_a_server_may_send_pass(self, code):
+        result = relay.sendable(code)
+        allowed = (1000 <= code <= 1014 and code not in (1005, 1006)) or (
+            3000 <= code <= 4999
+        )
+        self.assertEqual(result, code if allowed else None)
+
+
+if __name__ == "__main__":
+    unittest.main()
