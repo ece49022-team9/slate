@@ -17,9 +17,18 @@ from slate.agent.guard import review
 from slate.app import app
 from slate.device import DeviceRejected, OrbRequest
 from slate.screen.cards import verdict
+from slate.tasks.judge import RunTrace
 from slate.tasks.service import Delivery
 from slate.voice.audio import MAX_AUDIO_SECONDS, SAMPLE_BYTES, SAMPLE_RATE
-from slate.voice.session import Hello, VoiceSession, VoiceSessions
+from slate.voice.session import (
+    READ_TOOLS,
+    TOOL_LABELS,
+    Hello,
+    VoiceSession,
+    VoiceSessions,
+    reads_only,
+    tool_fields,
+)
 from slate.voice.turn import Turn
 from starlette.websockets import WebSocketDisconnect
 
@@ -345,6 +354,8 @@ class DeviceSocketTests(unittest.TestCase):
                 events, _ = receive_until_final(socket)
                 replies = [e["text"] for e in events if e["type"] == "reply"]
                 self.assertTrue(replies[0].startswith("Started in the background"))
+                self.assertTrue(replies[-1].endswith("I'll tell you when it's done."))
+                self.assertNotIn("OK", replies[-1])
                 outcome = [e for e in events if e["type"] == "outcome"]
                 self.assertEqual(outcome[0]["kind"], "completed")
                 client.portal.call(release.set)
@@ -1355,6 +1366,243 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("I sent it to Sam.", " ".join(spoken))
         self.assertIn("I couldn't confirm that worked", " ".join(spoken))
         self.assertEqual(kind, "unsuccessful")
+
+    async def test_declining_the_second_approval_cannot_continue_and_says_so_once(
+        self,
+    ):
+        session = self.session()
+        spoken = []
+
+        async def click(progress, request_id, label, choice, preview, error):
+            await progress({"type": "tool.started", "tool": "browser_click"})
+            await progress(
+                {
+                    "type": "approval.request",
+                    "run_id": "run-1",
+                    "request_id": request_id,
+                    "command": "<browser_click> (plugin approval rule)",
+                    "description": f'Click "{label}" on httpbin.org/forms/post',
+                }
+            )
+            await session.tasks.decide(request_id, "run-1", choice, "device")
+            await progress(
+                {
+                    "type": "tool.completed",
+                    "tool": "browser_click",
+                    "preview": preview,
+                    "error": error,
+                }
+            )
+
+        async def generate(message, progress, *, device_context, place=None):
+            await click(progress, "ask-1", "medium", "once", "clicked medium", False)
+            await click(
+                progress, "ask-2", "submit order", "deny", "BLOCKED: declined", True
+            )
+            await progress({"type": "message.delta", "delta": "It was blocked. "})
+            return "The form was filled, but submitting it was blocked."
+
+        async def speak(text, *, timings):
+            spoken.append(text)
+            yield b"\x01\x00"
+
+        session.agent.run = generate
+        session.agent.approve = AsyncMock()
+        with patch("slate.voice.session.speak_stream", speak):
+            reply, kind = await session.respond(session.turn, "request", [])
+        self.assertEqual(kind, "unable_to_continue")
+        self.assertNotIn("Slate needs your OK", reply)
+        self.assertIn("declined the next OK", reply)
+        self.assertNotIn("nothing was done", reply)
+        replies = [e["text"] for e in self.events(session) if e["type"] == "reply"]
+        self.assertNotIn("Slate needs your OK", replies[-1])
+        self.assertTrue(all(text.count("Slate needs your OK") <= 1 for text in replies))
+        asked = [text for text in spoken if "Slate needs your OK" in text]
+        self.assertEqual(len(asked), 2, spoken)
+        self.assertIn("declined the next OK", " ".join(spoken))
+
+    async def browse(self, steps, answer, report=None):
+        session = self.session()
+        spoken = []
+
+        async def generate(message, progress, *, device_context, place=None):
+            for tool, preview, error in steps:
+                await progress({"type": "tool.started", "tool": tool})
+                await progress(
+                    {
+                        "type": "tool.completed",
+                        "tool": tool,
+                        "preview": preview,
+                        "error": error,
+                    }
+                )
+            if report is not None:
+                session.tasks.report(session.turn.scope, report, "Summary.", "")
+            await progress({"type": "message.delta", "delta": answer})
+            return answer
+
+        async def speak(text, *, timings):
+            spoken.append(text)
+            yield b"\x01\x00"
+
+        session.agent.run = generate
+        with patch("slate.voice.session.speak_stream", speak):
+            reply, kind = await session.respond(session.turn, "request", [])
+        return reply, kind, spoken
+
+    async def test_a_page_that_never_opens_ends_unsuccessful_with_the_honest_answer(
+        self,
+    ):
+        dead = '{"success": false, "error": "net::ERR_NAME_NOT_RESOLVED"}'
+        answer = "I couldn't open that page, so I can't tell you what is on it."
+        reply, kind, spoken = await self.browse(
+            [("browser_navigate", dead, True), ("browser_snapshot", "blank", False)],
+            answer,
+        )
+        self.assertEqual((reply, kind), (answer, "unsuccessful"))
+        self.assertEqual(" ".join(spoken), answer)
+
+    async def test_a_retried_page_and_plain_answers_stay_done(self):
+        dead = '{"success": false, "error": "timeout"}'
+        for steps in (
+            [],
+            [("browser_navigate", dead, True), ("browser_navigate", "Hi", False)],
+            [("browser_navigate", dead, True), ("web_search", "open 6 to 12", False)],
+            [("memory", "store full", True)],
+        ):
+            _, kind, _ = await self.browse(steps, "It opens at six.")
+            self.assertEqual(kind, "completed", steps)
+
+    async def test_a_reported_failure_on_a_read_only_turn_is_unsuccessful(self):
+        _, kind, _ = await self.browse(
+            [("browser_navigate", "Example Domain", False)],
+            "That page had no hours on it.",
+            report="failed",
+        )
+        self.assertEqual(kind, "unsuccessful")
+
+    def test_a_bare_ok_after_a_task_starts_leaves_the_acknowledgment_on_screen(self):
+        session = self.session()
+        ack = (
+            "Started in the background: Compare laptops. I'll tell you when it's done."
+        )
+        for answer in ("OK.", "OK", "Okay.", "Done.", " ok! ", "", "Got it."):
+            trace = RunTrace()
+            trace.accepted.append("task-1")
+            said, shown, kind = session.settle(trace, answer, [ack])
+            self.assertEqual((said, shown, kind), ("", ack, "completed"), answer)
+        trace = RunTrace()
+        trace.scheduled.append("job-1")
+        said, shown, _ = session.settle(trace, "It is 4 PM now.", [ack])
+        self.assertEqual((said, shown), ("It is 4 PM now.", ack + " It is 4 PM now."))
+
+
+def screen_label(label: object) -> bool:
+    return (
+        isinstance(label, str)
+        and 0 < len(label) <= 32
+        and all(32 <= ord(ch) <= 126 for ch in label)
+    )
+
+
+TOOL_NAMES = st.one_of(
+    st.sampled_from(
+        [
+            *READ_TOOLS,
+            *(prefix for prefix, _ in TOOL_LABELS),
+            "browser_click",
+            "browser_type",
+            "browser_press",
+            "browser_vault_list",
+            "browser_wait",
+            "mcp__slate_device__start_background_task",
+            "mcp__slate_device__schedule_task",
+            "mcp__slate_device__get_weather",
+            "mcp_slate_device_run_python",
+            "terminal",
+            "write_file",
+            "send_message",
+            "tool",
+        ]
+    ),
+    st.text(max_size=80),
+)
+
+
+class ToolLabelTests(unittest.IsolatedAsyncioTestCase):
+    @settings(max_examples=500, deadline=None)
+    @given(tool=TOOL_NAMES, prefix=st.sampled_from(["", "mcp__slate_device__", "x."]))
+    def test_every_tool_frame_label_fits_the_thinking_line(self, tool, prefix):
+        self.assertTrue(screen_label(tool_fields(prefix + tool)["label"]))
+
+    def test_every_listed_label_fits_the_thinking_line(self):
+        for _, label in TOOL_LABELS:
+            self.assertTrue(screen_label(label), label)
+
+    def test_browser_tools_say_what_they_do_on_the_page(self):
+        self.assertEqual(
+            [
+                tool_fields(tool)["label"]
+                for tool in (
+                    "browser_navigate",
+                    "browser_snapshot",
+                    "browser_click",
+                    "browser_type",
+                    "browser_vault_list",
+                    "browser_wait",
+                    "browser_something_new",
+                )
+            ],
+            [
+                "Opening a webpage",
+                "Reading the page",
+                "Clicking on the page",
+                "Typing on the page",
+                "Checking saved logins",
+                "Waiting for the page",
+                "Browsing a webpage",
+            ],
+        )
+        self.assertEqual(
+            tool_fields("mcp__slate_device__start_background_task"),
+            {"label": "Starting it in the background"},
+        )
+        self.assertEqual(tool_fields("unknown_tool"), {"label": "Working on it"})
+
+    def test_waiting_on_a_page_is_a_read_like_the_guard_says(self):
+        self.assertTrue(reads_only("browser_wait"))
+        self.assertIsNone(review("browser_wait", {}, lambda _: ("", "")))
+
+    async def test_a_browser_turn_sends_labelled_tool_frames(self):
+        session = VoiceStreamingTests.session(self)
+
+        async def generate(message, progress, *, device_context, place=None):
+            await progress({"type": "tool.started", "tool": "browser_navigate"})
+            await progress(
+                {"type": "tool.completed", "tool": "browser_navigate", "preview": "ok"}
+            )
+            await progress({"type": "tool.started", "tool": "browser_wait"})
+            await progress({"type": "reply.delta", "delta": "It says hello."})
+            return "It says hello."
+
+        async def speak(text, *, timings):
+            yield b"\x01\x00"
+
+        session.agent.run = generate
+        with patch("slate.voice.session.speak_stream", speak):
+            await session.respond(session.turn, "request", [])
+        frames = [
+            event
+            for event in VoiceStreamingTests.events(self, session)
+            if event["type"] == "tool"
+        ]
+        self.assertEqual(
+            [(frame["tool"], frame["label"]) for frame in frames],
+            [
+                ("browser_navigate", "Opening a webpage"),
+                ("browser_wait", "Waiting for the page"),
+            ],
+        )
 
 
 if __name__ == "__main__":

@@ -31,7 +31,7 @@ from slate.plain_text import PlainStream, for_display, for_speech
 from slate.screen.cards import verdict
 from slate.screen.compose import compose, schedule_card, task_card
 from slate.tasks import speech
-from slate.tasks.judge import RunTrace, judge
+from slate.tasks.judge import RunTrace, judge, shortfall
 from slate.tasks.ledger import LedgerError, MootError
 from slate.tasks.service import Delivery, Scope, Tasks
 from slate.time_zone import device_time_zone
@@ -77,6 +77,7 @@ READ_TOOLS = (
     "browser_console",
     "browser_scroll",
     "browser_back",
+    "browser_wait",
     "vision_analyze",
     "session_search",
     "skills_list",
@@ -94,20 +95,45 @@ READ_TOOLS = (
 TOOL_LABELS = (
     ("get_weather", "Checking the forecast"),
     ("web_search", "Searching the web"),
-    ("web_extract", "Reading a page"),
-    ("browser_", "Looking at a page"),
+    ("web_extract", "Reading a webpage"),
+    ("browser_navigate", "Opening a webpage"),
+    ("browser_back", "Going back a page"),
+    ("browser_snapshot", "Reading the page"),
+    ("browser_vision", "Looking at the page"),
+    ("browser_get_images", "Looking at the page"),
+    ("browser_click", "Clicking on the page"),
+    ("browser_type", "Typing on the page"),
+    ("browser_press", "Pressing a key on the page"),
+    ("browser_scroll", "Scrolling the page"),
+    ("browser_wait", "Waiting for the page"),
+    ("browser_vault", "Checking saved logins"),
+    ("browser_", "Browsing a webpage"),
     ("vision_analyze", "Looking at the picture"),
     ("session_search", "Checking past chats"),
     ("memory", "Using my memory"),
     ("run_python", "Working it out"),
     ("execute_code", "Working it out"),
+    ("execute_device_code", "Updating the screen"),
+    ("device_get_status", "Checking the device"),
+    ("device_", "Updating the screen"),
     ("terminal", "Running a command"),
+    ("process", "Running a command"),
     ("start_background_task", "Starting it in the background"),
     ("schedule_task", "Scheduling it"),
     ("report_outcome", "Checking it worked"),
+    ("set_home_location", "Saving your home"),
     ("send_message", "Getting a message ready"),
     ("skill_view", "Reading my notes"),
+    ("skills_list", "Reading my notes"),
+    ("read_file", "Reading a file"),
+    ("search_files", "Searching files"),
+    ("write_file", "Writing a file"),
+    ("patch", "Editing a file"),
+    ("todo", "Planning the steps"),
+    ("clarify", "Asking you a question"),
 )
+WORKING_LABEL = "Working on it"
+TRIVIAL = ("", "ok", "okay", "done", "sure", "got it", "all set")
 PROFILE = os.getenv("SLATE_PROFILE") == "1"
 
 
@@ -148,7 +174,17 @@ def tool_fields(tool: str) -> dict:
     for prefix, label in TOOL_LABELS:
         if name.startswith(prefix) or name.endswith(prefix):
             return {"label": label}
-    return {}
+    return {"label": WORKING_LABEL}
+
+
+def unheld_kind(trace: RunTrace) -> str:
+    outcome = shortfall(trace)
+    if outcome is None:
+        return "completed"
+    logger.info(
+        "Turn ended %s (%s): %s", outcome.display, outcome.reason, outcome.summary
+    )
+    return outcome.display
 
 
 def pieces(text: str) -> list[str]:
@@ -490,7 +526,12 @@ class VoiceSession:
             return
         self.spawn(self.tasks.played(delivery_id))
 
-    def turn_notices(self, turn: Turn, say: Callable[[str], Coroutine]):
+    def turn_notices(
+        self,
+        turn: Turn,
+        say: Callable[[str], Coroutine],
+        ask: Callable[[str], Coroutine] | None = None,
+    ):
         async def notice(kind: str, detail: dict) -> None:
             if self.turn is not turn:
                 return
@@ -506,7 +547,7 @@ class VoiceSession:
                     request_id=approval.request_id,
                     command=approval.command,
                 )
-                await say(speech.approval_question(approval))
+                await (ask or say)(speech.approval_question(approval))
 
         return notice
 
@@ -651,10 +692,10 @@ class VoiceSession:
             said = "I couldn't save that task, so it has not started."
             return said, " ".join([said, answer.strip()]), "unsuccessful"
         if trace.accepted or trace.scheduled:
-            extra = "" if prose.rstrip(".!").lower() in ("", "ok", "okay") else prose
-            shown = " ".join([*told, answer.strip()]).strip()
+            extra = "" if prose.rstrip(".!").strip().lower() in TRIVIAL else prose
+            shown = " ".join([*told, extra]).strip()
             return extra, shown, "completed"
-        return prose, answer, "completed"
+        return prose, answer, unheld_kind(trace)
 
     async def respond(self, turn: Turn, text: str, tts_timing: list) -> tuple[str, str]:
         queue: asyncio.Queue[str | None] = asyncio.Queue()
@@ -670,19 +711,25 @@ class VoiceSession:
         preamble: str | None = None
         preambled = False
 
-        async def say(sentence: str) -> None:
+        async def tell(sentence: str, shown: list[str]) -> None:
             nonlocal held
             held = True
-            told.append(sentence)
             await self.publish(
                 turn,
                 "reply",
-                text=for_display(" ".join(told), final=False),
+                text=for_display(" ".join(shown), final=False),
                 final=False,
             )
             turn.timing.mark("reply_text_published")
             for piece in pieces(sentence):
                 await queue.put(piece)
+
+        async def say(sentence: str) -> None:
+            told.append(sentence)
+            await tell(sentence, told)
+
+        async def ask(sentence: str) -> None:
+            await tell(sentence, [*told, sentence])
 
         async def stream(text: str, final: bool) -> int:
             nonlocal spoken, speaking
@@ -707,7 +754,7 @@ class VoiceSession:
             spoken = ""
             speaking = True
 
-        notice = self.turn_notices(turn, say)
+        notice = self.turn_notices(turn, say, ask)
 
         async def say_preamble(sentence: str) -> None:
             await self.publish(turn, "reply", text=for_display(sentence), final=False)
@@ -823,7 +870,7 @@ class VoiceSession:
                     )
                     turn.timing.mark("reply_text_published")
                 await stream(streamed, final=True)
-                return await self.show_screen(turn, answer), "completed"
+                return await self.show_screen(turn, answer), unheld_kind(trace)
             finally:
                 await queue.put(None)
 

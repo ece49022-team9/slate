@@ -66,6 +66,10 @@ INSTRUCTIONS = (
     "finished or failed, a one sentence summary, and evidence: a short exact "
     "quote from the tool result that confirms it, such as a receipt or a value "
     "you read back. Slate only says it is done when that quote matches. "
+    "When you can't do what was asked, for example a page won't open or a tool "
+    "keeps failing, say so and call report_outcome with status failed and a one "
+    "sentence summary. If a tool failed but you still got the answer another "
+    "way, call report_outcome with status finished instead. "
     "If you're missing something you need, ask one short question."
 )
 
