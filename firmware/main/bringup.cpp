@@ -26,6 +26,10 @@ bool slate_request_state(SlateState next) {
   mic_set_state(next);
   return true;
 }
+bool slate_request_state_unless_muted(SlateState next) {
+  if (state == SLATE_MUTE) return false;
+  return slate_request_state(next);
+}
 static bool microphone, screen;
 static bool continuous_demo;
 static uint32_t last_tone;
