@@ -334,7 +334,8 @@ def setup() -> None:
         "OPENAI_API_KEY": os.environ["OPENAI_API_KEY"],
         "GEMINI_API_KEY": os.environ["GEMINI_API_KEY"],
     }
-    if search_key := os.environ.get(runtime.SEARCH_KEY):
+    search_key = os.environ.get(runtime.SEARCH_KEY)
+    if search_key and os.environ.get("SLATE_SEARCH") != "native":
         values[runtime.SEARCH_KEY] = search_key
     modal.Secret.objects.delete(SECRET, allow_missing=True)
     modal.Secret.objects.create(SECRET, values)
