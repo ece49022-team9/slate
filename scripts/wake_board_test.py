@@ -267,7 +267,7 @@ def run(args) -> dict:
     try:
         time.sleep(1.0)
         board.set_toggle("w", "slate.wake: on", "slate.wake: off", True)
-        board.set_toggle("v", "test mode on", "test mode off", True)
+        board.set_toggle("q", "test mode on", "test mode off", True)
         board.send("0")
         time.sleep(2.0)
         trials = plan(args.seed)
@@ -311,7 +311,7 @@ def run(args) -> dict:
         muted = sum(HEARD in line for _, line in board.since(mute_start))
         board.send("0")
         time.sleep(1.5)
-        board.set_toggle("v", "test mode on", "test mode off", False)
+        board.set_toggle("q", "test mode on", "test mode off", False)
         turns = []
         for voice in WAKE_VOICES[: args.turns]:
             start = time.monotonic()
