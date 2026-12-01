@@ -1,0 +1,42 @@
+{
+  "app": "slate-viz-exp",
+  "at": "2026-12-01T21:06:25+00:00",
+  "turns": [
+    {
+      "request": "Draw me a pixel art cat.",
+      "transcript": "draw me a pixel art cat?",
+      "tools": [
+        "mcp__slate_device__show_pixel_art",
+        "mcp__slate_device__report_outcome"
+      ],
+      "reply": "Here\u2019s your little gray pixel cat with green eyes.",
+      "cards": [
+        "image"
+      ],
+      "valid": true,
+      "seconds_after_end": {
+        "first_bitmap": 8.68,
+        "first_card": 8.68,
+        "first_audio": 17.48
+      },
+      "screen": "/tmp/g2/probe6/screen-02.png",
+      "card": {
+        "layout": "art",
+        "title": "Pixel Cat",
+        "caption": "A little gray cat with green eyes.",
+        "bitmap": {
+          "id": "p1",
+          "w": 16,
+          "h": 16,
+          "frames": 1,
+          "fps": 4,
+          "scale": 8,
+          "colors": 6,
+          "bytes": 92,
+          "crc": 2252368477,
+          "clear": 5
+        }
+      }
+    }
+  ]
+}

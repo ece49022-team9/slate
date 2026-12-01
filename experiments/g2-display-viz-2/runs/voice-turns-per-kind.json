@@ -1,0 +1,394 @@
+{
+  "app": "slate-viz-exp",
+  "at": "2026-12-01T21:05:52+00:00",
+  "turns": [
+    {
+      "request": "How's Apple stock doing this week?",
+      "transcript": "How's Apple stock doing this week?",
+      "tools": [
+        "mcp__slate_device__show_stock"
+      ],
+      "reply": "Apple is down about 0.4% over the past week, at $351.19 a share as of today\u2019s close. It traded between roughly $346 and $359 during that period.",
+      "cards": [
+        "chart"
+      ],
+      "valid": true,
+      "seconds_after_end": {
+        "first_card": 12.61,
+        "first_audio": 16.74
+      },
+      "screen": "/tmp/g2/probe5/screen-00.png",
+      "card": {
+        "label": "AAPL, past week",
+        "icon": "show_chart",
+        "value": "$351.19",
+        "change": "-0.4%",
+        "tone": "down",
+        "style": "area",
+        "series": [
+          {
+            "points": [
+              500,
+              421,
+              379,
+              431,
+              402,
+              518,
+              557,
+              539,
+              461,
+              502,
+              455,
+              451,
+              603,
+              361,
+              88,
+              69,
+              201,
+              279,
+              416,
+              528,
+              644,
+              633,
+              685,
+              638,
+              613,
+              685,
+              713,
+              881,
+              931,
+              783,
+              854,
+              853,
+              900,
+              903,
+              765,
+              731,
+              670,
+              588,
+              494,
+              540,
+              646,
+              665,
+              661,
+              669,
+              642,
+              728,
+              484,
+              356,
+              338,
+              397,
+              380,
+              371,
+              377,
+              338,
+              322,
+              357,
+              397,
+              409,
+              385,
+              407,
+              405
+            ]
+          }
+        ],
+        "y": [
+          {
+            "at": 327,
+            "text": "350"
+          },
+          {
+            "at": 656,
+            "text": "355"
+          }
+        ],
+        "x": [
+          {
+            "at": 0,
+            "text": "Tue"
+          },
+          {
+            "at": 217,
+            "text": "Wed"
+          },
+          {
+            "at": 433,
+            "text": "Fri"
+          },
+          {
+            "at": 567,
+            "text": "Mon"
+          },
+          {
+            "at": 783,
+            "text": "Tue"
+          }
+        ],
+        "source": "Yahoo Finance, 4:00 PM EST"
+      }
+    },
+    {
+      "request": "What's the score of the Arsenal game?",
+      "transcript": "What's the score of the Arsenal game?",
+      "tools": [
+        "mcp__slate_device__show_score"
+      ],
+      "reply": "Arsenal\u2019s latest game finished 2\u20132 against Manchester City on November 29.",
+      "cards": [
+        "score"
+      ],
+      "valid": true,
+      "seconds_after_end": {
+        "first_card": 4.66,
+        "first_audio": 8.15
+      },
+      "screen": "/tmp/g2/probe5/screen-01.png",
+      "card": {
+        "league": "Premier League",
+        "icon": "sports_soccer",
+        "status": "FT",
+        "live": false,
+        "home": {
+          "name": "Arsenal",
+          "abbr": "ARS",
+          "score": 2,
+          "color": "E20520"
+        },
+        "away": {
+          "name": "Man City",
+          "abbr": "MNC",
+          "score": 2,
+          "color": "99C5EA"
+        },
+        "events": [
+          {
+            "side": "away",
+            "text": "Haaland 34'",
+            "kind": "goal"
+          },
+          {
+            "side": "home",
+            "text": "Havertz 40'",
+            "kind": "goal"
+          },
+          {
+            "side": "away",
+            "text": "Fernandez 48'",
+            "kind": "goal"
+          },
+          {
+            "side": "home",
+            "text": "Timber 83'",
+            "kind": "goal"
+          }
+        ],
+        "note": "Emirates Stadium",
+        "source": "ESPN, 4:04 PM EST"
+      }
+    },
+    {
+      "request": "Show me the Premier League table.",
+      "transcript": "show me the Premier League table.",
+      "tools": [
+        "mcp__slate_device__show_standings"
+      ],
+      "reply": "Arsenal lead with 29 points, six ahead of Manchester City. Brighton and Liverpool complete the top four.",
+      "cards": [
+        "table"
+      ],
+      "valid": true,
+      "seconds_after_end": {
+        "first_card": 4.73,
+        "first_audio": 8.33
+      },
+      "screen": "/tmp/g2/probe5/screen-05.png",
+      "card": {
+        "label": "Premier League",
+        "icon": "leaderboard",
+        "columns": [
+          {
+            "text": "TEAM",
+            "align": "left"
+          },
+          {
+            "text": "P"
+          },
+          {
+            "text": "GD"
+          },
+          {
+            "text": "PTS"
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "1 Arsenal",
+              "12",
+              "+10",
+              "29"
+            ],
+            "color": "E20520"
+          },
+          {
+            "cells": [
+              "2 Man City",
+              "12",
+              "+8",
+              "23"
+            ],
+            "color": "99C5EA"
+          },
+          {
+            "cells": [
+              "3 Brighton",
+              "12",
+              "+16",
+              "22"
+            ],
+            "color": "0606FA"
+          },
+          {
+            "cells": [
+              "4 Liverpool",
+              "12",
+              "+8",
+              "22"
+            ],
+            "color": "D11317"
+          },
+          {
+            "cells": [
+              "5 Bournemouth",
+              "12",
+              "+5",
+              "21"
+            ],
+            "color": "F42727"
+          },
+          {
+            "cells": [
+              "6 Brentford",
+              "12",
+              "+13",
+              "20"
+            ],
+            "color": "F42727"
+          }
+        ],
+        "source": "ESPN, 4:05 PM EST"
+      }
+    },
+    {
+      "request": "Show me the album cover of Abbey Road.",
+      "transcript": "Show me the album cover of Abbey Road.",
+      "tools": [
+        "mcp__slate_device__show_picture"
+      ],
+      "reply": "Here\u2019s the cover of Abbey Road by the Beatles.",
+      "cards": [
+        "image"
+      ],
+      "valid": true,
+      "seconds_after_end": {
+        "first_bitmap": 5.25,
+        "first_card": 5.34,
+        "first_audio": 8.48
+      },
+      "screen": "/tmp/g2/probe5/screen-07.png",
+      "card": {
+        "layout": "photo",
+        "title": "Abbey Road",
+        "caption": "The Beatles",
+        "source": "Apple Music",
+        "bitmap": {
+          "id": "p1",
+          "w": 224,
+          "h": 184,
+          "frames": 1,
+          "fps": 1,
+          "scale": 1,
+          "colors": 64,
+          "bytes": 23856,
+          "crc": 995707326
+        }
+      }
+    },
+    {
+      "request": "Just show me Ethereum's price as one big number.",
+      "transcript": "just show me Ethereum's price as one big number.",
+      "tools": [
+        "mcp__slate_device__show_stock"
+      ],
+      "reply": "Ethereum\u2019s price is on screen.",
+      "cards": [
+        "stat"
+      ],
+      "valid": true,
+      "seconds_after_end": {
+        "first_card": 4.39,
+        "first_audio": 7.28
+      },
+      "screen": "/tmp/g2/probe5/screen-13.png",
+      "card": {
+        "label": "Ethereum",
+        "icon": "currency_bitcoin",
+        "value": "$1,679.14",
+        "change": "+1.0% today",
+        "tone": "up",
+        "sub": "High $1,715.13, low $1,652.85",
+        "source": "Yahoo Finance, 4:05 PM EST",
+        "spark": [
+          140,
+          69,
+          178,
+          121,
+          123,
+          470,
+          529,
+          643,
+          729,
+          756,
+          735,
+          694,
+          678,
+          676,
+          655,
+          629,
+          703,
+          712,
+          723,
+          721,
+          815,
+          777,
+          773,
+          790,
+          854,
+          874,
+          863,
+          861,
+          887,
+          931,
+          827,
+          750,
+          689,
+          847,
+          573,
+          657,
+          631,
+          509,
+          549,
+          491,
+          447,
+          450,
+          608,
+          611,
+          575,
+          513,
+          514,
+          433
+        ]
+      }
+    }
+  ]
+}
