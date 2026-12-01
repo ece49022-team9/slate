@@ -137,10 +137,17 @@ void WakeDetector::reset() {
   ignore_ = -int16_t(settings_.warmup);
 }
 
-void WakeDetector::clear_window() {
+void WakeDetector::clear_window() { disarm(false); }
+
+void WakeDetector::disarm(bool speaking) {
   memset(recent_, 0, sizeof(recent_));
   index_ = 0;
-  if (ignore_ < 0) ++ignore_;
+  if (speaking) {
+    int16_t guard = -int16_t(settings_.warmup < 25 ? settings_.warmup : 25);
+    if (ignore_ > guard) ignore_ = guard;
+  } else if (ignore_ < 0) {
+    ++ignore_;
+  }
 }
 
 bool WakeDetector::step(bool inferred, uint8_t probability) {

@@ -161,19 +161,28 @@ class Board:
             time.sleep(0.05)
         return None
 
+    def wait_for_any(
+        self, patterns: tuple[str, ...], start: float, seconds: float
+    ) -> str | None:
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            for _, line in self.since(start):
+                if any(p in line for p in patterns):
+                    return line
+            time.sleep(0.05)
+        return None
+
     def set_toggle(self, key: str, on_text: str, off_text: str, want: bool) -> None:
         for _ in range(3):
             start = time.monotonic()
             self.send(key)
-            line = self.wait_for("slate.wake:", start, 2.0)
+            line = self.wait_for_any((on_text, off_text), start, 2.0)
             if line is None:
                 raise SystemExit(
                     f"slate.wake.test: no answer to {key!r}; is this the wake image?"
                 )
             if (on_text in line) == want:
                 return
-            if off_text not in line and on_text not in line:
-                continue
         raise SystemExit(f"slate.wake.test: could not set {key!r} to {want}")
 
     def close(self) -> None:
