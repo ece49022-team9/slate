@@ -35,6 +35,7 @@ export function HomeStep({ title, intro, current, offline = false, saveLabel, on
   const [error, setError] = useState('')
   const [now, setNow] = useState(() => new Date())
   const asked = useRef(0)
+  const picked = useRef(0)
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30_000)
@@ -89,19 +90,27 @@ export function HomeStep({ title, intro, current, offline = false, saveLabel, on
       return
     }
     setLocating(true)
+    const ticket = ++picked.current
+    const fresh = () => ticket === picked.current
     navigator.geolocation.getCurrentPosition(
       position => {
+        if (!fresh()) return
         api.placeNear(position.coords.latitude, position.coords.longitude)
           .then(place => {
+            if (!fresh()) {
+              console.info('slate.home: a city was picked while locating; kept the pick')
+              return
+            }
             setChosen(place)
             setSource('location')
             type('')
           })
-          .catch(failure => setError((failure as Error).message))
-          .finally(() => setLocating(false))
+          .catch(failure => { if (fresh()) setError((failure as Error).message) })
+          .finally(() => { if (fresh()) setLocating(false) })
       },
       failure => {
         console.warn('slate.home: location unavailable', failure.code, failure.message)
+        if (!fresh()) return
         setLocating(false)
         setError(locationProblem(failure.code))
       },
@@ -110,6 +119,8 @@ export function HomeStep({ title, intro, current, offline = false, saveLabel, on
   }
 
   const pick = (place: Place, from: Source = 'typed') => {
+    picked.current += 1
+    setLocating(false)
     setChosen(place)
     setSource(from)
     type('')
