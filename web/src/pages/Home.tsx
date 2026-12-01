@@ -5,7 +5,7 @@ import { readCachedDevices, writeCachedDevices, type PwaState } from '../pwa.ts'
 import { Label } from '../ui/Label.tsx'
 import { useOfflineHint } from '../ui/hint.ts'
 import { InstallPrompt } from '../ui/PwaBar.tsx'
-import { seen } from '../seen.ts'
+import { present, seen } from '../seen.ts'
 
 export function Home({ offline, pwaState, initialDevices, bootReady = true }: { offline: boolean; pwaState: PwaState; initialDevices?: Device[]; bootReady?: boolean }) {
   const [liveDevices, setLiveDevices] = useState<Device[] | undefined>(undefined)
@@ -34,11 +34,7 @@ export function Home({ offline, pwaState, initialDevices, bootReady = true }: { 
         setLiveDevices(current => {
           const base = current ?? initialDevices ?? cached
           if (!base) return current
-          const next = base.map(device =>
-            device.id === event.device_id
-              ? { ...device, online: event.online, last_seen_at: event.online ? Date.now() / 1000 : device.last_seen_at }
-              : device,
-          )
+          const next = base.map(device => present(device, event))
           writeCachedDevices(next)
           return next
         })

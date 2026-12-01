@@ -6,7 +6,7 @@ import { events } from '../events.ts'
 import { readCachedDevices } from '../pwa.ts'
 import { useOfflineHint } from '../ui/hint.ts'
 import { Label } from '../ui/Label.tsx'
-import { seen } from '../seen.ts'
+import { present, seen } from '../seen.ts'
 
 const HomeStep = lazy(() => import('../setup/HomeStep.tsx').then(m => ({ default: m.HomeStep })))
 
@@ -34,9 +34,7 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
     load()
     const unsubscribe = events.subscribe(event => {
       if (event.type === 'device' && event.device_id === id) {
-        setDevice(current => current
-          ? { ...current, online: event.online, last_seen_at: event.online ? Date.now() / 1000 : current.last_seen_at }
-          : current)
+        setDevice(current => current && present(current, event))
       } else if (event.type === 'devices' || event.type === 'reconnect') {
         load()
       }
