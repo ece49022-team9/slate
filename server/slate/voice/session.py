@@ -35,6 +35,7 @@ from slate.voice.client import (
     speech_backends,
     transcribe_stream,
 )
+from slate.voice.controls import DEFAULT_VOLUME, Control, control
 from slate.voice.endpoint import Endpoint, Hint, only_filler
 from slate.voice.live import LiveCall, Progress
 from slate.voice.reply import Sentences
@@ -183,6 +184,7 @@ class VoiceSession:
         self.last_turn = time.monotonic()
         self.resting: bool | None = None
         self.muted = False
+        self.volume = DEFAULT_VOLUME
         self.shown_tasks: int | None = None
 
     def speech_wanted(self) -> bool:
@@ -310,10 +312,24 @@ class VoiceSession:
                 "resting" if resting else "busy",
                 " and muted" if muted else "",
             )
+            self.share_settings()
         if first:
             self.background(self.tasks.active)
         if resting:
             self.tasks.kick()
+
+    def share_settings(self) -> None:
+        events = getattr(self.latest, "events", None)
+        if events is None or self.device_id is None:
+            return
+        events.publish(
+            {
+                "type": "settings",
+                "device_id": self.device_id,
+                "volume": self.volume,
+                "muted": self.muted,
+            }
+        )
 
     def background(self, running: int) -> None:
         running = min(running, MAX_SHOWN_TASKS)
@@ -811,6 +827,41 @@ class VoiceSession:
                 await self.tasks.release(trace)
         return reply.result()
 
+    async def adjust(
+        self, turn: Turn, setting: Control, tts_timing: list
+    ) -> tuple[str, str]:
+        logger.info(
+            "Turn %s is a %s control: volume %s, mute %s",
+            turn.id,
+            setting.kind,
+            setting.volume,
+            setting.mute,
+        )
+        turn.said = setting.said
+        await self.publish(turn, "reply", text=for_display(setting.said), final=False)
+        queue: asyncio.Queue[str | None] = asyncio.Queue()
+        for piece in pieces(setting.said):
+            await queue.put(piece)
+        await queue.put(None)
+        await self.voice(turn, queue, tts_timing)
+        if setting.volume is not None:
+            self.volume = setting.volume
+            self.share_settings()
+        return setting.said, "completed"
+
+    async def settings(self, volume: int | None, mute: bool) -> dict:
+        frame: dict = {"type": "settings"}
+        if volume is not None:
+            frame["volume"] = volume
+        if mute:
+            frame["mute"] = True
+        await self.send(frame)
+        if volume is not None:
+            self.volume = volume
+            self.share_settings()
+        logger.info("Device %s settings sent: %s", self.id, frame)
+        return frame
+
     async def hand_off(
         self, turn: Turn, text: str, run: "asyncio.Task[str]", agent: Any
     ) -> str | None:
@@ -881,13 +932,21 @@ class VoiceSession:
             else:
                 stage = "assistant response"
                 agent = self.agent
-                reply, kind = await self.respond(turn, text.strip(), tts_timing)
+                setting = (
+                    None
+                    if self.resting is None
+                    else control(text, self.volume, self.muted)
+                )
+                if setting is None:
+                    reply, kind = await self.respond(turn, text.strip(), tts_timing)
+                else:
+                    reply, kind = await self.adjust(turn, setting, tts_timing)
                 logger.info("Speech played for turn %s", turn.id)
                 timing = {
                     "server": turn.timing.snapshot(),
-                    "agent": agent.timings,
-                    "agent_runtime": agent.last_run.get("runtime"),
-                    "agent_usage": agent.last_run.get("usage"),
+                    "agent": {} if setting else agent.timings,
+                    "agent_runtime": None if setting else agent.last_run.get("runtime"),
+                    "agent_usage": None if setting else agent.last_run.get("usage"),
                     "stt": stt_timing,
                     "tts": {"segments": tts_timing},
                 }
@@ -900,8 +959,12 @@ class VoiceSession:
                 }
                 if turn.background_task is not None:
                     report["background_task"] = turn.background_task
+                if setting is not None:
+                    report["control"] = setting.kind
                 self.remember(turn.id, report)
                 fields = {"timing": timing} if self.send_timing else {}
+                if setting is not None:
+                    fields.update(setting.fields())
                 if asks(turn.said):
                     fields["expects_reply"] = True
                 logger.info(
