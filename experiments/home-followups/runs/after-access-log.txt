@@ -1,9 +1,3 @@
-1:INFO slate.devices: slate.devices: operator Slate home set to Chicago, Illinois, United States (America/Chicago)
-5:INFO:     127.0.0.1:41030 - "POST /api/home HTTP/1.1" 200 OK
-132:INFO:     172.20.3.113:17606 - "POST /api/places/near HTTP/1.1" 200 OK
-134:INFO:     172.20.3.113:52504 - "GET /api/places?q=Indianapolis HTTP/1.1" 200 OK
-135:   POST /api/places/near -> 200 OK  (duration: 452.7 ms, execution: 364.1 ms)
-136:    GET /api/places -> 200 OK  (duration: 840.1 ms, execution: 755.1 ms)
-137:INFO slate.devices: slate.devices: e7f471cd4f242672 home set to West Lafayette, Indiana, United States (America/Indiana/Indianapolis)
-138:INFO:     172.20.3.113:27346 - "PUT /api/devices/e7f471cd4f242672/home HTTP/1.1" 200 OK
-140:    PUT /api/devices/e7f471cd4f242672/home -> 200 OK  (duration: 299.9 ms, execution: 215.2 ms)
+125:   POST /api/places/near -> 200 OK  (duration: 1.24 s, execution: 1.06 s)
+127:INFO slate.devices: slate.devices: e7f471cd4f242672 home set to Chicago, Illinois, United States (America/Chicago)
+128:INFO:     172.20.27.199:34938 - "PUT /api/devices/e7f471cd4f242672/home HTTP/1.1" 200 OK
