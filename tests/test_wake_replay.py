@@ -1,0 +1,253 @@
+import math
+import tempfile
+import unittest
+from pathlib import Path
+
+from hypothesis import given, settings
+from hypothesis import strategies as st
+from slate.wake_replay import (
+    FEATURES,
+    HOP_SAMPLES,
+    WAKE_TRACE_ARMED,
+    WAKE_TRACE_HEARD,
+    WAKE_TRACE_INFERRED,
+    WAKE_TRACE_PCM,
+    WAKE_TRACE_VALID,
+    ReplayHost,
+    evaluate_model_on_trace,
+    load_trace_file,
+    parse_trace_lines,
+    save_trace_jsonl,
+    verify_trace,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+MODEL = ROOT / "firmware/wake/hey_slate.tflite"
+host: ReplayHost | None = None
+
+
+def setUpModule() -> None:
+    global host
+    host = ReplayHost()
+
+
+def tearDownModule() -> None:
+    if host is not None:
+        host.close()
+
+
+def replay() -> ReplayHost:
+    assert host is not None
+    return host
+
+
+def synth_hops(count: int) -> list[tuple[bool, list[int]]]:
+    out = []
+    for h in range(count):
+        armed = not (60 <= h < 85)
+        samples = [
+            int(
+                4500.0
+                * math.sin(2.0 * math.pi * 440.0 * (h * HOP_SAMPLES + i) / 16000.0)
+                + 1800.0
+                * math.cos(2.0 * math.pi * 1900.0 * (h * HOP_SAMPLES + i) / 16000.0)
+            )
+            for i in range(HOP_SAMPLES)
+        ]
+        out.append((armed, samples))
+    return out
+
+
+class BitExactReplayTest(unittest.TestCase):
+    def test_simulated_board_trace_replays_bit_for_bit_with_and_without_pcm(
+        self,
+    ) -> None:
+        r = replay()
+        r.load(MODEL, cutoff=242, window=4, warmup=20)
+        hops = synth_hops(140)
+        for include_pcm in (False, True):
+            wire_lines = r.simulate_trace(epoch=7, include_pcm=include_pcm, hops=hops)
+            session = parse_trace_lines(wire_lines)
+            self.assertEqual(len(session.epochs), 1)
+            report = verify_trace(session, MODEL, host=r)
+            self.assertTrue(report["bit_exact"], report)
+            ep = report["epochs"][0]
+            self.assertEqual(ep["hops"], 140)
+            self.assertEqual(ep["max_prob_diff"], 0)
+            self.assertEqual(ep["max_avg_diff"], 0)
+            self.assertEqual(ep["heard_mismatches"], 0)
+            if include_pcm:
+                self.assertIsNotNone(ep["pcm_frontend"])
+                self.assertEqual(ep["pcm_frontend"]["feature_max_abs_diff"], 0)
+                self.assertEqual(ep["pcm_frontend"]["pcm_prob_max_abs_diff"], 0)
+
+    def test_multi_epoch_trace_and_jsonl_persistence_roundtrip(self) -> None:
+        r = replay()
+        r.load(MODEL, cutoff=242, window=4, warmup=10)
+        ep1 = r.simulate_trace(epoch=1, include_pcm=False, hops=synth_hops(50))
+        ep2 = r.simulate_trace(epoch=2, include_pcm=True, hops=synth_hops(45))
+        timed = [(i * 0.01, line) for i, line in enumerate([*ep1, *ep2])]
+        trials = [
+            {
+                "kind": "wake",
+                "text": "hey slate",
+                "voice": "Alice",
+                "started": 0.0,
+                "ended": 0.4,
+            }
+        ]
+        with tempfile.TemporaryDirectory(prefix="slate-trace-") as tmp:
+            path = Path(tmp) / "capture.jsonl"
+            save_trace_jsonl(path, timed, trials)
+            loaded = load_trace_file(path)
+            report = verify_trace(loaded, MODEL, host=r)
+            self.assertTrue(report["bit_exact"], report)
+            self.assertEqual(len(report["epochs"]), 2)
+            eval_res = evaluate_model_on_trace(loaded, MODEL, host=r)
+            self.assertEqual(eval_res["wake_count"], 1)
+
+
+class AdversarialTraceMutationTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.r = replay()
+        self.r.load(MODEL, cutoff=242, window=4, warmup=10)
+        self.clean_lines = self.r.simulate_trace(
+            epoch=3, include_pcm=True, hops=synth_hops(40)
+        )
+
+    def test_corrupted_feature_character_is_rejected_by_crc(self) -> None:
+        mutated = list(self.clean_lines)
+        idx = 10
+        pos = mutated[idx].index("feat=") + 6
+        ch = "A" if mutated[idx][pos] != "A" else "B"
+        mutated[idx] = mutated[idx][:pos] + ch + mutated[idx][pos + 1 :]
+        session = parse_trace_lines(mutated)
+        report = verify_trace(session, MODEL, host=self.r)
+        self.assertFalse(report["bit_exact"])
+        self.assertEqual(report["epochs"][0]["crc_errors"], 1)
+
+    def test_stripped_pcm_tail_is_rejected_by_flags_and_crc(self) -> None:
+        mutated = list(self.clean_lines)
+        mutated[8] = mutated[8].split(" pcm=")[0]
+        session = parse_trace_lines(mutated)
+        report = verify_trace(session, MODEL, host=self.r)
+        self.assertFalse(report["bit_exact"])
+        self.assertEqual(report["epochs"][0]["crc_errors"], 1)
+
+    def test_dropped_hop_line_is_caught_by_seq_gap_and_end_count(self) -> None:
+        mutated = self.clean_lines[:15] + self.clean_lines[16:]
+        session = parse_trace_lines(mutated)
+        report = verify_trace(session, MODEL, host=self.r)
+        self.assertFalse(report["bit_exact"])
+        self.assertGreaterEqual(report["epochs"][0]["seq_gaps"], 1)
+        self.assertFalse(report["epochs"][0]["hops_match_end"])
+
+    def test_missing_begin_header_marks_epoch_unanchored(self) -> None:
+        session = parse_trace_lines(self.clean_lines[1:])
+        report = verify_trace(session, MODEL, host=self.r)
+        self.assertFalse(report["bit_exact"])
+        self.assertFalse(report["epochs"][0]["anchored"])
+
+    def test_single_lsb_probability_tamper_with_recomputed_crc_fails_replay(
+        self,
+    ) -> None:
+        session = parse_trace_lines(self.clean_lines)
+        inferred_hops = [h for h in session.epochs[0].hops if h.inferred]
+        self.assertTrue(inferred_hops)
+        target = inferred_hops[0]
+        target.prob = (target.prob + 1) % 256
+        report = verify_trace(session, MODEL, host=self.r)
+        self.assertFalse(report["bit_exact"])
+        self.assertGreaterEqual(report["epochs"][0]["prob_mismatches"], 1)
+        self.assertEqual(report["epochs"][0]["max_prob_diff"], 1)
+
+    def test_wrong_model_bytes_fail_model_crc_check(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="slate-bad-model-") as tmp:
+            tampered = bytearray(MODEL.read_bytes())
+            tampered[-1] ^= 0x01
+            bad_model = Path(tmp) / "tampered.tflite"
+            bad_model.write_bytes(bytes(tampered))
+            session = parse_trace_lines(self.clean_lines)
+            report = verify_trace(session, bad_model, host=self.r)
+            self.assertFalse(report["bit_exact"])
+            self.assertFalse(report["epochs"][0]["model_matches"])
+
+
+class CppWireFormatterPropertyTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        from tests.test_wake import Harness
+
+        cls._harness = Harness()
+
+    @settings(max_examples=80, deadline=None)
+    @given(
+        epoch=st.integers(0, 0xFFFFFFFF),
+        seq=st.integers(0, 0xFFFFFFFF),
+        valid=st.booleans(),
+        inferred=st.booleans(),
+        heard=st.booleans(),
+        armed=st.booleans(),
+        has_pcm=st.booleans(),
+        step=st.integers(0, 15),
+        prob=st.integers(0, 255),
+        avg=st.integers(0, 255),
+        features=st.lists(st.integers(-128, 127), min_size=FEATURES, max_size=FEATURES),
+        pcm=st.lists(
+            st.integers(-32768, 32767), min_size=HOP_SAMPLES, max_size=HOP_SAMPLES
+        ),
+    )
+    def test_firmware_cpp_formatter_roundtrips_through_python_parser(
+        self,
+        epoch,
+        seq,
+        valid,
+        inferred,
+        heard,
+        armed,
+        has_pcm,
+        step,
+        prob,
+        avg,
+        features,
+        pcm,
+    ) -> None:
+        flags = (
+            (WAKE_TRACE_VALID if valid else 0)
+            | (WAKE_TRACE_INFERRED if inferred else 0)
+            | (WAKE_TRACE_HEARD if heard else 0)
+            | (WAKE_TRACE_ARMED if armed else 0)
+            | (WAKE_TRACE_PCM if has_pcm else 0)
+        )
+        args = [epoch, seq, flags, step, prob, avg]
+        if valid:
+            args += features
+        if has_pcm:
+            args += pcm
+        lines = self.__class__._harness.run("trace_hop", args)
+        self.assertEqual(len(lines), 1)
+        parsed = parse_trace_lines(lines)
+        self.assertEqual(parsed.malformed_lines, 0)
+        self.assertEqual(len(parsed.epochs), 1)
+        ep = parsed.epochs[0]
+        self.assertEqual(ep.crc_errors, 0)
+        self.assertEqual(len(ep.hops), 1)
+        hop = ep.hops[0]
+        self.assertEqual(hop.epoch, epoch)
+        self.assertEqual(hop.seq, seq)
+        self.assertEqual(hop.flags, flags)
+        self.assertEqual(hop.step, step)
+        self.assertEqual(hop.prob, prob)
+        self.assertEqual(hop.avg, avg)
+        self.assertEqual(hop.features, features if valid else None)
+        self.assertEqual(hop.pcm, pcm if has_pcm else None)
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        if hasattr(cls, "_harness"):
+            cls._harness.close()
+            delattr(cls, "_harness")
+
+
+if __name__ == "__main__":
+    unittest.main()
