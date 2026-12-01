@@ -1,0 +1,53 @@
+doppler run --only-secrets OPENAI_API_KEY --only-secrets GEMINI_API_KEY -- env -u MODAL_TOKEN_ID -u MODAL_TOKEN_SECRET -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u http_proxy -u https_proxy -u all_proxy MODAL_PROFILE=sudarshan-1 SLATE_APP=slate-weather-card-exp uv run python -m slate.cloud deploy
+npm warn Unknown user config "min-release-age". This will stop working in the next major version of npm.
+
+> @slate/web@0.0.0 build
+> tsc -b && vite build
+
+vite v8.3.0 building client environment for production...
+transforming...
+✓ 48 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/sw.js                           2.89 kB
+dist/index.html                     11.42 kB │ gzip:  3.43 kB
+dist/assets/DevHub-DJPJMFrU.js       0.66 kB │ gzip:  0.38 kB
+dist/assets/homeApi-a4dqZF7h.js      1.29 kB │ gzip:  0.71 kB
+dist/assets/FirstTurn-DNZwvBZz.js    3.49 kB │ gzip:  1.57 kB
+dist/assets/HomeStep-DIgqqQQn.js     3.81 kB │ gzip:  1.69 kB
+dist/assets/protocol-Fy_SVQ7R.js     3.99 kB │ gzip:  1.78 kB
+dist/assets/demo-3NzWc8iD.js         4.82 kB │ gzip:  1.96 kB
+dist/assets/DevicePage-CeyFZisf.js   4.83 kB │ gzip:  1.98 kB
+dist/assets/TurnCard-CUVBAs15.js     5.20 kB │ gzip:  2.07 kB
+dist/assets/voice-CvzNKAH5.js       10.63 kB │ gzip:  3.51 kB
+dist/assets/WifiStep-3Tn1QY0x.js    11.13 kB │ gzip:  3.78 kB
+dist/assets/Setup-CIq60Ny_.js       27.33 kB │ gzip:  9.10 kB
+dist/assets/index-BnEbUp2U.js       44.73 kB │ gzip: 16.48 kB
+dist/assets/Bench-BIG_h96a.js       66.31 kB │ gzip: 19.68 kB
+
+✓ built in 124ms
+✓ Created objects.
+├── 🔨 Created mount 
+│   /Users/sudarshan/.blob/worktrees/slate-ba262933/experiments/agent.toml
+├── 🔨 Created mount /Users/sudarshan/.blob/worktrees/slate-ba262933/hermes
+├── 🔨 Created mount /Users/sudarshan/.blob/worktrees/slate-ba262933/web/dist
+├── 🔨 Created mount 
+│   /Users/sudarshan/.blob/worktrees/slate-ba262933/.local/hermes/hermes_cli/web
+│   _dist
+├── 🔨 Created mount 
+│   /Users/sudarshan/.blob/worktrees/slate-ba262933/server/slate
+├── 🔨 Created mount 
+│   /Users/sudarshan/.blob/worktrees/slate-ba262933/.local/hermes-source.tar.gz
+├── 🔨 Created function Slate.*.
+├── 🔨 Created Web Function URL for Slate.dashboard => 
+│   https://sudarshan-1--slate-weather-card-exp-slate-dashboard.us-east.modal.ru
+│   n
+├── 🔨 Created Web Function URL for Slate.agent => 
+│   https://sudarshan-1--slate-weather-card-exp-slate-agent.us-east.modal.run
+└── 🔨 Created Web Function URL for Slate.serve => 
+    https://sudarshan-1--slate-weather-card-exp-slate-serve.us-east.modal.run
+✓ App deployed in 3.057s! 🎉
+
+View Deployment: 
+https://modal.com/apps/sudarshan-1/main/deployed/slate-weather-card-exp
+slate.cloud: deployed at https://sudarshan-1--slate-weather-card-exp-slate-serve.us-east.modal.run

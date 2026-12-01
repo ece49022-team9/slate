@@ -1,0 +1,4 @@
+c6b95f7 alone: entry=44997B raw (14855B br)
+feat/weather-card merged with c6b95f7: entry=44997B raw (14861B br), html 11305B (2875B br), wire 37072B; budget 45000 raw, 15000 br
+feat/weather-card alone: entry=44904B raw (14819B br)
+TurnCard chunk 5.20 kB, loaded only when a turn has a card

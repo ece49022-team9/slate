@@ -1,0 +1,7 @@
+✓ Created objects.
+├── 🔨 Created mount PythonPackage:slate
+└── 🔨 Created function SpeechToText.*.
+✓ App deployed in 1.286s! 🎉
+
+View Deployment: 
+https://modal.com/apps/sudarshan-1/main/deployed/slate-weather-card-exp-stt
