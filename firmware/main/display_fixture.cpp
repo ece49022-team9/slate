@@ -40,6 +40,8 @@ static DisplayHint hint_of(const char* name) {
   if (!std::strcmp(name, "offline")) return DisplayHint::OFFLINE;
   if (!std::strcmp(name, "power_off")) return DisplayHint::POWER_OFF;
   if (!std::strcmp(name, "not_approved")) return DisplayHint::NOT_APPROVED;
+  if (!std::strcmp(name, "release_to_approve")) return DisplayHint::RELEASE_TO_APPROVE;
+  if (!std::strcmp(name, "setup")) return DisplayHint::SETUP;
   return DisplayHint::NONE;
 }
 

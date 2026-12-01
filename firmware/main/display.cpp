@@ -181,6 +181,10 @@ DisplayStatus display_status(SlateState state, const DisplayConfig& settings) {
     status.label = {"Release to stay on", AMBER};
   } else if (hint == DisplayHint::NOT_APPROVED) {
     status.label = {"Not approved", WHITE};
+  } else if (hint == DisplayHint::RELEASE_TO_APPROVE) {
+    status.label = {"Release to approve", AMBER};
+  } else if (hint == DisplayHint::SETUP) {
+    status.label = {"Keep holding: setup", AMBER};
   } else if (state == SLATE_MUTE) {
     status.label = {"Mic muted", WHITE};
   } else if (settings.approval) {

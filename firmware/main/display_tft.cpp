@@ -1095,6 +1095,8 @@ struct Screen {
       case DisplayHint::OFFLINE: return "No connection";
       case DisplayHint::POWER_OFF: return "Release to stay on";
       case DisplayHint::NOT_APPROVED: return "Not approved";
+      case DisplayHint::RELEASE_TO_APPROVE: return "Release to approve";
+      case DisplayHint::SETUP: return "Keep holding for setup";
       default: return nullptr;
     }
   }

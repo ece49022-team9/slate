@@ -207,4 +207,11 @@ SCENES = {
     "64-hint-power-off-card": replace(
         BASE, content="card", card=ANSWER, hint="power_off", hint_elapsed=500
     ),
+    "65-hint-release-to-approve": replace(
+        BASE,
+        approval=True,
+        note="Send Mom: Running 10 minutes late",
+        hint="release_to_approve",
+    ),
+    "66-hint-setup": replace(BASE, hint="setup"),
 }

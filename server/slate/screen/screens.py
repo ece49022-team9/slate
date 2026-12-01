@@ -47,13 +47,24 @@ DEGREE = assets.DEGREE
 IDLE, LISTEN, MUTE, TRANSCRIBE, RESPOND, ERROR, FOLLOW = range(7)
 FOLLOW_GUARD_MS = 300
 HINT_MS = 2000
-HINTS = ["", "hold_to_talk", "double_to_unmute", "offline", "power_off", "not_approved"]
+HINTS = [
+    "",
+    "hold_to_talk",
+    "double_to_unmute",
+    "offline",
+    "power_off",
+    "not_approved",
+    "release_to_approve",
+    "setup",
+]
 HINT_TEXT = {
     "hold_to_talk": "Hold to talk",
     "double_to_unmute": "Double press to unmute",
     "offline": "No connection",
     "power_off": "Release to stay on",
     "not_approved": "Not approved",
+    "release_to_approve": "Release to approve",
+    "setup": "Keep holding for setup",
 }
 
 LOOKS = {
