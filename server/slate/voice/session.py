@@ -957,7 +957,7 @@ class VoiceSession:
                 )
                 try:
                     if self.resting is not None and await wait_or_hand_off(run):
-                        return speech.HANDOFF, "completed"
+                        return speech.HANDOFF, "handed_off"
                     answer = await run
                 except BaseException:
                     if turn.background_task is None and not run.done():
@@ -1200,7 +1200,8 @@ class VoiceSession:
                 )
                 if turn.detail:
                     fields["detail"] = turn.detail
-                await self.publish(turn, "outcome", kind=kind)
+                if kind != "handed_off":
+                    await self.publish(turn, "outcome", kind=kind)
                 await self.publish(
                     turn, "reply", text=for_display(reply), final=True, **fields
                 )

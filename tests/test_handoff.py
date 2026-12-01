@@ -150,7 +150,7 @@ class HandoffTests(unittest.IsolatedAsyncioTestCase):
         agent = SlowAgent()
         await self.busy()
         turn, result, took = await self.turn(agent)
-        self.assertEqual(result, (speech.HANDOFF, "completed"))
+        self.assertEqual(result, (speech.HANDOFF, "handed_off"))
         self.assertEqual(self.spoken, pieces(speech.HANDOFF))
         self.assertEqual(turn.said, speech.HANDOFF)
         self.assertLess(took, 1.0)
@@ -251,7 +251,7 @@ class HandoffTests(unittest.IsolatedAsyncioTestCase):
         await self.busy()
         with patch("slate.voice.session.CARD_GRACE_SECONDS", 0.3):
             turn, result, took = await self.turn(agent)
-        self.assertEqual(result, (speech.HANDOFF, "completed"))
+        self.assertEqual(result, (speech.HANDOFF, "handed_off"))
         self.assertGreaterEqual(took, 0.25)
         agent.release.set()
 
@@ -437,8 +437,7 @@ class HandoffSocketTests(unittest.TestCase):
                 self.assertEqual(final["text"], speech.HANDOFF)
                 self.assertEqual(final["turn_id"], "h1")
                 self.assertIn({"type": "tasks", "running": 1}, events)
-                outcome = [e for e in events if e["type"] == "outcome"]
-                self.assertEqual(outcome[0]["kind"], "completed")
+                self.assertFalse(any(e["type"] == "outcome" for e in events))
                 report = client.get("/api/voice/reports", headers=AUTH).json()["h1"]
                 self.assertTrue(report["background_task"].startswith("t"))
                 client.portal.call(agent.release.set)
