@@ -19,7 +19,7 @@ from slate.tasks.records import Approval, Job, Task
 from slate.tasks.service import Scope, Tasks, owner
 from slate.tasks.store import MemoryStore
 from slate.voice.audio import SAMPLE_RATE
-from slate.voice.session import Hello, VoiceSessions
+from slate.voice.session import Hello, VoiceSession, VoiceSessions
 from slate.voice.turn import Turn
 from test_access import BENCH, link, signed_in
 
@@ -133,7 +133,7 @@ async def route_run(steps, delays):
                 retired.add(device)
                 if device in listeners:
                     listeners.pop(device).closed = True
-                await tasks.retire(device)
+                tasks.retire(device)
             tasks.kick()
             await asyncio.sleep(0.002)
         for device in DEVICES:
@@ -390,11 +390,19 @@ class HomeTests(unittest.IsolatedAsyncioTestCase):
         tasks.connect(other)
         await tasks.deliver_all()
         self.assertEqual(other.heard, [])
-        await tasks.retire(A)
+        tasks.retire(A)
         await tasks.deliver_all()
         self.assertEqual([item.task_id for item in other.heard], [task.id])
         fresh = Tasks(tasks.ledger, lambda: Agent())
-        self.assertIsNone(await fresh.task_home(await tasks.ledger.task(task.id)))
+        stored = await tasks.ledger.task(task.id)
+        self.assertEqual(await fresh.task_home(stored), A)
+
+        async def removed(device_id):
+            return device_id == A
+
+        fresh.removed = removed
+        fresh.retired.clear()
+        self.assertIsNone(await fresh.task_home(stored))
 
     async def test_an_old_approval_is_cleared_where_it_was_asked(self):
         tasks = Tasks(Ledger(MemoryStore()), lambda: Agent())
@@ -461,6 +469,112 @@ class HomeTests(unittest.IsolatedAsyncioTestCase):
                 await stalled
         self.assertIn("askA", tasks.clears)
         hung.set()
+
+
+class LaggyStore(MemoryStore):
+    def __init__(self) -> None:
+        super().__init__()
+        self.lag = 0.0
+
+    async def get(self, key):
+        await asyncio.sleep(self.lag)
+        return await super().get(key)
+
+    async def put(self, key, value):
+        await asyncio.sleep(self.lag)
+        await super().put(key, value)
+
+    async def items(self, prefix):
+        found = await super().items(prefix)
+        await asyncio.sleep(self.lag)
+        return found
+
+
+class Timed(Listener):
+    def __init__(self, device_id, seconds=0.0, result="played") -> None:
+        super().__init__(device_id)
+        self.seconds = seconds
+        self.result = result
+        self.release = asyncio.Event()
+        if not seconds:
+            self.release.set()
+
+    async def deliver(self, item):
+        self.heard.append((item.task_id, item.delivery_id[-2:], item.replay))
+        if self.result == "cancelled":
+            await self.release.wait()
+        else:
+            await asyncio.sleep(self.seconds)
+        return self.result
+
+
+async def old_results(tasks: Tasks, *titles: str) -> None:
+    for title in titles:
+        task = await tasks.ledger.accept(
+            title=title, request="r", read_only=True, key=title
+        )
+        tasks.launch(task)
+    await settle(tasks)
+
+
+class DeliveryLoopTests(unittest.IsolatedAsyncioTestCase):
+    async def test_a_busy_device_is_tried_once_per_wake(self):
+        for device in (None, A):
+            with self.subTest(device=device):
+                tasks = Tasks(Ledger(MemoryStore()), lambda: Agent())
+                await tasks.accept(scope(tasks, "s", device), "Done", "r", True)
+                await settle(tasks)
+                busy = Timed(device, result="busy")
+                tasks.connect(busy)
+                await tasks.start()
+                await asyncio.sleep(0.3)
+                await tasks.close()
+                self.assertEqual(len(busy.heard), 1)
+
+    async def test_a_reconnect_mid_announcement_keeps_the_replay_order(self):
+        for device in (None, A):
+            with self.subTest(device=device):
+                store = LaggyStore()
+                tasks = Tasks(Ledger(store), lambda: Agent())
+                await old_results(tasks, "first", "second")
+                if device is not None:
+                    for task in await tasks.ledger.tasks():
+                        tasks.set_home(f"task/{task.id}", device)
+                old = Timed(device, result="cancelled")
+                tasks.connect(old)
+                await tasks.start()
+                await asyncio.sleep(0.2)
+                store.lag = 0.05
+                old.closed = True
+                tasks.disconnect(old)
+                old.release.set()
+                await asyncio.sleep(0)
+                new = Timed(device)
+                tasks.connect(new)
+                await asyncio.sleep(1.5)
+                await tasks.close()
+                first, second = [task.id for task in await tasks.ledger.tasks()]
+                self.assertEqual(old.heard, [(first, "-1", False)])
+                self.assertEqual(
+                    new.heard, [(first, "-2", True), (second, "-1", False)]
+                )
+
+    async def test_a_stale_snapshot_never_plays_a_result_twice(self):
+        for second in (B, None):
+            with self.subTest(second=second):
+                store = LaggyStore()
+                tasks = Tasks(Ledger(store), lambda: Agent())
+                await old_results(tasks, "only")
+                first = Timed(A if second is not None else None, seconds=0.3)
+                tasks.connect(first)
+                await tasks.start()
+                await asyncio.sleep(0.15)
+                store.lag = 0.1
+                late = Timed(second)
+                tasks.connect(late)
+                await asyncio.sleep(1.5)
+                await tasks.close()
+                self.assertEqual(len(first.heard) + len(late.heard), 1)
 
 
 class Socket:
@@ -562,6 +676,8 @@ class Simulation:
         self.violations: list[str] = []
         self.evictions: list[tuple[str | None, int]] = []
         self.played: list[tuple[str | None, str]] = []
+        self.results: dict[str, int] = {}
+        self.steps = 0
         self.approvals: dict[str, str | None] = {}
         self.asked: list[tuple[str | None, str]] = []
         self.cleared: list[tuple[str | None, str]] = []
@@ -664,8 +780,7 @@ class Simulation:
                 for session in self.sessions.open()
             )
             working = bool(self.tasks.running) or any(
-                connection.worker is not None and not connection.worker.done()
-                for connection in self.tasks.connections.values()
+                not worker.done() for worker in self.tasks.workers.values()
             )
             waiting = any(
                 not socket.inbox.empty()
@@ -686,6 +801,7 @@ class Simulation:
                 )
 
     async def step(self) -> None:
+        self.steps += 1
         moves = []
         for _ in range(self.random.randint(1, 3)):
             device = self.random.choice(DEVICES)
@@ -730,8 +846,16 @@ class Simulation:
                 self.violations.append(f"{task.id} was never spoken")
         for device, task_id in self.played:
             home = self.homes.get(task_id)
-            if home is not None and home != device:
+            if home != device:
                 self.violations.append(f"{task_id} played on the wrong device")
+        tasks_played = [task_id for _, task_id in self.played]
+        for task_id in set(tasks_played):
+            if tasks_played.count(task_id) > 1:
+                self.violations.append(f"{task_id} was played twice")
+        if self.results.get("busy", 0) > 10 * (self.steps + 1):
+            self.violations.append(
+                f"{self.results['busy']} busy deliveries in {self.steps} steps"
+            )
 
     async def close(self) -> None:
         await self.sessions.close()
@@ -753,7 +877,15 @@ async def simulate(seed: int, steps: int = 25) -> Simulation:
     async def speak(text, *, timings):
         yield b"\x40\x10" * (SAMPLE_RATE // 100)
 
+    deliver = VoiceSession.deliver
+
+    async def counted(session, item):
+        result = await deliver(session, item)
+        sim.results[result] = sim.results.get(result, 0) + 1
+        return result
+
     with (
+        patch.object(VoiceSession, "deliver", counted),
         patch("slate.voice.session.speech_backends", return_value={}),
         patch("slate.voice.session.create_agent", side_effect=lambda: TurnAgent(sim)),
         patch("slate.voice.session.transcribe_stream", transcribe),
