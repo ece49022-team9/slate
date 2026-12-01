@@ -24,6 +24,11 @@ static std::atomic<uint32_t> queued_bytes{0};
 static std::atomic<uint32_t> played_bytes{0};
 static std::atomic<uint32_t> lost_bytes{0};
 static std::atomic<uint32_t> flush_mark{0};
+static std::atomic<uint8_t> volume_percent{100};
+
+void speaker_set_volume(uint8_t percent) { volume_percent.store(percent > 100 ? 100 : percent); }
+
+uint8_t speaker_volume() { return volume_percent.load(); }
 
 static void amplifier(bool enabled) {
 #if defined(SLATE_BOARD_S3) && !defined(SLATE_PCM5102)
@@ -80,9 +85,11 @@ static void play_replies(void*) {
     }
     size_t count = bytes / sizeof(int16_t);
     uint64_t energy = 0;
+    int32_t gain = volume_percent.load();
     for (size_t i = 0; i < count; ++i) {
-      stereo[2 * i] = stereo[2 * i + 1] = mono[i];
-      energy += uint64_t(int32_t(mono[i]) * int32_t(mono[i]));
+      int16_t sample = int16_t(int32_t(mono[i]) * gain / 100);
+      stereo[2 * i] = stereo[2 * i + 1] = sample;
+      energy += uint64_t(int32_t(sample) * int32_t(sample));
     }
     if (count) display_submit_speaker(sqrtf(float(energy) / float(count)) / SPEAKER_LEVEL_SCALE);
     reply_writing.store(true);

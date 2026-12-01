@@ -14,6 +14,8 @@ bool speaker_playing();
 size_t speaker_write(const uint8_t* data, size_t bytes);
 void speaker_play(const uint8_t* pcm, size_t bytes);
 void speaker_flush();
+void speaker_set_volume(uint8_t percent);
+uint8_t speaker_volume();
 uint32_t speaker_queued();
 uint32_t speaker_played();
 uint32_t speaker_lost();

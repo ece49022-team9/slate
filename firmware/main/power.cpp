@@ -3,13 +3,14 @@
 #include <Arduino.h>
 #include <Wire.h>
 #include "board.h"
+#include "turn_machine.h"
 
 static constexpr uint8_t MAX17048_ADDR = 0x36;
 static constexpr uint32_t SAMPLE_MS = 5000;
 static constexpr uint32_t STALE_MS = 10000;
 static constexpr uint32_t DEBOUNCE_MS = 30;
-static constexpr uint32_t LONG_PRESS_MS = 2000;
-static constexpr uint32_t HOLD_PRESS_MS = 1000;
+static constexpr uint32_t LONG_PRESS_MS = POWER_OFF_HOLD_MS;
+static constexpr uint32_t HOLD_PRESS_MS = APPROVE_HOLD_MS;
 
 static PowerStatus status;
 static bool started = false;
@@ -24,6 +25,7 @@ static uint32_t raw_changed_at = 0;
 static uint32_t press_at = 0;
 static PowerPress released = PowerPress::NONE;
 static bool approval_pending = false;
+static bool talking = false;
 
 static bool read_register(uint8_t reg, uint16_t& value) {
   Wire.beginTransmission(MAX17048_ADDR);
@@ -81,7 +83,7 @@ static void read_button(uint32_t now) {
                                                             : PowerPress::NONE;
     }
   }
-  if (stable_pressed && raw_pressed && !approval_pending &&
+  if (stable_pressed && raw_pressed && !approval_pending && !talking &&
       uint32_t(now - press_at) >= LONG_PRESS_MS) {
     shutdown_requested = true;
     console_line("power: shutdown requested");
@@ -123,6 +125,10 @@ bool power_update() {
 }
 
 void power_set_approval(bool pending) { approval_pending = pending; }
+
+void power_set_talking(bool now) { talking = now; }
+
+bool power_button_down() { return POWER_ENABLED && started && stable_pressed && button_armed; }
 
 PowerPress power_take_press() {
   PowerPress press = released;

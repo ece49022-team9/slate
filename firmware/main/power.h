@@ -24,3 +24,5 @@ void power_finish_shutdown(); // Call ONLY after all peripheral cleanup succeeds
 enum class PowerPress : uint8_t { NONE, SHORT, HOLD };
 PowerPress power_take_press();
 void power_set_approval(bool pending);
+void power_set_talking(bool talking);
+bool power_button_down();
