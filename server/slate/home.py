@@ -6,7 +6,14 @@ from datetime import datetime
 from typing import Literal
 
 import httpx
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 from tzfpy import get_tz
 
 from slate.time_zone import default_zone
@@ -20,6 +27,7 @@ RESULTS = 5
 CANDIDATES = 20
 QUERY_LIMIT = 100
 NAME_LIMIT = 80
+COORDINATE_DIGITS = 2
 PLAIN = r"^[^\x00-\x1f\x7f]*$"
 TOWN_KEYS = ("city", "town", "village", "hamlet", "municipality", "suburb", "county")
 US_STATES = {
@@ -97,17 +105,16 @@ def clean(text: str) -> str:
     return " ".join(str(text or "").split())
 
 
+def coarse(value: float) -> float:
+    return round(value, COORDINATE_DIGITS) + 0.0
+
+
 def zone_at(latitude: float, longitude: float) -> str:
     found = get_tz(longitude, latitude)
     try:
         zoneinfo.ZoneInfo(found)
     except (zoneinfo.ZoneInfoNotFoundError, ValueError):
-        logger.error(
-            "slate.home: no usable time zone at %.4f, %.4f (got %r); using UTC",
-            latitude,
-            longitude,
-            found,
-        )
+        logger.error("slate.home: no usable time zone there (got %r); using UTC", found)
         return "UTC"
     return found
 
@@ -121,19 +128,25 @@ class Spot(BaseModel):
     longitude: float = Field(ge=-180, le=180, allow_inf_nan=False)
 
     def place(self) -> "Place":
+        latitude, longitude = coarse(self.latitude), coarse(self.longitude)
         return Place(
             city=clean(self.city),
             region=clean(self.region),
             country=clean(self.country),
-            latitude=round(self.latitude, 4),
-            longitude=round(self.longitude, 4),
-            time_zone=zone_at(self.latitude, self.longitude),
+            latitude=latitude,
+            longitude=longitude,
+            time_zone=zone_at(latitude, longitude),
         )
 
 
 class Place(Spot):
     model_config = ConfigDict(extra="forbid", frozen=True)
     time_zone: str = Field(min_length=1, max_length=64)
+
+    @field_validator("latitude", "longitude")
+    @classmethod
+    def city_level(cls, value: float) -> float:
+        return coarse(value)
 
     @model_validator(mode="after")
     def known_zone(self) -> "Place":
@@ -272,6 +285,19 @@ def fits(result: dict, within: list[str]) -> bool:
     return True
 
 
+def centroid(found: dict, key: str, fallback: float) -> float:
+    try:
+        value = float(found[key])
+    except (KeyError, TypeError, ValueError):
+        return fallback
+    limit = 90 if key == "lat" else 180
+    if value != value or not -limit <= value <= limit:
+        return fallback
+    if abs(value - fallback) > 1:
+        return fallback
+    return value
+
+
 class Places:
     def __init__(self, client: httpx.AsyncClient | None = None) -> None:
         self.client = client or httpx.AsyncClient(timeout=LOOKUP_SECONDS)
@@ -330,27 +356,48 @@ class Places:
             Spot(city="here", country="here", latitude=latitude, longitude=longitude)
         except ValidationError as error:
             raise PlaceError(400, "Those coordinates are not on Earth") from error
+        latitude, longitude = coarse(latitude), coarse(longitude)
         found = await self.fetch(
             REVERSE,
             {
-                "lat": f"{latitude:.4f}",
-                "lon": f"{longitude:.4f}",
+                "lat": f"{latitude:.{COORDINATE_DIGITS}f}",
+                "lon": f"{longitude:.{COORDINATE_DIGITS}f}",
                 "format": "jsonv2",
                 "zoom": 10,
                 "accept-language": "en",
             },
         )
-        address = found.get("address") or {}
-        city = next((address[key] for key in TOWN_KEYS if address.get(key)), "")
-        if not city or not address.get("country"):
+        address = found.get("address") if isinstance(found, dict) else None
+        if not isinstance(address, dict):
+            address = {}
+        city = next(
+            (
+                address[key]
+                for key in TOWN_KEYS
+                if isinstance(address.get(key), str) and clean(address[key])
+            ),
+            "",
+        )
+        country = address.get("country")
+        if not city or not isinstance(country, str) or not clean(country):
             raise PlaceError(404, "Couldn't name a city there; type one instead")
-        return Spot(
-            city=city,
-            region=address.get("state", ""),
-            country=address["country"],
-            latitude=latitude,
-            longitude=longitude,
-        ).place()
+        region = address.get("state")
+        try:
+            return Spot(
+                city=clean(city)[:NAME_LIMIT],
+                region=clean(region)[:NAME_LIMIT] if isinstance(region, str) else "",
+                country=clean(country)[:NAME_LIMIT],
+                latitude=centroid(found, "lat", latitude),
+                longitude=centroid(found, "lon", longitude),
+            ).place()
+        except ValidationError as error:
+            logger.warning(
+                "slate.home: the nearest town record was unusable: %s",
+                sorted({str(entry["loc"][0]) for entry in error.errors()}),
+            )
+            raise PlaceError(
+                404, "Couldn't name a city there; type one instead"
+            ) from error
 
     async def close(self) -> None:
         await self.client.aclose()

@@ -12,6 +12,7 @@ from pydantic import ValidationError
 from slate.access.devices import DeviceError, Devices
 from slate.agent.agent import Agent
 from slate.home import (
+    TOWN_KEYS,
     Place,
     PlaceError,
     Places,
@@ -72,13 +73,15 @@ CHICAGO_RESULTS = {
     ]
 }
 REVERSE_RESULT = {
+    "lat": "40.4258686",
+    "lon": "-86.9080655",
     "address": {
         "town": "West Lafayette",
         "county": "Tippecanoe County",
         "state": "Indiana",
         "country": "United States",
         "country_code": "us",
-    }
+    },
 }
 CITIES = [
     (40.4259, -86.9081, "America/Indiana/Indianapolis"),
@@ -135,6 +138,10 @@ class ZoneTests(unittest.TestCase):
         )
 
 
+def kept_pair(place: Place) -> tuple[float, float]:
+    return place.latitude, place.longitude
+
+
 class PlaceTests(unittest.TestCase):
     def test_a_spot_derives_its_zone_from_its_coordinates_never_from_the_client(self):
         place = Spot(
@@ -147,8 +154,36 @@ class PlaceTests(unittest.TestCase):
         ).place()
         self.assertEqual(place.time_zone, "America/Chicago")
         self.assertEqual(place.city, "Chicago")
-        self.assertEqual((place.latitude, place.longitude), (41.85, -87.6501))
+        self.assertEqual((place.latitude, place.longitude), (41.85, -87.65))
         self.assertEqual(place.label, "Chicago, Illinois, United States")
+
+    @settings(max_examples=300, deadline=None)
+    @given(
+        st.floats(min_value=-90, max_value=90, allow_nan=False),
+        st.floats(min_value=-180, max_value=180, allow_nan=False),
+    )
+    def test_a_home_never_keeps_more_than_city_precision(self, latitude, longitude):
+        place = Spot(
+            city="Here", country="There", latitude=latitude, longitude=longitude
+        ).place()
+        for kept, typed in ((place.latitude, latitude), (place.longitude, longitude)):
+            self.assertEqual(kept, round(kept, 2))
+            self.assertLessEqual(abs(kept - typed), 0.005 + 1e-9)
+        self.assertEqual(place.time_zone, zone_at(place.latitude, place.longitude))
+        again = Place.model_validate(
+            {**place.model_dump(), "latitude": latitude, "longitude": longitude}
+        )
+        self.assertEqual((again.latitude, again.longitude), (kept_pair(place)))
+
+    def test_a_saved_street_level_home_reads_back_at_city_precision(self):
+        saved = {
+            **LAFAYETTE.model_dump(),
+            "latitude": 40.425869,
+            "longitude": -86.908066,
+        }
+        self.assertEqual(
+            (stored(saved).latitude, stored(saved).longitude), (40.43, -86.91)
+        )
 
     def test_bad_places_are_refused(self):
         good = LAFAYETTE.model_dump()
@@ -311,7 +346,10 @@ class LookupTests(unittest.IsolatedAsyncioTestCase):
         place = await lookup.near(40.425869, -86.908066)
         self.assertEqual(place.label, "West Lafayette, Indiana, United States")
         self.assertEqual(place.time_zone, "America/Indiana/Indianapolis")
-        self.assertEqual(seen[0].url.params["lat"], "40.4259")
+        self.assertEqual((place.latitude, place.longitude), (40.43, -86.91))
+        self.assertEqual(seen[0].url.params["lat"], "40.43")
+        self.assertEqual(seen[0].url.params["lon"], "-86.91")
+        self.assertNotIn("40.4258", str(seen[0].url))
         self.assertIn("Slate", seen[0].headers["user-agent"])
         with self.assertRaises(PlaceError) as caught:
             await lookup.near(95, 0)
@@ -320,6 +358,60 @@ class LookupTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(PlaceError) as caught:
             await nowhere.near(0, 0)
         self.assertEqual(caught.exception.status, 404)
+
+    async def test_the_saved_spot_is_the_towns_own_center_not_the_browser(self):
+        town = {**REVERSE_RESULT, "lat": "40.4442", "lon": "-86.9256"}
+        place = await places(answering({"nominatim.openstreetmap.org": town})).near(
+            40.401234, -86.887654
+        )
+        self.assertEqual((place.latitude, place.longitude), (40.44, -86.93))
+        for broken in ({"lat": None}, {"lat": "x"}, {"lat": "nan"}, {"lat": "80"}):
+            found = {**REVERSE_RESULT, **broken}
+            place = await places(
+                answering({"nominatim.openstreetmap.org": found})
+            ).near(40.401234, -86.887654)
+            self.assertEqual(place.latitude, 40.4, broken)
+
+    @settings(max_examples=150, deadline=None)
+    @given(
+        st.fixed_dictionaries(
+            {},
+            optional={
+                key: st.one_of(
+                    st.none(),
+                    st.integers(),
+                    st.text(max_size=120),
+                    st.lists(st.text(max_size=3), max_size=2),
+                )
+                for key in (*TOWN_KEYS, "state", "country")
+            },
+        ),
+        st.one_of(
+            st.none(),
+            st.text(max_size=12),
+            st.sampled_from(["nan", "inf", "-1e400", "40.44"]),
+            st.floats(allow_nan=False, allow_infinity=False),
+        ),
+    )
+    def test_any_reverse_lookup_record_names_a_town_or_says_it_could_not(
+        self, address, lat
+    ):
+        found = {"address": address, "lat": lat, "lon": "-86.9"}
+
+        async def ask():
+            return await places(answering({"nominatim.openstreetmap.org": found})).near(
+                40.4, -86.9
+            )
+
+        try:
+            place = asyncio.run(ask())
+        except PlaceError as error:
+            self.assertEqual(error.status, 404)
+            return
+        self.assertTrue(place.city)
+        self.assertLessEqual(len(place.city), 80)
+        self.assertLessEqual(len(place.region), 80)
+        self.assertLessEqual(len(place.country), 80)
 
 
 class Clock:
