@@ -13,6 +13,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from slate.app import app
 from slate.device import router as device_router
+from slate.home import Place
 from slate.tasks.judge import RunTrace
 from slate.tasks.ledger import Ledger, MootError
 from slate.tasks.records import Approval, Job, Task
@@ -28,6 +29,29 @@ B = "b" * 16
 C = "c" * 16
 DEVICES = (A, B, C, None)
 HELLO = json.dumps({"type": "hello", "mcu": "esp32s3"})
+PLACES = {
+    device: Place(
+        city=f"Town {index}",
+        region="Indiana",
+        country="United States",
+        latitude=40.0 + index,
+        longitude=-86.0,
+        time_zone=zone,
+    )
+    for index, (device, zone) in enumerate(
+        zip(
+            DEVICES,
+            ("America/Indiana/Indianapolis", "America/Chicago", "Europe/London", "UTC"),
+            strict=True,
+        )
+    )
+}
+
+
+async def home_of(device_id):
+    return PLACES[device_id]
+
+
 CONNECTING: contextvars.ContextVar = contextvars.ContextVar("connecting", default="")
 
 
@@ -190,7 +214,7 @@ class RoutingProperties(unittest.TestCase):
 
 
 class HomeTests(unittest.IsolatedAsyncioTestCase):
-    async def test_homes_never_change_the_records_older_code_reads(self):
+    async def test_owners_never_change_the_records_older_code_reads(self):
         store = MemoryStore()
         tasks = Tasks(Ledger(store), lambda: Agent())
         token = scope(tasks, "s1", A)
@@ -214,10 +238,10 @@ class HomeTests(unittest.IsolatedAsyncioTestCase):
             for _, value in found:
                 record.model_validate(value)
                 self.assertNotIn("device_id", value)
-        homes = await store.items("home/")
-        self.assertEqual({value["device_id"] for _, value in homes}, {A})
+        owners = await store.items("owner/")
+        self.assertEqual({value["device_id"] for _, value in owners}, {A})
         self.assertEqual(
-            {key.split("/")[1] for key, _ in homes}, {"task", "job", "approval"}
+            {key.split("/")[1] for key, _ in owners}, {"task", "job", "approval"}
         )
 
     async def test_scheduled_results_go_to_the_device_that_scheduled_them(self):
@@ -395,14 +419,14 @@ class HomeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([item.task_id for item in other.heard], [task.id])
         fresh = Tasks(tasks.ledger, lambda: Agent())
         stored = await tasks.ledger.task(task.id)
-        self.assertEqual(await fresh.task_home(stored), A)
+        self.assertEqual(await fresh.task_owner(stored), A)
 
         async def removed(device_id):
             return device_id == A
 
         fresh.removed = removed
         fresh.retired.clear()
-        self.assertIsNone(await fresh.task_home(stored))
+        self.assertIsNone(await fresh.task_owner(stored))
 
     async def test_an_old_approval_is_cleared_where_it_was_asked(self):
         tasks = Tasks(Ledger(MemoryStore()), lambda: Agent())
@@ -550,7 +574,7 @@ class DeliveryLoopTests(unittest.IsolatedAsyncioTestCase):
                 await old_results(tasks, "first", "second")
                 if device is not None:
                     for task in await tasks.ledger.tasks():
-                        tasks.set_home(f"task/{task.id}", device)
+                        tasks.set_owner(f"task/{task.id}", device)
                 old = Timed(device, result="cancelled")
                 tasks.connect(old)
                 await tasks.start()
@@ -637,9 +661,9 @@ class BusySlotTests(unittest.IsolatedAsyncioTestCase):
         tasks.removed = gone
         task = await tasks.accept(scope(tasks, "s1", A), "Late", "r", True)
         await settle(tasks)
-        self.assertEqual(await tasks.task_home(task), A)
+        self.assertEqual(await tasks.task_owner(task), A)
         removed.add(A)
-        self.assertIsNone(await tasks.task_home(task))
+        self.assertIsNone(await tasks.task_owner(task))
 
 
 class Socket:
@@ -686,10 +710,14 @@ class TurnAgent:
         self.timings = {}
         self.last_run = {}
 
-    async def run(self, message, progress, *, device_context):
+    async def run(self, message, progress, *, device_context, place=None):
         token = device_context.split("opaque scope is ", 1)[1].split(".", 1)[0]
         device, action, turn_id = message.split()
         device = None if device == "legacy" else device
+        if place != PLACES[device]:
+            self.sim.violations.append(
+                f"turn {turn_id} of {self.sim.name(device)} ran with {place}"
+            )
         if action == "command":
             response = await self.sim.http.post(
                 "/api/device/set_orb",
@@ -700,6 +728,7 @@ class TurnAgent:
         elif action == "task":
             task = await self.sim.tasks.accept(token, f"T {turn_id}", "count", True)
             self.sim.homes[task.id] = device
+            self.sim.task_titles[task.id] = f"T {turn_id}"
         elif action == "approval":
             request_id = f"ask-{turn_id}"
             self.sim.approvals[request_id] = device
@@ -721,12 +750,40 @@ class TurnAgent:
         pass
 
 
+class PlacedAgent(Agent):
+    def __init__(self, sim: "Simulation") -> None:
+        super().__init__("Counted to ten.")
+        self.sim = sim
+
+    async def run(self, message, progress=None, **kwargs):
+        title = message.rsplit("Task: ", 1)[-1].split("\n", 1)[0]
+        task_id = next(
+            (
+                task_id
+                for task_id, turn in self.sim.task_titles.items()
+                if turn == title
+            ),
+            None,
+        )
+        if task_id is not None:
+            self.sim.places_checked += 1
+            owner = self.sim.homes[task_id]
+            if kwargs.get("place") != PLACES[owner]:
+                self.sim.violations.append(
+                    f"task {task_id} of {self.sim.name(owner)} ran with "
+                    f"{kwargs.get('place')}"
+                )
+        return self.answer
+
+
 class Simulation:
     def __init__(self, seed: int) -> None:
         self.random = random.Random(seed)
         self.seed = seed
-        self.tasks = Tasks(Ledger(MemoryStore()), lambda: Agent("Counted to ten."))
-        self.sessions = VoiceSessions(self.tasks)
+        self.tasks = Tasks(
+            Ledger(MemoryStore()), lambda: PlacedAgent(self), homes=home_of
+        )
+        self.sessions = VoiceSessions(self.tasks, homes=home_of)
         router_app = FastAPI()
         router_app.include_router(device_router, prefix="/api")
         router_app.state.voice = self.sessions
@@ -736,6 +793,8 @@ class Simulation:
         self.sockets: dict[str | None, Socket] = {}
         self.serving: set[asyncio.Task] = set()
         self.homes: dict[str, str | None] = {}
+        self.task_titles: dict[str, str] = {}
+        self.places_checked = 0
         self.turns: dict[str, str | None] = {}
         self.commands: list[tuple[str | None, str, int]] = []
         self.violations: list[str] = []
@@ -984,6 +1043,7 @@ class MultiDeviceSimulation(unittest.IsolatedAsyncioTestCase):
             "legacy plays": 0,
             "approvals": 0,
             "clears": 0,
+            "task places": 0,
         }
         for seed in range(seeds):
             with self.subTest(seed=seed):
@@ -997,6 +1057,7 @@ class MultiDeviceSimulation(unittest.IsolatedAsyncioTestCase):
                 reached["evictions"] += len(sim.evictions)
                 reached["approvals"] += len(sim.asked)
                 reached["clears"] += len(sim.cleared)
+                reached["task places"] += sim.places_checked
                 for _, task_id in sim.played:
                     if sim.homes.get(task_id) is None:
                         reached["legacy plays"] += 1
@@ -1090,7 +1151,7 @@ class LinkedDeviceTests(unittest.TestCase):
             timings = {}
             last_run = {}
 
-            async def run(self, message, progress, *, device_context):
+            async def run(self, message, progress, *, device_context, **_):
                 token = device_context.split("opaque scope is ", 1)[1].split(".")[0]
                 async with httpx.AsyncClient(
                     transport=httpx.ASGITransport(app=app), base_url="http://slate"

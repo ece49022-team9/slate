@@ -1,3 +1,5 @@
+import { retryDelay } from './retry.ts'
+
 export type SlateEvent =
   | { type: 'device'; device_id: string; online: boolean }
   | { type: 'devices' }
@@ -7,60 +9,85 @@ export type SlateEvent =
 
 type Listener = (event: SlateEvent) => void
 
-class EventStream {
+export class EventStream {
   private listeners = new Set<Listener>()
-  private source: EventSource | null = null
-  private listening = false
+  private socket: WebSocket | null = null
+  private timer: ReturnType<typeof setTimeout> | undefined
+  private failures = 0
   connected = false
+
+  constructor() {
+    if (typeof window === 'undefined') return
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.close()
+      else this.open()
+    })
+    window.addEventListener('online', () => this.open())
+    window.addEventListener('slate-network', event => {
+      if ((event as CustomEvent<boolean>).detail) this.open()
+    })
+    window.addEventListener('offline', () => this.close())
+    window.addEventListener('slate-signed-out', () => this.close())
+  }
 
   private emit(event: SlateEvent): void {
     for (const listener of this.listeners) listener(event)
   }
 
+  private later(run: () => void, ms: number): void {
+    clearTimeout(this.timer)
+    this.timer = setTimeout(run, ms)
+  }
+
   private open(): void {
-    if (this.source || this.listeners.size === 0 || typeof EventSource === 'undefined') return
-    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
-    if (typeof navigator !== 'undefined' && !navigator.onLine) return
-    const source = new EventSource('/api/events')
-    this.source = source
-    source.onopen = () => {
-      const wasConnected = this.connected
+    if (this.socket || !this.listeners.size || document.hidden || !navigator.onLine) return
+    const socket = new WebSocket(`${location.origin.replace('http', 'ws')}/api/events`)
+    this.socket = socket
+    const alive = () => this.later(() => this.lost(), 60_000)
+    socket.onopen = () => {
+      if (socket !== this.socket) return
+      alive()
+      if (this.connected) return
       this.connected = true
-      if (!wasConnected) this.emit({ type: 'reconnect' })
+      this.emit({ type: 'reconnect' })
     }
-    source.onmessage = message => {
+    socket.onmessage = message => {
+      if (socket !== this.socket) return
+      this.failures = 0
+      alive()
+      let event: { type?: unknown }
       try {
-        this.emit(JSON.parse(message.data) as SlateEvent)
+        event = JSON.parse(message.data)
       } catch {
         return
       }
+      if (event.type === 'signed_out') this.close()
+      else if (event.type !== 'ping') this.emit(event as SlateEvent)
     }
-    source.onerror = () => {
-      this.connected = false
+    socket.onclose = () => {
+      if (socket === this.socket) this.lost()
     }
+  }
+
+  private lost(): void {
+    console.warn('slate.events: retrying')
+    this.drop()
+    this.later(() => this.open(), retryDelay(this.failures++))
+  }
+
+  private drop(): void {
+    this.connected = false
+    this.socket?.close()
+    this.socket = null
   }
 
   private close(): void {
-    if (!this.source) return
-    this.source.close()
-    this.source = null
-    this.connected = false
-  }
-
-  private bindWindow(): void {
-    if (this.listening || typeof window === 'undefined') return
-    this.listening = true
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') this.close()
-      else this.open()
-    })
-    window.addEventListener('online', () => this.open())
-    window.addEventListener('offline', () => this.close())
-    window.addEventListener('slate-signed-out', () => this.close())
+    clearTimeout(this.timer)
+    this.failures = 0
+    this.drop()
   }
 
   subscribe(listener: Listener): () => void {
-    this.bindWindow()
     this.listeners.add(listener)
     this.open()
     return () => {

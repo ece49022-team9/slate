@@ -138,7 +138,7 @@ def partial_magic(buffer: bytes | bytearray, end: int) -> bool:
     start = max(1, end - len(MAGIC) + 1)
     return any(
         MAGIC.startswith(bytes(buffer[at:]))
-        for at in range(start, len(buffer))
+        for at in range(start, min(end, len(buffer)))
         if len(buffer) - at < len(MAGIC)
     )
 

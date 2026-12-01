@@ -2,17 +2,20 @@ import asyncio
 import logging
 import re
 import time
+import zoneinfo
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Literal, Protocol
 from uuid import uuid4
 
+from slate.home import Homes, Place
 from slate.tasks import speech
 from slate.tasks.judge import RunTrace, clipped, judge
 from slate.tasks.ledger import MOOT_WHY, Ledger, LedgerError, MootError
 from slate.tasks.records import Approval, Job, Outcome, Task
 from slate.tasks.store import MemoryStore, Store
+from slate.time_zone import default_zone
 
 logger = logging.getLogger("slate.tasks")
 GATED_TOOL = re.compile(r"<([\w.-]+)>")
@@ -26,7 +29,7 @@ WRITE_RETRY_SECONDS = 30.0
 HOME_WRITE_SECONDS = 2.0
 APPROVE_SECONDS = 10.0
 CLEAR_SECONDS = 5.0
-TOKEN_HOME = "token"
+TOKEN_OWNER = "token"
 NOTES_KEPT = 5
 SPOKEN_END = "\n---"
 Notice = Callable[[str, dict], Awaitable[None]]
@@ -85,7 +88,7 @@ class Delivery:
     task_id: str | None = None
     replay: bool = False
     approval: dict | None = None
-    home: str | None = None
+    owner: str | None = None
 
     @property
     def key(self) -> str:
@@ -100,6 +103,7 @@ class Scope:
     turn_id: str | None = None
     task_id: str | None = None
     device_id: str | None = None
+    place: Place | None = None
 
 
 @dataclass
@@ -123,12 +127,12 @@ class Connection:
 
 @dataclass
 class Clear:
-    home: str | None
+    owner: str | None
     sent_to: set[str | None] = field(default_factory=set)
 
 
-def slot_home(device_id: str | None) -> str:
-    return TOKEN_HOME if device_id is None else device_id
+def slot_owner(device_id: str | None) -> str:
+    return TOKEN_OWNER if device_id is None else device_id
 
 
 async def never_removed(device_id: str) -> bool:
@@ -158,13 +162,24 @@ def spoken(answer: str) -> str:
     return answer.partition(SPOKEN_END)[0].strip()
 
 
-def when_text(at: float, now: float) -> str:
+def when_text(at: float, now: float, zone: str | None = None) -> str:
     seconds = max(0, at - now)
     if seconds <= 90:
         return f"in about {round(seconds)} seconds"
     if seconds < 90 * 60:
         return f"in about {round(seconds / 60)} minutes"
-    return "at " + datetime.fromtimestamp(at, UTC).strftime("%H:%M UTC on %b %d")
+    if zone is None:
+        return "at " + datetime.fromtimestamp(at, UTC).strftime("%H:%M UTC on %b %d")
+    local = datetime.fromtimestamp(at, zoneinfo.ZoneInfo(zone))
+    hour = local.hour % 12 or 12
+    clock = f"{hour}:{local:%M} {'AM' if local.hour < 12 else 'PM'}"
+    today = datetime.fromtimestamp(now, zoneinfo.ZoneInfo(zone)).date()
+    days = (local.date() - today).days
+    if days == 0:
+        return f"at {clock} today"
+    if days == 1:
+        return f"at {clock} tomorrow"
+    return f"at {clock} on {local:%A}, {local:%B} {local.day}"
 
 
 class Tasks:
@@ -174,10 +189,12 @@ class Tasks:
         agent_factory: Callable[[], Agent],
         *,
         clock: Callable[[], float] = time.time,
+        homes: Homes | None = None,
     ) -> None:
         self.ledger = ledger
         self.agent_factory = agent_factory
         self.clock = clock
+        self.homes = homes
         self.scopes: dict[str, Scope] = {}
         self.live: dict[str, Live] = {}
         self.running: dict[str, asyncio.Task] = {}
@@ -187,7 +204,7 @@ class Tasks:
         self.started = False
         self.notes: list[Delivery] = []
         self.clears: dict[str, Clear] = {}
-        self.homes: dict[str, str | None] = {}
+        self.owners: dict[str, str | None] = {}
         self.retired: dict[str, bool] = {}
         self.asked: dict[str, str] = {}
         self.inflight: set[str] = set()
@@ -195,7 +212,7 @@ class Tasks:
         self.again: set[str | None] = set()
         self.writes: set[asyncio.Task] = set()
         self.removed: Callable[[str], Awaitable[bool]] = never_removed
-        self.running_homes: dict[str, str | None] = {}
+        self.running_owners: dict[str, str | None] = {}
         self.recovered_at = float("-inf")
         self.touched_at = float("-inf")
 
@@ -204,8 +221,27 @@ class Tasks:
         return cls(Ledger(MemoryStore()), agent_factory)
 
     @classmethod
-    def from_store(cls, store: Store, agent_factory: Callable[[], Agent]) -> "Tasks":
-        return cls(Ledger(store), agent_factory)
+    def from_store(
+        cls,
+        store: Store,
+        agent_factory: Callable[[], Agent],
+        homes: Homes | None = None,
+    ) -> "Tasks":
+        return cls(Ledger(store), agent_factory, homes=homes)
+
+    async def home(self, owner: str | None) -> Place | None:
+        if self.homes is None:
+            return None
+        if owner is None:
+            connection = self.route(None)
+            device_id = connection.device_id if connection is not None else None
+        else:
+            device_id = None if owner == TOKEN_OWNER else owner
+        try:
+            return await self.homes(device_id)
+        except Exception:
+            logger.exception("slate.tasks: could not read the home of %s", device_id)
+            return None
 
     @property
     def active(self) -> int:
@@ -215,7 +251,7 @@ class Tasks:
         return sum(
             1
             for task_id in self.running
-            if self.running_homes.get(task_id) in (None, slot_home(device_id))
+            if self.running_owners.get(task_id) in (None, slot_owner(device_id))
         )
 
     async def start(self) -> None:
@@ -321,59 +357,59 @@ class Tasks:
                 del self.connections[device_id]
         return list(self.connections.values())
 
-    def route(self, home: str | None) -> Connection | None:
+    def route(self, owner: str | None) -> Connection | None:
         connections = [
             connection
             for connection in self.open_connections()
             if not self.retired.get(connection.device_id or "")
         ]
-        if home == TOKEN_HOME:
+        if owner == TOKEN_OWNER:
             return self.connections.get(None)
-        if home is not None and not self.retired.get(home):
-            return self.connections.get(home)
+        if owner is not None and not self.retired.get(owner):
+            return self.connections.get(owner)
         if None in self.connections:
             return self.connections[None]
         return connections[-1] if connections else None
 
-    async def home_of(self, key: str) -> str | None:
-        if key not in self.homes:
-            found = await self.ledger.home(key)
-            self.homes.setdefault(key, found)
-        return self.homes[key]
+    async def owner_of(self, key: str) -> str | None:
+        if key not in self.owners:
+            found = await self.ledger.owner(key)
+            self.owners.setdefault(key, found)
+        return self.owners[key]
 
-    async def live_home(self, home: str | None) -> str | None:
-        if home is None or home == TOKEN_HOME:
-            return home
-        if not self.retired.get(home) and await self.removed(home):
-            self.retired[home] = True
-        return None if self.retired.get(home) else home
+    async def live_owner(self, owner: str | None) -> str | None:
+        if owner is None or owner == TOKEN_OWNER:
+            return owner
+        if not self.retired.get(owner) and await self.removed(owner):
+            self.retired[owner] = True
+        return None if self.retired.get(owner) else owner
 
-    async def task_home(self, task: Task) -> str | None:
-        home = await self.home_of(f"task/{task.id}")
-        if home is None and task.job_id is not None:
-            home = await self.home_of(f"job/{task.job_id}")
-        return await self.live_home(home)
+    async def task_owner(self, task: Task) -> str | None:
+        owner = await self.owner_of(f"task/{task.id}")
+        if owner is None and task.job_id is not None:
+            owner = await self.owner_of(f"job/{task.job_id}")
+        return await self.live_owner(owner)
 
-    async def approval_home(self, approval: Approval) -> str | None:
+    async def approval_owner(self, approval: Approval) -> str | None:
         if approval.task_id is not None:
             task = await self.ledger.task(approval.task_id)
-            home = await self.task_home(task) if task is not None else None
+            owner = await self.task_owner(task) if task is not None else None
         else:
-            home = await self.live_home(
-                await self.home_of(f"approval/{approval.request_id}")
+            owner = await self.live_owner(
+                await self.owner_of(f"approval/{approval.request_id}")
             )
-        return home or self.asked.get(approval.request_id)
+        return owner or self.asked.get(approval.request_id)
 
-    def set_home(self, key: str, device_id: str | None) -> None:
-        home = slot_home(device_id)
-        self.homes[key] = home
-        write = asyncio.create_task(self.write_home(key, home))
+    def set_owner(self, key: str, device_id: str | None) -> None:
+        owner = slot_owner(device_id)
+        self.owners[key] = owner
+        write = asyncio.create_task(self.write_owner(key, owner))
         self.writes.add(write)
         write.add_done_callback(self.writes.discard)
 
-    async def write_home(self, key: str, home: str) -> None:
+    async def write_owner(self, key: str, owner: str) -> None:
         try:
-            await self.ledger.set_home(key, home)
+            await self.ledger.set_owner(key, owner)
         except asyncio.CancelledError:
             raise
         except Exception:
@@ -381,7 +417,7 @@ class Tasks:
                 "slate.tasks: could not save that %s belongs to %s; after a restart "
                 "it goes to whichever device is connected",
                 key,
-                home,
+                owner,
             )
 
     def retire(self, device_id: str) -> None:
@@ -413,7 +449,7 @@ class Tasks:
         )
         if task.id in entry.trace.accepted:
             return task
-        self.set_home(f"task/{task.id}", entry.device_id)
+        self.set_owner(f"task/{task.id}", entry.device_id)
         entry.trace.accepted.append(task.id)
         self.launch(task)
         if entry.notice is not None:
@@ -444,11 +480,13 @@ class Tasks:
         )
         if job.id in entry.trace.scheduled:
             return job
-        self.set_home(f"job/{job.id}", entry.device_id)
+        self.set_owner(f"job/{job.id}", entry.device_id)
         entry.trace.scheduled.append(job.id)
         self.kick()
         if entry.notice is not None:
-            text = speech.scheduled(job.title, when_text(job.next_at, self.clock()))
+            zone = entry.place.time_zone if entry.place else default_zone()
+            when = when_text(job.next_at, self.clock(), zone)
+            text = speech.scheduled(job.title, when)
             await entry.notice("scheduled", {"job": job, "text": text})
         return job
 
@@ -484,12 +522,12 @@ class Tasks:
     async def execute(self, task_id: str) -> None:
         task = await self.ledger.begin(task_id)
         try:
-            self.running_homes[task.id] = await self.task_home(task)
+            self.running_owners[task.id] = await self.task_owner(task)
         except Exception:
             logger.exception(
                 "slate.tasks: could not read which device %s is for", task_id
             )
-            self.running_homes[task.id] = None
+            self.running_owners[task.id] = None
         trace = RunTrace(read_only=task.read_only)
         token = uuid4().hex
         self.open_scope(token, Scope(kind="task", trace=trace, task_id=task.id))
@@ -514,7 +552,11 @@ class Tasks:
         )
         try:
             try:
-                answer = await agent.run(self.message(task, token), progress)
+                answer = await agent.run(
+                    self.message(task, token),
+                    progress,
+                    place=await self.home(self.running_owners.get(task.id)),
+                )
                 status, error = "completed", ""
             except asyncio.CancelledError:
                 raise
@@ -537,7 +579,7 @@ class Tasks:
             self.kick()
         finally:
             self.close_scope(token)
-            self.running_homes.pop(task.id, None)
+            self.running_owners.pop(task.id, None)
             for request_id, live in list(self.live.items()):
                 if live.task_id == task.id:
                     self.live.pop(request_id, None)
@@ -610,7 +652,7 @@ class Tasks:
             logger.warning("slate.tasks: approval request without ids: %s", event)
             return None
         if task_id is None:
-            self.set_home(f"approval/{request_id}", device_id)
+            self.set_owner(f"approval/{request_id}", device_id)
         approval = await self.ledger.open_approval(
             request_id=request_id,
             run_id=run_id,
@@ -638,19 +680,19 @@ class Tasks:
         run_id: str,
         choice: str,
         by: str,
-        home: str | None = None,
+        owner: str | None = None,
     ) -> Approval:
         live = self.live.get(request_id)
         if live is None:
             approval = await self.ledger.approval(request_id)
             state = approval.state if approval else "unknown"
             error = MootError(state, MOOT_WHY.get(state, "nothing was waiting for it"))
-            await self.moot(request_id, run_id, choice, by, error, home)
+            await self.moot(request_id, run_id, choice, by, error, owner)
             raise error
         try:
             await self.ledger.claim_decision(request_id, run_id, choice, by)
         except MootError as error:
-            await self.moot(request_id, run_id, choice, by, error, home)
+            await self.moot(request_id, run_id, choice, by, error, owner)
             raise
         state = "approved" if choice == "once" else "denied"
         self.live.pop(request_id, None)
@@ -681,7 +723,7 @@ class Tasks:
         choice: str,
         by: str,
         error: MootError,
-        home: str | None = None,
+        owner: str | None = None,
     ) -> None:
         moot = await self.ledger.record_moot(
             request_id=request_id,
@@ -697,7 +739,7 @@ class Tasks:
                 text=speech.moot(moot),
                 screen=speech.moot(moot),
                 kind=None,
-                home=home,
+                owner=owner,
             )
         )
         self.notes = self.notes[-NOTES_KEPT:]
@@ -718,12 +760,12 @@ class Tasks:
         if closed is None:
             return
         if request_id not in self.clears:
-            self.clears[request_id] = Clear(await self.approval_home(closed))
+            self.clears[request_id] = Clear(await self.approval_owner(closed))
         await self.send_clears(self.clear_targets(self.clears[request_id]))
 
     def clear_targets(self, clear: Clear) -> list[Connection]:
-        if clear.home is not None and not self.retired.get(clear.home):
-            connection = self.route(clear.home)
+        if clear.owner is not None and not self.retired.get(clear.owner):
+            connection = self.route(clear.owner)
             return [connection] if connection is not None else []
         return [
             connection
@@ -765,7 +807,7 @@ class Tasks:
                     connection.device_id,
                 )
                 clear.sent_to.add(connection.device_id)
-                if clear.home is not None or not self.clear_targets(clear):
+                if clear.owner is not None or not self.clear_targets(clear):
                     self.clears.pop(request_id, None)
 
     async def tell_hermes(
@@ -840,8 +882,8 @@ class Tasks:
         for approval in await self.ledger.pending_approvals():
             if approval.task_id and approval.request_id in self.live:
                 task = await self.ledger.task(approval.task_id)
-                home = await self.task_home(task) if task is not None else None
-                home = home or self.asked.get(approval.request_id)
+                owner = await self.task_owner(task) if task is not None else None
+                owner = owner or self.asked.get(approval.request_id)
                 items.append(
                     Delivery(
                         delivery_id="a" + approval.request_id,
@@ -853,7 +895,7 @@ class Tasks:
                             "request_id": approval.request_id,
                             "command": approval.command,
                         },
-                        home=home,
+                        owner=owner,
                     )
                 )
         for task in await self.ledger.unspoken():
@@ -868,7 +910,7 @@ class Tasks:
                     kind=outcome.display,
                     task_id=task.id,
                     replay=task.delivery_attempts > 0,
-                    home=await self.task_home(task),
+                    owner=await self.task_owner(task),
                 )
             )
         return items
@@ -887,7 +929,7 @@ class Tasks:
                 item
                 for item in await self.pending_deliveries()
                 if connection.tries.get(item.key, 0) < CONNECTION_TRIES
-                and self.route(item.home) is connection
+                and self.route(item.owner) is connection
             ]
             if not items:
                 return
@@ -931,7 +973,7 @@ class Tasks:
             "unconfirmed",
             "said in call",
         ):
-            self.asked[item.approval["request_id"]] = slot_home(connection.device_id)
+            self.asked[item.approval["request_id"]] = slot_owner(connection.device_id)
         if result in ("busy", "closed"):
             connection.tries.pop(item.key, None)
             return result

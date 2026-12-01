@@ -7,6 +7,7 @@ import re
 import time
 from collections.abc import Callable, Coroutine
 from contextlib import aclosing
+from datetime import UTC, datetime
 from typing import Any, Literal
 from uuid import uuid4
 
@@ -20,12 +21,13 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 from slate.access.events import EventBus, ObservableLatest
 from slate.agent import create_agent, create_task_agent
 from slate.device import DeviceCommand, DeviceSDK, agent_context
+from slate.home import Homes, Place, situation
 from slate.plain_text import PlainStream, for_display, for_speech
 from slate.screen.cards import verdict
 from slate.tasks import speech
 from slate.tasks.judge import RunTrace, judge
 from slate.tasks.ledger import LedgerError, MootError
-from slate.tasks.service import Delivery, Scope, Tasks, slot_home
+from slate.tasks.service import Delivery, Scope, Tasks, slot_owner
 from slate.time_zone import device_time_zone
 from slate.voice.audio import SAMPLE_BYTES, SAMPLE_RATE
 from slate.voice.client import (
@@ -131,8 +133,10 @@ class VoiceSession:
         tasks: Tasks | None = None,
         latest: dict[str | None, tuple[str, dict]] | None = None,
         device_id: str | None = None,
+        homes: Homes | None = None,
     ) -> None:
         self.socket = socket
+        self.homes = homes
         self.latest = latest if latest is not None else {}
         self.tasks = tasks or Tasks.in_memory(create_task_agent)
         self.playouts: dict[str, asyncio.Future] = {}
@@ -174,6 +178,15 @@ class VoiceSession:
         self.call_output: soxr.ResampleStream | None = None
         self.playhead = 0.0
         self.last_turn = time.monotonic()
+
+    async def place(self) -> Place | None:
+        if self.homes is None:
+            return None
+        try:
+            return await self.homes(self.device_id)
+        except Exception:
+            logger.exception("Could not read the home of device %s", self.device_id)
+            return None
 
     def speech_wanted(self) -> bool:
         return time.monotonic() - self.last_turn < WARM_IDLE_SECONDS
@@ -369,7 +382,7 @@ class VoiceSession:
             if not all(isinstance(each, str) for each in (request_id, run_id, choice)):
                 raise TypeError("Approvals name the run, the request and the choice")
             await self.tasks.decide(
-                request_id, run_id, choice, "device", slot_home(self.device_id)
+                request_id, run_id, choice, "device", slot_owner(self.device_id)
             )
         except MootError as error:
             logger.warning("Approval %s was moot: %s", message.get("request_id"), error)
@@ -400,7 +413,8 @@ class VoiceSession:
             )
 
     async def send_time_zone(self) -> None:
-        zone = device_time_zone()
+        place = await self.place()
+        zone = device_time_zone(place.time_zone if place else None)
         if zone is None:
             return
         frame = {"type": "glance", "tz": zone, "ttl_s": TIME_ZONE_GLANCE_SECONDS}
@@ -562,6 +576,8 @@ class VoiceSession:
         speaking = True
         held = False
         shown: str | None = None
+        preamble: str | None = None
+        preambled = False
 
         async def say(sentence: str) -> None:
             nonlocal held
@@ -602,8 +618,15 @@ class VoiceSession:
 
         notice = self.turn_notices(turn, say)
 
+        async def say_preamble(sentence: str) -> None:
+            await self.publish(turn, "reply", text=for_display(sentence), final=False)
+            turn.timing.mark("reply_text_published")
+            turn.timing.mark("preamble_spoken")
+            for piece in pieces(sentence):
+                await queue.put(piece)
+
         async def progress(event: dict) -> None:
-            nonlocal streamed, held, shown
+            nonlocal streamed, held, shown, preamble, preambled
             if self.turn is not turn:
                 return
             await self.tasks.observe(
@@ -621,11 +644,37 @@ class VoiceSession:
                     held = True
             if trace.decisions or trace.accepted or trace.scheduled:
                 held = True
+            if (
+                kind == "message.interim"
+                and not event.get("already_streamed")
+                and not streamed.strip()
+            ):
+                interim = event.get("text")
+                if isinstance(interim, str) and interim.strip() and not preambled:
+                    preamble = interim.strip()
+            elif kind == "tool.started" and preamble:
+                if held:
+                    logger.info("Turn %s held its preamble before %s", turn.id, tool)
+                else:
+                    logger.info("Turn %s says its preamble before %s", turn.id, tool)
+                    await say_preamble(preamble)
+                preamble = None
+                preambled = True
+            elif kind in ("message.delta", "reply.delta") and preamble:
+                logger.info("Turn %s dropped its preamble; the answer is here", turn.id)
+                preamble = None
             if kind in ("tool.started", "message.interim"):
-                if streamed.strip():
+                if streamed.strip() and not held:
+                    await stream(streamed, final=True)
                     logger.info(
-                        "Turn %s streamed %d characters before %s; they are not "
-                        "the answer",
+                        "Turn %s said %d characters before %s",
+                        turn.id,
+                        len(streamed),
+                        kind,
+                    )
+                elif streamed.strip():
+                    logger.info(
+                        "Turn %s held %d characters before %s",
                         turn.id,
                         len(streamed),
                         kind,
@@ -651,7 +700,10 @@ class VoiceSession:
             try:
                 turn.timing.mark("agent_requested")
                 answer = await self.agent.run(
-                    text, progress, device_context=agent_context(turn.scope)
+                    text,
+                    progress,
+                    device_context=agent_context(turn.scope),
+                    place=place,
                 )
                 turn.timing.mark("agent_completed")
                 if held:
@@ -684,6 +736,7 @@ class VoiceSession:
             finally:
                 await queue.put(None)
 
+        place = await self.place()
         self.tasks.open_scope(
             turn.scope,
             Scope(
@@ -692,6 +745,7 @@ class VoiceSession:
                 notice=notice,
                 turn_id=turn.id,
                 device_id=self.device_id,
+                place=place,
             ),
         )
         try:
@@ -794,7 +848,9 @@ class VoiceSession:
             await self._abort()
             rate = self.rate if self.rate in CALL_RATES else SAMPLE_RATE
             voice: asyncio.Queue[bytes] = asyncio.Queue()
+            place = await self.place()
             call = LiveCall(
+                situation=situation(place, datetime.now(UTC)),
                 delegate=self.handoff,
                 approve=self.live_approve,
                 speak=voice.put_nowait,
@@ -926,7 +982,7 @@ class VoiceSession:
 
     async def live_approve(self, run_id: str, request_id: str, choice: str) -> None:
         await self.tasks.decide(
-            request_id, run_id, choice, "live call", slot_home(self.device_id)
+            request_id, run_id, choice, "live call", slot_owner(self.device_id)
         )
 
     async def handoff(self, request: str, progress: Progress) -> tuple[str, dict]:
@@ -965,6 +1021,7 @@ class VoiceSession:
                     await self.publish(turn, "tool", tool=event.get("tool", "tool"))
             await progress(event)
 
+        place = await self.place()
         self.tasks.open_scope(
             turn.scope,
             Scope(
@@ -973,12 +1030,16 @@ class VoiceSession:
                 notice=notice,
                 turn_id=turn.id,
                 device_id=self.device_id,
+                place=place,
             ),
         )
         try:
             await self.publish(turn, "tool", tool="slate agent")
             reply = await self.agent.run(
-                request, relay, device_context=agent_context(turn.scope)
+                request,
+                relay,
+                device_context=agent_context(turn.scope),
+                place=place,
             )
         finally:
             self.tasks.close_scope(turn.scope)
@@ -1155,13 +1216,17 @@ def fitted(event: dict) -> str:
 
 class VoiceSessions:
     def __init__(
-        self, tasks: Tasks | None = None, events: EventBus | None = None
+        self,
+        tasks: Tasks | None = None,
+        events: EventBus | None = None,
+        homes: Homes | None = None,
     ) -> None:
         self.latest: dict[str | None, tuple[str, dict]] = ObservableLatest(events)
         self.sessions: dict[str | None, VoiceSession] = {}
         self.locks: dict[str | None, asyncio.Lock] = {}
         self.closing: set[asyncio.Task] = set()
         self.tasks = tasks or Tasks.in_memory(create_task_agent)
+        self.homes = homes
 
     def session(self, device_id: str | None) -> VoiceSession | None:
         session = self.sessions.get(device_id)
@@ -1195,7 +1260,9 @@ class VoiceSessions:
         lock = self.locks.setdefault(device_id, asyncio.Lock())
         async with lock:
             previous = self.sessions.pop(device_id, None)
-            session = VoiceSession(socket, hello, self.tasks, self.latest, device_id)
+            session = VoiceSession(
+                socket, hello, self.tasks, self.latest, device_id, self.homes
+            )
             self.sessions[device_id] = session
             if previous is not None and not previous.closed:
                 logger.warning("Device %s replaced by a new connection", previous.id)

@@ -4,18 +4,31 @@ import json
 import logging
 import os
 from typing import Annotated
+from urllib.parse import urlsplit
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    Request,
+    Response,
+    WebSocket,
+    WebSocketDisconnect,
+)
+from fastapi.requests import HTTPConnection
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from slate.access.devices import OWNER_COOKIE, DeviceError, Devices
 from slate.access.eduroam import EduroamError
+from slate.home import Place, PlaceError, Spot
 
 logger = logging.getLogger("slate.access.api")
 router = APIRouter(tags=["devices"])
 SESSION_SECONDS = 365 * 86400
 REQUEST_HEADER = "x-slate-request"
+EVENT_PING_SECONDS = 25.0
+SIGNED_OUT = 4401
 
 
 class Body(BaseModel):
@@ -80,6 +93,28 @@ def session_of(request: Request, device_id: str):
     return request.app.state.voice.session(device_id)
 
 
+async def save_home(state, device_id: str | None, place: Place) -> dict:
+    if device_id is None:
+        device = await state.devices.set_bench_home(place)
+    else:
+        device = await state.devices.set_home(device_id, place)
+    session = state.voice.session(device_id)
+    online = session is not None
+    if online:
+        try:
+            await session.send_time_zone()
+        except Exception:
+            logger.exception("slate.access: could not send %s its new time", device_id)
+    events = getattr(state, "events", None)
+    if events is not None:
+        events.publish({"type": "devices"})
+    return {**device, "online": online}
+
+
+def place_failed(error: PlaceError) -> HTTPException:
+    return HTTPException(error.status, str(error))
+
+
 @router.post("/owner/invites")
 async def invite(request: Request, registry: Registry) -> dict:
     expected = os.environ.get("SLATE_OWNER_KEY", "")
@@ -140,6 +175,10 @@ def publish_event(request: Request, event: dict) -> None:
         events.publish(event)
 
 
+def event_text(event: dict) -> str:
+    return json.dumps(event, separators=(",", ":"))
+
+
 @router.get("/events", dependencies=[Owner])
 async def event_stream(request: Request) -> StreamingResponse:
     events = getattr(request.app.state, "events", None)
@@ -153,8 +192,10 @@ async def event_stream(request: Request) -> StreamingResponse:
                 if await request.is_disconnected():
                     break
                 try:
-                    event = await asyncio.wait_for(queue.get(), timeout=25.0)
-                    yield f"data: {json.dumps(event, separators=(',', ':'))}\n\n"
+                    event = await asyncio.wait_for(
+                        queue.get(), timeout=EVENT_PING_SECONDS
+                    )
+                    yield f"data: {event_text(event)}\n\n"
                 except TimeoutError:
                     yield ": ping\n\n"
 
@@ -166,6 +207,76 @@ async def event_stream(request: Request) -> StreamingResponse:
             "X-Accel-Buffering": "no",
         },
     )
+
+
+async def owner_socket(connection: HTTPConnection) -> bool:
+    origin = connection.headers.get("origin")
+    if origin is not None and urlsplit(origin).netloc != connection.headers.get(
+        "host", ""
+    ):
+        return False
+    return await connection.app.state.devices.owner(
+        connection.cookies.get(OWNER_COOKIE)
+    )
+
+
+async def sign_out_socket(socket: WebSocket) -> None:
+    await socket.send_text(event_text({"type": "signed_out"}))
+    await socket.close(SIGNED_OUT, "Open your Slate setup link to sign in")
+
+
+async def until_closed(socket: WebSocket) -> None:
+    while (await socket.receive())["type"] != "websocket.disconnect":
+        pass
+
+
+async def relay_events(
+    socket: WebSocket, queue: asyncio.Queue[dict], closed: asyncio.Task
+) -> None:
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + EVENT_PING_SECONDS
+    while not closed.done():
+        waiting = asyncio.ensure_future(queue.get())
+        done, _ = await asyncio.wait(
+            {waiting, closed},
+            timeout=max(0.0, deadline - loop.time()),
+            return_when=asyncio.FIRST_COMPLETED,
+        )
+        if closed in done:
+            waiting.cancel()
+            return
+        if waiting in done:
+            await socket.send_text(event_text(waiting.result()))
+            continue
+        waiting.cancel()
+        if not await owner_socket(socket):
+            logger.info("Closed an events socket after its owner signed out")
+            await sign_out_socket(socket)
+            return
+        await socket.send_text(event_text({"type": "ping"}))
+        deadline = loop.time() + EVENT_PING_SECONDS
+
+
+@router.websocket("/events")
+async def event_socket(socket: WebSocket) -> None:
+    if not await owner_socket(socket):
+        await socket.accept()
+        logger.info("Closed an events socket without an owner session")
+        try:
+            await sign_out_socket(socket)
+        except WebSocketDisconnect:
+            logger.info("Events socket without an owner session left first")
+        return
+    async with socket.app.state.events.subscribe() as queue:
+        await socket.accept()
+        closed = asyncio.create_task(until_closed(socket))
+        try:
+            await relay_events(socket, queue, closed)
+        except WebSocketDisconnect:
+            logger.info("Events socket closed while sending")
+        finally:
+            closed.cancel()
+            await asyncio.gather(closed, return_exceptions=True)
 
 
 @router.get("/bootstrap")
@@ -324,6 +435,52 @@ async def forget(device_id: str, request: Request, registry: Registry) -> Respon
         request.app.state.tasks.retire(device_id)
     publish_event(request, {"type": "devices"})
     return Response(status_code=204)
+
+
+@router.put("/devices/{device_id}/home", dependencies=[Owner])
+async def set_home(
+    device_id: str, body: Spot, request: Request, registry: Registry
+) -> dict:
+    if await registry.device(device_id) is None:
+        raise HTTPException(404, "No such Slate")
+    try:
+        place = body.place()
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    return await save_home(request.app.state, device_id, place)
+
+
+@router.get("/bench/home", dependencies=[Owner])
+async def bench_home(registry: Registry) -> dict:
+    found = await registry.bench_home()
+    return {"home": found.model_dump() if found else None}
+
+
+@router.put("/bench/home", dependencies=[Owner])
+async def set_bench_home(body: Spot, request: Request) -> dict:
+    try:
+        place = body.place()
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    return await save_home(request.app.state, None, place)
+
+
+@router.get("/places", dependencies=[Owner])
+async def search_places(request: Request, q: str = "") -> dict:
+    try:
+        found = await request.app.state.places.search(q)
+    except PlaceError as error:
+        raise place_failed(error) from error
+    return {"places": [place.model_dump() for place in found]}
+
+
+@router.get("/places/near", dependencies=[Owner])
+async def place_near(request: Request, latitude: float, longitude: float) -> dict:
+    try:
+        found = await request.app.state.places.near(latitude, longitude)
+    except PlaceError as error:
+        raise place_failed(error) from error
+    return found.model_dump()
 
 
 @router.post("/devices/{device_id}/setup", status_code=202, dependencies=[Owner])

@@ -9,6 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
 
+from slate.home import Place, stored
 from slate.tasks.store import Store, open_store
 
 logger = logging.getLogger("slate.devices")
@@ -21,6 +22,7 @@ HARDWARE_ID = re.compile(r"[0-9a-f]{12}")
 DEVICE_ID = re.compile(r"[0-9a-f]{16}")
 CLAIM_ID = re.compile(r"[0-9a-f]{16}")
 NAME = re.compile(r"[ -~]{1,32}")
+BENCH_HOME = "bench:home"
 OWNER_COOKIE = "slate_owner"
 
 
@@ -36,6 +38,7 @@ def public(device_id: str, record: dict) -> dict:
         "created_at": record["created_at"],
         "linked_at": record["linked_at"],
         "last_seen_at": record.get("last_seen_at"),
+        "home": record.get("home"),
     }
 
 
@@ -191,6 +194,58 @@ class Devices:
         record = {**record, "name": name}
         await self.store.put(key, record)
         return public(device_id, record)
+
+    async def set_home(self, device_id: str, place: Place) -> dict:
+        key = f"device:{device_id}"
+        record = await self.store.get(key) if DEVICE_ID.fullmatch(device_id) else None
+        if record is None or record.get("revoked_at"):
+            raise DeviceError(404, "No such Slate")
+        record = {**record, "home": place.model_dump(), "home_at": self.clock()}
+        await self.store.put(key, record)
+        logger.info(
+            "slate.devices: %s home set to %s (%s)",
+            device_id,
+            place.label,
+            place.time_zone,
+        )
+        return public(device_id, record)
+
+    async def set_bench_home(self, place: Place) -> dict:
+        await self.store.put(
+            BENCH_HOME, {"home": place.model_dump(), "home_at": self.clock()}
+        )
+        logger.info(
+            "slate.devices: operator Slate home set to %s (%s)",
+            place.label,
+            place.time_zone,
+        )
+        return {"home": place.model_dump()}
+
+    async def bench_home(self) -> Place | None:
+        record = await self.store.get(BENCH_HOME)
+        return stored(record.get("home")) if record else None
+
+    async def home(self, device_id: str | None) -> Place | None:
+        if device_id is None:
+            return await self.bench_home() or await self.latest_home()
+        if not DEVICE_ID.fullmatch(device_id):
+            return None
+        record = await self.store.get(f"device:{device_id}")
+        if record is None or record.get("revoked_at"):
+            return None
+        return stored(record.get("home"))
+
+    async def latest_home(self) -> Place | None:
+        homes = [
+            record
+            for _, record in await self.store.items("device:")
+            if not record.get("revoked_at") and record.get("home")
+        ]
+        homes.sort(key=lambda record: record.get("last_seen_at") or 0, reverse=True)
+        for record in homes:
+            if (place := stored(record["home"])) is not None:
+                return place
+        return None
 
     async def revoke(self, device_id: str) -> None:
         key = f"device:{device_id}"

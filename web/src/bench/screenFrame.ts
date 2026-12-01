@@ -227,7 +227,8 @@ function findMagic(buffer: Uint8Array, from: number, limit = buffer.length): num
 
 export function partialMagic(buffer: Uint8Array, end: number): boolean {
   const start = Math.max(1, end - MAGIC.length + 1)
-  for (let at = start; at < buffer.length; at++) {
+  const stop = Math.min(end, buffer.length)
+  for (let at = start; at < stop; at++) {
     const remaining = buffer.length - at
     if (remaining < MAGIC.length && startsWithMagicPrefix(buffer, at, remaining)) {
       return true
