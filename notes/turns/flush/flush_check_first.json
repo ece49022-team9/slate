@@ -1,0 +1,254 @@
+[
+ {
+  "clip": "timer-Bella",
+  "trail_s": 0.3,
+  "flush_s": 0.25,
+  "text": "That's my number 15 minutes.",
+  "finalize_ms": 10394
+ },
+ {
+  "clip": "timer-Bella",
+  "trail_s": 0.3,
+  "flush_s": 0.5,
+  "text": "That's my number 15 minutes.",
+  "finalize_ms": 482
+ },
+ {
+  "clip": "timer-Bella",
+  "trail_s": 0.3,
+  "flush_s": 1.0,
+  "text": "That's my number 15 minutes.",
+  "finalize_ms": 551
+ },
+ {
+  "clip": "timer-Bella",
+  "trail_s": 0.36,
+  "flush_s": 0.25,
+  "text": "That's my number 15 minutes.",
+  "finalize_ms": 382
+ },
+ {
+  "clip": "timer-Bella",
+  "trail_s": 0.36,
+  "flush_s": 0.5,
+  "text": "That's my number 15 minutes.",
+  "finalize_ms": 425
+ },
+ {
+  "clip": "timer-Bella",
+  "trail_s": 0.36,
+  "flush_s": 1.0,
+  "text": "That's my number 15 minutes.",
+  "finalize_ms": 593
+ },
+ {
+  "clip": "timer-Daniel",
+  "trail_s": 0.3,
+  "flush_s": 0.25,
+  "text": "set a timer for 15 minutes.",
+  "finalize_ms": 436
+ },
+ {
+  "clip": "timer-Daniel",
+  "trail_s": 0.3,
+  "flush_s": 0.5,
+  "text": "set a timer for 15 minutes.",
+  "finalize_ms": 435
+ },
+ {
+  "clip": "timer-Daniel",
+  "trail_s": 0.3,
+  "flush_s": 1.0,
+  "text": "set a timer for 15 minutes.",
+  "finalize_ms": 502
+ },
+ {
+  "clip": "timer-Daniel",
+  "trail_s": 0.36,
+  "flush_s": 0.25,
+  "text": "set a timer for 15 minutes.",
+  "finalize_ms": 355
+ },
+ {
+  "clip": "timer-Daniel",
+  "trail_s": 0.36,
+  "flush_s": 0.5,
+  "text": "set a timer for 15 minutes.",
+  "finalize_ms": 411
+ },
+ {
+  "clip": "timer-Daniel",
+  "trail_s": 0.36,
+  "flush_s": 1.0,
+  "text": "set a timer for 15 minutes.",
+  "finalize_ms": 518
+ },
+ {
+  "clip": "timer-River",
+  "trail_s": 0.3,
+  "flush_s": 0.25,
+  "text": "set a timer for 15 minutes.",
+  "finalize_ms": 358
+ },
+ {
+  "clip": "timer-River",
+  "trail_s": 0.3,
+  "flush_s": 0.5,
+  "text": "set a timer for 15 minutes.",
+  "finalize_ms": 392
+ },
+ {
+  "clip": "timer-River",
+  "trail_s": 0.3,
+  "flush_s": 1.0,
+  "text": "set a timer for 15 minutes.",
+  "finalize_ms": 510
+ },
+ {
+  "clip": "timer-River",
+  "trail_s": 0.36,
+  "flush_s": 0.25,
+  "text": "set a timer for 15 minutes.",
+  "finalize_ms": 373
+ },
+ {
+  "clip": "timer-River",
+  "trail_s": 0.36,
+  "flush_s": 0.5,
+  "text": "set a timer for 15 minutes.",
+  "finalize_ms": 388
+ },
+ {
+  "clip": "timer-River",
+  "trail_s": 0.36,
+  "flush_s": 1.0,
+  "text": "set a timer for 15 minutes.",
+  "finalize_ms": 526
+ },
+ {
+  "clip": "vol-Bella",
+  "trail_s": 0.3,
+  "flush_s": 0.25,
+  "text": "",
+  "finalize_ms": 343
+ },
+ {
+  "clip": "vol-Bella",
+  "trail_s": 0.3,
+  "flush_s": 0.5,
+  "text": "",
+  "finalize_ms": 386
+ },
+ {
+  "clip": "vol-Bella",
+  "trail_s": 0.3,
+  "flush_s": 1.0,
+  "text": "",
+  "finalize_ms": 478
+ },
+ {
+  "clip": "vol-Bella",
+  "trail_s": 0.36,
+  "flush_s": 0.25,
+  "text": "",
+  "finalize_ms": 336
+ },
+ {
+  "clip": "vol-Bella",
+  "trail_s": 0.36,
+  "flush_s": 0.5,
+  "text": "",
+  "finalize_ms": 375
+ },
+ {
+  "clip": "vol-Bella",
+  "trail_s": 0.36,
+  "flush_s": 1.0,
+  "text": "",
+  "finalize_ms": 522
+ },
+ {
+  "clip": "vol-Daniel",
+  "trail_s": 0.3,
+  "flush_s": 0.25,
+  "text": "set the volume to",
+  "finalize_ms": 340
+ },
+ {
+  "clip": "vol-Daniel",
+  "trail_s": 0.3,
+  "flush_s": 0.5,
+  "text": "set the volume to",
+  "finalize_ms": 430
+ },
+ {
+  "clip": "vol-Daniel",
+  "trail_s": 0.3,
+  "flush_s": 1.0,
+  "text": "set the volume to 80%.",
+  "finalize_ms": 536
+ },
+ {
+  "clip": "vol-Daniel",
+  "trail_s": 0.36,
+  "flush_s": 0.25,
+  "text": "set the volume to",
+  "finalize_ms": 354
+ },
+ {
+  "clip": "vol-Daniel",
+  "trail_s": 0.36,
+  "flush_s": 0.5,
+  "text": "set the volume to",
+  "finalize_ms": 489
+ },
+ {
+  "clip": "vol-Daniel",
+  "trail_s": 0.36,
+  "flush_s": 1.0,
+  "text": "set the volume to 80%.",
+  "finalize_ms": 561
+ },
+ {
+  "clip": "vol-River",
+  "trail_s": 0.3,
+  "flush_s": 0.25,
+  "text": "second volume to 80%",
+  "finalize_ms": 403
+ },
+ {
+  "clip": "vol-River",
+  "trail_s": 0.3,
+  "flush_s": 0.5,
+  "text": "second volume to 80%",
+  "finalize_ms": 457
+ },
+ {
+  "clip": "vol-River",
+  "trail_s": 0.3,
+  "flush_s": 1.0,
+  "text": "second volume to 80%",
+  "finalize_ms": 508
+ },
+ {
+  "clip": "vol-River",
+  "trail_s": 0.36,
+  "flush_s": 0.25,
+  "text": "second volume to 80%",
+  "finalize_ms": 403
+ },
+ {
+  "clip": "vol-River",
+  "trail_s": 0.36,
+  "flush_s": 0.5,
+  "text": "second volume to 80%",
+  "finalize_ms": 381
+ },
+ {
+  "clip": "vol-River",
+  "trail_s": 0.36,
+  "flush_s": 1.0,
+  "text": "second volume to 80%",
+  "finalize_ms": 502
+ }
+]

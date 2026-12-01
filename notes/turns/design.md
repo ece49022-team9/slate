@@ -13,7 +13,7 @@ After an answer the wake word stayed off until the speaker drained plus up to 1 
 | Thinking | closed | on (replaces the turn) | thinking eyes, tool label | first reply audio; at 8 s the server hands the task to the background and says so |
 | Speaking | closed | off until spoken "stop" lands | speaking orb | reply played, quick press stops, hold stops and listens |
 | Follow-up | on the board only | on | eyes open, ring shrinking over the window, no sound | near speech, hold, quick press, window ends |
-| Approval | closed | on (new turn replaces it) | "Hold to approve" card, ring fills over 1 s, tick and "Release to approve" when full | release between 1 and 3 s approves, quick press or early release declines, a longer hold answers nothing, server clears it, a lost link drops the screen (the server asks again) |
+| Approval | closed, except an 8 s answer window when the server asked for a spoken answer and the question played in full | on (new turn replaces it) | "Hold to approve" card, ring fills over 1 s, tick and "Release to approve" when full; while the answer window is open the card reads "Say yes or hold the button" | a spoken answer the server judges yes or no, release between 1 and 3 s approves, quick press or early release declines, a longer hold answers nothing, server clears it, a lost link drops the screen (the server asks again) |
 | Muted | off | off | mic-off icon always on the status bar | double press; hold gives one turn |
 | Error or offline | closed | on | 1.5 s notice, never shown as done | timer, quick press, hold when online |
 | Live call | sent | off | call screen | any press, call ends |
@@ -30,7 +30,7 @@ Apple's iPhone guide: "press and hold the side button while you ask a question o
 | Thinking | cancel | cancel and talk while held | also mute |
 | Speaking | stop | stop and talk while held | also mute |
 | Follow-up | close the window | talk while held | also mute |
-| Approval | decline | fill the ring; release between 1 and 3 s approves, earlier declines, later answers nothing | the first press already declined; the second adds mute |
+| Approval (also inside the answer window) | decline | fill the ring; release between 1 and 3 s approves, earlier declines, later answers nothing; while held, speech in the window opens nothing | the first press already declined; the second adds mute |
 | Muted | hint "Double press to unmute" | one turn, then muted again | unmute |
 | Error | dismiss | talk while held | mute |
 | Live call | hang up | hang up | also mute |
@@ -54,6 +54,14 @@ Nothing from the window leaves the board unless speech starts near the device: a
 - The device tells the server whether it is resting (idle or muted) or busy on every change. The server holds background results (1.5), scheduled work (1.6) and approvals until the device is resting, never cutting the user off, and retries at the next resting report rather than the next connection.
 - Muted still speaks announcements: mute is the mic, not the speaker; the mic-off icon stays on screen.
 - A task longer than 8 s hands off to the background (1.4): Slate says "This will take a bit, I'll tell you when it's done", returns to idle with the background dot on the status bar, and later speaks the result or the failure (1.5).
+
+## Voice approvals (Dec 1, with the approval session 25b23cd5)
+Sudarshan allowed approvals by voice. The server, not the agent, judges the answer from the user's own words (exact yes or no phrases first, then a small classifier with a high bar; unclear asks once more, then leaves it to the button) and records the transcript as evidence. On the device:
+- The approval frame carries "voice": true when the server will take a spoken answer. The final reply that asks the question carries "answer_for": <request_id>.
+- Only when both match the pending approval, and only after the question's last sample has played plus the 360 ms guard, does the device open an 8 s answer window inside APPROVAL. A question the user talked over, a reply without answer_for, an approval without voice, a muted device, an offline device or a room too loud for the user's own level opens nothing: the card stays and the mic stays closed, exactly as before.
+- The window follows the follow-up privacy rules: nothing leaves the board until near speech (12 dB over the room floor, above -42 dBFS, no more than 8 dB under the user's own level, 160 ms), then 300 ms of pre-roll and the live audio go up as a turn with origin "approval". That turn keeps the approval pending; any other turn origin still replaces it.
+- The card reads "Say yes or hold the button" while the window is open. The buttons keep their meaning inside the window: a quick press declines, a hold of 1 to 3 s approves, and while the button is held, speech opens nothing. The wake word still starts a new turn that replaces the approval.
+- The server ends the answer turn with approval_cleared once decided, or with another final reply carrying answer_for to ask once more, which opens the window again. An old server never sends voice or answer_for, so nothing changes for old pairs.
 
 ## Haptics (PCB DRV2605; breadboard falls back to the screen only)
 Quick press: short tick. Hold start: firm click. Mute on: two falling ticks. Mute off: two rising ticks. Approval confirmed: long strong buzz; declined: double tick. Power-off countdown: one pulse per second from 4 s. Task completed and notification: the submitted cues.
@@ -79,6 +87,7 @@ Off -> boot (power press or USB) -> setup (no network or token) or idle. Setup a
 - "A long press toggles microphone mute" becomes: hold is push to talk, a second press within 400 ms mutes, and a long silent hold is power off (6 s) or setup (BOOT, 5 s).
 - The six states (IDLE, LISTEN, MUTE, TRANSCRIBE, RESPOND, ERROR) stay as the screen states; the turn machine adds follow-up, approval and live call, and the life-cycle layer adds off, boot, setup, updating and deep sleep.
 - Requirement 5's outcome screens keep F's Interrupted screen for Wi-Fi loss, as the unable-to-continue family; the report can name it that way.
+- "A spoken reply never approves" (CONTEXT.md, Nov 30) is reversed by Sudarshan's Dec 1 decision: a spoken yes or no now answers an approval, judged by the server from the user's own words in a turn the device opens only inside an answer window the server asked for, after the question played in full. The button still works everywhere, and the report should describe approvals as "by voice or by the button".
 - Stretch S2 ("no microphone audio while idle or muted") should be reworded to: no microphone audio leaves the device while idle or muted, except during an explicit button hold while muted; nothing remote can ever open the mic while muted.
 - Unchanged: a single press stops the active interaction; Wi-Fi or cloud loss ends the turn, clears audio and shows an error, never a completion; a buffer overflow goes to error and back to idle; the power button wakes from deep sleep; haptic cues for completion and notification.
 

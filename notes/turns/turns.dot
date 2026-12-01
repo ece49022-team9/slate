@@ -20,7 +20,7 @@ digraph turns {
     THINKING  [label="THINKING\nmic closed\nhands off to background at 8 s", fillcolor="#f2ecff", color="#8a63d2"];
     SPEAKING  [label="SPEAKING\nmic closed, wake off\n(no echo canceller yet)", fillcolor="#e8f7e8", color="#3c9a46"];
     FOLLOW    [label="FOLLOW-UP\n5 s, 8 s after a question\nnothing sent until near speech\nshrinking ring, no sound", fillcolor="#fff6dc", color="#d6a21e"];
-    APPROVAL  [label="APPROVAL\nhold: ring fills over 1 s\nrelease 1 to 3 s approves\nspeech never approves", fillcolor="#fde9e2", color="#d0643c"];
+    APPROVAL  [label="APPROVAL\nhold: ring fills over 1 s\nrelease 1 to 3 s approves\n8 s answer window when the\nserver asks: \"Say yes or hold the button\"", fillcolor="#fde9e2", color="#d0643c"];
     MUTED     [label="MUTED\nmic and wake off\nannouncements still play", fillcolor="#eeeeee", color="#777777"];
     ERROR     [label="ERROR / OFFLINE\n1.5 s, never shown as done", fillcolor="#fde2e2", color="#c43c3c"];
     LIVE      [label="LIVE CALL", fillcolor="#e6f0ff", color="#3c6fd0"];
@@ -53,7 +53,7 @@ digraph turns {
   FOLLOW -> LISTENING [label="near speech 160 ms at the user's level\n(300 ms pre-roll), wake word, or hold"];
   FOLLOW -> IDLE [label="window ends quiet,\nquick press"];
   APPROVAL -> IDLE [label="quick press or early release: decline\nrelease after the ring fills: approve\nlink lost: dropped, server asks again"];
-  APPROVAL -> LISTENING [label="wake word"];
+  APPROVAL -> LISTENING [label="wake word (replaces it), or near\nspeech in the answer window\n(origin approval, keeps it)"];
   MUTED -> IDLE [label="double press"];
   MUTED -> LISTENING [label="hold: one turn,\nthen muted again"];
   LISTENING -> ERROR [label="link lost, error"];

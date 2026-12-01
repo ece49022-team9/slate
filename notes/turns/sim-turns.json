@@ -8,14 +8,14 @@
  "window_opened_at_s": 7.01,
  "follow_up_window_s": 5.3,
  "hold_without_speech_cancels": true,
- "held_release_with_done_hint_s": 0.26,
- "press_stops_speech_s": 0.02,
+ "held_release_with_done_hint_s": 0.259,
+ "press_stops_speech_s": 0.01,
  "muted_sends_nothing_and_remote_cannot_unmute": true,
  "double_press_unmutes": true,
  "loud_room_db": -44.0,
  "loud_room_voice_db": -34.0,
  "loud_room_follow_up_opened": true,
- "loud_room_follow_up_started_s_after_speech": 0.217,
- "loud_room_speech_end_to_end_frame_s": 0.689,
+ "loud_room_follow_up_started_s_after_speech": 0.216,
+ "loud_room_speech_end_to_end_frame_s": 0.688,
  "loud_room_held_turn_survives_a_1_2_s_pause": true
 }
