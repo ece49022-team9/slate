@@ -81,7 +81,7 @@ export function FirstTurn({ device, onDone }: { device: Device; onDone: () => vo
             <dt>Slate heard</dt>
             <dd>{heard.transcript || 'Nothing it could make out'}</dd>
             <dt>Slate said</dt>
-            <dd>{heard.reply}</dd>
+            <dd>{(heard.reply ?? '').length > 240 ? `${heard.reply!.slice(0, 240).trimEnd()}…` : heard.reply}</dd>
           </dl>
           <p>{heard.transcript ? 'The microphone, speaker and your account all work.' : 'Slate is listening but heard nothing clear. Try again a little closer.'}</p>
         </>
