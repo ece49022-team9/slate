@@ -208,11 +208,13 @@ class AgentScreenBlocks(unittest.TestCase):
 
     def test_tool_frames_say_what_the_agent_is_doing(self):
         agent = Answers(
-            "It is 391.", tools=("web_search", "mcp_slate_device_run_python")
+            "It is 391.", tools=("web_search", "mcp_slate_device_run_python", "memory")
         )
         _, events, _ = turn(agent)
         labels = [event.get("label") for event in of(events, "tool")]
-        self.assertEqual(labels, ["Searching the web", "Working it out"])
+        self.assertEqual(
+            labels, ["Searching the web", "Working it out", "Using my memory"]
+        )
 
     def test_the_turn_context_steers_answers_to_the_block_not_tools(self):
         agent = Answers("Twelve.")
