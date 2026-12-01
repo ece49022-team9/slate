@@ -114,16 +114,16 @@ const Look PAIRING_LOOK{"PAIRING", LISTEN_COLOR, LISTEN_COLOR, TFT_EYES_ATTENTIV
 enum class Kind : uint8_t { FILL, RRECT, MASK, TEXT, ORB, ARC, EYES };
 
 struct EyeDraw {
-  int32_t ex[2];
-  int32_t ey[2];
-  int32_t half[2];
-  int32_t rad[2];
-  int32_t sin[2];
-  int32_t cos[2];
-  int32_t x0[2];
-  int32_t y0[2];
-  int32_t size[2];
-  int32_t open;
+  int ex[2];
+  int ey[2];
+  int half[2];
+  int rad[2];
+  int sin[2];
+  int cos[2];
+  int x0[2];
+  int y0[2];
+  int size[2];
+  int open;
 };
 
 struct Item {
