@@ -1,0 +1,15 @@
+{
+  "at": "2026-12-01T19:08:31+00:00",
+  "app": "slate-socket-refusal-4401-exp-base",
+  "outcomes": [],
+  "round_trips": {
+    "count": 800,
+    "asked": 800,
+    "seconds": 106.3,
+    "audio_frames_sent": 4000,
+    "p50_ms": 122.4,
+    "p95_ms": 208.0,
+    "max_ms": 634.3,
+    "close_code": 1000
+  }
+}

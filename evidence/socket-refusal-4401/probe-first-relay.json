@@ -1,0 +1,381 @@
+{
+  "at": "2026-12-01T19:29:45+00:00",
+  "app": "slate-socket-refusal-4401-exp",
+  "outcomes": [
+    {
+      "case": "device: missing token",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [],
+      "code": 4403,
+      "reason": "Missing device token",
+      "error": null,
+      "elapsed_ms": 394,
+      "passed": true
+    },
+    {
+      "case": "device: wrong token",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [],
+      "code": 4403,
+      "reason": "Unknown device token",
+      "error": null,
+      "elapsed_ms": 388,
+      "passed": true
+    },
+    {
+      "case": "device: oversized token",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [],
+      "code": 4403,
+      "reason": "Unknown device token",
+      "error": null,
+      "elapsed_ms": 385,
+      "passed": true
+    },
+    {
+      "case": "device: browser subprotocol with a wrong token",
+      "status": 101,
+      "subprotocol": "slate",
+      "frames": [],
+      "code": 4403,
+      "reason": "Unknown device token",
+      "error": null,
+      "elapsed_ms": 371,
+      "passed": true
+    },
+    {
+      "case": "device: browser from a foreign origin",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [],
+      "code": 4403,
+      "reason": "Missing device token",
+      "error": null,
+      "elapsed_ms": 368,
+      "passed": true
+    },
+    {
+      "case": "device: removed device",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [
+        {
+          "type": "revoked"
+        }
+      ],
+      "code": 4401,
+      "reason": "Device removed",
+      "error": null,
+      "elapsed_ms": 415,
+      "passed": true
+    },
+    {
+      "case": "device: token replaced by a relink",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [
+        {
+          "type": "revoked"
+        }
+      ],
+      "code": 4401,
+      "reason": "Device removed",
+      "error": null,
+      "elapsed_ms": 396,
+      "passed": true
+    },
+    {
+      "case": "device: browser subprotocol for a removed device",
+      "status": 101,
+      "subprotocol": "slate",
+      "frames": [
+        {
+          "type": "revoked"
+        }
+      ],
+      "code": 4401,
+      "reason": "Device removed",
+      "error": null,
+      "elapsed_ms": 393,
+      "passed": true
+    },
+    {
+      "case": "device: hello of the wrong type",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [],
+      "code": 4400,
+      "reason": "Send hello first",
+      "error": null,
+      "elapsed_ms": 520,
+      "passed": true
+    },
+    {
+      "case": "device: hello that is not JSON",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [],
+      "code": 4400,
+      "reason": "Send hello first",
+      "error": null,
+      "elapsed_ms": 497,
+      "passed": true
+    },
+    {
+      "case": "device: binary frame before hello",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [],
+      "code": 4400,
+      "reason": "Send hello first",
+      "error": null,
+      "elapsed_ms": 499,
+      "passed": true
+    },
+    {
+      "case": "device: linked device with a good hello",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [
+        {
+          "type": "glance",
+          "tz": "EST5EDT,M3.2.0,M11.1.0",
+          "ttl_s": 60
+        }
+      ],
+      "code": 1000,
+      "reason": "probe done",
+      "error": null,
+      "elapsed_ms": 3559,
+      "passed": true
+    },
+    {
+      "case": "device: browser subprotocol for a linked device",
+      "status": 101,
+      "subprotocol": "slate",
+      "frames": [
+        {
+          "type": "glance",
+          "tz": "EST5EDT,M3.2.0,M11.1.0",
+          "ttl_s": 60
+        }
+      ],
+      "code": 1000,
+      "reason": "probe done",
+      "error": null,
+      "elapsed_ms": 3512,
+      "passed": true
+    },
+    {
+      "case": "device: device removed while streaming audio",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [
+        {
+          "type": "glance",
+          "tz": "EST5EDT,M3.2.0,M11.1.0",
+          "ttl_s": 60
+        },
+        {
+          "type": "revoked"
+        }
+      ],
+      "code": 4401,
+      "reason": "Device removed",
+      "error": null,
+      "elapsed_ms": 1687,
+      "passed": true
+    },
+    {
+      "case": "browser: missing token",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [],
+      "code": 4403,
+      "reason": "Missing device token",
+      "error": null,
+      "elapsed_ms": 372,
+      "passed": true
+    },
+    {
+      "case": "browser: wrong token",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [],
+      "code": 4403,
+      "reason": "Unknown device token",
+      "error": null,
+      "elapsed_ms": 391,
+      "passed": true
+    },
+    {
+      "case": "browser: oversized token",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [],
+      "code": 4403,
+      "reason": "Unknown device token",
+      "error": null,
+      "elapsed_ms": 386,
+      "passed": true
+    },
+    {
+      "case": "browser: browser subprotocol with a wrong token",
+      "status": 101,
+      "subprotocol": "slate",
+      "frames": [],
+      "code": 4403,
+      "reason": "Unknown device token",
+      "error": null,
+      "elapsed_ms": 374,
+      "passed": true
+    },
+    {
+      "case": "browser: browser from a foreign origin",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [],
+      "code": 4403,
+      "reason": "Missing device token",
+      "error": null,
+      "elapsed_ms": 375,
+      "passed": true
+    },
+    {
+      "case": "browser: removed device",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [
+        {
+          "type": "revoked"
+        }
+      ],
+      "code": 4401,
+      "reason": "Device removed",
+      "error": null,
+      "elapsed_ms": 372,
+      "passed": true
+    },
+    {
+      "case": "browser: token replaced by a relink",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [
+        {
+          "type": "revoked"
+        }
+      ],
+      "code": 4401,
+      "reason": "Device removed",
+      "error": null,
+      "elapsed_ms": 400,
+      "passed": true
+    },
+    {
+      "case": "browser: browser subprotocol for a removed device",
+      "status": 101,
+      "subprotocol": "slate",
+      "frames": [
+        {
+          "type": "revoked"
+        }
+      ],
+      "code": 4401,
+      "reason": "Device removed",
+      "error": null,
+      "elapsed_ms": 377,
+      "passed": true
+    },
+    {
+      "case": "browser: hello of the wrong type",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [],
+      "code": 4400,
+      "reason": "Send hello first",
+      "error": null,
+      "elapsed_ms": 496,
+      "passed": true
+    },
+    {
+      "case": "browser: hello that is not JSON",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [],
+      "code": 4400,
+      "reason": "Send hello first",
+      "error": null,
+      "elapsed_ms": 554,
+      "passed": true
+    },
+    {
+      "case": "browser: binary frame before hello",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [],
+      "code": 4400,
+      "reason": "Send hello first",
+      "error": null,
+      "elapsed_ms": 512,
+      "passed": true
+    },
+    {
+      "case": "browser: linked device with a good hello",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [
+        {
+          "type": "glance",
+          "tz": "EST5EDT,M3.2.0,M11.1.0",
+          "ttl_s": 60
+        }
+      ],
+      "code": 1000,
+      "reason": "probe done",
+      "error": null,
+      "elapsed_ms": 3487,
+      "passed": true
+    },
+    {
+      "case": "browser: browser subprotocol for a linked device",
+      "status": 101,
+      "subprotocol": "slate",
+      "frames": [
+        {
+          "type": "glance",
+          "tz": "EST5EDT,M3.2.0,M11.1.0",
+          "ttl_s": 60
+        }
+      ],
+      "code": 1000,
+      "reason": "probe done",
+      "error": null,
+      "elapsed_ms": 3519,
+      "passed": true
+    },
+    {
+      "case": "browser: device removed while streaming audio",
+      "status": 101,
+      "subprotocol": null,
+      "frames": [
+        {
+          "type": "glance",
+          "tz": "EST5EDT,M3.2.0,M11.1.0",
+          "ttl_s": 60
+        },
+        {
+          "type": "revoked"
+        }
+      ],
+      "code": 4401,
+      "reason": "Device removed",
+      "error": null,
+      "elapsed_ms": 1677,
+      "passed": true
+    }
+  ],
+  "round_trips": null
+}

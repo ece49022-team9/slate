@@ -1,0 +1,34 @@
+uv run python -m slate.board
+slate.board: warning: oled: SPI at 16 MHz is above the datasheet limit of 4.5 MHz; confirm on the bench
+slate.board: warning: console: boot on GPIO0: boot pin; download boot
+slate.board: warning: oled: cs on GPIO5: boot pin; sets flash timing at boot; keep it high during reset
+slate.board: warning: oled: SPI at 8 MHz is above the datasheet limit of 4.5 MHz; confirm on the bench
+slate.board: warning: tft: cs on GPIO5: boot pin; sets flash timing at boot; keep it high during reset
+slate.board: warning: power: sense on GPIO15: boot pin; silences boot messages when low
+slate.board: esp32-s3-wroom-1-n16r8 wiring ok, 6 warnings
+uv tool run --from pioarduino==6.2.0 pio run -d firmware -e speaker-test
+Processing speaker-test (platform: https://github.com/pioarduino/platform-espressif32/releases/download/55.03.312-1/platform-espressif32.zip; board: esp32dev; framework: arduino)
+--------------------------------------------------------------------------------
+Verbose mode can be enabled via `-v, --verbose` option
+CONFIGURATION: https://docs.platformio.org/page/boards/espressif32/esp32dev.html
+PLATFORM: Espressif 32 (55.3.312) > Espressif ESP32 Dev Module
+HARDWARE: ESP32 240MHz, 320KB RAM, 4MB Flash
+DEBUG: Current (cmsis-dap) External (cmsis-dap, esp-bridge, esp-prog, esp-prog-2, iot-bus-jtag, jlink, minimodule, olimex-arm-usb-ocd, olimex-arm-usb-ocd-h, olimex-arm-usb-tiny-h, olimex-jtag-tiny, tumpa)
+PACKAGES: 
+ - contrib-piohome @ 3.4.4 
+ - framework-arduinoespressif32 @ 3.3.12 
+ - framework-arduinoespressif32-libs @ 5.5.5+sha.b774170ff46 
+ - framework-espidf @ 3.50505.0 (5.5.5) 
+ - tool-cmake @ 4.0.3 
+ - tool-esp-rom-elfs @ 2026.5.28 
+ - tool-esptoolpy @ 5.4.0 
+ - tool-ninja @ 1.13.1 
+ - tool-scons @ 4.41101.0 (4.11.1) 
+ - tool-xtensa-esp-elf-gdb @ 17.1.0+20260402 
+ - toolchain-xtensa-esp-elf @ 14.2.0+20260121
+*** Reinstall Arduino framework ***
+Tool Manager: Installing https://github.com/espressif/arduino-esp32/releases/download/3.3.12/esp32-core-3.3.12.tar.xz
+Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Tool Manager: framework-arduinoespressif32@3.3.12 has been installed!
+Tool Manager: Installing https://github.com/espressif/arduino-esp32/releases/download/3.3.12/esp32-core-3.3.12-libs.tar.xz
+Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%

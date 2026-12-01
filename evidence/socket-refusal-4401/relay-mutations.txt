@@ -1,0 +1,14 @@
+mutation 1: forward the deflate offer
+FAIL: test_every_frame_and_the_close_reach_the_client_in_order (tests.test_relay.RelayTests.test_every_frame_and_the_close_reach_the_client_in_order)
+FAIL: test_installed_relay_forwards_frames_close_code_and_reason (tests.test_relay.RelayTests.test_installed_relay_forwards_frames_close_code_and_reason) (offer_deflate=True)
+Ran 8 tests in 17.545s
+FAILED (failures=2)
+mutation 2: ignore the service's close frame as Modal does
+FAIL: test_every_frame_and_the_close_reach_the_client_in_order (tests.test_relay.RelayTests.test_every_frame_and_the_close_reach_the_client_in_order)
+FAIL: test_installed_relay_forwards_frames_close_code_and_reason (tests.test_relay.RelayTests.test_installed_relay_forwards_frames_close_code_and_reason) (offer_deflate=False)
+FAIL: test_installed_relay_forwards_frames_close_code_and_reason (tests.test_relay.RelayTests.test_installed_relay_forwards_frames_close_code_and_reason) (offer_deflate=True)
+Ran 8 tests in 7.356s
+FAILED (failures=3)
+restored
+Ran 8 tests in 1.986s
+OK
