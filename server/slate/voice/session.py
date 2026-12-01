@@ -855,7 +855,6 @@ class VoiceSession:
                 tool = str(event.get("tool") or "tool")
                 if tool.endswith(CARD_TOOLS):
                     drawing.add(tool)
-                await self.publish(turn, "tool", tool=tool)
                 await self.publish(turn, "tool", tool=tool, **tool_fields(tool))
                 if not reads_only(tool):
                     if not held:
@@ -1060,6 +1059,7 @@ class VoiceSession:
         self, turn: Turn, text: str, run: "asyncio.Task[str]", agent: Any
     ) -> str | None:
         entry = self.tasks.scope(turn.scope)
+        notice = entry.notice if entry is not None else None
         if entry is not None:
             entry.notice = None
         try:
@@ -1075,6 +1075,8 @@ class VoiceSession:
             logger.exception(
                 "Turn %s could not move to the background; it keeps waiting", turn.id
             )
+            if entry is not None:
+                entry.notice = notice
             return None
         if self.agent is agent:
             self.agent = create_agent()
