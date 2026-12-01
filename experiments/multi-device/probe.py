@@ -141,7 +141,16 @@ async def main() -> None:
         report["turns"].append(await a.turn("seven-plus-five"))
         report["turns"].append(await b.turn("capital"))
         report["turns"].append(await b.turn("background"))
-        report["b_background_spoken"] = await announced(b, 240)
+        if os.environ.get("PROBE_TALK_OVER"):
+            mark = len(b.seen())
+            deadline = time.time() + 240
+            while time.time() < deadline and not any(
+                line.startswith("slate.state: 4") for line in b.seen()[mark:]
+            ):
+                await asyncio.sleep(0.5)
+            note("announcement started on b; talking over it")
+            report["turns"].append(await b.turn("capital"))
+        report["b_background_spoken"] = await announced(b, 300)
         a_before_drop = disconnects(a)
         await b.stop()
         await asyncio.sleep(20)

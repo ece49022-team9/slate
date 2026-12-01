@@ -177,6 +177,22 @@ def scenario(kind: str) -> dict:
             turn(first, "turn-3")
             step("task turn", frames_until(first, final))
             step("announcement unplayed", frames_until(first, final, played=False))
+            TurnAgent.script = ["task"]
+            turn(first, "turn-3b")
+            step("second task turn", frames_until(first, final))
+            talked = []
+            while True:
+                message = first.receive()
+                if message.get("text") is None:
+                    continue
+                event = normal(json.loads(message["text"]))
+                talked.append(event)
+                if event.get("type") == "reply" and event.get("delivery_id"):
+                    break
+            TurnAgent.script = ["chat"]
+            turn(first, "turn-3c")
+            talked_turn, _ = frames_until(first, final)
+            step("announcement talked over", [talked, talked_turn])
             reports = client.get("/api/voice/reports", headers=headers)
             step("reports", (reports.status_code, sorted(normal(reports.json()).keys()) if reports.status_code == 200 else reports.json()))
             if device_id:

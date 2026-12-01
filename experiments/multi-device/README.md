@@ -25,3 +25,10 @@ Merged head e0632b9 on fix/multi-device-sessions (merge 06d77be, then efcdff7 an
 - differential-v32.json versus differential-merged.json: identical frames, legacy token 13 steps and one linked board 18 steps, now including saving a home while online (glance with the home's zone), A's spoken preamble before a tool, and the place given to the agent.
 - v32-merge/: short live probe from a scratch tree (merged head plus 1cd4481 7f66ff3 d0ea746 7c29809 71b39e0 4bbab9f, QEMU qemu-slate-o, PlatformIO ~/.platformio-mdev): zero "replaced by a new connection" lines; A connected once at 16:31:06 and held that session to the end while B ran five turns, a background task, a power-off and a rejoin; both online together in 84 of 93 owner samples; orb receipts only on the turn's own device; B's background result went only to B.
 - Cleanup: slate-mdev-exp, -stt and -browser stopped; Hermes login copy deleted after they stopped.
+
+## Merge with 9914278 (v35 plus delivery-quiet), Dec 1 2026 5 PM ET
+Merged head f2373ef on fix/multi-device-sessions.
+- make check: 626 tests pass.
+- differential-v35.json versus differential-merged35.json: identical frames on two runs, legacy token 15 steps and one linked board 20 steps, now including a background result announced and then talked over by a new turn (the announcement's first reply frame, then cancelled, then the new turn).
+- v35-merge/: live probe from a scratch tree (f2373ef plus 4bbab9f; X's five sim fixes were already in the base): zero evictions; A held one session 17:01:53 to the end; B's background result was talked over at 17:07:20 ("talked over 1 times on device 72c91d6ed5365d02; it waits for 10 s of quiet"), redelivered as -2 at 17:07:42 and played on B only; B power-cycled without touching A; both online together in 79 of 92 owner samples.
+- Cleanup: experiment apps stopped, Hermes login copy deleted.
