@@ -433,6 +433,22 @@ class RelayTests(unittest.TestCase):
                 )
                 self.assertEqual(heard[run]["code"], expected)
 
+    def test_install_refuses_when_modal_no_longer_calls_its_relay(self):
+        original_proxy = asgi.web_server_proxy
+
+        def bridge(host: str, port: int):
+            async def app(scope, receive, send):
+                return None
+
+            return app
+
+        asgi.web_server_proxy = bridge
+        try:
+            self.assertFalse(relay.install())
+            self.assertIs(asgi._proxy_websocket_request, ORIGINAL)
+        finally:
+            asgi.web_server_proxy = original_proxy
+
     def test_install_refuses_a_relay_of_another_shape(self):
         async def other(scope, receive, send):
             return None

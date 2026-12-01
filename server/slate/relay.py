@@ -148,6 +148,11 @@ async def upstream_to_client(
             return
 
 
+def calls_relay(web_server_proxy) -> bool:
+    proxy = web_server_proxy("127.0.0.1", 8000)
+    return "_proxy_websocket_request" in proxy.__code__.co_names
+
+
 def install() -> bool:
     original = getattr(asgi, "_proxy_websocket_request", None)
     if original is relay_websocket:
@@ -155,6 +160,7 @@ def install() -> bool:
     if (
         original is None
         or list(inspect.signature(original).parameters) != RELAY_PARAMETERS
+        or not calls_relay(asgi.web_server_proxy)
     ):
         logger.error(
             "slate.relay: Modal %s has no websocket relay of the expected shape; "
