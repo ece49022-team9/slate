@@ -602,6 +602,36 @@ class AgentRuntimeTests(unittest.TestCase):
         self.assertIs(config["agent"]["execution_guidance"], False)
         self.assertIn("mcp-slate-device", config["platform_toolsets"]["api_server"])
 
+    def test_web_search_goes_through_parallel_only_with_its_key(self):
+        with patch.dict("os.environ", {}, clear=True):
+            untouched = {"agent": {}}
+            agent_runtime.configure_tools(untouched)
+            self.assertNotIn("web", untouched)
+            self.assertEqual(agent_runtime.search_environment(), {})
+        with patch.dict("os.environ", {"PARALLEL_API_KEY": "k"}, clear=True):
+            config = {"web": {"extract_backend": "firecrawl"}}
+            agent_runtime.configure_tools(config)
+            agent_runtime.configure_tools(config)
+            self.assertEqual(
+                config["web"], {"extract_backend": "firecrawl", "backend": "parallel"}
+            )
+            self.assertEqual(
+                agent_runtime.search_environment(),
+                {"PARALLEL_SEARCH_MODE": "one-shot"},
+            )
+
+    def test_removing_the_search_key_restores_the_default_search(self):
+        with patch.dict("os.environ", {}, clear=True):
+            alone = {"web": {"backend": "parallel"}}
+            agent_runtime.configure_tools(alone)
+            self.assertNotIn("web", alone)
+            shared = {"web": {"backend": "parallel", "extract_backend": "exa"}}
+            agent_runtime.configure_tools(shared)
+            self.assertEqual(shared["web"], {"extract_backend": "exa"})
+            chosen = {"web": {"backend": "tavily"}}
+            agent_runtime.configure_tools(chosen)
+            self.assertEqual(chosen["web"], {"backend": "tavily"})
+
     def test_device_mcp_config_preserves_credentials_and_other_servers(self):
         config = {
             "gateway": {"api_server": {"key": "existing-credential"}},

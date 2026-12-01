@@ -21,6 +21,8 @@ GUARD_HOOK_SECONDS = 600
 HERMES_APPROVAL_SECONDS = 30 * 86400
 BROWSER = ROOT / ".local/browser.json"
 ARCHIVE = ROOT / ".local/hermes-source.tar.gz"
+SEARCH_KEY = "PARALLEL_API_KEY"
+SEARCH_MODE = "one-shot"
 TOOLSETS = [
     "memory",
     "session_search",
@@ -48,8 +50,24 @@ def command() -> list[str]:
     return ["uv", "tool", "run", "--from", f"uv=={settings()['uv_version']}", "uv"]
 
 
+def searches_through_hermes() -> bool:
+    return bool(os.getenv(SEARCH_KEY))
+
+
+def search_environment() -> dict[str, str]:
+    return {"PARALLEL_SEARCH_MODE": SEARCH_MODE} if searches_through_hermes() else {}
+
+
 def configure_tools(config: dict) -> None:
     config.setdefault("platform_toolsets", {})["api_server"] = list(TOOLSETS)
+    if searches_through_hermes():
+        config["web"] = {**config.get("web", {}), "backend": "parallel"}
+    elif config.get("web", {}).get("backend") == "parallel":
+        config["web"] = {
+            key: value for key, value in config["web"].items() if key != "backend"
+        }
+        if not config["web"]:
+            del config["web"]
     config.setdefault("terminal", {})["backend"] = "modal"
     config.setdefault("bot_desktop", {})["placement"] = "gateway"
     browser = config.setdefault("browser", {})
