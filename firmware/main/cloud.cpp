@@ -205,6 +205,7 @@ static constexpr size_t APPROVAL_ID_MAX = 64;
 
 struct Approval {
   bool pending;
+  bool voice;
   char run_id[APPROVAL_ID_MAX + 1];
   char request_id[APPROVAL_ID_MAX + 1];
   char turn_id[APPROVAL_ID_MAX + 1];
@@ -491,6 +492,7 @@ static void open_approval(JsonDocument& document) {
   }
   strncpy(next.turn_id, (document["turn_id"] | ""), APPROVAL_ID_MAX);
   next.pending = true;
+  next.voice = (document["voice"] | false) == true;
   close_approval("replaced");
   approval = next;
   approval_open.store(true);
@@ -547,7 +549,12 @@ static void begin_turn() {
            static_cast<unsigned long>(esp_random()));
   finish_at = end_at = 0;
   reply_bytes = 0;
-  close_approval("superseded by a new turn");
+  TurnOrigin origin = slate_turn_origin();
+  if (origin == TurnOrigin::APPROVAL && approval.pending) {
+    console_printf("slate.approval: listening for a spoken answer to %s\n", approval.request_id);
+  } else {
+    close_approval("superseded by a new turn");
+  }
   flush_speech();
   turn_id = id;
   know_turn(turn_id, true);
@@ -557,8 +564,7 @@ static void begin_turn() {
   JsonDocument start;
   start["type"] = "start";
   start["turn_id"] = turn_id;
-  static const char* const origins[] = {"", "wake", "button", "follow_up"};
-  TurnOrigin origin = slate_turn_origin();
+  static const char* const origins[] = {"", "wake", "button", "follow_up", "approval"};
   if (origin != TurnOrigin::NONE) start["origin"] = origins[uint8_t(origin)];
   send_json(start);
 }
@@ -823,6 +829,11 @@ static void receive_text(uint8_t* payload, size_t length) {
     if (document["final"] | false) {
       console_printf("slate.reply: %s\n", document["text"] | "");
       if (document["expects_reply"] | false) slate_event(TurnEvent::EXPECTS_REPLY);
+      const char* answer_for = document["answer_for"] | "";
+      if (*answer_for && approval.pending && approval.voice &&
+          !strcmp(answer_for, approval.request_id)) {
+        slate_event(TurnEvent::ANSWER_EXPECTED);
+      }
       if ((document["mute"] | false) == true) slate_event(TurnEvent::REMOTE_MUTE);
       JsonVariantConst volume = document["volume"];
       if (volume.is<int>() && volume.as<int>() >= 0 && volume.as<int>() <= 100) {
