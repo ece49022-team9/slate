@@ -142,7 +142,11 @@ static int gap_event(ble_gap_event* event, void*) {
   } else if (event->type == BLE_GAP_EVENT_DISCONNECT) {
     connection = BLE_HS_CONN_HANDLE_NONE;
     subscribed.store(false);
+#ifdef SLATE_TFT
+    display_set_pairing(-1);
+#else
     display_set_text("");
+#endif
     Serial.println("slate.ble: disconnected");
     if (running.load()) advertise();
   } else if (event->type == BLE_GAP_EVENT_PASSKEY_ACTION) {
@@ -152,7 +156,11 @@ static int gap_event(ble_gap_event* event, void*) {
     input.passkey = esp_random() % 1000000;
     char text[32];
     snprintf(text, sizeof(text), "Pair code %06lu", static_cast<unsigned long>(input.passkey));
+#ifdef SLATE_TFT
+    display_set_pairing(int32_t(input.passkey));
+#else
     display_set_text(text);
+#endif
     Serial.printf("slate.ble: passkey %06lu\n", static_cast<unsigned long>(input.passkey));
     int result = ble_sm_inject_io(event->passkey.conn_handle, &input);
     if (result) Serial.printf("slate.ble: passkey failed %d\n", result);
@@ -162,7 +170,11 @@ static int gap_event(ble_gap_event* event, void*) {
     if (!event->enc_change.status && !result && descriptor.sec_state.encrypted &&
         descriptor.sec_state.authenticated) {
       Serial.println("slate.ble: paired");
+#ifdef SLATE_TFT
+      display_set_pairing(-1);
+#else
       display_set_text("Paired");
+#endif
     } else {
       Serial.printf("slate.ble: pairing failed %d\n", event->enc_change.status ? event->enc_change.status : result);
       ble_gap_terminate(event->enc_change.conn_handle, BLE_ERR_AUTH_FAIL);
@@ -312,6 +324,10 @@ void ble_setup_finish() {
   connection = BLE_HS_CONN_HANDLE_NONE;
   subscribed.store(false);
   release_controller();
+#ifdef SLATE_TFT
+  display_set_pairing(-1);
+#else
   display_set_text("");
+#endif
   Serial.println("slate.ble: stopped");
 }

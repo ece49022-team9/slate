@@ -8,8 +8,8 @@ import numpy as np
 
 COLUMNS = 240
 ROWS = 320
-WIDTH = 320
-HEIGHT = 240
+WIDTH = 240
+HEIGHT = 320
 READY_NS = 5_000_000
 SLEEP_NS = 120_000_000
 RESET_MIN_NS = 10_000
@@ -537,7 +537,7 @@ class St7789:
     def glass(self) -> np.ndarray:
         if self.sleeping or not self.display_on or self.reset_fell is not None:
             return np.zeros((HEIGHT, WIDTH), np.uint16)
-        view = self.gram[::-1, :].T.copy()
+        view = self.gram[::-1, ::-1].copy()
         if self.inverted == self.faults.invert_xor:
             view = ~view
         if self.madctl & MADCTL_BGR:
@@ -560,7 +560,7 @@ class St7789:
                 column = COLUMNS - 1 - column
             if write.madctl & MADCTL_MY:
                 row = ROWS - 1 - row
-            corners.append((ROWS - 1 - row, column))
+            corners.append((COLUMNS - 1 - column, ROWS - 1 - row))
         left, right = sorted(c[0] for c in corners)
         top, bottom = sorted(c[1] for c in corners)
         return left, top, right - left + 1, bottom - top + 1

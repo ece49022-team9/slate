@@ -14,6 +14,13 @@
 #include "cloud.h"
 #include "device_command.h"
 #include "display.h"
+#ifdef SLATE_TFT
+#include <WiFi.h>
+#endif
+#ifdef SLATE_DISPLAY_FIXTURES
+#include <ArduinoJson.h>
+#include "display_fixture.h"
+#endif
 
 static std::atomic<bool> speaker_test_running{false};
 
@@ -77,6 +84,9 @@ void setup() {
   Serial.setTxBufferSize(4096);
   Serial.setTxTimeoutMs(0);
 #endif
+#ifdef SLATE_DISPLAY_FIXTURES
+  Serial.setRxBufferSize(1024);
+#endif
   Serial.begin(921600);
 #ifdef SLATE_PCB
   pinMode(FUTURE_HAPTICS_EN, OUTPUT);
@@ -96,7 +106,7 @@ void setup() {
   pinMode(CONSOLE_BOOT, INPUT_PULLUP);
 #endif
 #ifdef SLATE_TFT
-  Serial.println("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, y or n to answer an approval, z to clear the display, b for TFT color bars, k for the next TFT SPI clock");
+  Serial.println("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, y or n to answer an approval, z to clear the display, b for TFT color bars, k for the next TFT SPI clock, u to turn the TFT upside down");
 #else
   Serial.printf("slate.boot: OLED on CLK=%d MOSI=%d CS=%d DC=%d RESET=%d at %u Hz\n",
                 OLED_CLK, OLED_DATA, OLED_CS, OLED_DC, OLED_RESET, OLED_SPI_HZ);
@@ -136,6 +146,41 @@ static void read_boot_button() {
     answered = true;
     cloud_answer_approval(true);
   }
+}
+#endif
+
+#ifdef SLATE_DISPLAY_FIXTURES
+static void show_fixture(const char* text) {
+  JsonDocument document;
+  DeserializationError error = deserializeJson(document, text);
+  if (error) {
+    Serial.printf("slate.display.fixture: ERROR %s\n", error.c_str());
+    return;
+  }
+  display_fixture(document);
+  Serial.printf("slate.display.fixture: %s\n", document["name"] | "unnamed");
+}
+#endif
+
+#ifdef SLATE_TFT
+static int8_t wifi_bars() {
+  if (!WiFi.isConnected()) return 3;
+  int32_t rssi = WiFi.RSSI();
+  return rssi >= -60 ? 3 : rssi >= -70 ? 2 : 1;
+}
+
+static void report_device() {
+  static uint32_t reported_at;
+  static bool reported;
+  if (reported && millis() - reported_at < 2000) return;
+  reported = true;
+  reported_at = millis();
+  PowerStatus power = power_status();
+  int8_t battery = -1;
+  if (power.battery_valid && isfinite(power.battery_percent)) {
+    battery = int8_t(lroundf(fminf(100.0f, fmaxf(0.0f, power.battery_percent))));
+  }
+  display_set_device({wifi_bars(), battery, power.charger == PowerChargerState::Charging});
 }
 #endif
 
@@ -181,6 +226,9 @@ void loop() {
         if (!command_overflow) {
           command[command_size] = 0;
           if (command_kind == '@') device_serial_command(command);
+#ifdef SLATE_DISPLAY_FIXTURES
+          else if (command_kind == '%') show_fixture(command);
+#endif
           else cloud_provision(command);
           memset(command, 0, sizeof(command));
         } else {
@@ -194,7 +242,11 @@ void loop() {
       } else {
         command_overflow = true;
       }
+#ifdef SLATE_DISPLAY_FIXTURES
+    } else if (key == '@' || key == '!' || key == '%') {
+#else
     } else if (key == '@' || key == '!') {
+#endif
       command_open = true;
       command_kind = key;
     } else if (key >= '0' && key <= '5') {
@@ -225,9 +277,14 @@ void loop() {
       oled_test_pattern();
     } else if (key == 'k') {
       oled_step_clock();
+    } else if (key == 'u') {
+      oled_flip();
 #endif
     }
   }
+#ifdef SLATE_TFT
+  report_device();
+#endif
   PowerPress press = power_take_press();
   if (press != PowerPress::NONE && cloud_approval_pending()) {
     cloud_answer_approval(press == PowerPress::HOLD);

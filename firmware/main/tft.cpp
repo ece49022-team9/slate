@@ -8,12 +8,12 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "display.h"
+#include "display_tft.h"
 #include "oled.h"
 #include "perf.h"
 
 namespace {
 constexpr uint32_t SETUP_HZ = 8000000;
-constexpr uint8_t ROTATION = 1;
 constexpr uint32_t CLOCKS[] = {TFT_SPI_HZ, 16000000, 8000000, 40000000};
 
 class Panel : public Adafruit_ST7789 {
@@ -30,10 +30,13 @@ static std::atomic<bool> stop_requested{false};
 static std::atomic<bool> stopped{false};
 static std::atomic<bool> pattern_toggled{false};
 static std::atomic<bool> clock_stepped{false};
+static std::atomic<bool> flip_requested{false};
+static uint8_t rotation = TFT_ROTATION;
+static_assert(TFT_ROTATION == 0 || TFT_ROTATION == 2, "the enclosure is portrait: rotation 0 or 2");
 
 static void setup_panel(uint32_t clock) {
   panel->init(240, 320);
-  panel->setRotation(ROTATION);
+  panel->setRotation(rotation);
   panel->setSPISpeed(clock);
   panel->fillScreen(ST77XX_BLACK);
 }
@@ -66,8 +69,12 @@ static void draw_pattern(uint32_t clock) {
   for (int i = 0; i < 4; ++i) {
     int16_t left = 8 + i * bar;
     panel->fillRect(left, 26, bar, 112, colors[i]);
-    int16_t text_width = int16_t(strlen(names[i]) * 12 - 2);
-    label(left + (bar - text_width) / 2, 75, names[i], inks[i], colors[i]);
+    uint8_t size = int16_t(strlen(names[i]) * 12 - 2) <= bar ? 2 : 1;
+    int16_t text_width = int16_t(strlen(names[i]) * 6 * size - size);
+    panel->setTextSize(size);
+    panel->setTextColor(inks[i], colors[i]);
+    panel->setCursor(left + (bar - text_width) / 2, size == 2 ? 75 : 78);
+    panel->print(names[i]);
   }
   panel->drawRect(0, 0, width, height, ST77XX_WHITE);
   label(4, 4, "TL", ST77XX_WHITE, ST77XX_BLACK);
@@ -77,7 +84,7 @@ static void draw_pattern(uint32_t clock) {
   char text[32];
   snprintf(text, sizeof(text), "ST7789 %dx%d", width, height);
   label((width - int16_t(strlen(text) * 12 - 2)) / 2, 148, text, ST77XX_YELLOW, ST77XX_BLACK);
-  snprintf(text, sizeof(text), "SPI %.2f MHZ ROT %u", clock / 1e6f, ROTATION);
+  snprintf(text, sizeof(text), "SPI %.2f MHZ ROT %u", clock / 1e6f, unsigned(rotation));
   label((width - int16_t(strlen(text) * 12 - 2)) / 2, 172, text, ST77XX_CYAN, ST77XX_BLACK);
   constexpr char hint[] = "b: back to the orb   k: next SPI clock";
   panel->setTextSize(1);
@@ -111,6 +118,14 @@ static void draw(void*) {
       Serial.println(pattern ? "slate.display: color bars on; press b to go back to the orb"
                              : "slate.display: color bars off");
     }
+    if (flip_requested.exchange(false)) {
+      rotation ^= 2;
+      setup_panel(CLOCKS[clock_index]);
+      Serial.printf("slate.display: rotation %u until reboot; set tft.rotation in board.toml to keep it\n",
+                    unsigned(rotation));
+      if (pattern) draw_pattern(CLOCKS[clock_index]);
+      else full = true;
+    }
     if (clock_stepped.exchange(false)) {
       clock_index = (clock_index + 1) % (sizeof(CLOCKS) / sizeof(CLOCKS[0]));
       setup_panel(CLOCKS[clock_index]);
@@ -123,6 +138,12 @@ static void draw(void*) {
       int64_t started = esp_timer_get_time();
       unsigned count = display_render(display_get_state(), frame, pixels, full, changed);
       full = false;
+      static unsigned overflows_seen = 0;
+      if (display_tft_overflows() != overflows_seen) {
+        overflows_seen = display_tft_overflows();
+        Serial.printf("slate.display: ERROR the screen needs more than the display list holds "
+                      "(%u times); some items were left out\n", overflows_seen);
+      }
       int64_t rendered = esp_timer_get_time();
       for (unsigned i = 0; i < count; ++i) push(changed[i]);
       perf_time(PerfTimer::RENDER, uint32_t(rendered - started));
@@ -172,6 +193,14 @@ void oled_test_pattern() {
   pattern_toggled.store(true);
 }
 
+void oled_flip() {
+  if (!panel || stopped.load()) {
+    Serial.println("slate.display: ERROR the TFT is not running; see the boot log");
+    return;
+  }
+  flip_requested.store(true);
+}
+
 void oled_step_clock() {
   if (!panel || stopped.load()) {
     Serial.println("slate.display: ERROR the TFT is not running; see the boot log");
@@ -217,5 +246,5 @@ void oled_start() {
   Serial.printf("slate.display: ST7789 %ux%u set up at %.0f MHz, drawing at %.2f MHz, rotation "
                 "%u. The panel cannot answer back. Press b for color bars; if the screen stays "
                 "black or white, press k to set it up again and draw at the next clock.\n",
-                DISPLAY_WIDTH, DISPLAY_HEIGHT, SETUP_HZ / 1e6f, TFT_SPI_HZ / 1e6f, ROTATION);
+                DISPLAY_WIDTH, DISPLAY_HEIGHT, SETUP_HZ / 1e6f, TFT_SPI_HZ / 1e6f, unsigned(rotation));
 }
