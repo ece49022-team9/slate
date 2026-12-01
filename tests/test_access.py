@@ -81,7 +81,9 @@ def signed_in(client: TestClient) -> None:
     assert response.status_code == 204, response.text
 
 
-def link(client: TestClient, hardware_id: str | None = None) -> tuple[str, dict]:
+def link(
+    client: TestClient, hardware_id: str | None = None, replace: bool = False
+) -> tuple[str, dict]:
     token = secrets.token_urlsafe(32)
     response = client.post(
         "/api/devices",
@@ -89,6 +91,7 @@ def link(client: TestClient, hardware_id: str | None = None) -> tuple[str, dict]
             "verifier": verifier(token),
             "hardware_id": hardware_id or hardware(),
             "name": "Slate-A42F",
+            "replace": replace,
         },
         headers=CHANGE,
     )
@@ -184,7 +187,25 @@ class DeviceLinkTests(unittest.TestCase):
             signed_in(client)
             hardware_id = hardware()
             old, first = link(client, hardware_id)
-            new, second = link(client, hardware_id)
+            refused = client.post(
+                "/api/devices",
+                json={
+                    "verifier": verifier("intruder"),
+                    "hardware_id": hardware_id,
+                    "name": "Slate-A42F",
+                },
+                headers=CHANGE,
+            )
+            self.assertEqual(refused.status_code, 409)
+            self.assertEqual(refused.json()["detail"], "already_linked")
+            with client.websocket_connect(
+                "/api/device/socket", headers={"Authorization": f"Bearer {old}"}
+            ) as socket:
+                socket.send_text(HELLO)
+                new, second = link(client, hardware_id, replace=True)
+                with self.assertRaises(WebSocketDisconnect) as closed:
+                    socket.receive_text()
+                self.assertEqual(closed.exception.code, 4401)
             self.assertEqual(first["id"], second["id"])
             with self.assertRaises(WebSocketDisconnect) as caught:
                 with client.websocket_connect(
@@ -285,6 +306,46 @@ class DeviceLinkTests(unittest.TestCase):
             self.assertEqual(client.get("/api/devices/nothing").status_code, 404)
 
 
+class SessionTests(unittest.TestCase):
+    def test_owner_sessions_expire_on_the_server(self):
+        clock = Clock()
+        devices = Devices(MemoryStore(), clock)
+        session = asyncio.run(devices.sign_in(asyncio.run(devices.invite())))
+        self.assertTrue(asyncio.run(devices.owner(session)))
+        clock.now += 181 * 86400
+        self.assertFalse(asyncio.run(devices.owner(session)))
+
+
+class ApprovalAuthTests(unittest.TestCase):
+    def test_only_the_owner_operator_or_connected_slate_can_approve_or_read_tasks(
+        self,
+    ):
+        with service() as client:
+            signed_in(client)
+            other, _ = link(client)
+            current, _ = link(client)
+            self.assertEqual(client.get("/api/tasks").status_code, 200)
+            client.cookies.clear()
+            with client.websocket_connect(
+                "/api/device/socket", headers={"Authorization": f"Bearer {current}"}
+            ) as socket:
+                socket.send_text(HELLO)
+                for token, status in ((other, 403), (BENCH, 200), (current, 200)):
+                    with self.subTest(token=token[:6]):
+                        found = client.get(
+                            "/api/tasks", headers={"Authorization": f"Bearer {token}"}
+                        )
+                        self.assertEqual(found.status_code, status)
+                        decided = client.post(
+                            "/api/approvals/nothing",
+                            json={"run_id": "r", "choice": "once"},
+                            headers={"Authorization": f"Bearer {token}"},
+                        )
+                        self.assertNotEqual(decided.status_code, 200)
+                        if status == 403:
+                            self.assertEqual(decided.status_code, 403)
+
+
 class SocketAuthTests(unittest.TestCase):
     def test_bench_token_still_opens_the_socket_and_owner_cookie_needs_same_origin(
         self,
@@ -352,7 +413,7 @@ class LinkMachine(RuleBasedStateMachine):
     def link(self, hardware_id: str) -> None:
         token = secrets.token_urlsafe(32)
         device_id = asyncio.run(
-            self.devices.register(verifier(token), hardware_id, "Slate")
+            self.devices.register(verifier(token), hardware_id, "Slate", replace=True)
         )
         if hardware_id in self.ids and hardware_id not in self.forgotten:
             assert device_id == self.ids[hardware_id]
@@ -406,7 +467,7 @@ TestLinks = LinkMachine.TestCase
 class OperatorTests(unittest.TestCase):
     def test_operator_key_mints_a_setup_link_that_signs_in(self):
         with (
-            patch.dict(os.environ, {"SLATE_AGENT_KEY": "operator-key"}),
+            patch.dict(os.environ, {"SLATE_OWNER_KEY": "operator-key"}),
             service() as client,
         ):
             self.assertEqual(client.post("/api/owner/invites").status_code, 401)

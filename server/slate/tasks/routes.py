@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from slate.tasks.ledger import LedgerError, MootError
 from slate.tasks.records import REQUEST_LIMIT, SUMMARY_LIMIT, TITLE_LIMIT
 from slate.tasks.service import Tasks
-from slate.voice.routes import require_device
+from slate.voice.routes import require_current
 
 logger = logging.getLogger("slate.tasks.api")
 router = APIRouter(tags=["tasks"])
@@ -113,7 +113,7 @@ async def report_outcome(body: OutcomeReport, service: Service, token: Scoped) -
 
 @router.get("/tasks")
 async def list_tasks(request: Request, service: Service) -> dict:
-    await require_device(request)
+    await require_current(request)
     return await service.snapshot()
 
 
@@ -121,7 +121,7 @@ async def list_tasks(request: Request, service: Service) -> dict:
 async def decide(
     request_id: str, body: ApprovalChoice, request: Request, service: Service
 ) -> dict:
-    await require_device(request)
+    await require_current(request)
     try:
         approval = await service.decide(request_id, body.run_id, body.choice, "console")
     except MootError as error:

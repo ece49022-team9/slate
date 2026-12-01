@@ -48,6 +48,18 @@ async def principal(connection: HTTPConnection, token: str) -> Principal | None:
     return None
 
 
+async def require_current(request: Request) -> Principal:
+    found = await require_device(request)
+    if found.kind in ("owner", "bench"):
+        return found
+    session = request.app.state.voice.current
+    if session is None or session.closed or session.device_id != found.device_id:
+        raise HTTPException(
+            403, "Only the owner, the operator or the connected Slate can do this"
+        )
+    return found
+
+
 async def require_device(request: Request) -> Principal:
     scheme, _, token = request.headers.get("authorization", "").partition(" ")
     found = await principal(request, token if scheme.lower() == "bearer" else "")
@@ -64,7 +76,7 @@ async def engines(request: Request) -> dict[str, str]:
 
 @router.get("/voice/reports")
 async def reports(request: Request) -> dict[str, dict]:
-    await require_device(request)
+    await require_current(request)
     session = request.app.state.voice.current
     if session is None:
         return {}
