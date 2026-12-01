@@ -116,14 +116,12 @@ static String interrupted_turns[INTERRUPTED_MEMORY];
 static size_t interrupted_next;
 static uint32_t mic_sent_at;
 static constexpr size_t APPROVAL_ID_MAX = 64;
-static constexpr uint32_t APPROVAL_LONGEST_S = 120;
 
 struct Approval {
   bool pending;
   char run_id[APPROVAL_ID_MAX + 1];
   char request_id[APPROVAL_ID_MAX + 1];
   char turn_id[APPROVAL_ID_MAX + 1];
-  uint32_t expires_at;
 };
 
 static Approval approval;
@@ -366,18 +364,12 @@ static void close_approval(const char* why) {
 
 static void open_approval(JsonDocument& document) {
   Approval next = {};
-  JsonVariantConst expires = document["expires_in"];
-  double seconds = expires.isNull() ? APPROVAL_LONGEST_S
-                   : expires.is<bool>() || !expires.is<double>() ? -1
-                                                                 : expires.as<double>();
   if (!approval_field(document["run_id"], next.run_id) ||
-      !approval_field(document["request_id"], next.request_id) || !(seconds > 0)) {
+      !approval_field(document["request_id"], next.request_id)) {
     Serial.println("slate.approval: ignored a malformed approval request");
     return;
   }
-  if (seconds > APPROVAL_LONGEST_S) seconds = APPROVAL_LONGEST_S;
   strncpy(next.turn_id, (document["turn_id"] | ""), APPROVAL_ID_MAX);
-  next.expires_at = millis() + uint32_t(seconds * 1000);
   next.pending = true;
   close_approval("replaced");
   approval = next;
@@ -386,8 +378,27 @@ static void open_approval(JsonDocument& document) {
   char shown[SCREEN_TEXT_MAX + 1] = {};
   device_screen_detail(document["command"] | "", shown, sizeof(shown));
   if (*shown) display_set_text(shown);
-  Serial.printf("slate.approval: pending %s for %.0f s: %s\n", approval.request_id, seconds,
-                shown);
+  Serial.printf("slate.approval: pending %s until answered or cleared: %s\n",
+                approval.request_id, shown);
+}
+
+static void receive_approval_moot(JsonDocument& document) {
+  const char* request = document["request_id"] | "";
+  char note[SCREEN_TEXT_MAX + 1] = {};
+  device_screen_detail(document["message"] | "That answer no longer applies.", note,
+                       sizeof(note));
+  if (approval.pending && !strcmp(request, approval.request_id)) close_approval("moot");
+  if (*note) display_set_text(note);
+  Serial.printf("slate.approval: moot %s: %s\n", request, note);
+}
+
+static void receive_approval_cleared(JsonDocument& document) {
+  const char* request = document["request_id"] | "";
+  if (!approval.pending || strcmp(request, approval.request_id)) {
+    Serial.printf("slate.approval: ignored a clear for %s\n", request);
+    return;
+  }
+  close_approval("cleared by the cloud");
 }
 
 static void answer_approval(bool approve) {
@@ -415,6 +426,7 @@ static void begin_turn() {
            static_cast<unsigned long>(esp_random()));
   finish_at = error_at = end_at = 0;
   reply_bytes = 0;
+  close_approval("superseded by a new turn");
   flush_speech();
   turn_id = id;
   active_turn = recording = true;
@@ -467,6 +479,14 @@ static void receive_text(uint8_t* payload, size_t length) {
   }
   if (!strcmp(type, "outcome")) {
     receive_outcome(document);
+    return;
+  }
+  if (!strcmp(type, "approval_cleared")) {
+    receive_approval_cleared(document);
+    return;
+  }
+  if (!strcmp(type, "approval_moot")) {
+    receive_approval_moot(document);
     return;
   }
   if (!strcmp(type, "live")) {
@@ -576,7 +596,6 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     bool interrupted = active_turn || live.load();
     if (live.exchange(false)) Serial.println("slate.live: ended disconnected");
     connected = false;
-    close_approval("dropped with the cloud link");
     interrupt_turn("cloud link lost");
     flush_speech();
     drop_turn();
@@ -1123,7 +1142,6 @@ static void cloud_task(void* starter) {
       finish_reply();
     }
     if (delivery_count) confirm_deliveries(false);
-    if (approval.pending && int32_t(millis() - approval.expires_at) >= 0) close_approval("expired");
     if (mic_sent_at && int32_t(millis() - mic_sent_at) >= int32_t(MIC_LIVE_MS)) {
       mic_sent_at = 0;
       display_set_mic_live(false);
