@@ -29,6 +29,18 @@ from slate.board import ROOT
 from slate.breadboard import breadboard, build_image
 from slate.device import DeviceSDK, FirmwareDevice, agent_context
 
+
+class Voice:
+    def __init__(self) -> None:
+        self.current = None
+
+    def by_scope(self, scope: str):
+        session = self.current
+        if session is None or session.turn.scope != scope:
+            return None
+        return session
+
+
 MODES = ("tools", "monty")
 HERMES_URL = "http://127.0.0.1:8642"
 AGENT_LOG = ROOT / ".local/hermes-home/logs/agent.log"
@@ -58,7 +70,7 @@ def quantiles(values: list[float]) -> dict:
 
 @asynccontextmanager
 async def device_fixture():
-    voice = SimpleNamespace(current=None)
+    voice = Voice()
     async with (
         breadboard() as bench,
         device_http(voice) as url,
