@@ -1,0 +1,205 @@
+{
+  "workstream": "usim-faults",
+  "date": "2026-12-01",
+  "baseline_branch": "wip/u-sim-faults",
+  "baseline_commit": "3da0445",
+  "integration_head": "f22e3d1",
+  "experiment_app": "slate-usim-faults",
+  "comparison_branches": {
+    "lat_link_keepalive": "origin/lat/link-keepalive@af00b04",
+    "multi_device_sessions": "fix/multi-device-sessions@e0632b9",
+    "socket_refusal_4401": "origin/fix/socket-refusal-4401@f955a68"
+  },
+  "cleanup": {
+    "apps_stopped": [
+      "slate-usim-faults",
+      "slate-usim-faults-stt",
+      "slate-usim-faults-tts",
+      "slate-usim-faults-browser"
+    ],
+    "experiment_auth_json_deleted": true,
+    "live_slate_hermes_auth_sha256_prefix_before": "b21cd672dbf76c0f",
+    "live_slate_hermes_auth_sha256_prefix_after": "b21cd672dbf76c0f",
+    "live_auth_unchanged": true
+  },
+  "scenarios": [
+    {
+      "id": "S1",
+      "name": "Wi-Fi unavailable (SUB-2.2) and mid-turn Wi-Fi drop (SUB-2.3)",
+      "requirements": ["PLRR-5", "PLRR-7", "SUB-2.2", "SUB-2.3"],
+      "branch": "f22e3d1",
+      "status": "PASS",
+      "checks": {
+        "make_sim_tft_check": "PASS (0 failures across all scenes, clock scaling, wiring faults, and 28 screenshot dumps)",
+        "unit_tests_tft": "PASS (18/18 in tests.test_tft_screen and tests.test_tft_sequences)",
+        "idle_offline_strip_and_reconnect": "PASS (tft_s1_idle_offline.png -> tft_s1_idle_reconnected.png)",
+        "mid_listening_drop": "PASS (latched interrupted immediately, tft_s1_mid_listen_interrupted.png)",
+        "mid_speaking_drop_and_late_completed_ignored": "PASS (logged ignored completed for interrupted turn, tft_s1_mid_speak_interrupted.png -> tft_s1_late_outcome_ignored.png)",
+        "post_reconnect_live_voice_turn": "PASS (Seven plus five is twelve, 56000 PCM bytes, outcome completed, tft_s1_recovery_completed.png)"
+      }
+    },
+    {
+      "id": "S2",
+      "name": "Server restart mid-task and unspoken result replay on reconnect (SUB-1.4/1.5)",
+      "requirements": ["PLRR-11", "SUB-1.4", "SUB-1.5"],
+      "branch": "f22e3d1",
+      "status": "PASS",
+      "checks": {
+        "modal_dict_restart_non_ro_interrupted": "PASS (state=interrupted, exec_count=1, never double-executed)",
+        "modal_dict_restart_ro_recovered": "PASS (state=finished, exec_count=2)",
+        "modal_dict_unspoken_replay_and_played_ack": "PASS (conn1 d*-1 replay=false, conn2 d*-2 replay=true with played ack, conn3 0 deliveries)",
+        "live_slate_usim_faults_redeploy_replay": "PASS (background task t656e341 finished offline, survived make cloud-deploy in 7.93 s, replayed d*-1 then d*-2 replay=true, 0 repeats after played)",
+        "device_duplicate_delivery_id_dedup": "PASS (first delivery 7920 audible speaker samples, duplicate dup-test-1 0 audible samples and immediate played ack)"
+      }
+    },
+    {
+      "id": "S3",
+      "name": "Slow tools and silence / keepalive watchdog",
+      "requirements": ["PLRR-7", "SUB-2.3"],
+      "branch": "f22e3d1 vs origin/lat/link-keepalive@af00b04",
+      "status": "PARTIAL_ON_HEAD_FIXED_ON_BRANCH",
+      "checks": {
+        "f22e3d1_slow_tool_turn": "PASS (weather lookup 18.02 s first audio, 33.45 s total, per-turn keepalive at 26.23 s, completed cleanly with 357440 PCM bytes)",
+        "f22e3d1_idle_keepalive_watchdog": "FAIL (0 turnless keepalives in 12 s even when hello announces keepalive=true; idle silent backend freeze hangs forever until reboot)",
+        "lat_link_keepalive_suite": "PASS (49/49 in tests.test_link_silence and tests.test_voice_session on origin/lat/link-keepalive@af00b04)"
+      }
+    },
+    {
+      "id": "S4",
+      "name": "Wrong / stale / late approval (approval_moot) and talking over Slate",
+      "requirements": ["PLRR-6", "PLRR-16"],
+      "branch": "f22e3d1",
+      "status": "PASS",
+      "checks": {
+        "http_wrong_run_id": "PASS (409 moot)",
+        "http_wrong_request_id": "PASS (409 moot)",
+        "http_broad_always_and_session": "PASS (422 validation error)",
+        "ws_wrong_run_and_broad_choice": "PASS (approval_moot + error, zero execution)",
+        "spoken_yes_never_approves": "PASS (cancelled prior approval, guard re-blocked new turn, zero execution)",
+        "late_approval_moot_spoken_once": "PASS (approval_moot frame + spoken announcement 265920 PCM bytes: That answer came too late ... nothing was done)",
+        "barge_in_during_speaking": "PASS (immediate cancel frame sent, speaker flushed, tft_s4_barge_in_stopped.png)",
+        "barge_in_during_announcement": "PASS (aborted ann-barge-1 sent no played receipt, new turn started, replayed ann-barge-2 played and acked once idle, tft_s4_announcement_barge_in.png)"
+      }
+    },
+    {
+      "id": "S5",
+      "name": "Two Slates on one account",
+      "requirements": ["PLRR-7", "PLRR-11"],
+      "branch": "f22e3d1 vs fix/multi-device-sessions@e0632b9",
+      "status": "FAIL_ON_HEAD_FIXED_ON_BRANCH",
+      "checks": {
+        "f22e3d1_two_slates_live": "FAIL (Slate Beta connecting immediately kicked Slate Alpha with close 4000 stripped to 1000 by Modal and flipped Slate Alpha online=false)",
+        "fix_multi_device_sessions_suite": "PASS (89/89 in tests.test_multi_device, tests.test_tasks, tests.test_access on fix/multi-device-sessions@e0632b9)"
+      }
+    },
+    {
+      "id": "S6",
+      "name": "Hard reboot mid-task",
+      "requirements": ["PLRR-5", "PLRR-11", "SUB-1.5", "SUB-2.3"],
+      "branch": "f22e3d1",
+      "status": "PASS",
+      "checks": {
+        "hard_kill_mid_turn_and_nvs_boot": "PASS (QEMU #2 booted cleanly from persisted NVS without re-provisioning, tft_s6_before_hard_reboot.png -> tft_s6_after_reboot_idle.png)",
+        "aborted_turn_never_claimed_done": "PASS (aborted_claimed_done=false)",
+        "background_announcement_after_reboot": "PASS (dreboot-1 replayed while idle, played receipt sent, tft_s6_reboot_announcement.png)"
+      }
+    },
+    {
+      "id": "S7",
+      "name": "Security and protocol boundary (PLRR-13, PLRR-14, S2, PLRR-6)",
+      "requirements": ["PLRR-6", "PLRR-12", "PLRR-13", "PLRR-14", "S2"],
+      "branch": "f22e3d1 vs origin/fix/socket-refusal-4401@f955a68",
+      "status": "PARTIAL_ON_HEAD_FIXED_ON_BRANCH",
+      "checks": {
+        "plrr13_f22e3d1_http_refusals": "PASS (6/6 unauthorized HTTP requests returned 401)",
+        "plrr13_f22e3d1_ws_close_codes": "FAIL (missing/forged token returned HTTP 500 via Modal WSServerHandshakeError; revoked 4401 and bad-hello 4400 stripped to close 1000)",
+        "plrr13_fix_socket_refusal_4401_suite": "PASS (70/70 in tests.test_relay, tests.test_access, tests.test_voice_session on origin/fix/socket-refusal-4401@f955a68)",
+        "plrr14_shared_vectors_unit": "PASS (100/100 non-TFT unit tests including test_device_protocol and test_protocol_device)",
+        "plrr14_live_qemu_fuzz": "PASS (20/20 live QEMU boundary cases: idle/live-call turn_expired, reset_orb unsupported, bad color/radius/text/get_status invalid_params, valid commands ok)",
+        "s2_plrr6_mic_privacy": "PASS (0 binary frames while idle, 0 while muted under remote adversarial frames, 21 frames in live call unmuted, 0 frames muted during live call, tft_s7_muted.png, tft_s7_live_call_muted.png)"
+      }
+    },
+    {
+      "id": "S8",
+      "name": "Web App and Phone PWA stress audit (Desktop 1280x800 and Phone 390x844)",
+      "requirements": ["PLRR-16"],
+      "branch": "f22e3d1",
+      "status": "PARTIAL_DEFECTS_FOUND",
+      "checks": {
+        "all_routes_desktop_and_phone_layout": "PASS (0 horizontal overflows across 27 checks, 0 console/JS errors, 0 unhandled rejections)",
+        "offline_reload_and_reconnect_recovery": "PASS (cached devices rendered after full reload while offline, automatic recovery when back online)",
+        "api_unreachable_and_slow3g": "PASS (Reconnecting banner with cached devices, clean auto-recovery after unroute, clean slow-3G load in 3.27 s)",
+        "events_ws_drop_and_auto_reconnect": "PASS (closed /api/events WS, EventStream reconnected automatically in 1.73 s and live online/offline status updated)",
+        "device_page_pending_approval_ui": "FAIL (P1: zero approval banner or approve/decline buttons on DevicePage or Home; approvals only shown in USB /dev/bench)",
+        "device_page_http_500_heading": "FAIL (P1: HTTP 500 on GET /api/devices/:id falsely renders heading This Slate isn't on your account above Internal Server Error)",
+        "device_page_last_seen_on_disconnect": "FAIL (P2: last_seen_at is only stamped on connect, never on disconnect, so dropping a long-lived session immediately shows stale Offline, seen N min/h ago)",
+        "device_page_offline_copy_inconsistency": "FAIL (P2: Set where Slate lives says Needs internet while Rename and Remove say Needs a connection)"
+      }
+    }
+  ],
+  "bugs": [
+    {
+      "id": "BUG-01",
+      "severity": "P0",
+      "title": "Two Slates on one account kick each other offline in a disconnect loop",
+      "branch_affected": "overnight/new-display@f22e3d1",
+      "fixed_on": "fix/multi-device-sessions@e0632b9",
+      "root_cause": "server/slate/voice/session.py:1213-1231",
+      "evidence": "experiments/usim/faults/logs/cloud_faults.json"
+    },
+    {
+      "id": "BUG-02",
+      "severity": "P0",
+      "title": "Modal default WebSocket proxy turns pre-accept auth refusals into HTTP 500 and strips 4401/4400 close codes to 1000",
+      "branch_affected": "overnight/new-display@f22e3d1",
+      "fixed_on": "origin/fix/socket-refusal-4401@f955a68",
+      "root_cause": "server/slate/voice/routes.py:100-103",
+      "evidence": "experiments/usim/faults/logs/cloud_faults.json"
+    },
+    {
+      "id": "BUG-03",
+      "severity": "P0",
+      "title": "Idle cloud socket has no keepalive watchdog; silent backend freeze leaves device stuck online forever",
+      "branch_affected": "overnight/new-display@f22e3d1",
+      "fixed_on": "origin/lat/link-keepalive@af00b04",
+      "root_cause": "server/slate/voice/session.py:90-99, firmware/main/cloud.cpp:173",
+      "evidence": "experiments/usim/faults/logs/cloud_faults.json"
+    },
+    {
+      "id": "BUG-04",
+      "severity": "P1",
+      "title": "No pending approval banner or approve/decline controls on Web/PWA DevicePage or Home",
+      "branch_affected": "overnight/new-display@f22e3d1",
+      "fixed_on": null,
+      "root_cause": "web/src/pages/DevicePage.tsx:103-137",
+      "evidence": "experiments/usim/faults/screenshots/web_desktop_device_page.png"
+    },
+    {
+      "id": "BUG-05",
+      "severity": "P1",
+      "title": "HTTP 500 on GET /api/devices/:id falsely tells the user This Slate isn't on your account",
+      "branch_affected": "overnight/new-display@f22e3d1",
+      "fixed_on": null,
+      "root_cause": "web/src/pages/DevicePage.tsx:57-61",
+      "evidence": "experiments/usim/faults/screenshots/web_desktop_device_http_500.png"
+    },
+    {
+      "id": "BUG-06",
+      "severity": "P2",
+      "title": "Device last_seen_at is never updated on disconnect, showing stale Offline, seen N min/h ago immediately after drop",
+      "branch_affected": "overnight/new-display@f22e3d1",
+      "fixed_on": null,
+      "root_cause": "server/slate/voice/routes.py:117, web/src/pages/DevicePage.tsx:35-38",
+      "evidence": "experiments/usim/faults/logs/web_pwa_audit.json"
+    },
+    {
+      "id": "BUG-07",
+      "severity": "P2",
+      "title": "Inconsistent offline button labels on DevicePage (Needs internet vs Needs a connection)",
+      "branch_affected": "overnight/new-display@f22e3d1",
+      "fixed_on": null,
+      "root_cause": "web/src/pages/DevicePage.tsx:120-123",
+      "evidence": "experiments/usim/faults/screenshots/web_phone_offline_device_page.png"
+    }
+  ]
+}
