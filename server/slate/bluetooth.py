@@ -94,6 +94,8 @@ class Bluetooth:
         self.host_flow = False
         self.host_credits = 0
         self.held: deque[bytes] = deque()
+        self.stalled = False
+        self.unsent = 0
         self.supervision_timeout_ms = 2000
 
     def random(self, size: int) -> bytes:
@@ -161,6 +163,8 @@ class Bluetooth:
                 self.encrypted.clear()
                 self.host_flow = False
                 self.held.clear()
+                self.stalled = False
+                self.unsent = 0
             self.complete(opcode)
         elif opcode == 0x0C31:
             self.host_flow = bool(data[0] & 1)
@@ -257,8 +261,20 @@ class Bluetooth:
             if self.host_flow:
                 self.host_credits -= 1
 
+    def stall(self) -> None:
+        self.stalled = True
+
+    def resume(self) -> None:
+        self.stalled = False
+        if self.unsent:
+            self.event(0x13, struct.pack("<BHH", 1, 1, self.unsent))
+            self.unsent = 0
+
     def receive_acl(self, handle: int, data: bytes) -> None:
-        self.event(0x13, struct.pack("<BHH", 1, handle & 0x0FFF, 1))
+        if self.stalled:
+            self.unsent += 1
+        else:
+            self.event(0x13, struct.pack("<BHH", 1, handle & 0x0FFF, 1))
         if handle & 0x3000 != 0x1000:
             self.acl.clear()
         self.acl += data
