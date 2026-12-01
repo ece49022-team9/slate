@@ -33,8 +33,9 @@ export function encode(value: string | Uint8Array): string {
 export function decode(text: string): Uint8Array {
   if (!/^[A-Za-z0-9_-]*$/.test(text) || text.length % 4 === 1) throw new Error(`Not base64url: ${text}`)
   const padded = text.replaceAll('-', '+').replaceAll('_', '/') + '='.repeat((4 - text.length % 4) % 4)
-  const binary = atob(padded)
-  return Uint8Array.from(binary, character => character.charCodeAt(0))
+  const bytes = Uint8Array.from(atob(padded), character => character.charCodeAt(0))
+  if (encode(bytes) !== text) throw new Error(`Not canonical base64url: ${text}`)
+  return bytes
 }
 
 export function networkName(ssid: Uint8Array): string {
@@ -162,7 +163,7 @@ export class LineBuffer {
       if (byte === 0x0a) {
         if (!this.overflow) {
           const line = this.decoder.decode(Uint8Array.from(this.pending)).replace(/\r$/, '')
-          if (line) lines.push(line)
+          if (line && !line.includes('\0')) lines.push(line)
         }
         this.pending = []
         this.overflow = false
