@@ -83,6 +83,10 @@ class Phone:
                     if not entry.startswith(("net up ", "net down"))
                 ]
 
+    async def finished(self, replies: list[str]) -> None:
+        if "done" not in replies:
+            await self.reply(lambda entry: entry == "done")
+
     async def ask(
         self, text: str | bytes, *ends: str, seconds: float = 60
     ) -> list[str]:
@@ -205,8 +209,8 @@ async def run(mtu: int, final: bytes, idle_close: bool) -> dict:
                 seen = len(bench.link.lines)
                 done = await join(final, PASSWORD)
                 assert done[0] == "joining" and done[1].startswith("joined "), done
-                assert done[-1] == "online", done
-                await phone.reply(lambda entry: entry == "done")
+                assert done[2] == "online", done
+                await phone.finished(done)
                 await line(bench.link, "slate.setup.screen: Online")
                 await line(bench.link, "slate.ble: stopped")
                 check = next(
@@ -257,8 +261,8 @@ async def run(mtu: int, final: bytes, idle_close: bool) -> dict:
                     "error forget"
                 )
                 enterprise = await join(b"eduroam", b"purdue", IDENTITY)
-                assert enterprise[-1] == "online", enterprise
-                await phone.reply(lambda entry: entry == "done")
+                assert enterprise[1:3] == ["joined 10.0.2.15", "online"], enterprise
+                await phone.finished(enterprise)
                 socket, third_token, _ = await device_socket(sockets)
                 assert third_token == second_token, "setup frame changed the token"
 
@@ -281,16 +285,6 @@ async def run(mtu: int, final: bytes, idle_close: bool) -> dict:
                     assert idle_token == second_token
                     await socket.send(json.dumps({"type": "setup"}))
                     await phone.open()
-                erased = await phone.ask("erase", "erased")
-                assert erased[-1] == "erased", erased
-                await line(bench.link, "slate.ble: advertising", 60)
-                await phone.open()
-                fresh = protocol.parse_reply((await phone.ask("hello", "hello"))[-1])
-                assert not fresh["linked"] and not fresh["up"], fresh
-                assert (await phone.ask("networks", "networks end"))[-1] == (
-                    "networks end 0"
-                )
-
                 hidden = secrets + [token.encode(), second_token.encode()]
                 for secret in hidden:
                     for form in (secret.decode(), protocol.encode(secret)):
@@ -304,9 +298,23 @@ async def run(mtu: int, final: bytes, idle_close: bool) -> dict:
                         and not entry.startswith("slate.setup: linked ")
                     ]
                     assert not leaks, f"the token hash reached a log line: {leaks[:2]}"
+
+                erased = await phone.ask("erase", "erased")
+                assert erased[-1] == "erased", erased
+                await line(bench.link, "rst:0xc (SW_CPU_RESET)", 30)
+                chunks = phone.chunks
+            async with breadboard(provision_cloud=False) as bench:
+                await line(bench.link, "slate.ble: advertising")
+                phone = Phone(bench, mtu)
+                await phone.open()
+                fresh = protocol.parse_reply((await phone.ask("hello", "hello"))[-1])
+                assert not fresh["linked"] and not fresh["up"], fresh
+                assert (await phone.ask("networks", "networks end"))[-1] == (
+                    "networks end 0"
+                )
                 return {
                     "mtu": mtu,
-                    "chunks": phone.chunks,
+                    "chunks": chunks + phone.chunks,
                     "fail_fast_s": timings,
                     "final": final.decode(),
                     "idle": idle_close,

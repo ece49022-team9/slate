@@ -421,6 +421,8 @@ static void drain_replies() {
 }
 
 void ble_setup_restart() {
+  drain_replies();
+  vTaskDelay(pdMS_TO_TICKS(100));
   setup_request = 0x5a7e0001;
   esp_restart();
 }
