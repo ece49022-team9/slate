@@ -104,4 +104,4 @@ class EnergyGate {
 
 constexpr WakeSettings WAKE_DEFAULTS = {247, 5, 100};
 constexpr EndpointSettings ENDPOINT_DEFAULTS = {8.0f, -58.0f, 25, 25, 90, 600, 2000};
-constexpr EnergyGateSettings ENERGY_GATE_DEFAULTS = {5.0f, -64.0f, 250, 150};
+constexpr EnergyGateSettings ENERGY_GATE_DEFAULTS = {12.0f, -64.0f, 180, 150};

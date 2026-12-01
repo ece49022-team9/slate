@@ -129,9 +129,9 @@ class EnergyState(Enum):
 
 @dataclass(frozen=True)
 class EnergyGateSettings:
-    margin_db: float = 5.0
+    margin_db: float = 12.0
     floor_db: float = -64.0
-    hangover_frames: int = 250
+    hangover_frames: int = 180
     warmup_frames: int = 150
 
 

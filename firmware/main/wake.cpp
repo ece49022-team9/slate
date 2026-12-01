@@ -16,6 +16,7 @@
 #include "tensorflow/lite/micro/micro_resource_variable.h"
 #include "tensorflow/lite/schema/schema_generated.h"
 #include "cloud.h"
+#include "console.h"
 #include "mic.h"
 #include "slate_state.h"
 #include "speaker.h"
@@ -90,7 +91,7 @@ static bool start_model() {
              resolver.AddPad() == kTfLiteOk && resolver.AddPack() == kTfLiteOk &&
              resolver.AddSplitV() == kTfLiteOk;
   if (!ops) {
-    Serial.println("slate.wake.error: could not register model operators");
+    console_line("slate.wake.error: could not register model operators");
     return false;
   }
   const uint8_t* model_bytes = wake_model_data;
@@ -104,7 +105,7 @@ static bool start_model() {
   }
   const tflite::Model* model = tflite::GetModel(model_bytes);
   if (model->version() != TFLITE_SCHEMA_VERSION) {
-    Serial.printf("slate.wake.error: model schema %lu, firmware expects %d\n",
+    console_printf("slate.wake.error: model schema %lu, firmware expects %d\n",
                   static_cast<unsigned long>(model->version()), TFLITE_SCHEMA_VERSION);
     return false;
   }
@@ -123,7 +124,7 @@ static bool start_model() {
         heap_caps_aligned_alloc(16, ARENA_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
   }
   if (!variables || !arena) {
-    Serial.println("slate.wake.error: could not allocate the model arena");
+    console_line("slate.wake.error: could not allocate the model arena");
     return false;
   }
   tflite::MicroAllocator* allocator = tflite::MicroAllocator::Create(variables, VARIABLE_ARENA_BYTES);
@@ -131,7 +132,7 @@ static bool start_model() {
   interpreter = new (std::nothrow)
       tflite::MicroInterpreter(model, resolver, arena, ARENA_BYTES, resources);
   if (!interpreter || interpreter->AllocateTensors() != kTfLiteOk) {
-    Serial.println("slate.wake.error: could not allocate model tensors");
+    console_line("slate.wake.error: could not allocate model tensors");
     return false;
   }
   input = interpreter->input(0);
@@ -142,13 +143,13 @@ static bool start_model() {
   float scale = input->params.scale;
   bool quantized = fabsf(scale - 26.0f / 256.0f) < 0.002f && input->params.zero_point == -128;
   if (!shape || !quantized) {
-    Serial.printf("slate.wake.error: model input type=%d dims=%d scale=%.5f zero=%ld does not "
+    console_printf("slate.wake.error: model input type=%d dims=%d scale=%.5f zero=%ld does not "
                   "match the feature pipeline\n",
                   int(input->type), input->dims->size, scale, long(input->params.zero_point));
     return false;
   }
   stride = uint8_t(input->dims->data[1]);
-  Serial.printf("slate.wake: model %s %u bytes in %s, arena %u of %u bytes in %s, stride %u, "
+  console_printf("slate.wake: model %s %u bytes in %s, arena %u of %u bytes in %s, stride %u, "
                 "cutoff %u, window %u\n",
                 wake_model_name, unsigned(wake_model_size),
                 internal_model ? "internal RAM" : "flash",
@@ -162,7 +163,7 @@ static void report(Perf& perf, float floor_db, int64_t now) {
   int64_t span = now - perf.since;
   if (span <= 0) return;
   uint64_t busy = perf.infer_us + perf.frontend_us;
-  Serial.printf("slate.wake.perf: inferences=%lu infer_us=%lu/%lu frontend_us=%lu/%lu cpu=%.2f%% "
+  console_printf("slate.wake.perf: inferences=%lu infer_us=%lu/%lu frontend_us=%lu/%lu cpu=%.2f%% "
                 "skipped=%lu floor_db=%.1f dropped=%lu stack=%u psram_free=%u internal_free=%u\n",
                 static_cast<unsigned long>(perf.inferences),
                 static_cast<unsigned long>(perf.inferences ? perf.infer_us / perf.inferences : 0),
@@ -203,7 +204,7 @@ static bool process_hop(const int16_t* samples, WakeDetector& detector, uint8_t&
     step = 0;
     started = esp_timer_get_time();
     if (interpreter->Invoke() != kTfLiteOk) {
-      Serial.println("slate.wake.error: model invoke failed; wake word off");
+      console_line("slate.wake.error: model invoke failed; wake word off");
       enabled.store(false);
       return false;
     }
@@ -242,7 +243,7 @@ static void run(void*) {
     if (turn && (state == SLATE_MUTE ||
                  (state != SLATE_LISTEN && esp_timer_get_time() - turn_at > TURN_SETTLE_US))) {
       turn = false;
-      Serial.printf("slate.wake: turn left listening after %.1f s\n", endpointer.frames() / 100.0f);
+      console_printf("slate.wake: turn left listening after %.1f s\n", endpointer.frames() / 100.0f);
     }
     feeding.store(armed || turn);
     if (armed && !was_armed) {
@@ -264,11 +265,11 @@ static void run(void*) {
     if (turn && state == SLATE_LISTEN) {
       EndpointAction action = endpointer.step(level);
       if (action == EndpointAction::FINISH) {
-        Serial.printf("slate.wake: request ended after %.1f s\n", endpointer.frames() / 100.0f);
+        console_printf("slate.wake: request ended after %.1f s\n", endpointer.frames() / 100.0f);
         slate_request_state_from(SLATE_LISTEN, SLATE_TRANSCRIBE);
         turn = false;
       } else if (action == EndpointAction::ABANDON) {
-        Serial.println("slate.wake: no request heard after the wake word");
+        console_line("slate.wake: no request heard after the wake word");
         slate_request_state_from(SLATE_LISTEN, IDLE);
         turn = false;
       }
@@ -296,13 +297,13 @@ static void run(void*) {
     }
     if (!heard && enabled.load()) heard = process_hop(hop, detector, step, perf, score);
     if (test_mode.load() && now - score_at >= SCORE_US) {
-      if (score >= 64) Serial.printf("slate.wake.score: %.2f\n", score / 255.0f);
+      if (score >= 64) console_printf("slate.wake.score: %.2f\n", score / 255.0f);
       score = 0;
       score_at = now;
     }
     if (heard) {
       bool testing = test_mode.load();
-      Serial.printf("slate.wake: heard hey slate%s\n", testing ? " (test mode, no turn)" : "");
+      console_printf("slate.wake: heard hey slate%s\n", testing ? " (test mode, no turn)" : "");
       if (!testing && slate_request_state_from(IDLE, SLATE_LISTEN)) {
         turn = true;
         turn_at = now;
@@ -322,18 +323,18 @@ void wake_start() {
       WAKE_PREROLL_HOPS * WAKE_HOP_SAMPLES * sizeof(int16_t), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
   configASSERT(buffer && preroll);
   if (!start_frontend()) {
-    Serial.println("slate.wake.error: could not start the feature frontend; wake word off");
+    console_line("slate.wake.error: could not start the feature frontend; wake word off");
     enabled.store(false);
     return;
   }
   if (!start_model()) {
-    Serial.println("slate.wake.error: wake word off");
+    console_line("slate.wake.error: wake word off");
     enabled.store(false);
     return;
   }
   configASSERT(xTaskCreatePinnedToCoreWithCaps(run, "Wake", 12288, nullptr, 2, nullptr, 1,
                                                MALLOC_CAP_SPIRAM) == pdPASS);
-  Serial.println("slate.wake: listening for hey slate on the device only; w toggles it, v toggles test mode");
+  console_line("slate.wake: listening for hey slate on the device only; w toggles it, q toggles test mode");
 }
 
 void wake_submit(const int16_t* stereo, size_t frames) {
@@ -364,15 +365,15 @@ void wake_submit(const int16_t* stereo, size_t frames) {
 void wake_toggle() {
   bool now = !enabled.load();
   if (now && !interpreter) {
-    Serial.println("slate.wake: the model did not load, so the wake word stays off");
+    console_line("slate.wake: the model did not load, so the wake word stays off");
     return;
   }
   enabled.store(now);
-  Serial.printf("slate.wake: %s\n", now ? "on" : "off");
+  console_printf("slate.wake: %s\n", now ? "on" : "off");
 }
 
 void wake_toggle_test() {
   bool now = !test_mode.load();
   test_mode.store(now);
-  Serial.printf("slate.wake: test mode %s\n", now ? "on, detections start no turn" : "off");
+  console_printf("slate.wake: test mode %s\n", now ? "on, detections start no turn" : "off");
 }
