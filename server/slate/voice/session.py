@@ -779,6 +779,7 @@ class VoiceSession:
             )
 
     async def start_call(self, offer: str | None = None) -> LiveCall | None:
+        self.last_turn = time.monotonic()
         async with self.turn_lock:
             if self.call is not None:
                 logger.warning("Device %s asked for a live call during one", self.id)
