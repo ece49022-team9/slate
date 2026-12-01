@@ -1,5 +1,6 @@
 import json
 import logging
+from typing import Literal
 from urllib.parse import urlsplit
 
 from fastapi import (
@@ -10,15 +11,28 @@ from fastapi import (
     WebSocketDisconnect,
 )
 from fastapi.requests import HTTPConnection
-from pydantic import ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from slate.access.devices import OWNER_COOKIE, Principal
+from slate.access.routes import Owner, Registry, session_of
 from slate.voice.client import STT, TTS
 from slate.voice.session import Hello
 
 logger = logging.getLogger("slate.voice.api")
 router = APIRouter(tags=["voice"])
 BROWSER_PROTOCOL = "slate"
+
+
+class Settings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    volume: int | None = Field(default=None, ge=0, le=100)
+    mute: Literal[True] | None = None
+
+    @model_validator(mode="after")
+    def something(self) -> "Settings":
+        if self.volume is None and self.mute is None:
+            raise ValueError("Send volume, mute or both; only the device can unmute")
+        return self
 
 
 def credential(socket: WebSocket) -> tuple[str, str | None]:
@@ -85,6 +99,44 @@ async def reports(request: Request) -> dict[str, dict]:
     if session.call is not None:
         found[session.call.id] = session.call.report()
     return found
+
+
+def device_settings(session) -> dict:
+    if session is None:
+        return {"online": False, "supported": False}
+    supported = session.resting is not None
+    return {
+        "online": True,
+        "supported": supported,
+        "volume": session.volume if supported else None,
+        "muted": session.muted if supported else None,
+    }
+
+
+@router.get("/devices/{device_id}/settings", dependencies=[Owner])
+async def read_settings(device_id: str, request: Request, registry: Registry) -> dict:
+    if await registry.device(device_id) is None:
+        raise HTTPException(404, "No such Slate")
+    return device_settings(session_of(request, device_id))
+
+
+@router.post("/devices/{device_id}/settings", dependencies=[Owner])
+async def change_settings(
+    device_id: str, body: Settings, request: Request, registry: Registry
+) -> dict:
+    if await registry.device(device_id) is None:
+        raise HTTPException(404, "No such Slate")
+    session = session_of(request, device_id)
+    if session is None:
+        raise HTTPException(409, "Slate is offline")
+    if session.resting is None:
+        logger.warning("Slate %s has firmware that cannot take settings", device_id)
+        raise HTTPException(409, "This Slate needs a firmware update for settings")
+    await session.settings(body.volume, bool(body.mute))
+    logger.info(
+        "slate.voice: owner set %s volume %s mute %s", device_id, body.volume, body.mute
+    )
+    return {**device_settings(session), "muted": session.muted or bool(body.mute)}
 
 
 @router.websocket("/device/socket")
