@@ -13,6 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import httpx
+from slate.access.devices import OWNER_COOKIE
 from slate.stack import APP, SETTINGS
 from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed, InvalidStatus
@@ -441,6 +442,122 @@ async def round_trips(base: str, owner: Owner, count: int) -> dict:
     }
 
 
+SIGNED_OUT_REASON = "Open your Slate setup link to sign in"
+
+
+async def owner_events(
+    case: str,
+    base: str,
+    cookie: str | None,
+    compression: str | None,
+    action=None,
+    wait_s: float = 10,
+) -> Outcome:
+    outcome = Outcome(case)
+    host = urlsplit(base).netloc
+    address = socket_address(base).replace("/api/device/socket", "/api/events")
+    headers = {"Cookie": f"{OWNER_COOKIE}={cookie}"} if cookie else {}
+    started = time.monotonic()
+    try:
+        async with connect(
+            address,
+            additional_headers=headers,
+            origin=f"https://{host}",
+            compression=compression,
+            proxy=None,
+            open_timeout=20,
+        ) as socket:
+            outcome.status = socket.response.status_code
+            if action is not None:
+                await asyncio.sleep(0.5)
+                await action()
+            deadline = time.monotonic() + wait_s
+            while True:
+                remaining = deadline - time.monotonic()
+                try:
+                    message = await asyncio.wait_for(
+                        socket.recv(), max(remaining, 0.05)
+                    )
+                except TimeoutError:
+                    await socket.close(1000, "probe done")
+                    outcome.code = socket.close_code
+                    outcome.reason = socket.close_reason
+                    break
+                outcome.frames.append(json.loads(message))
+    except ConnectionClosed as error:
+        received = error.rcvd
+        outcome.code = received.code if received else None
+        outcome.reason = received.reason if received else None
+    except Exception as error:
+        outcome.error = f"{type(error).__name__}: {error}"
+    outcome.elapsed_ms = round((time.monotonic() - started) * 1000)
+    return outcome
+
+
+async def events_suite(
+    label: str, base: str, owner: Owner, compression: str | None
+) -> list[Outcome]:
+    signed_out = await owner_events(
+        f"{label}: events socket without an owner session",
+        base,
+        None,
+        compression,
+    )
+    signed_out.passed = (
+        signed_out.status == 101
+        and signed_out.frames == [{"type": "signed_out"}]
+        and (signed_out.code, signed_out.reason) == (4401, SIGNED_OUT_REASON)
+    )
+    cookie = owner.client.cookies.get(OWNER_COOKIE)
+    device: dict = {}
+
+    async def link_and_rename() -> None:
+        token, device_id = await owner.link(hardware_id())
+        device["id"] = device_id
+        renamed = await owner.client.patch(
+            f"/api/devices/{device_id}", json={"name": "Renamed probe"}, headers=CHANGE
+        )
+        renamed.raise_for_status()
+
+    live = await owner_events(
+        f"{label}: events socket delivers live device updates",
+        base,
+        cookie,
+        compression,
+        action=link_and_rename,
+        wait_s=5,
+    )
+    if device:
+        await owner.forget(device["id"])
+    updates = [frame for frame in live.frames if frame.get("type") == "devices"]
+    live.passed = live.status == 101 and len(updates) >= 2 and live.code == 1000
+    leaving = Owner(base, owner.owner_key)
+    try:
+        await leaving.sign_in()
+        leaving_cookie = leaving.client.cookies.get(OWNER_COOKIE)
+
+        async def sign_out() -> None:
+            response = await leaving.client.delete("/api/owner/session", headers=CHANGE)
+            response.raise_for_status()
+
+        ended = await owner_events(
+            f"{label}: events socket after its owner signs out",
+            base,
+            leaving_cookie,
+            compression,
+            action=sign_out,
+            wait_s=40,
+        )
+    finally:
+        await leaving.close()
+    ended.passed = (
+        ended.status == 101
+        and ended.frames[-1:] == [{"type": "signed_out"}]
+        and (ended.code, ended.reason) == (4401, SIGNED_OUT_REASON)
+    )
+    return [signed_out, live, ended]
+
+
 async def run(arguments: argparse.Namespace) -> tuple[list[Outcome], dict | None]:
     settings = json.loads(SETTINGS.read_text())
     base = settings["url"].rstrip("/")
@@ -453,6 +570,8 @@ async def run(arguments: argparse.Namespace) -> tuple[list[Outcome], dict | None
         if not arguments.only_round_trips:
             outcomes = await suite("device", base, owner, None)
             outcomes += await suite("browser", base, owner, "deflate")
+            outcomes += await events_suite("device", base, owner, None)
+            outcomes += await events_suite("browser", base, owner, "deflate")
         if owner is not None and arguments.round_trips:
             latency = await round_trips(base, owner, arguments.round_trips)
     finally:
