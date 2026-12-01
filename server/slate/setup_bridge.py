@@ -25,9 +25,10 @@ def passkey_after(bench, after: int):
 
 
 class Bridge:
-    def __init__(self, bench) -> None:
+    def __init__(self, bench, passkey_delay: float = 0.05) -> None:
         self.bench = bench
         self.phone = bench.bluetooth
+        self.passkey_delay = passkey_delay
         self.lock = asyncio.Lock()
 
     async def advertising(self) -> None:
@@ -53,7 +54,8 @@ class Bridge:
         async def code() -> int:
             value = await reader()
             await socket.send(json.dumps({"type": "passkey", "code": f"{value:06d}"}))
-            await asyncio.sleep(1.5)
+            if self.passkey_delay > 0:
+                await asyncio.sleep(self.passkey_delay)
             return value
 
         await phone.pair(code)
@@ -112,11 +114,11 @@ class Bridge:
                 phone.disconnect()
 
 
-async def run(port: int, environment: str) -> None:
+async def run(port: int, environment: str, passkey_delay: float = 0.05) -> None:
     async with breadboard(
         realtime=True, provision_cloud=False, environment=environment
     ) as bench:
-        bridge = Bridge(bench)
+        bridge = Bridge(bench, passkey_delay=passkey_delay)
         async with serve(bridge.serve, "127.0.0.1", port, compression=None):
             print(f"slate.setup_bridge: ws://127.0.0.1:{port}", flush=True)
             await asyncio.Future()
@@ -127,8 +129,9 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8766)
     parser.add_argument("--environment", default="sim")
+    parser.add_argument("--passkey-delay", type=float, default=0.05)
     args = parser.parse_args()
-    asyncio.run(run(args.port, args.environment))
+    asyncio.run(run(args.port, args.environment, args.passkey_delay))
 
 
 if __name__ == "__main__":

@@ -68,7 +68,14 @@ class BluetoothTransport implements Transport {
   send(line: string): Promise<void> {
     const parts = chunks(line, WRITE_CHUNK)
     const write = this.queue.then(async () => {
-      for (const part of parts) await this.command.writeValueWithResponse(part)
+      const noRsp = Boolean(this.command.properties?.writeWithoutResponse)
+      for (const part of parts) {
+        if (noRsp && typeof this.command.writeValueWithoutResponse === 'function') {
+          await this.command.writeValueWithoutResponse(part)
+        } else {
+          await this.command.writeValueWithResponse(part)
+        }
+      }
     })
     this.queue = write.catch(() => {})
     return write
@@ -98,10 +105,13 @@ export async function openBluetooth(onPairing: (name: string) => void): Promise<
   })
   const server = await device.gatt!.connect()
   const service = await server.getPrimaryService(SERVICE)
-  const command = await service.getCharacteristic(COMMAND)
-  const status = await service.getCharacteristic(STATUS)
+  const [command, status] = await Promise.all([
+    service.getCharacteristic(COMMAND),
+    service.getCharacteristic(STATUS),
+  ])
   onPairing(device.name ?? 'Slate')
   const started = Date.now()
+  let delay = 100
   for (;;) {
     try {
       await status.startNotifications()
@@ -113,7 +123,8 @@ export async function openBluetooth(onPairing: (name: string) => void): Promise<
       }
       if (Date.now() - started > PAIRING_MS) throw error
       console.info('slate.setup: waiting for pairing', error)
-      await sleep(1500)
+      await sleep(delay)
+      delay = Math.min(500, Math.round(delay * 1.5))
     }
   }
   return new BluetoothTransport(device, command, status)
@@ -160,7 +171,7 @@ class SerialTransport implements Transport {
   async send(line: string): Promise<void> {
     const writer = this.port.writable!.getWriter()
     try {
-      for (const part of chunks(`!${line}`, 64)) await writer.write(part)
+      for (const part of chunks(`!${line}`, 256)) await writer.write(part)
     } finally {
       writer.releaseLock()
     }

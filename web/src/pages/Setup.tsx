@@ -3,14 +3,16 @@ import { ApiError, NetworkError, api, type Claim, type Device } from '../api.ts'
 import { events } from '../events.ts'
 import { readCachedOrigin, writeCachedOrigin } from '../pwa.ts'
 import { SlateLink, SetupError, type JoinStep } from '../setup/link.ts'
-import type { Hello } from '../setup/protocol.ts'
+import type { Hello, Network } from '../setup/protocol.ts'
 import { openBluetooth, openBridge, openSerial, support, type Support, type Transport } from '../setup/transports.ts'
 import type { Choice, Failure } from '../setup/WifiStep.tsx'
 import { Label, type Tone } from '../ui/Label.tsx'
 
 const loadDemo = () => import('../setup/demo.ts')
-const WifiStep = lazy(() => import('../setup/WifiStep.tsx').then(m => ({ default: m.WifiStep })))
-const FirstTurn = lazy(() => import('./FirstTurn.tsx').then(m => ({ default: m.FirstTurn })))
+const loadWifiStep = () => import('../setup/WifiStep.tsx')
+const loadFirstTurn = () => import('./FirstTurn.tsx')
+const WifiStep = lazy(() => loadWifiStep().then(m => ({ default: m.WifiStep })))
+const FirstTurn = lazy(() => loadFirstTurn().then(m => ({ default: m.FirstTurn })))
 
 function isDemoHardware(hardwareId?: string): boolean {
   if (!hardwareId) return false
@@ -80,6 +82,7 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
   const [simulating, setSimulating] = useState(false)
   const link = useRef<SlateLink | null>(null)
   const [active, setActive] = useState<SlateLink>()
+  const [initialScan, setInitialScan] = useState<Promise<Network[]> | undefined>(undefined)
   const phaseRef = useRef(phase)
   const sawOffline = useRef(false)
   useEffect(() => { phaseRef.current = phase }, [phase])
@@ -285,9 +288,12 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
   }
 
   const attach = async (transport: Transport) => {
+    void loadWifiStep()
+    void loadFirstTurn()
     const current = new SlateLink(transport)
     link.current = current
     setActive(current)
+    setInitialScan(undefined)
     current.onClose(reason => {
       const now = phaseRef.current.name
       if (reason !== 'closed' && (now === 'wifi' || now === 'linking' || now === 'pairing')) {
@@ -305,6 +311,9 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
         writeCachedOrigin(origin)
       }
       const linked = await current.link(origin)
+      const prefetchedScan = current.scan()
+      prefetchedScan.catch(() => {})
+      setInitialScan(prefetchedScan)
       try {
         setDevice(await api.register(linked.verifier, linked.hardwareId, info.name))
       } catch (failure) {
@@ -314,6 +323,10 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
         }
         throw failure
       }
+    } else {
+      const prefetchedScan = current.scan()
+      prefetchedScan.catch(() => {})
+      setInitialScan(prefetchedScan)
     }
     setPhase({ name: 'wifi' })
   }
@@ -573,7 +586,7 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
           <h1>Choose Slate’s Wi-Fi</h1>
           <p className="quiet">{hello?.name ?? 'Slate'} found these networks.</p>
           <Suspense fallback={<p className="quiet">Looking for networks…</p>}>
-            <WifiStep link={active} busy={false} failed={phase.failed} onJoin={choice => void join(choice)} />
+            <WifiStep link={active} initialScan={initialScan} busy={false} failed={phase.failed} onJoin={choice => void join(choice)} />
           </Suspense>
         </>
       )}

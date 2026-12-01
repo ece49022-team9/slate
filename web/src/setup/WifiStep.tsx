@@ -1,8 +1,10 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, type Eduroam, type Institution } from '../api.ts'
 import { Lock, Signal } from '../ui/Signal.tsx'
 import type { SlateLink } from './link.ts'
 import { failureText, type JoinFailure, type JoinRequest, type Network, type Security } from './protocol.ts'
+
+const eduroamCache = new Map<string, Eduroam>()
 
 export type Choice = { request: JoinRequest; name: string; ca?: string }
 export type Failure = { name: string; reason: JoinFailure | 'disconnected' | 'refused'; detail: string }
@@ -99,15 +101,24 @@ function Enterprise({ name, onJoin, busy }: { name: string; onJoin: (choice: Omi
 
   useEffect(() => {
     if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(realm)) return
+    const cached = eduroamCache.get(realm)
+    if (cached) {
+      const id = setTimeout(() => {
+        adopt(cached)
+        setLookupError('')
+      }, 0)
+      return () => clearTimeout(id)
+    }
     let live = true
     const timer = setTimeout(() => {
       setLooking(true)
       api.eduroam(realm).then(found => {
         if (!live) return
+        eduroamCache.set(realm, found)
         adopt(found)
         setLookupError('')
       }).catch(error => live && setLookupError(String(error.message))).finally(() => live && setLooking(false))
-    }, 450)
+    }, 150)
     return () => { live = false; clearTimeout(timer) }
   }, [realm])
 
@@ -116,7 +127,7 @@ function Enterprise({ name, onJoin, busy }: { name: string; onJoin: (choice: Omi
     let live = true
     const timer = setTimeout(() => {
       api.institutions(search).then(found => live && setHits(found.institutions)).catch(error => live && setLookupError(String(error.message)))
-    }, 300)
+    }, 120)
     return () => { live = false; clearTimeout(timer) }
   }, [search])
 
@@ -228,16 +239,20 @@ function Other({ onJoin, busy }: { onJoin: (choice: Choice) => void; busy: boole
   )
 }
 
-export function WifiStep({ link, onJoin, busy, failed }: { link: SlateLink; onJoin: (choice: Choice) => void; busy: boolean; failed?: Failure }) {
+export function WifiStep({ link, initialScan, onJoin, busy, failed }: { link: SlateLink; initialScan?: Promise<Network[]>; onJoin: (choice: Choice) => void; busy: boolean; failed?: Failure }) {
   const [networks, setNetworks] = useState<Network[]>()
   const [scanning, setScanning] = useState(true)
   const [scanId, setScanId] = useState(0)
   const [error, setError] = useState('')
   const [open, setOpen] = useState('')
+  const consumedInitial = useRef(false)
 
   useEffect(() => {
     let live = true
-    link.scan()
+    const promise = !consumedInitial.current && scanId === 0 && !failed && initialScan
+      ? (consumedInitial.current = true, initialScan)
+      : link.scan()
+    promise
       .then(found => {
         if (!live) return
         setNetworks(found)
@@ -255,7 +270,7 @@ export function WifiStep({ link, onJoin, busy, failed }: { link: SlateLink; onJo
         if (live) setScanning(false)
       })
     return () => { live = false }
-  }, [link, failed, scanId])
+  }, [link, failed, scanId, initialScan])
 
   const rescan = () => {
     setScanning(true)
