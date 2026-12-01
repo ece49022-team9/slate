@@ -190,6 +190,12 @@ def score_turn(turn: Turn, lines, wake_end: float, speech_end: float) -> Turn:
                 listen_at = t
             if state == 3 and listen_at is not None and transcribe_at is None:
                 transcribe_at = t
+        if (
+            "slate.wake: request ended after" in line
+            and listen_at is not None
+            and transcribe_at is None
+        ):
+            transcribe_at = t
         if line.startswith("slate.mic:") and mic_at is None:
             mic_at = t
     if listen_at is not None:
