@@ -75,3 +75,10 @@ class CloudWarmUpTests(unittest.IsolatedAsyncioTestCase):
         agent.run.assert_awaited_once_with("Reply with OK.")
         agent.close.assert_awaited_once()
         self.assertIn("Hermes warm-up took", logs.output[0])
+
+
+class CloudSchedulingTests(unittest.TestCase):
+    def test_the_live_container_runs_on_capacity_modal_never_preempts(self):
+        spec = cloud.app.registered_functions["Slate.*"].spec
+        self.assertTrue(spec.scheduler_placement.nonpreemptible)
+        self.assertIsNone(spec.gpus)
