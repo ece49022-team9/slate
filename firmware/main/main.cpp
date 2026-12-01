@@ -4,6 +4,7 @@
 #include <math.h>
 #include <string.h>
 #include "console.h"
+#include "esp_heap_caps.h"
 #include "board.h"
 #include "slate_state.h"
 #include "mic.h"
@@ -27,7 +28,11 @@
 #endif
 
 static std::atomic<bool> speaker_test_running{false};
+#ifdef SLATE_BOARD_S3
 static constexpr size_t PREROLL_FRAMES = 15;
+#else
+static constexpr size_t PREROLL_FRAMES = 5;
+#endif
 
 static void finish_shutdown() {
   static bool requested = false;
@@ -395,7 +400,16 @@ void loop() {
     console_printf("slate.state: %u\n", static_cast<unsigned>(state));
     reported_state = state;
   }
-  static int16_t preroll[PREROLL_FRAMES][MIC_FRAME_SAMPLES];
+  static int16_t (*preroll)[MIC_FRAME_SAMPLES] = nullptr;
+  if (!preroll) {
+    preroll = static_cast<int16_t (*)[MIC_FRAME_SAMPLES]>(heap_caps_malloc(
+        sizeof(int16_t) * MIC_FRAME_SAMPLES * PREROLL_FRAMES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+    if (!preroll) {
+      preroll = static_cast<int16_t (*)[MIC_FRAME_SAMPLES]>(
+          heap_caps_malloc(sizeof(int16_t) * MIC_FRAME_SAMPLES * PREROLL_FRAMES, MALLOC_CAP_8BIT));
+    }
+    configASSERT(preroll);
+  }
   static size_t preroll_count[PREROLL_FRAMES];
   static size_t preroll_head, preroll_used;
   if (slate_take_preroll()) {

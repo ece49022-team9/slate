@@ -35,10 +35,17 @@ async def line(link: Link, text: str, seconds: float = 20) -> str:
     return existing or await link.wait_for(text, seconds)
 
 
+async def next_frame(socket):
+    while True:
+        frame = await socket.recv()
+        if isinstance(frame, bytes) or json.loads(frame).get("type") != "device_state":
+            return frame
+
+
 async def receive(socket, kind: str):
     async with asyncio.timeout(20):
         while True:
-            frame = await socket.recv()
+            frame = await next_frame(socket)
             if isinstance(frame, str):
                 document = json.loads(frame)
                 if document["type"] == kind:
@@ -107,7 +114,7 @@ async def silent(socket, seconds: float) -> None:
     try:
         async with asyncio.timeout(seconds):
             while True:
-                frame = await socket.recv()
+                frame = await next_frame(socket)
                 assert not isinstance(frame, bytes), "microphone audio was sent"
     except TimeoutError:
         pass
@@ -192,7 +199,7 @@ async def offline(realtime: bool) -> None:
                     frames = []
                     async with asyncio.timeout(20):
                         while not any(audible(frame) for frame in frames):
-                            frame = await socket.recv()
+                            frame = await next_frame(socket)
                             if isinstance(frame, bytes):
                                 assert 640 <= len(frame) <= 1280
                                 frames.append(frame)
@@ -242,6 +249,9 @@ async def offline(realtime: bool) -> None:
                         check_speaker(bytes(bench.speaker_pcm), REPLY_TONE)
                     await bench.sleep(0.1)
                     assert bench.link.state() == 6
+                    await line(bench.link, "slate.turn: FOLLOW_UP -> IDLE", 10)
+                    await bench.sleep(0.1)
+                    assert bench.link.state() == 0
                     await socket.send(
                         json.dumps(
                             {"type": "outcome", "turn_id": fixture, "kind": "completed"}
@@ -470,7 +480,7 @@ async def offline(realtime: bool) -> None:
                             try:
                                 async with asyncio.timeout(1.0):
                                     while True:
-                                        frame = await socket.recv()
+                                        frame = await next_frame(socket)
                                         assert not (
                                             isinstance(frame, str)
                                             and json.loads(frame)["type"] == "approve"
@@ -533,7 +543,7 @@ async def offline(realtime: bool) -> None:
                     captured = 0
                     async with asyncio.timeout(20):
                         while captured < 5:
-                            frame = await socket.recv()
+                            frame = await next_frame(socket)
                             assert isinstance(frame, bytes), (
                                 f"unexpected live control: {frame!r}"
                             )
@@ -581,7 +591,7 @@ async def offline(realtime: bool) -> None:
                     await line(bench.link, "slate.state: 3")
                     async with asyncio.timeout(10):
                         for _ in range(3):
-                            assert isinstance(await socket.recv(), bytes)
+                            assert isinstance(await next_frame(socket), bytes)
                     await bench.sleep(1.1)
                     assert bench.link.state() == 3
                     bench.link.type("2")
@@ -597,7 +607,7 @@ async def offline(realtime: bool) -> None:
                     for _ in range(200):
                         try:
                             async with asyncio.timeout(0.3):
-                                await socket.recv()
+                                await next_frame(socket)
                         except TimeoutError:
                             break
                     await silent(socket, 1.0)
@@ -611,7 +621,7 @@ async def offline(realtime: bool) -> None:
                     bench.link.type("1")
                     bench.feed(mic_slot_pcm(tone(440, 12000, 0.5, 16000), bench.slot))
                     async with asyncio.timeout(10):
-                        while not isinstance(await socket.recv(), bytes):
+                        while not isinstance(await next_frame(socket), bytes):
                             pass
                     bench.link.type("c")
                     await receive(socket, "hangup")

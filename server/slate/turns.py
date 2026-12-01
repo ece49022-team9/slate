@@ -430,6 +430,8 @@ class Machine:
         if event == Event.LIVE_ENDED:
             if st == State.LIVE:
                 return self.rest(Action.NONE, now)
+            if st == State.LISTENING:
+                return self.rest(Action.CANCEL_TURN, now)
             return self.stay()
         if event in (Event.HINT_DONE, Event.HINT_PENDING):
             if st != State.LISTENING:
@@ -565,6 +567,7 @@ class Machine:
         if state == State.LISTENING:
             if st == State.LISTENING:
                 return self.stay()
+            self.muted = False
             extra = Action.STOP_SPEECH if st == State.SPEAKING else Action.NONE
             return self.open_turn(Origin.BUTTON, extra, now)
         if state == State.THINKING:

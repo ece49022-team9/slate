@@ -1596,7 +1596,7 @@ static void cloud_task(void* starter) {
           console_line("slate.live: requested");
         }
       } else if (live.load() && !event.bytes) {
-        if (event.state == IDLE || event.state == SLATE_MUTE) {
+        if (event.state == IDLE) {
           flush_speech();
           send_type("hangup");
           live.store(false);

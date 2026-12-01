@@ -378,6 +378,7 @@ TurnOutput TurnMachine::event(TurnEvent event, uint32_t now_ms) {
 
     case TurnEvent::LIVE_ENDED:
       if (state_ == TurnState::LIVE) return rest(ACT_NONE, now_ms);
+      if (state_ == TurnState::LISTENING) return rest(ACT_CANCEL_TURN, now_ms);
       return stay();
 
     case TurnEvent::HINT_DONE:
@@ -522,6 +523,7 @@ TurnOutput TurnMachine::force(TurnState state, uint32_t now_ms) {
     }
     case TurnState::LISTENING:
       if (state_ == TurnState::LISTENING) return stay();
+      muted_ = false;
       return open_turn(TurnOrigin::BUTTON,
                        state_ == TurnState::SPEAKING ? ACT_STOP_SPEECH : ACT_NONE, now_ms);
     case TurnState::THINKING:
