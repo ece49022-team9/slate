@@ -27,7 +27,7 @@ import {
   type TransportStatus,
 } from '../bench/transport.ts'
 import { Label, type Tone } from '../ui/Label.tsx'
-import '../bench/bench.css'
+import benchCss from '../bench/bench.css?inline'
 
 const MAX_LOG_LINES = 2000
 const SCREEN_POLL_MS = 600
@@ -92,6 +92,13 @@ function statusTone(status: TransportStatus): Tone {
   if (status === 'connecting' || status === 'reconnecting') return 'working'
   if (status === 'error') return 'bad'
   return 'off'
+}
+
+if (!document.getElementById('slate-bench-css')) {
+  const style = document.createElement('style')
+  style.id = 'slate-bench-css'
+  style.textContent = benchCss
+  document.head.append(style)
 }
 
 export function Bench() {
