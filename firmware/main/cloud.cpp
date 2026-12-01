@@ -32,6 +32,9 @@
 #include "perf.h"
 #include "speaker.h"
 #include "wifi_login.h"
+#ifdef SLATE_HAPTICS
+#include "haptics.h"
+#endif
 #ifdef SLATE_BOARD_S3
 #include <opus.h>
 #endif
@@ -311,6 +314,9 @@ static TurnOutcome parse_outcome(const char* kind) {
 
 static void latch_outcome(TurnOutcome outcome, const char* turn, const char* why) {
   display_set_outcome(outcome);
+#ifdef SLATE_HAPTICS
+  haptics_cue(outcome == TurnOutcome::COMPLETED ? HapticCue::COMPLETED : HapticCue::FAILED);
+#endif
   console_printf("slate.outcome: %s %s%s%s\n",
                 outcome == TurnOutcome::COMPLETED ? "completed"
                 : outcome == TurnOutcome::UNSUCCESSFUL ? "unsuccessful"

@@ -19,6 +19,9 @@
 #ifdef SLATE_WAKE
 #include "wake.h"
 #endif
+#ifdef SLATE_HAPTICS
+#include "haptics.h"
+#endif
 #ifdef SLATE_TFT
 #include <WiFi.h>
 #endif
@@ -124,11 +127,17 @@ void setup() {
 #endif
   Serial.begin(921600);
 #ifdef SLATE_PCB
+  pinMode(LED_STATUS, OUTPUT);
+#ifdef SLATE_HAPTICS
+  haptics_start();
+  console_printf("slate.boot: PCB image, status LED on GPIO%d shows mute and listening; "
+                "power latch %s, haptics on\n", LED_STATUS, POWER_ENABLED ? "on" : "off");
+#else
   pinMode(FUTURE_HAPTICS_EN, OUTPUT);
   digitalWrite(FUTURE_HAPTICS_EN, LOW);
-  pinMode(LED_STATUS, OUTPUT);
-  console_printf("slate.boot: PCB image, status LED on GPIO%d blinks while the main loop runs; "
+  console_printf("slate.boot: PCB image, status LED on GPIO%d shows mute and listening; "
                 "power latch %s, haptics off\n", LED_STATUS, POWER_ENABLED ? "on" : "off");
+#endif
 #endif
   mic_start();
   slate_start();
@@ -210,6 +219,9 @@ static void read_buttons() {
     console_printf("slate.power: turning off in %lu s unless released\n",
                    static_cast<unsigned long>((POWER_OFF_HOLD_MS - held + 999) / 1000));
     display_set_hint(DisplayHint::POWER_OFF);
+#ifdef SLATE_HAPTICS
+    haptics_cue(HapticCue::POWER_COUNTDOWN);
+#endif
   }
 #endif
 }

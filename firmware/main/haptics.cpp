@@ -33,6 +33,36 @@ void haptics_start() {
   console_line("[haptics] ok");
 }
 
+HapticPattern haptic_pattern(HapticCue cue) {
+  switch (cue) {
+    case HapticCue::PRESS: return {{24, 0, 0}};
+    case HapticCue::HOLD: return {{1, 0, 0}};
+    case HapticCue::RELEASE: return {{7, 0, 0}};
+    case HapticCue::MUTE_ON: return {{1, 24, 0}};
+    case HapticCue::MUTE_OFF: return {{24, 1, 0}};
+    case HapticCue::APPROVE_READY: return {{12, 0, 0}};
+    case HapticCue::APPROVED: return {{47, 0, 0}};
+    case HapticCue::DECLINED: return {{10, 0, 0}};
+    case HapticCue::POWER_COUNTDOWN: return {{14, 0, 0}};
+    case HapticCue::COMPLETED: return {{84, 0, 0}};
+    case HapticCue::NOTIFICATION: return {{58, 0, 0}};
+    case HapticCue::FAILED: return {{10, 10, 0}};
+  }
+  return {{0, 0, 0}};
+}
+
+void haptics_cue(HapticCue cue) {
+  if (!haptics_ok) return;
+  HapticPattern pattern = haptic_pattern(cue);
+  uint8_t slot = 0;
+  for (uint8_t effect : pattern.effects) {
+    if (!effect) break;
+    drv.setWaveform(slot++, effect);
+  }
+  drv.setWaveform(slot, 0);
+  drv.go();
+}
+
 void haptics_set_state(SlateState s) {
   switch (s) {
     case SLATE_LISTEN:  haptic_play(1);  break;

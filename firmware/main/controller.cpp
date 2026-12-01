@@ -13,6 +13,27 @@
 #ifdef SLATE_WAKE
 #include "wake.h"
 #endif
+#ifdef SLATE_HAPTICS
+#include "haptics.h"
+#endif
+
+static void cue(TurnEvent event, const TurnOutput& out) {
+#ifdef SLATE_HAPTICS
+  if (out.actions & ACT_MUTE) haptics_cue(HapticCue::MUTE_ON);
+  else if (out.actions & ACT_UNMUTE) haptics_cue(HapticCue::MUTE_OFF);
+  else if (out.actions & ACT_APPROVE) haptics_cue(HapticCue::APPROVED);
+  else if (out.actions & ACT_DECLINE) haptics_cue(HapticCue::DECLINED);
+  else if (out.actions & ACT_APPROVE_READY) haptics_cue(HapticCue::APPROVE_READY);
+  else if (event == TurnEvent::PRESS) haptics_cue(HapticCue::PRESS);
+  else if (event == TurnEvent::HOLD) haptics_cue(HapticCue::HOLD);
+  else if (event == TurnEvent::RELEASE) haptics_cue(HapticCue::RELEASE);
+  else if (event == TurnEvent::ANNOUNCEMENT) haptics_cue(HapticCue::NOTIFICATION);
+  else if (out.changed() && out.to == TurnState::ERROR) haptics_cue(HapticCue::FAILED);
+#else
+  (void)event;
+  (void)out;
+#endif
+}
 
 enum class Input : uint8_t { EVENT, LEVEL, FORCE };
 
@@ -179,6 +200,7 @@ static void control_task(void*) {
       out = machine.force(forced[input.state], now);
     }
     act(out, listen_at);
+    cue(got && input.kind == Input::EVENT ? input.event : TurnEvent::COUNT, out);
     if (out.changed() && out.to == TurnState::LISTENING) listen_at = now;
     uint32_t drops = dropped_levels.load();
     if (drops && now - reported_drops_ms >= 5000) {
