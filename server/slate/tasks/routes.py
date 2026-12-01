@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from slate.tasks.ledger import LedgerError
+from slate.tasks.ledger import LedgerError, MootError
 from slate.tasks.records import REQUEST_LIMIT, SUMMARY_LIMIT, TITLE_LIMIT
 from slate.tasks.service import Tasks
 from slate.voice.routes import require_device
@@ -124,6 +124,10 @@ async def decide(
     require_device(request)
     try:
         approval = await service.decide(request_id, body.run_id, body.choice, "console")
+    except MootError as error:
+        raise HTTPException(
+            409, {"moot": True, "state": error.state, "message": str(error)}
+        ) from error
     except LedgerError as error:
         raise HTTPException(409, str(error)) from error
     except Exception as error:

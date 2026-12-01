@@ -21,7 +21,7 @@ from slate.device import DeviceCommand, DeviceSDK, agent_context
 from slate.plain_text import PlainStream, for_display, for_speech
 from slate.tasks import speech
 from slate.tasks.judge import RunTrace, judge
-from slate.tasks.ledger import APPROVAL_SECONDS, LedgerError
+from slate.tasks.ledger import LedgerError, MootError
 from slate.tasks.service import Delivery, Scope, Tasks
 from slate.voice.audio import SAMPLE_BYTES, SAMPLE_RATE
 from slate.voice.client import (
@@ -348,6 +348,15 @@ class VoiceSession:
             if not all(isinstance(each, str) for each in (request_id, run_id, choice)):
                 raise TypeError("Approvals name the run, the request and the choice")
             await self.tasks.decide(request_id, run_id, choice, "device")
+        except MootError as error:
+            logger.warning("Approval %s was moot: %s", message.get("request_id"), error)
+            await self.send(
+                {
+                    "type": "approval_moot",
+                    "request_id": message.get("request_id"),
+                    "message": str(error),
+                }
+            )
         except (LedgerError, KeyError, TypeError) as error:
             logger.warning("Approval rejected: %s", error)
             await self.send(
@@ -392,11 +401,8 @@ class VoiceSession:
                     run_id=approval.run_id,
                     request_id=approval.request_id,
                     command=approval.command,
-                    expires_in=APPROVAL_SECONDS,
                 )
                 await say(speech.approval_question(approval))
-            elif kind == "expired":
-                await say(speech.approval_expired(detail["approval"]))
 
         return notice
 
@@ -886,7 +892,6 @@ class VoiceSession:
                 run_id=approval.run_id,
                 request_id=approval.request_id,
                 command=approval.command,
-                expires_in=APPROVAL_SECONDS,
             )
 
         async def relay(event: dict) -> None:
