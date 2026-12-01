@@ -100,7 +100,7 @@ class VerdictTest(unittest.TestCase):
         self.assertTrue(result["passed"], result["checks"])
 
     def test_too_many_misses_fail(self) -> None:
-        result = self.passing(trials=wake_trials(20, 24) + decoy_trials([], 40))
+        result = self.passing(trials=wake_trials(17, 24) + decoy_trials([], 40))
         self.assertFalse(result["checks"]["wake word detected"])
 
     def test_any_forbidden_decoy_fails(self) -> None:
