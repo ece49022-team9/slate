@@ -30,9 +30,11 @@ static constexpr size_t VARIABLE_ARENA_BYTES = 1024;
 static constexpr uint32_t REPORT_US = 10000000;
 static constexpr uint32_t SCORE_US = 500000;
 static constexpr int64_t TURN_SETTLE_US = 500000;
+static constexpr float PREEMPH_ALPHA = 0.70f;
+static constexpr float PREEMPH_GAIN = 1.0f / (1.0f - 0.5f * PREEMPH_ALPHA);
 
 static StreamBufferHandle_t buffer;
-static int16_t* preroll;
+static int8_t* feature_ring;
 static std::atomic<bool> enabled{true};
 static std::atomic<bool> test_mode{false};
 static std::atomic<bool> feeding{false};
@@ -106,7 +108,7 @@ static bool start_model() {
   const tflite::Model* model = tflite::GetModel(model_bytes);
   if (model->version() != TFLITE_SCHEMA_VERSION) {
     console_printf("slate.wake.error: model schema %lu, firmware expects %d\n",
-                  static_cast<unsigned long>(model->version()), TFLITE_SCHEMA_VERSION);
+                   static_cast<unsigned long>(model->version()), TFLITE_SCHEMA_VERSION);
     return false;
   }
   uint8_t* variables = static_cast<uint8_t*>(
@@ -144,18 +146,18 @@ static bool start_model() {
   bool quantized = fabsf(scale - 26.0f / 256.0f) < 0.002f && input->params.zero_point == -128;
   if (!shape || !quantized) {
     console_printf("slate.wake.error: model input type=%d dims=%d scale=%.5f zero=%ld does not "
-                  "match the feature pipeline\n",
-                  int(input->type), input->dims->size, scale, long(input->params.zero_point));
+                   "match the feature pipeline\n",
+                   int(input->type), input->dims->size, scale, long(input->params.zero_point));
     return false;
   }
   stride = uint8_t(input->dims->data[1]);
   console_printf("slate.wake: model %s %u bytes in %s, arena %u of %u bytes in %s, stride %u, "
-                "cutoff %u, window %u\n",
-                wake_model_name, unsigned(wake_model_size),
-                internal_model ? "internal RAM" : "flash",
-                unsigned(interpreter->arena_used_bytes()), unsigned(ARENA_BYTES),
-                internal_arena ? "internal RAM" : "PSRAM", unsigned(stride),
-                unsigned(wake_model_cutoff), unsigned(wake_model_window));
+                 "cutoff %u, window %u\n",
+                 wake_model_name, unsigned(wake_model_size),
+                 internal_model ? "internal RAM" : "flash",
+                 unsigned(interpreter->arena_used_bytes()), unsigned(ARENA_BYTES),
+                 internal_arena ? "internal RAM" : "PSRAM", unsigned(stride),
+                 unsigned(wake_model_cutoff), unsigned(wake_model_window));
   return true;
 }
 
@@ -164,17 +166,17 @@ static void report(Perf& perf, float floor_db, int64_t now) {
   if (span <= 0) return;
   uint64_t busy = perf.infer_us + perf.frontend_us;
   console_printf("slate.wake.perf: inferences=%lu infer_us=%lu/%lu frontend_us=%lu/%lu cpu=%.2f%% "
-                "skipped=%lu floor_db=%.1f dropped=%lu stack=%u psram_free=%u internal_free=%u\n",
-                static_cast<unsigned long>(perf.inferences),
-                static_cast<unsigned long>(perf.inferences ? perf.infer_us / perf.inferences : 0),
-                static_cast<unsigned long>(perf.infer_max),
-                static_cast<unsigned long>(perf.frames ? perf.frontend_us / perf.frames : 0),
-                static_cast<unsigned long>(perf.frontend_max), 100.0 * double(busy) / double(span),
-                static_cast<unsigned long>(perf.skipped), floor_db,
-                static_cast<unsigned long>(dropped.exchange(0)),
-                unsigned(uxTaskGetStackHighWaterMark(nullptr)),
-                unsigned(heap_caps_get_free_size(MALLOC_CAP_SPIRAM)),
-                unsigned(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)));
+                 "skipped=%lu floor_db=%.1f dropped=%lu stack=%u psram_free=%u internal_free=%u\n",
+                 static_cast<unsigned long>(perf.inferences),
+                 static_cast<unsigned long>(perf.inferences ? perf.infer_us / perf.inferences : 0),
+                 static_cast<unsigned long>(perf.infer_max),
+                 static_cast<unsigned long>(perf.frames ? perf.frontend_us / perf.frames : 0),
+                 static_cast<unsigned long>(perf.frontend_max), 100.0 * double(busy) / double(span),
+                 static_cast<unsigned long>(perf.skipped), floor_db,
+                 static_cast<unsigned long>(dropped.exchange(0)),
+                 unsigned(uxTaskGetStackHighWaterMark(nullptr)),
+                 unsigned(heap_caps_get_free_size(MALLOC_CAP_SPIRAM)),
+                 unsigned(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)));
   perf = Perf();
   perf.since = now;
 }
@@ -186,23 +188,14 @@ static void restart_model(WakeDetector& detector, uint8_t& step) {
   step = 0;
 }
 
-static bool process_hop(const int16_t* samples, WakeDetector& detector, uint8_t& step, Perf& perf,
-                        uint8_t& score) {
-  int64_t started = esp_timer_get_time();
-  size_t used = 0;
-  FrontendOutput features = FrontendProcessSamples(&frontend, samples, WAKE_HOP_SAMPLES, &used);
-  uint32_t frontend_us = uint32_t(esp_timer_get_time() - started);
-  perf.frontend_us += frontend_us;
-  if (frontend_us > perf.frontend_max) perf.frontend_max = frontend_us;
-  ++perf.frames;
-  if (features.size != WAKE_FEATURES) return false;
-  int8_t* slot = input->data.int8 + WAKE_FEATURES * step;
-  for (size_t i = 0; i < WAKE_FEATURES; ++i) slot[i] = wake_quantize(features.values[i]);
+static bool infer_feature(const int8_t* row, WakeDetector& detector, uint8_t& step, Perf& perf,
+                          uint8_t& score) {
+  memcpy(input->data.int8 + WAKE_FEATURES * step, row, WAKE_FEATURES);
   bool inferred = ++step >= stride;
   uint8_t probability = 0;
   if (inferred) {
     step = 0;
-    started = esp_timer_get_time();
+    int64_t started = esp_timer_get_time();
     if (interpreter->Invoke() != kTfLiteOk) {
       console_line("slate.wake.error: model invoke failed; wake word off");
       enabled.store(false);
@@ -228,9 +221,12 @@ static void run(void*) {
   Perf perf;
   perf.since = esp_timer_get_time();
   int16_t hop[WAKE_HOP_SAMPLES];
+  int16_t shaped[WAKE_HOP_SAMPLES];
+  int8_t quantized[WAKE_FEATURES];
+  float preemph_prev = 0;
   size_t filled = 0;
-  size_t preroll_head = 0;
-  size_t preroll_count = 0;
+  size_t ring_head = 0;
+  size_t ring_count = 0;
   uint8_t step = 0;
   bool was_armed = false;
   bool turn = false;
@@ -249,8 +245,9 @@ static void run(void*) {
     if (armed && !was_armed) {
       xStreamBufferReset(buffer);
       filled = 0;
-      preroll_head = 0;
-      preroll_count = 0;
+      ring_head = 0;
+      ring_count = 0;
+      preemph_prev = 0;
       energy_gate.reset();
       restart_model(detector, step);
     }
@@ -276,26 +273,49 @@ static void run(void*) {
     }
     if (!armed) continue;
     floor.update(level);
+    for (size_t i = 0; i < WAKE_HOP_SAMPLES; ++i) {
+      float current = float(hop[i]);
+      float emphasized = (current - PREEMPH_ALPHA * preemph_prev) * PREEMPH_GAIN;
+      preemph_prev = current;
+      if (emphasized > 32767.0f) emphasized = 32767.0f;
+      if (emphasized < -32768.0f) emphasized = -32768.0f;
+      shaped[i] = int16_t(emphasized);
+    }
+    int64_t started = esp_timer_get_time();
+    size_t used = 0;
+    FrontendOutput features = FrontendProcessSamples(&frontend, shaped, WAKE_HOP_SAMPLES, &used);
+    uint32_t frontend_us = uint32_t(esp_timer_get_time() - started);
+    perf.frontend_us += frontend_us;
+    if (frontend_us > perf.frontend_max) perf.frontend_max = frontend_us;
+    ++perf.frames;
+    bool has_features = features.size == WAKE_FEATURES;
+    if (has_features) {
+      for (size_t i = 0; i < WAKE_FEATURES; ++i) quantized[i] = wake_quantize(features.values[i]);
+    }
     EnergyState energy = energy_gate.step(level, floor.value());
     if (energy == EnergyState::QUIET) {
-      memcpy(preroll + preroll_head * WAKE_HOP_SAMPLES, hop, WAKE_HOP_SAMPLES * sizeof(int16_t));
-      preroll_head = (preroll_head + 1) % WAKE_PREROLL_HOPS;
-      if (preroll_count < WAKE_PREROLL_HOPS) ++preroll_count;
+      if (has_features) {
+        memcpy(feature_ring + ring_head * WAKE_FEATURES, quantized, WAKE_FEATURES);
+        ring_head = (ring_head + 1) % WAKE_PREROLL_HOPS;
+        if (ring_count < WAKE_PREROLL_HOPS) ++ring_count;
+      }
       ++perf.skipped;
       if (now - perf.since >= REPORT_US) report(perf, floor.value(), now);
       continue;
     }
     bool heard = false;
-    if (energy == EnergyState::WAKE && preroll_count > 0) {
-      size_t start = (preroll_head + WAKE_PREROLL_HOPS - preroll_count) % WAKE_PREROLL_HOPS;
-      for (size_t i = 0; i < preroll_count && !heard && enabled.load(); ++i) {
-        const int16_t* past = preroll + ((start + i) % WAKE_PREROLL_HOPS) * WAKE_HOP_SAMPLES;
-        heard = process_hop(past, detector, step, perf, score);
+    if (energy == EnergyState::WAKE && ring_count > 0) {
+      size_t start = (ring_head + WAKE_PREROLL_HOPS - ring_count) % WAKE_PREROLL_HOPS;
+      for (size_t i = 0; i < ring_count && !heard && enabled.load(); ++i) {
+        const int8_t* past = feature_ring + ((start + i) % WAKE_PREROLL_HOPS) * WAKE_FEATURES;
+        heard = infer_feature(past, detector, step, perf, score);
       }
-      preroll_count = 0;
-      preroll_head = 0;
+      ring_count = 0;
+      ring_head = 0;
     }
-    if (!heard && enabled.load()) heard = process_hop(hop, detector, step, perf, score);
+    if (!heard && has_features && enabled.load()) {
+      heard = infer_feature(quantized, detector, step, perf, score);
+    }
     if (test_mode.load() && now - score_at >= SCORE_US) {
       if (score >= 64) console_printf("slate.wake.score: %.2f\n", score / 255.0f);
       score = 0;
@@ -319,9 +339,9 @@ void wake_start() {
   configASSERT(!buffer);
   buffer = xStreamBufferCreateWithCaps(BUFFER_SAMPLES * sizeof(int16_t), sizeof(int16_t),
                                        MALLOC_CAP_SPIRAM);
-  preroll = static_cast<int16_t*>(heap_caps_malloc(
-      WAKE_PREROLL_HOPS * WAKE_HOP_SAMPLES * sizeof(int16_t), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
-  configASSERT(buffer && preroll);
+  feature_ring = static_cast<int8_t*>(
+      heap_caps_malloc(WAKE_PREROLL_HOPS * WAKE_FEATURES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+  configASSERT(buffer && feature_ring);
   if (!start_frontend()) {
     console_line("slate.wake.error: could not start the feature frontend; wake word off");
     enabled.store(false);
