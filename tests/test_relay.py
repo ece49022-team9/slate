@@ -1,6 +1,9 @@
 import asyncio
+import base64
+import hashlib
 import json
 import socket
+import struct
 import threading
 import time
 import unittest
@@ -208,6 +211,83 @@ async def streaming_call(edge: Edge, consumer_delay: float) -> list[dict]:
     return received
 
 
+def frame(opcode: int, payload: bytes) -> bytes:
+    if len(payload) < 126:
+        return bytes([0x80 | opcode, len(payload)]) + payload
+    return struct.pack("!BBH", 0x80 | opcode, 126, len(payload)) + payload
+
+
+async def closing_service_that_stops_reading(
+    reader: asyncio.StreamReader, writer: asyncio.StreamWriter
+) -> None:
+    request = await reader.readuntil(b"\r\n\r\n")
+    key = next(
+        line.split(":", 1)[1].strip()
+        for line in request.decode().split("\r\n")
+        if line.lower().startswith("sec-websocket-key:")
+    )
+    accept = base64.b64encode(
+        hashlib.sha1((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest()
+    ).decode()
+    writer.write(
+        (
+            "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n"
+            f"Connection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\n\r\n"
+        ).encode()
+    )
+    await writer.drain()
+    writer.transport.pause_reading()
+    await asyncio.sleep(0.15)
+    for _ in range(10):
+        writer.write(frame(0x2, b"\x01" * 1024))
+    writer.write(frame(0x1, b'{"type": "revoked"}'))
+    writer.write(frame(0x8, struct.pack("!H", 4401) + b"Device removed"))
+    await writer.drain()
+    await asyncio.sleep(0.05)
+    writer.close()
+
+
+async def flood_into_a_closing_service() -> list[dict]:
+    service = await asyncio.start_server(
+        closing_service_that_stops_reading, "127.0.0.1", 0
+    )
+    port = service.sockets[0].getsockname()[1]
+    try:
+        async with Edge(port) as edge:
+            inbox: asyncio.Queue = asyncio.Queue()
+            outbox: asyncio.Queue = asyncio.Queue(1)
+            received: list[dict] = []
+            scope = {
+                "type": "websocket",
+                "path": "/api/device/socket",
+                "query_string": b"",
+                "headers": [(b"host", f"127.0.0.1:{port}".encode())],
+                "subprotocols": [],
+                "state": dict(edge.state),
+            }
+
+            async def consume() -> None:
+                while True:
+                    message = await outbox.get()
+                    received.append(message)
+                    if message["type"] == "websocket.close":
+                        await inbox.put({"type": "websocket.disconnect", "code": 1006})
+                        return
+                    await asyncio.sleep(0.05)
+
+            await inbox.put({"type": "websocket.connect"})
+            for _ in range(200):
+                await inbox.put({"type": "websocket.receive", "bytes": bytes(65536)})
+            consumer = asyncio.create_task(consume())
+            await asyncio.wait_for(edge.app(scope, inbox.get, outbox.put), 15)
+            await asyncio.wait([consumer], timeout=2)
+            consumer.cancel()
+            return received
+    finally:
+        service.close()
+        await service.wait_closed()
+
+
 def plan(send: list[dict], code: int, reason: str) -> dict:
     return {"text": json.dumps({"send": send, "code": code, "reason": reason})}
 
@@ -297,6 +377,17 @@ class RelayTests(unittest.TestCase):
                 {"type": "websocket.close", "code": 4401, "reason": "Device removed"},
             )
 
+    def test_close_reaches_the_device_when_its_audio_backs_up_into_a_reset(self):
+        relay.install()
+        for _ in range(3):
+            received = asyncio.run(flood_into_a_closing_service())
+            texts = [m.get("text") for m in received if m["type"] == "websocket.send"]
+            self.assertIn('{"type": "revoked"}', texts)
+            self.assertEqual(
+                received[-1],
+                {"type": "websocket.close", "code": 4401, "reason": "Device removed"},
+            )
+
     def test_refused_upgrade_closes_before_accept_without_raising(self):
         relay.install()
         (outbox,) = self.relay((("/refuse", []), {}))
@@ -320,11 +411,18 @@ class RelayTests(unittest.TestCase):
         for code, expected in ((1005, 1000), (1006, 1000), (4000, 4000), (1001, 1001)):
             with self.subTest(code=code):
                 run = uuid.uuid4().hex
-                self.relay(
-                    (
-                        (f"/listen/{run}", [{"text": "hello"}, {"bytes": b"\x01\x02"}]),
-                        {"disconnect": code},
+                with self.assertNoLogs("slate.relay", "WARNING"):
+                    (outbox,) = self.relay(
+                        (
+                            (
+                                f"/listen/{run}",
+                                [{"text": "hello"}, {"bytes": b"\x01\x02"}],
+                            ),
+                            {"disconnect": code},
+                        )
                     )
+                self.assertEqual(
+                    [message["type"] for message in outbox], ["websocket.accept"]
                 )
                 deadline = time.monotonic() + 5
                 while heard.get(run, {}).get("code") is None:

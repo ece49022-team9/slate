@@ -11,6 +11,7 @@ DROPPED_HEADERS = frozenset({"sec-websocket-extensions"})
 UNSENDABLE_CODES = frozenset({1005, 1006, 1015})
 LOST_CODE = 1011
 LOST_REASON = "Service connection lost"
+CLOSE_GRACE_S = 5
 RELAY_PARAMETERS = ["session", "scope", "receive", "send"]
 
 
@@ -57,12 +58,17 @@ async def relay_websocket(
         return
     async with upstream:
         await send({"type": "websocket.accept", "subprotocol": upstream.protocol})
-        to_upstream = asyncio.create_task(client_to_upstream(upstream, receive))
-        to_client = asyncio.create_task(upstream_to_client(upstream, send))
+        client_gone = asyncio.Event()
+        to_upstream = asyncio.create_task(
+            client_to_upstream(upstream, receive, client_gone)
+        )
+        to_client = asyncio.create_task(upstream_to_client(upstream, send, client_gone))
         try:
             await asyncio.wait(
                 [to_upstream, to_client], return_when=asyncio.FIRST_COMPLETED
             )
+            if client_gone.is_set() and not to_upstream.done():
+                await asyncio.wait([to_upstream], timeout=CLOSE_GRACE_S)
         finally:
             for task in (to_upstream, to_client):
                 task.cancel()
@@ -77,11 +83,12 @@ async def relay_websocket(
 
 
 async def client_to_upstream(
-    upstream: aiohttp.ClientWebSocketResponse, receive
+    upstream: aiohttp.ClientWebSocketResponse, receive, client_gone: asyncio.Event
 ) -> None:
     while True:
         message = await receive()
         if message["type"] == "websocket.disconnect":
+            client_gone.set()
             await upstream.close(code=sendable(message.get("code")) or 1000)
             return
         if message["type"] != "websocket.receive":
@@ -93,13 +100,20 @@ async def client_to_upstream(
                 await upstream.send_str(message["text"])
             elif message.get("bytes") is not None:
                 await upstream.send_bytes(message["bytes"])
-        except aiohttp.ClientConnectionResetError:
+        except (aiohttp.ClientError, OSError):
             continue
 
 
-async def upstream_to_client(upstream: aiohttp.ClientWebSocketResponse, send) -> None:
+async def upstream_to_client(
+    upstream: aiohttp.ClientWebSocketResponse, send, client_gone: asyncio.Event
+) -> None:
     while True:
         message = await upstream.receive()
+        if client_gone.is_set() and message.type not in (
+            aiohttp.WSMsgType.TEXT,
+            aiohttp.WSMsgType.BINARY,
+        ):
+            return
         if message.type is aiohttp.WSMsgType.TEXT:
             await send({"type": "websocket.send", "text": message.data})
         elif message.type is aiohttp.WSMsgType.BINARY:
