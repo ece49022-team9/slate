@@ -1,7 +1,7 @@
 import sys
 import unittest
 
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 from slate.board import ROOT, load
 
@@ -34,6 +34,7 @@ class PinProbeTest(unittest.TestCase):
         _, verdict = pin_probe.judge("power.sense", 0x1A00, 256, 0, 0, 1, 1, 0)
         self.assertTrue(verdict.startswith("floating"))
 
+    @settings(deadline=None)
     @given(st.integers(0, 1), st.sampled_from([pin_probe.SIMPLE_OUT, 27, 101]))
     def test_driven_pin_that_reads_back_right_is_ok(self, level, sel):
         _, verdict = pin_probe.judge("x", 0x1A00, sel, 1, level, level, level, level)

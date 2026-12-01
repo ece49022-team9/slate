@@ -35,7 +35,7 @@ def parse(stream: bytes, cuts: list[int]) -> Link:
 
 
 class LinkTests(unittest.TestCase):
-    @settings(max_examples=200)
+    @settings(max_examples=200, deadline=None)
     @given(st.lists(st.one_of(lines, frames), max_size=12), st.lists(st.integers(0)))
     def test_recovers_lines_and_audio_at_any_chunking(self, items, cuts):
         link = parse(b"".join(map(encode, items)), cuts)

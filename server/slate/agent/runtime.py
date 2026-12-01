@@ -18,6 +18,7 @@ PROFILE = Path(os.environ.get("SLATE_HERMES_HOME", ROOT / ".local/hermes-home"))
 CONFIG = ROOT / "experiments/agent.toml"
 GUARD = ROOT / "hermes/slate-guard"
 MEMORY_PLUGIN = ROOT / "hermes/slate-memory"
+DELEGATION = ROOT / "hermes/slate-delegation"
 GUARD_HOOK_SECONDS = 600
 HERMES_APPROVAL_SECONDS = 30 * 86400
 BROWSER = ROOT / ".local/browser.json"
@@ -33,9 +34,15 @@ TOOLSETS = [
     "code_execution",
     "skills",
     "todo",
+    "delegation",
     "connections",
     "mcp-slate-device",
 ]
+SUBAGENTS = {
+    "max_concurrent_children": 4,
+    "max_spawn_depth": 1,
+    "subagent_auto_approve": False,
+}
 
 
 def settings() -> dict:
@@ -61,8 +68,10 @@ def configure_tools(config: dict) -> None:
     plugins = config.setdefault("plugins", {})
     plugins["hook_callback_timeout"] = GUARD_HOOK_SECONDS
     enabled = plugins.setdefault("enabled", [])
-    if "slate-guard" not in enabled:
-        enabled.append("slate-guard")
+    for plugin in ("slate-guard", "slate-delegation"):
+        if plugin not in enabled:
+            enabled.append(plugin)
+    config.setdefault("delegation", {}).update(SUBAGENTS)
     memory_cfg = config.setdefault("memory", {})
     memory_cfg["provider"] = "slate-memory"
     memory_cfg.setdefault("memory_enabled", True)
@@ -121,6 +130,11 @@ def install_memory_provider(profile: Path | None = None) -> None:
         shutil.copyfile(ROOT / "server/slate/memory" / name, target / name)
 
 
+def install_delegation() -> None:
+    target = PROFILE / "plugins/slate-delegation"
+    target.mkdir(parents=True, exist_ok=True)
+    for name in ("plugin.yaml", "__init__.py"):
+        shutil.copyfile(DELEGATION / name, target / name)
 def write_profile(key: str, host: str = "127.0.0.1") -> None:
     path = PROFILE / "config.yaml"
     config = json.loads(path.read_text()) if path.exists() else {}
@@ -141,6 +155,7 @@ def write_profile(key: str, host: str = "127.0.0.1") -> None:
     configure_tools(config)
     install_guard()
     install_memory_provider()
+    install_delegation()
     path.write_text(json.dumps(config, indent=2))
 
 

@@ -201,7 +201,7 @@ export function HomeStep({ title, intro, current, offline = false, saveLabel, on
         {onSkip && <button type="button" className="text" onClick={onSkip}>Skip for now</button>}
       </div>
       {offline && <p className="hint">Needs a connection</p>}
-      {error && <p className="error" role="alert">{error}</p>}
+      {error && !offline && <p className="error" role="alert">{error}</p>}
     </>
   )
 }

@@ -19,7 +19,7 @@ from pathlib import Path
 import httpx
 import modal
 
-from slate import serving
+from slate import relay, serving
 from slate.agent import runtime
 from slate.agent.agent import Agent
 from slate.board import ROOT
@@ -243,6 +243,7 @@ class Slate:
     @modal.enter()
     def start(self) -> None:
         logging.basicConfig(level=logging.INFO)
+        relay.install()
         runtime.PROFILE.mkdir(parents=True, exist_ok=True)
         restore()
         if not (runtime.PROFILE / "auth.json").exists():

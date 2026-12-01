@@ -25,7 +25,7 @@ export function SignIn({ error, offline, waiting, onSignedIn }: { error: string;
         onSignedIn()
         return
       }
-      setLocalError(`That setup link didn’t work: ${(failure as Error).message}`)
+      setLocalError((failure as Error).message)
     } finally {
       setBusy(false)
     }

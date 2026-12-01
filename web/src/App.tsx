@@ -97,7 +97,7 @@ export default function App() {
 
   useEffect(() => {
     const signedOut = () => {
-      sessionGen.current += 1
+      if (!inviteFromHash()) sessionGen.current += 1
       writeCachedSignedIn(false)
       setSignedIn(false)
       setInvitePending(false)
@@ -111,7 +111,7 @@ export default function App() {
   const isDev = where.page === 'dev'
 
   useEffect(() => {
-    const changed = () => setWhere(routeFromLocation())
+    const changed = () => { setWhere(routeFromLocation()); setBootDevices(undefined) }
     window.addEventListener('hashchange', changed)
     window.addEventListener('popstate', changed)
     return () => {
