@@ -21,6 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from slate.access.devices import OWNER_COOKIE, DeviceError, Devices
 from slate.access.eduroam import EduroamError
+from slate.home import Place, PlaceError, Spot
 
 logger = logging.getLogger("slate.access.api")
 router = APIRouter(tags=["devices"])
@@ -97,6 +98,32 @@ def session_of(request: Request, device_id: str):
     ):
         return session
     return None
+
+
+async def save_home(state, device_id: str | None, place: Place) -> dict:
+    if device_id is None:
+        device = await state.devices.set_bench_home(place)
+    else:
+        device = await state.devices.set_home(device_id, place)
+    session = state.voice.current
+    online = (
+        session is not None
+        and not session.closed
+        and getattr(session, "device_id", None) == device_id
+    )
+    if online:
+        try:
+            await session.send_time_zone()
+        except Exception:
+            logger.exception("slate.access: could not send %s its new time", device_id)
+    events = getattr(state, "events", None)
+    if events is not None:
+        events.publish({"type": "devices"})
+    return {**device, "online": online}
+
+
+def place_failed(error: PlaceError) -> HTTPException:
+    return HTTPException(error.status, str(error))
 
 
 @router.post("/owner/invites")
@@ -416,6 +443,52 @@ async def forget(device_id: str, request: Request, registry: Registry) -> Respon
         await session.close()
     publish_event(request, {"type": "devices"})
     return Response(status_code=204)
+
+
+@router.put("/devices/{device_id}/home", dependencies=[Owner])
+async def set_home(
+    device_id: str, body: Spot, request: Request, registry: Registry
+) -> dict:
+    if await registry.device(device_id) is None:
+        raise HTTPException(404, "No such Slate")
+    try:
+        place = body.place()
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    return await save_home(request.app.state, device_id, place)
+
+
+@router.get("/bench/home", dependencies=[Owner])
+async def bench_home(registry: Registry) -> dict:
+    found = await registry.bench_home()
+    return {"home": found.model_dump() if found else None}
+
+
+@router.put("/bench/home", dependencies=[Owner])
+async def set_bench_home(body: Spot, request: Request) -> dict:
+    try:
+        place = body.place()
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    return await save_home(request.app.state, None, place)
+
+
+@router.get("/places", dependencies=[Owner])
+async def search_places(request: Request, q: str = "") -> dict:
+    try:
+        found = await request.app.state.places.search(q)
+    except PlaceError as error:
+        raise place_failed(error) from error
+    return {"places": [place.model_dump() for place in found]}
+
+
+@router.get("/places/near", dependencies=[Owner])
+async def place_near(request: Request, latitude: float, longitude: float) -> dict:
+    try:
+        found = await request.app.state.places.near(latitude, longitude)
+    except PlaceError as error:
+        raise place_failed(error) from error
+    return found.model_dump()
 
 
 @router.post("/devices/{device_id}/setup", status_code=202, dependencies=[Owner])

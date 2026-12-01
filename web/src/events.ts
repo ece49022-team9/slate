@@ -17,7 +17,7 @@ export type EventEnvironment = {
   setTimer(run: () => void, ms: number): unknown
   clearTimer(timer: unknown): void
   random(): number
-  listen(target: 'document' | 'window', name: string, handler: () => void): void
+  listen(target: 'document' | 'window', name: string, handler: (event?: Event) => void): void
 }
 
 export const RETRY_FIRST_MS = 1000
@@ -92,6 +92,7 @@ export class EventStream {
     }
     socket.onclose = () => {
       if (socket !== this.socket) return
+      console.warn('slate.events: socket closed by the server or proxy; reopening once the service answers again')
       this.drop()
       this.retryLater()
     }
@@ -152,6 +153,9 @@ export class EventStream {
       else this.close()
     })
     this.environment.listen('window', 'online', () => this.open())
+    this.environment.listen('window', 'slate-network', event => {
+      if ((event as CustomEvent<boolean> | undefined)?.detail) this.open()
+    })
     this.environment.listen('window', 'offline', () => this.close())
     this.environment.listen('window', 'slate-signed-out', () => this.close())
   }

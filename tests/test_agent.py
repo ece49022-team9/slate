@@ -115,7 +115,7 @@ class AgentContractTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(admitted[0]["instructions"].endswith("scope=current"))
         await agent.run("Another turn")
         self.assertTrue(admitted[1]["instructions"].startswith(agent.instructions))
-        self.assertIn("Current date and time: ", admitted[1]["instructions"])
+        self.assertIn("Current local date and time: ", admitted[1]["instructions"])
         self.assertNotIn("scope=current", admitted[1]["instructions"])
         self.assertNotIn("scope=current", repr(agent.timings))
 
