@@ -20,21 +20,27 @@ def words(text: str) -> list[str]:
     return re.findall(r"[a-z0-9]+", text.lower())
 
 
+def blob(arguments: list[str]) -> None:
+    for attempt in range(3):
+        result = subprocess.run(
+            ["blob", "media", *arguments], capture_output=True, text=True
+        )
+        if result.returncode == 0:
+            return
+        why = result.stderr.strip()
+        print(f"slate.turn_clips: {arguments[0]} failed, try {attempt + 1}: {why}")
+    raise SystemExit(
+        f"slate.turn_clips: blob media {arguments[0]} kept failing for {arguments[1]}"
+    )
+
+
 def make(out: Path, voice: str, kind: str, text: str) -> dict:
     audio = out / f"{kind}-{voice.lower()}.mp3"
     script = out / f"{kind}-{voice.lower()}.json"
     if not audio.exists():
-        subprocess.run(
-            ["blob", "media", "speech", text, "--output", str(audio), "--voice", voice],
-            check=True,
-            capture_output=True,
-        )
+        blob(["speech", text, "--output", str(audio), "--voice", voice])
     if not script.exists():
-        subprocess.run(
-            ["blob", "media", "transcript", str(audio), "--output", str(script)],
-            check=True,
-            capture_output=True,
-        )
+        blob(["transcript", str(audio), "--output", str(script)])
     heard = json.loads(script.read_text())
     said = [w for w in heard.get("words", []) if words(w.get("text", ""))]
     expected = words(text)
