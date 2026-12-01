@@ -1702,9 +1702,22 @@ static void forget_network(const char* text) {
   ble_setup_status(reply.c_str());
 }
 
+static bool erase_driver_credentials() {
+  nvs_iterator_t entry = nullptr;
+  esp_err_t result = nvs_entry_find(NVS_DEFAULT_PART_NAME, "nvs.net80211", NVS_TYPE_ANY, &entry);
+  nvs_release_iterator(entry);
+  if (result == ESP_ERR_NVS_NOT_FOUND) return true;
+  if (result == ESP_OK) {
+    Preferences driver;
+    if (driver.begin("nvs.net80211", false) && driver.clear()) return true;
+  }
+  console_line("slate.net: could not erase saved Wi-Fi driver configuration");
+  return false;
+}
+
 static void erase_everything() {
   if (!preferences_open) preferences_open = preferences.begin("slate-cloud", false);
-  if (!preferences_open || !preferences.clear()) {
+  if (!preferences_open || !erase_driver_credentials() || !preferences.clear()) {
     console_line("slate.net: erase failed");
     ble_setup_status("error storage");
     return;
@@ -1880,12 +1893,12 @@ static void cloud_task(void* starter) {
   portal_join_done = xSemaphoreCreateBinary();
   bool need_setup = !url.length() || !token.length();
   ble_setup_boot(need_setup);
-  if (need_setup && !RADIO_SIMULATED) start_portal();
   radio_notes = xQueueCreate(16, sizeof(RadioNote));
   configASSERT(radio_notes);
   ESP_ERROR_CHECK(esp_event_handler_register(ETH_EVENT, ESP_EVENT_ANY_ID, ethernet_event, nullptr));
   ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_ETH_GOT_IP, ethernet_event, nullptr));
   radio_listen(radio_event);
+  if (need_setup && !RADIO_SIMULATED) start_portal();
   socket.onEvent(socket_event);
   connect_network();
   xTaskNotifyGive(static_cast<TaskHandle_t>(starter));

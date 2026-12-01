@@ -34,6 +34,7 @@ static SetupSecurity security(wifi_auth_mode_t mode) {
 }
 
 void radio_listen(RadioListener callback) {
+  WiFi.persistent(false);
   listener = callback;
   WiFi.onEvent([](arduino_event_id_t event, arduino_event_info_t info) {
     if (!listener) return;
