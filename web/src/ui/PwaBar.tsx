@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { pwa, type PwaState } from '../pwa.ts'
 
-export function StatusBanners({ state, onRetry }: { state: PwaState; onRetry: () => void }) {
-  const offline = !state.online || !state.reachable
+export function StatusBanners({ state, onRetry, hideOffline = false }: { state: PwaState; onRetry: () => void; hideOffline?: boolean }) {
+  const offline = !hideOffline && (!state.online || !state.reachable)
   return (
     <>
       {offline && (

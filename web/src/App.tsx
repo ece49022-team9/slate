@@ -216,7 +216,10 @@ export default function App() {
         )}
       </header>
       {isDev ? (
-        <Suspense fallback={null}>{where.tool === 'bench' ? <Bench /> : <DevHub />}</Suspense>
+        <>
+          <StatusBanners state={pwaState} hideOffline onRetry={() => void checkSession()} />
+          <Suspense fallback={null}>{where.tool === 'bench' ? <Bench /> : <DevHub />}</Suspense>
+        </>
       ) : (
       <div className="column">
         <StatusBanners state={pwaState} onRetry={() => void checkSession()} />
