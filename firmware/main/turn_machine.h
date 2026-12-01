@@ -41,6 +41,15 @@ enum class TurnOrigin : uint8_t { NONE, WAKE, BUTTON, FOLLOW_UP };
 
 enum class EndHint : uint8_t { NONE, DONE, PENDING };
 
+constexpr bool MUTED_HOLD_OPENS_ONE_TURN = true;
+constexpr uint16_t BUTTON_DEBOUNCE_MS = 30;
+constexpr uint16_t BUTTON_HOLD_MS = 300;
+constexpr uint16_t BUTTON_DOUBLE_MS = 400;
+constexpr uint16_t APPROVE_HOLD_MS = 1000;
+constexpr uint16_t SETUP_HOLD_MS = 5000;
+constexpr uint16_t POWER_COUNTDOWN_MS = 4000;
+constexpr uint16_t POWER_OFF_HOLD_MS = 6000;
+
 enum TurnAction : uint16_t {
   ACT_NONE = 0,
   ACT_OPEN_TURN = 1 << 0,
@@ -81,11 +90,15 @@ struct TurnSettings {
   uint16_t error_ms;
   uint32_t thinking_ms;
   uint32_t speaking_quiet_ms;
+  uint32_t live_quiet_ms;
+  bool muted_hold_turn;
 };
 
-constexpr TurnSettings TURN_DEFAULTS = {20,    10.0f, 12.0f, -42.0f, -58.0f, -60.0f, 120, 40, 160,
-                                        300,   800,   2000,  5000,  30000,  60000, 1000, 5000,
-                                        8000,  300,   1500,  130000, 120000};
+constexpr TurnSettings TURN_DEFAULTS = {20,    10.0f, 12.0f, -42.0f, -58.0f,
+                                        -60.0f, 120,  40,   160,  300,
+                                        800,   2000,  5000, 30000, 60000,
+                                        APPROVE_HOLD_MS, 5000, 8000, 300, 1500,
+                                        130000, 120000, 60000, MUTED_HOLD_OPENS_ONE_TURN};
 
 struct TurnOutput {
   TurnState from;
@@ -159,7 +172,8 @@ class TurnMachine {
 
 class ButtonGesture {
  public:
-  ButtonGesture(uint16_t debounce_ms = 30, uint16_t hold_ms = 300, uint16_t double_ms = 400);
+  ButtonGesture(uint16_t debounce_ms = BUTTON_DEBOUNCE_MS, uint16_t hold_ms = BUTTON_HOLD_MS,
+                uint16_t double_ms = BUTTON_DOUBLE_MS);
   bool step(bool pressed, uint32_t now_ms, TurnEvent& event);
   bool down() const { return stable_; }
   uint32_t held_ms(uint32_t now_ms) const;

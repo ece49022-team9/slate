@@ -97,6 +97,8 @@ class Settings:
     error_ms: int = 1500
     thinking_ms: int = 130000
     speaking_quiet_ms: int = 120000
+    live_quiet_ms: int = 60000
+    muted_hold_turn: bool = True
 
 
 @dataclass(frozen=True)
@@ -263,6 +265,8 @@ class Machine:
             return self.stay()
         if event == Event.HOLD:
             out = self.stay()
+            if st == State.MUTED and not self.settings.muted_hold_turn:
+                return self.stay(Action.HINT)
             if st in (State.IDLE, State.ERROR, State.MUTED, State.THINKING):
                 out = self.open_turn(Origin.BUTTON, Action.NONE, now)
             elif st == State.FOLLOW_UP:
@@ -365,6 +369,7 @@ class Machine:
         if event == Event.LIVE_STARTED:
             if self.muted or not self.online or st == State.LIVE:
                 return self.stay()
+            self.quiet = 0
             extra = Action.STOP_SPEECH if st == State.SPEAKING else Action.NONE
             return self.go(State.LIVE, extra, now)
         if event == Event.LIVE_ENDED:
@@ -402,6 +407,15 @@ class Machine:
                 self.track_floor(level)
             if self.heard and self.quiet >= self.silence_needed():
                 return self.go(State.THINKING, Action.END_TURN, now)
+            return self.stay()
+        if self.state == State.LIVE:
+            if level >= self.threshold(s.margin_db):
+                self.quiet = 0
+            else:
+                self.quiet += s.frame_ms
+                self.track_floor(level)
+            if self.quiet >= s.live_quiet_ms:
+                return self.rest(Action.HANG_UP, now)
             return self.stay()
         if self.state == State.FOLLOW_UP:
             if i32(now - self.entered) < s.guard_ms:

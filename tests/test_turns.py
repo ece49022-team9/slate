@@ -8,7 +8,16 @@ from pathlib import Path
 
 from hypothesis import given, settings
 from hypothesis import strategies as st
-from slate.turns import RESTING, Action, Event, Gesture, Machine, Origin, State
+from slate.turns import (
+    RESTING,
+    Action,
+    Event,
+    Gesture,
+    Machine,
+    Origin,
+    Settings,
+    State,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEECH = -30.0
@@ -522,6 +531,52 @@ class Scenarios(unittest.TestCase):
         machine.event(Event.REPLY_AUDIO, now)
         out = machine.event(Event.REPLY_DONE, now + 1000)
         self.assertEqual(out.after, State.MUTED)
+
+    def test_requirement_6_physical_mute_unmute_and_stop(self):
+        machine, now = answered()
+        machine.event(Event.WAKE, now)
+        now = speak(machine, now, 600)
+        now = speak(machine, now, 800, ROOM)
+        machine.event(Event.REPLY_AUDIO, now)
+        stop = machine.event(Event.PRESS, now + 100)
+        self.assertIn(Action.STOP_SPEECH, stop.actions)
+        mute = machine.event(Event.DOUBLE, now + 300)
+        self.assertEqual((mute.after, machine.muted), (State.MUTED, True))
+        self.assertFalse(machine.wake_armed)
+        unmute = machine.event(Event.DOUBLE, now + 2000)
+        self.assertEqual((unmute.after, machine.muted), (State.IDLE, False))
+
+    def test_nothing_remote_opens_the_mic_while_muted(self):
+        remote = [
+            event
+            for event in Event
+            if event not in (Event.PRESS, Event.HOLD, Event.RELEASE, Event.DOUBLE)
+        ]
+        for event in remote:
+            machine = Machine()
+            machine.event(Event.DOUBLE, 0)
+            for when in range(1, 40):
+                machine.event(event, when * 100)
+                machine.audio(SPEECH, when * 100 + 20)
+                machine.tick(when * 100 + 40)
+                self.assertFalse(machine.uploading, event)
+
+    def test_muted_hold_can_be_switched_to_never_open_the_mic(self):
+        machine = Machine(Settings(muted_hold_turn=False))
+        machine.event(Event.DOUBLE, 0)
+        out = machine.event(Event.HOLD, 100)
+        self.assertEqual(out.after, State.MUTED)
+        self.assertEqual(out.actions, Action.HINT)
+        self.assertFalse(machine.uploading)
+
+    def test_quiet_live_call_hangs_up_by_itself(self):
+        machine = Machine()
+        machine.event(Event.LIVE_STARTED, 0)
+        now = speak(machine, 0, 59_980, ROOM)
+        self.assertEqual(machine.state, State.LIVE)
+        out = machine.audio(ROOM, now + FRAME)
+        self.assertEqual(out.after, State.IDLE)
+        self.assertIn(Action.HANG_UP, out.actions)
 
     def test_announcement_gets_no_follow_up(self):
         machine = Machine()

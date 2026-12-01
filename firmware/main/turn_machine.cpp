@@ -202,6 +202,7 @@ TurnOutput TurnMachine::event(TurnEvent event, uint32_t now_ms) {
 
     case TurnEvent::HOLD: {
       TurnOutput out = stay();
+      if (state_ == TurnState::MUTED && !settings_.muted_hold_turn) return stay(ACT_HINT);
       switch (state_) {
         case TurnState::IDLE:
         case TurnState::ERROR:
@@ -326,6 +327,7 @@ TurnOutput TurnMachine::event(TurnEvent event, uint32_t now_ms) {
 
     case TurnEvent::LIVE_STARTED:
       if (muted_ || !online_ || state_ == TurnState::LIVE) return stay();
+      quiet_ms_ = 0;
       return go(TurnState::LIVE, state_ == TurnState::SPEAKING ? ACT_STOP_SPEECH : ACT_NONE, now_ms);
 
     case TurnEvent::LIVE_ENDED:
@@ -367,6 +369,16 @@ TurnOutput TurnMachine::audio(float level_db, uint32_t now_ms) {
     if (heard_ && quiet_ms_ >= silence_needed_ms()) {
       return go(TurnState::THINKING, ACT_END_TURN, now_ms);
     }
+    return stay();
+  }
+  if (state_ == TurnState::LIVE) {
+    if (level_db >= threshold(settings_.margin_db)) {
+      quiet_ms_ = 0;
+    } else {
+      quiet_ms_ += settings_.frame_ms;
+      track_floor(level_db);
+    }
+    if (quiet_ms_ >= settings_.live_quiet_ms) return rest(ACT_HANG_UP, now_ms);
     return stay();
   }
   if (state_ == TurnState::FOLLOW_UP) {
