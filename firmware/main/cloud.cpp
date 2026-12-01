@@ -5,6 +5,7 @@
 #include <WebSocketsClient.h>
 #include <WiFi.h>
 #include <algorithm>
+#include <climits>
 #include <atomic>
 #include <time.h>
 #include "console.h"
@@ -104,6 +105,10 @@ static constexpr unsigned long EAP_JOIN_MS = 30000;
 static std::atomic<uint32_t> wifi_heard_at{0};
 static constexpr unsigned long REJOIN_FIRST_MS = 15000;
 static constexpr unsigned long EAP_REJOIN_FIRST_MS = 3000;
+static constexpr unsigned long RESTART_FIRST_MS = 30000;
+static constexpr unsigned long RESTART_LONGEST_MS = 240000;
+static unsigned long restart_wait = RESTART_FIRST_MS;
+static unsigned long wifi_begun_at;
 static constexpr unsigned long REJOIN_LONGEST_MS = 30000;
 static unsigned long rejoin_wait = REJOIN_FIRST_MS;
 #ifdef SLATE_MULTI_WIFI
@@ -863,7 +868,20 @@ static esp_err_t sign_in_enterprise() {
   return result;
 }
 
+static String driver_ssid() {
+  wifi_config_t config;
+  if (esp_wifi_get_config(WIFI_IF_STA, &config) != ESP_OK) return "";
+  const char* name = reinterpret_cast<const char*>(config.sta.ssid);
+  return String(name, strnlen(name, sizeof(config.sta.ssid)));
+}
+
+static void report_begin(wl_status_t status) {
+  if (status != WL_CONNECT_FAILED) return;
+  console_printf("slate.net: Wi-Fi did not take %s; restarting Wi-Fi later\n", wifi.ssid.c_str());
+}
+
 static void begin_wifi() {
+  wifi_begun_at = millis();
   if (eap_enabled) {
     esp_err_t result = esp_wifi_sta_enterprise_disable();
     if (result != ESP_OK) {
@@ -873,7 +891,7 @@ static void begin_wifi() {
   }
   WiFi.setAutoReconnect(!wifi.enterprise());
   if (!wifi.enterprise()) {
-    WiFi.begin(wifi.ssid.c_str(), wifi.password.c_str());
+    report_begin(WiFi.begin(wifi.ssid.c_str(), wifi.password.c_str()));
     return;
   }
   if (wifi.ca_key.length() && !wifi.ca.length()) {
@@ -895,7 +913,7 @@ static void begin_wifi() {
                   wifi.ssid.c_str());
   }
   eap_rejected.store(false);
-  WiFi.begin(wifi.ssid.c_str(), nullptr, 0, nullptr, false);
+  report_begin(WiFi.begin(wifi.ssid.c_str(), nullptr, 0, nullptr, false));
   wifi_config_t config;
   result = esp_wifi_get_config(WIFI_IF_STA, &config);
   if (result == ESP_OK) {
@@ -1337,6 +1355,10 @@ static void cloud_task(void* starter) {
     if (preferences_open) {
       mode = read_preference("mode");
       load_wifi();
+      if (mode == "wifi" && wifi.ssid.length()) {
+        console_printf("slate.net: saved network %s, %u bytes, %s\n", wifi.ssid.c_str(),
+                       wifi.ssid.length(), wifi.enterprise() ? "enterprise" : "personal");
+      }
       url = read_preference("url");
       token = read_preference("token");
 #ifdef SLATE_MULTI_WIFI
@@ -1387,6 +1409,7 @@ static void cloud_task(void* starter) {
       retry_ms = 1000;
       socket.setReconnectInterval(retry_ms);
       rejoin_wait = wifi.enterprise() ? EAP_REJOIN_FIRST_MS : REJOIN_FIRST_MS;
+      restart_wait = RESTART_FIRST_MS;
       rejected_wait = 0;
 #ifdef SLATE_MULTI_WIFI
       last_rejoin = -1;
@@ -1417,17 +1440,35 @@ static void cloud_task(void* starter) {
       wifi = saved_wifi;
       connect_network();
     } else if (!up && mode == "wifi" && wifi.ssid.length() &&
-               (join_deadline ? wifi.enterprise() : !ble_setup_active()) &&
-               millis() - wifi_heard_at.load() >= std::max(rejoin_wait, rejected_wait)) {
-      wifi_heard_at.store(millis());
-      console_printf("slate.net: rejoining %s after %lu s quiet\n", wifi.ssid.c_str(), rejoin_wait / 1000);
+               (join_deadline ? wifi.enterprise() : !ble_setup_active())) {
+      unsigned long now = millis();
+      unsigned long quiet_wait = std::max(rejoin_wait, rejected_wait);
+      bool quiet = now - wifi_heard_at.load() >= quiet_wait;
+      String driver = quiet || now - wifi_begun_at >= restart_wait ? driver_ssid() : wifi.ssid;
+      WifiRetry retry = wifi_retry({now - wifi_heard_at.load(), now - wifi_begun_at, quiet_wait,
+                                    join_deadline ? ULONG_MAX : std::max(restart_wait, rejected_wait),
+                                    driver == wifi.ssid});
+      if (retry == WifiRetry::reconnect) {
+        wifi_heard_at.store(now);
+        console_printf("slate.net: rejoining %s after %lu s quiet\n", wifi.ssid.c_str(), rejoin_wait / 1000);
 #ifdef SLATE_MULTI_WIFI
-      if (join_deadline) WiFi.reconnect();
-      else rejoin_wifi();
+        if (join_deadline) WiFi.reconnect();
+        else rejoin_wifi();
 #else
-      WiFi.reconnect();
+        WiFi.reconnect();
 #endif
-      rejoin_wait = std::min(rejoin_wait * 2, REJOIN_LONGEST_MS);
+        rejoin_wait = std::min(rejoin_wait * 2, REJOIN_LONGEST_MS);
+      } else if (retry == WifiRetry::restart) {
+        if (driver != wifi.ssid) {
+          console_printf("slate.net: Wi-Fi was set to \"%s\", not the saved %s; restarting Wi-Fi\n",
+                         driver.c_str(), wifi.ssid.c_str());
+        } else {
+          console_printf("slate.net: no network for %lu s; restarting Wi-Fi for %s\n",
+                         (now - wifi_begun_at) / 1000, wifi.ssid.c_str());
+        }
+        restart_wait = std::min(restart_wait * 2, RESTART_LONGEST_MS);
+        connect_network();
+      }
     }
 #ifdef SLATE_MULTI_WIFI
     if (connected && !use_ethernet.load() && mode == "wifi" && wifi.ssid.length() && wifi != known[0]) {
