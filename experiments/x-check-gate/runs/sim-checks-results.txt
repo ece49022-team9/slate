@@ -19,3 +19,5 @@ round=2 ble_setup exit=0 seconds=18
 round=2 onboarding exit=0 seconds=736
 round=2 portal exit=0 seconds=30
 round=1 sim-tft-check exit=0 seconds=636
+round=2 sim-tft-check exit=0 seconds=486
+ALLDONE

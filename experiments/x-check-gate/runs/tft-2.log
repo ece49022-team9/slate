@@ -446,3 +446,105 @@ slate.screenshot: ok: designed screen 03-listening: dump is 240x320
 slate.screenshot: ok: designed screen 03-listening: dump equals the simulated panel memory pixel for pixel at 36.300 s emulated; frame 1146 runs 19936 bytes, 38.0 ms emulated from request to last byte, device copy 464 us, encode 4690 us, write 2.3 ms
 slate.screenshot: ok: designed screen 03-listening: the device logged its send time
 slate.screenshot: ok: designed screen 03-listening: the color bar flag is clear
+slate.screenshot: ok: designed screen 04-mic-off: dump is 240x320
+slate.screenshot: ok: designed screen 04-mic-off: dump equals the simulated panel memory pixel for pixel at 36.842 s emulated; frame 1163 runs 13170 bytes, 37.0 ms emulated from request to last byte, device copy 462 us, encode 4194 us, write 1.5 ms
+slate.screenshot: ok: designed screen 04-mic-off: the device logged its send time
+slate.screenshot: ok: designed screen 04-mic-off: the color bar flag is clear
+slate.screenshot: ok: designed screen 05-thinking: dump is 240x320
+slate.screenshot: ok: designed screen 05-thinking: dump equals the simulated panel memory pixel for pixel at 37.389 s emulated; frame 1181 runs 17078 bytes, 42.0 ms emulated from request to last byte, device copy 468 us, encode 4753 us, write 2.0 ms
+slate.screenshot: ok: designed screen 05-thinking: the device logged its send time
+slate.screenshot: ok: designed screen 05-thinking: the color bar flag is clear
+slate.screenshot: ok: designed screen 06-speaking: dump is 240x320
+slate.screenshot: ok: designed screen 06-speaking: dump equals the simulated panel memory pixel for pixel at 37.956 s emulated; frame 1200 runs 18942 bytes, 45.0 ms emulated from request to last byte, device copy 463 us, encode 4703 us, write 2.3 ms
+slate.screenshot: ok: designed screen 06-speaking: the device logged its send time
+slate.screenshot: ok: designed screen 06-speaking: the color bar flag is clear
+slate.screenshot: ok: designed screen 07-note: dump is 240x320
+slate.screenshot: ok: designed screen 07-note: dump equals the simulated panel memory pixel for pixel at 38.495 s emulated; frame 1217 runs 21572 bytes, 20.0 ms emulated from request to last byte, device copy 464 us, encode 4766 us, write 2.6 ms
+slate.screenshot: ok: designed screen 07-note: the device logged its send time
+slate.screenshot: ok: designed screen 07-note: the color bar flag is clear
+slate.screenshot: ok: designed screen 08-card-weather: dump is 240x320
+slate.screenshot: ok: designed screen 08-card-weather: dump equals the simulated panel memory pixel for pixel at 39.032 s emulated; frame 1234 runs 23242 bytes, 29.0 ms emulated from request to last byte, device copy 463 us, encode 4915 us, write 2.8 ms
+slate.screenshot: ok: designed screen 08-card-weather: the device logged its send time
+slate.screenshot: ok: designed screen 08-card-weather: the color bar flag is clear
+slate.screenshot: ok: designed screen 09-card-timer: dump is 240x320
+slate.screenshot: ok: designed screen 09-card-timer: dump equals the simulated panel memory pixel for pixel at 39.584 s emulated; frame 1251 runs 18938 bytes, 38.0 ms emulated from request to last byte, device copy 529 us, encode 4520 us, write 2.5 ms
+slate.screenshot: ok: designed screen 09-card-timer: the device logged its send time
+slate.screenshot: ok: designed screen 09-card-timer: the color bar flag is clear
+slate.screenshot: ok: designed screen 10-card-list: dump is 240x320
+slate.screenshot: ok: designed screen 10-card-list: dump equals the simulated panel memory pixel for pixel at 40.128 s emulated; frame 1268 runs 27044 bytes, 38.0 ms emulated from request to last byte, device copy 527 us, encode 5446 us, write 3.1 ms
+slate.screenshot: ok: designed screen 10-card-list: the device logged its send time
+slate.screenshot: ok: designed screen 10-card-list: the color bar flag is clear
+slate.screenshot: ok: designed screen 11-card-answer: dump is 240x320
+slate.screenshot: ok: designed screen 11-card-answer: dump equals the simulated panel memory pixel for pixel at 40.661 s emulated; frame 1285 runs 25696 bytes, 26.0 ms emulated from request to last byte, device copy 463 us, encode 5330 us, write 3.0 ms
+slate.screenshot: ok: designed screen 11-card-answer: the device logged its send time
+slate.screenshot: ok: designed screen 11-card-answer: the color bar flag is clear
+slate.screenshot: ok: designed screen 12-confirm: dump is 240x320
+slate.screenshot: ok: designed screen 12-confirm: dump equals the simulated panel memory pixel for pixel at 41.222 s emulated; frame 1302 runs 26302 bytes, 35.0 ms emulated from request to last byte, device copy 462 us, encode 5089 us, write 3.2 ms
+slate.screenshot: ok: designed screen 12-confirm: the device logged its send time
+slate.screenshot: ok: designed screen 12-confirm: the color bar flag is clear
+slate.screenshot: ok: designed screen 13-background: dump is 240x320
+slate.screenshot: ok: designed screen 13-background: dump equals the simulated panel memory pixel for pixel at 41.783 s emulated; frame 1319 runs 25134 bytes, 48.0 ms emulated from request to last byte, device copy 570 us, encode 5009 us, write 3.4 ms
+slate.screenshot: ok: designed screen 13-background: the device logged its send time
+slate.screenshot: ok: designed screen 13-background: the color bar flag is clear
+slate.screenshot: ok: designed screen 14-completed: dump is 240x320
+slate.screenshot: ok: designed screen 14-completed: dump equals the simulated panel memory pixel for pixel at 42.353 s emulated; frame 1337 runs 23388 bytes, 54.0 ms emulated from request to last byte, device copy 464 us, encode 4886 us, write 2.8 ms
+slate.screenshot: ok: designed screen 14-completed: the device logged its send time
+slate.screenshot: ok: designed screen 14-completed: the color bar flag is clear
+slate.screenshot: ok: designed screen 15-unsuccessful: dump is 240x320
+slate.screenshot: ok: designed screen 15-unsuccessful: dump equals the simulated panel memory pixel for pixel at 42.885 s emulated; frame 1354 runs 22552 bytes, 21.0 ms emulated from request to last byte, device copy 463 us, encode 5024 us, write 2.7 ms
+slate.screenshot: ok: designed screen 15-unsuccessful: the device logged its send time
+slate.screenshot: ok: designed screen 15-unsuccessful: the color bar flag is clear
+slate.screenshot: ok: designed screen 16-unable: dump is 240x320
+slate.screenshot: ok: designed screen 16-unable: dump equals the simulated panel memory pixel for pixel at 43.448 s emulated; frame 1372 runs 25022 bytes, 37.0 ms emulated from request to last byte, device copy 461 us, encode 5319 us, write 3.0 ms
+slate.screenshot: ok: designed screen 16-unable: the device logged its send time
+slate.screenshot: ok: designed screen 16-unable: the color bar flag is clear
+slate.screenshot: ok: designed screen 17-interrupted: dump is 240x320
+slate.screenshot: ok: designed screen 17-interrupted: dump equals the simulated panel memory pixel for pixel at 44.019 s emulated; frame 1390 runs 28558 bytes, 48.0 ms emulated from request to last byte, device copy 528 us, encode 5464 us, write 3.7 ms
+slate.screenshot: ok: designed screen 17-interrupted: the device logged its send time
+slate.screenshot: ok: designed screen 17-interrupted: the color bar flag is clear
+slate.screenshot: ok: designed screen 18-offline: dump is 240x320
+slate.screenshot: ok: designed screen 18-offline: dump equals the simulated panel memory pixel for pixel at 44.586 s emulated; frame 1408 runs 15802 bytes, 50.0 ms emulated from request to last byte, device copy 462 us, encode 4442 us, write 1.9 ms
+slate.screenshot: ok: designed screen 18-offline: the device logged its send time
+slate.screenshot: ok: designed screen 18-offline: the color bar flag is clear
+slate.screenshot: ok: designed screen 19-offline-strip: dump is 240x320
+slate.screenshot: ok: designed screen 19-offline-strip: dump equals the simulated panel memory pixel for pixel at 45.141 s emulated; frame 1425 runs 22096 bytes, 40.0 ms emulated from request to last byte, device copy 462 us, encode 4913 us, write 2.6 ms
+slate.screenshot: ok: designed screen 19-offline-strip: the device logged its send time
+slate.screenshot: ok: designed screen 19-offline-strip: the color bar flag is clear
+slate.screenshot: ok: designed screen 20-cloud-down: dump is 240x320
+slate.screenshot: ok: designed screen 20-cloud-down: dump equals the simulated panel memory pixel for pixel at 45.701 s emulated; frame 1443 runs 15730 bytes, 35.0 ms emulated from request to last byte, device copy 464 us, encode 4419 us, write 2.2 ms
+slate.screenshot: ok: designed screen 20-cloud-down: the device logged its send time
+slate.screenshot: ok: designed screen 20-cloud-down: the color bar flag is clear
+slate.screenshot: ok: designed screen 25-error: dump is 240x320
+slate.screenshot: ok: designed screen 25-error: dump equals the simulated panel memory pixel for pixel at 46.241 s emulated; frame 1461 runs 14704 bytes, 32.0 ms emulated from request to last byte, device copy 461 us, encode 4308 us, write 1.7 ms
+slate.screenshot: ok: designed screen 25-error: the device logged its send time
+slate.screenshot: ok: designed screen 25-error: the color bar flag is clear
+slate.screenshot: ok: designed screen 26-completed-default: dump is 240x320
+slate.screenshot: ok: designed screen 26-completed-default: dump equals the simulated panel memory pixel for pixel at 46.807 s emulated; frame 1479 runs 14242 bytes, 55.0 ms emulated from request to last byte, device copy 463 us, encode 4507 us, write 1.7 ms
+slate.screenshot: ok: designed screen 26-completed-default: the device logged its send time
+slate.screenshot: ok: designed screen 26-completed-default: the color bar flag is clear
+slate.screenshot: ok: designed screen 27-listening-empty: dump is 240x320
+slate.screenshot: ok: designed screen 27-listening-empty: dump equals the simulated panel memory pixel for pixel at 47.344 s emulated; frame 1496 runs 16310 bytes, 32.0 ms emulated from request to last byte, device copy 461 us, encode 4398 us, write 2.1 ms
+slate.screenshot: ok: designed screen 27-listening-empty: the device logged its send time
+slate.screenshot: ok: designed screen 27-listening-empty: the color bar flag is clear
+slate.screenshot: ok: designed screen 21-approval: dump is 240x320
+slate.screenshot: ok: designed screen 21-approval: dump equals the simulated panel memory pixel for pixel at 47.887 s emulated; frame 1513 runs 22664 bytes, 30.0 ms emulated from request to last byte, device copy 463 us, encode 5089 us, write 2.7 ms
+slate.screenshot: ok: designed screen 21-approval: the device logged its send time
+slate.screenshot: ok: designed screen 21-approval: the color bar flag is clear
+slate.screenshot: ok: designed screen 22-pairing: dump is 240x320
+slate.screenshot: ok: designed screen 22-pairing: dump equals the simulated panel memory pixel for pixel at 48.455 s emulated; frame 1531 runs 23278 bytes, 57.0 ms emulated from request to last byte, device copy 463 us, encode 4946 us, write 2.8 ms
+slate.screenshot: ok: designed screen 22-pairing: the device logged its send time
+slate.screenshot: ok: designed screen 22-pairing: the color bar flag is clear
+slate.screenshot: ok: designed screen 28-set-orb: dump is 240x320
+slate.screenshot: ok: designed screen 28-set-orb: dump equals the simulated panel memory pixel for pixel at 49.007 s emulated; frame 1548 runs 21504 bytes, 50.0 ms emulated from request to last byte, device copy 468 us, encode 5051 us, write 5.2 ms
+slate.screenshot: ok: designed screen 28-set-orb: the device logged its send time
+slate.screenshot: ok: designed screen 28-set-orb: the color bar flag is clear
+slate.screenshot: ok: designed screen 29-idle-no-status: dump is 240x320
+slate.screenshot: ok: designed screen 29-idle-no-status: dump equals the simulated panel memory pixel for pixel at 49.563 s emulated; frame 1567 runs 12382 bytes, 37.0 ms emulated from request to last byte, device copy 463 us, encode 4099 us, write 1.4 ms
+slate.screenshot: ok: designed screen 29-idle-no-status: the device logged its send time
+slate.screenshot: ok: designed screen 29-idle-no-status: the color bar flag is clear
+slate.screenshot: ok: designed screen 30-timer-pill-speaking: dump is 240x320
+slate.screenshot: ok: designed screen 30-timer-pill-speaking: dump equals the simulated panel memory pixel for pixel at 50.097 s emulated; frame 1584 runs 10856 bytes, 28.0 ms emulated from request to last byte, device copy 463 us, encode 4095 us, write 1.3 ms
+slate.screenshot: ok: designed screen 30-timer-pill-speaking: the device logged its send time
+slate.screenshot: ok: designed screen 30-timer-pill-speaking: the color bar flag is clear
+slate.screenshot: 28 designed screens dumped in 10856 to 28558 bytes, median 20720
+slate.screenshot: 0 failures; report in /Users/sudarshan/.blob/worktrees/slate-93950278/.local/screenshot-sim
