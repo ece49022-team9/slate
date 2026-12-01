@@ -835,7 +835,19 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
             self.assertLogs("slate.time_zone", "ERROR"),
         ):
             await board.send_time_zone()
-        self.assertEqual(board.socket.send_text.await_count, 2)
+        self.assertEqual(
+            json.loads(board.socket.send_text.await_args.args[0])["tz"],
+            "EST5EDT,M3.2.0,M11.1.0",
+        )
+        with (
+            patch.dict(
+                os.environ,
+                {"SLATE_TIME_ZONE": "UTC", "SLATE_TIME_ZONE_POSIX": "x" * 49},
+            ),
+            self.assertLogs("slate.time_zone", "ERROR"),
+        ):
+            await board.send_time_zone()
+        self.assertEqual(board.socket.send_text.await_count, 3)
 
     async def test_delivery_without_a_receipt_is_unconfirmed(self):
         session = self.session()

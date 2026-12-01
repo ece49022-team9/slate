@@ -24,7 +24,7 @@ from slate.home import (
 from slate.tasks.judge import RunTrace
 from slate.tasks.service import Scope, Tasks, when_text
 from slate.tasks.store import MemoryStore
-from slate.time_zone import device_time_zone
+from slate.time_zone import default_zone, device_time_zone
 from slate.voice.session import Hello, VoiceSession
 from test_access import BENCH, CHANGE, link, service, signed_in
 
@@ -253,6 +253,20 @@ class SituationTests(unittest.TestCase):
             self.assertNotIn("set_home_location", text)
             self.assertIn("delegate", text)
         self.assertIn("West Lafayette, Indiana", situation(LAFAYETTE, NOW, "live"))
+
+    def test_a_blank_or_wrong_default_zone_still_gives_every_turn_a_clock(self):
+        for configured in ("", "   ", "Nowhere/Zone", "../etc/passwd", "Mars"):
+            with patch.dict("os.environ", {"SLATE_TIME_ZONE": configured}):
+                for audience in ("turn", "task", "live"):
+                    text = situation(None, NOW, audience)
+                    self.assertIn("America/Indiana/Indianapolis", text, configured)
+                self.assertEqual(default_zone(), "America/Indiana/Indianapolis")
+                self.assertEqual(
+                    when_text(
+                        NOW.timestamp() + 3 * 3600, NOW.timestamp(), default_zone()
+                    ),
+                    "at 4:04 PM today",
+                )
 
     @settings(max_examples=200, deadline=None)
     @given(
