@@ -1,3 +1,4 @@
+#include "console.h"
 #include "power.h"
 #include <Arduino.h>
 #include <Wire.h>
@@ -52,7 +53,7 @@ static void read_battery() {
     status.battery_voltage = float(vcell) * 0.000078125f;
     status.last_success_ms = millis();
   }
-  Serial.printf("power: valid=%u battery=%.1f%% voltage=%.3fV last_ok_ms=%lu\n",
+  console_printf("power: valid=%u battery=%.1f%% voltage=%.3fV last_ok_ms=%lu\n",
                 status.battery_valid, status.battery_percent, status.battery_voltage,
                 static_cast<unsigned long>(status.last_success_ms));
 }
@@ -83,7 +84,7 @@ static void read_button(uint32_t now) {
   if (stable_pressed && raw_pressed && !approval_pending &&
       uint32_t(now - press_at) >= LONG_PRESS_MS) {
     shutdown_requested = true;
-    Serial.println("power: shutdown requested");
+    console_line("power: shutdown requested");
   }
 }
 
@@ -140,5 +141,5 @@ void power_finish_shutdown() {
   if (!POWER_ENABLED || !started || !shutdown_requested || latch_released) return;
   digitalWrite(POWER_HOLD, LOW);
   latch_released = true;
-  Serial.println("power: latch released; staying stopped if external power remains");
+  console_line("power: latch released; staying stopped if external power remains");
 }

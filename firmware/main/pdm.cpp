@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include <atomic>
 #include <math.h>
+#include "console.h"
 #include "driver/gpio.h"
 #include "driver/i2s_pdm.h"
 #include "esp_log.h"
@@ -49,7 +50,7 @@ static void check_levels(const int16_t* stereo, size_t frames) {
       char left[96], right[96];
       describe(left, sizeof(left), "left", levels[0]);
       describe(right, sizeof(right), "right", levels[1]);
-      Serial.printf("slate.mic.check: %s, %s\n", left, right);
+      console_printf("slate.mic.check: %s, %s\n", left, right);
     }
   }
 }
@@ -131,6 +132,6 @@ void pdm_start() {
     return;
   }
   ESP_LOGI("slate.pdm", "Capturing left/right PCM at %u Hz", MIC_SAMPLE_HZ);
-  Serial.printf("slate.pdm: I2S0 PDM capture on CLK=%d DATA=%d at %u Hz\n", MIC_CLK, MIC_DATA,
+  console_printf("slate.pdm: I2S0 PDM capture on CLK=%d DATA=%d at %u Hz\n", MIC_CLK, MIC_DATA,
                 MIC_SAMPLE_HZ);
 }

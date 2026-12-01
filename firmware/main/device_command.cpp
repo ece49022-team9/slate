@@ -4,6 +4,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#include "console.h"
 #include "device_command.h"
 #include "cloud.h"
 #include "display.h"
@@ -145,7 +146,7 @@ CommandError run(JsonDocument& receipt, const char* id, const char* operation,
 }
 
 void log_rejection(const char* id, CommandError error) {
-  Serial.printf("slate.device.rejected: %s %s\n", id, command_error_code(error));
+  console_printf("slate.device.rejected: %s %s\n", id, command_error_code(error));
 }
 }
 
@@ -180,7 +181,7 @@ void device_serial_command(char* line) {
   int consumed = 0;
   int fields = sscanf(line, "%33s %7s %128[^\n]%n", id, word, argument, &consumed);
   if (!lower_hex(id, 32)) {
-    Serial.println("slate.device.error: invalid request id");
+    console_line("slate.device.error: invalid request id");
     return;
   }
   JsonDocument arguments, receipt;
@@ -242,9 +243,20 @@ void device_print_receipt(const JsonDocument& sent) {
     receipt.remove("text");
   }
   receipt.remove("type");
-  Serial.printf("slate.device:%s ", receipt["request_id"] | "");
-  serializeJson(receipt, Serial);
-  Serial.println();
+  char head[96];
+  int prefix = snprintf(head, sizeof(head), "slate.device:%s ", receipt["request_id"] | "");
+  if (prefix < 0 || size_t(prefix) >= sizeof(head)) prefix = 0;
+  size_t body = measureJson(receipt);
+  char* line = static_cast<char*>(malloc(prefix + body + 3));
+  if (!line) {
+    console_line("slate.device.error: no memory for the receipt");
+    return;
+  }
+  memcpy(line, head, prefix);
+  serializeJson(receipt, line + prefix, body + 1);
+  memcpy(line + prefix + body, "\r\n", 2);
+  console_write(line, prefix + body + 2);
+  free(line);
 }
 
 namespace {

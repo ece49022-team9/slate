@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include <atomic>
 #include <cstring>
+#include "console.h"
 #include "sdkconfig.h"
 #ifndef SLATE_SPEAKER_TEST
 #include "esp32-hal-alloc-ble-mem.h"
@@ -30,7 +31,7 @@ extern "C" int __wrap_hal_uart_close(int port) {
   TaskHandle_t receiver = xTaskGetHandle("hci_uart_rx_tas");
   if (receiver) vTaskDelete(receiver);
   esp_err_t result = uart_driver_delete(static_cast<uart_port_t>(port));
-  if (result != ESP_OK) Serial.printf("slate.ble: hci uart close failed %d\n", result);
+  if (result != ESP_OK) console_printf("slate.ble: hci uart close failed %d\n", result);
   return result == ESP_OK ? 0 : -1;
 }
 #endif
@@ -60,7 +61,7 @@ static void release_controller() {
 #if CONFIG_BT_CONTROLLER_ENABLED
   esp_err_t result = esp_bt_controller_mem_release(ESP_BT_MODE_BTDM);
   if (result != ESP_OK) {
-    Serial.printf("slate.ble: memory release failed %s\n", esp_err_to_name(result));
+    console_printf("slate.ble: memory release failed %s\n", esp_err_to_name(result));
     return;
   }
   released = true;
@@ -131,13 +132,13 @@ static void advertise();
 static int gap_event(ble_gap_event* event, void*) {
   if (event->type == BLE_GAP_EVENT_CONNECT) {
     if (event->connect.status) {
-      Serial.printf("slate.ble: connection failed %d\n", event->connect.status);
+      console_printf("slate.ble: connection failed %d\n", event->connect.status);
       advertise();
     } else {
       connection = event->connect.conn_handle;
-      Serial.println("slate.ble: connected");
+      console_line("slate.ble: connected");
       int result = ble_gap_security_initiate(connection);
-      if (result && result != BLE_HS_EALREADY) Serial.printf("slate.ble: security start failed %d\n", result);
+      if (result && result != BLE_HS_EALREADY) console_printf("slate.ble: security start failed %d\n", result);
     }
   } else if (event->type == BLE_GAP_EVENT_DISCONNECT) {
     connection = BLE_HS_CONN_HANDLE_NONE;
@@ -147,7 +148,7 @@ static int gap_event(ble_gap_event* event, void*) {
 #else
     display_set_text("");
 #endif
-    Serial.println("slate.ble: disconnected");
+    console_line("slate.ble: disconnected");
     if (running.load()) advertise();
   } else if (event->type == BLE_GAP_EVENT_PASSKEY_ACTION) {
     if (event->passkey.params.action != BLE_SM_IOACT_DISP) return 0;
@@ -161,22 +162,22 @@ static int gap_event(ble_gap_event* event, void*) {
 #else
     display_set_text(text);
 #endif
-    Serial.printf("slate.ble: passkey %06lu\n", static_cast<unsigned long>(input.passkey));
+    console_printf("slate.ble: passkey %06lu\n", static_cast<unsigned long>(input.passkey));
     int result = ble_sm_inject_io(event->passkey.conn_handle, &input);
-    if (result) Serial.printf("slate.ble: passkey failed %d\n", result);
+    if (result) console_printf("slate.ble: passkey failed %d\n", result);
   } else if (event->type == BLE_GAP_EVENT_ENC_CHANGE) {
     ble_gap_conn_desc descriptor{};
     int result = ble_gap_conn_find(event->enc_change.conn_handle, &descriptor);
     if (!event->enc_change.status && !result && descriptor.sec_state.encrypted &&
         descriptor.sec_state.authenticated) {
-      Serial.println("slate.ble: paired");
+      console_line("slate.ble: paired");
 #ifdef SLATE_TFT
       display_set_pairing(-1);
 #else
       display_set_text("Paired");
 #endif
     } else {
-      Serial.printf("slate.ble: pairing failed %d\n", event->enc_change.status ? event->enc_change.status : result);
+      console_printf("slate.ble: pairing failed %d\n", event->enc_change.status ? event->enc_change.status : result);
       ble_gap_terminate(event->enc_change.conn_handle, BLE_ERR_AUTH_FAIL);
     }
   } else if (event->type == BLE_GAP_EVENT_SUBSCRIBE) {
@@ -204,8 +205,8 @@ static void advertise() {
   parameters.conn_mode = BLE_GAP_CONN_MODE_UND;
   parameters.disc_mode = BLE_GAP_DISC_MODE_GEN;
   if (!result) result = ble_gap_adv_start(address_type, nullptr, BLE_HS_FOREVER, &parameters, gap_event, nullptr);
-  if (result) Serial.printf("slate.ble: advertising failed %d\n", result);
-  else Serial.printf("slate.ble: advertising %s\n", name);
+  if (result) console_printf("slate.ble: advertising failed %d\n", result);
+  else console_printf("slate.ble: advertising %s\n", name);
 }
 
 static void synchronized() {
@@ -213,7 +214,7 @@ static void synchronized() {
   int result = ble_hs_id_infer_auto(0, &address_type);
   if (!result) result = ble_hs_id_copy_addr(BLE_ADDR_PUBLIC, address, nullptr);
   if (result) {
-    Serial.printf("slate.ble: address failed %d\n", result);
+    console_printf("slate.ble: address failed %d\n", result);
     return;
   }
   snprintf(name, sizeof(name), "Slate-%02X%02X", address[1], address[0]);
@@ -237,10 +238,10 @@ void ble_setup_start(BleSetupCommandHandler handler) {
   if (running.load()) return;
   if (released) {
 #ifdef SLATE_BRINGUP
-    Serial.println("slate.ble: reset board before restarting BLE; controller memory was released");
+    console_line("slate.ble: reset board before restarting BLE; controller memory was released");
     return;
 #else
-    Serial.println("slate.ble: restarting for setup");
+    console_line("slate.ble: restarting for setup");
     setup_request = 0x5a7e0001;
     esp_restart();
 #endif
@@ -248,7 +249,7 @@ void ble_setup_start(BleSetupCommandHandler handler) {
   command_handler = handler;
   esp_err_t result = nimble_port_init();
   if (result != ESP_OK) {
-    Serial.printf("slate.ble: init failed %s\n", esp_err_to_name(result));
+    console_printf("slate.ble: init failed %s\n", esp_err_to_name(result));
     return;
   }
   ble_hs_cfg.sync_cb = synchronized;
@@ -266,7 +267,7 @@ void ble_setup_start(BleSetupCommandHandler handler) {
   if (!error) error = ble_gatts_count_cfg(services);
   if (!error) error = ble_gatts_add_svcs(services);
   if (error) {
-    Serial.printf("slate.ble: services failed %d\n", error);
+    console_printf("slate.ble: services failed %d\n", error);
     nimble_port_deinit();
     release_controller();
     return;
@@ -283,7 +284,7 @@ void ble_setup_report() {
   ble_gap_conn_desc descriptor{};
   bool connected = running.load() && handle != BLE_HS_CONN_HANDLE_NONE &&
                    ble_gap_conn_find(handle, &descriptor) == 0;
-  Serial.printf("slate.ble: active=%s connected=%s encrypted=%s authenticated=%s notify=%s restart_requires_reset=%s\n",
+  console_printf("slate.ble: active=%s connected=%s encrypted=%s authenticated=%s notify=%s restart_requires_reset=%s\n",
     running.load() ? "yes" : "no", connected ? "yes" : "no",
     connected && descriptor.sec_state.encrypted ? "yes" : "no",
     connected && descriptor.sec_state.authenticated ? "yes" : "no",
@@ -301,7 +302,7 @@ void ble_setup_status(const char* line) {
       !descriptor.sec_state.authenticated) return;
   os_mbuf* value = ble_hs_mbuf_from_flat(line, strlen(line));
   int result = value ? ble_gatts_notify_custom(connection, status_handle, value) : BLE_HS_ENOMEM;
-  if (result) Serial.printf("slate.ble: notify failed %d\n", result);
+  if (result) console_printf("slate.ble: notify failed %d\n", result);
 }
 
 void ble_setup_finish() {
@@ -309,16 +310,16 @@ void ble_setup_finish() {
   ble_setup_status("done");
   vTaskDelay(pdMS_TO_TICKS(100));
   running.store(false);
-  Serial.println("slate.ble: setup done");
+  console_line("slate.ble: setup done");
   int result = nimble_port_stop();
   if (result) {
-    Serial.printf("slate.ble: stop failed %d\n", result);
+    console_printf("slate.ble: stop failed %d\n", result);
     running.store(true);
     return;
   }
   esp_err_t error = nimble_port_deinit();
   if (error != ESP_OK) {
-    Serial.printf("slate.ble: deinit failed %s\n", esp_err_to_name(error));
+    console_printf("slate.ble: deinit failed %s\n", esp_err_to_name(error));
     return;
   }
   connection = BLE_HS_CONN_HANDLE_NONE;
@@ -329,5 +330,5 @@ void ble_setup_finish() {
 #else
   display_set_text("");
 #endif
-  Serial.println("slate.ble: stopped");
+  console_line("slate.ble: stopped");
 }

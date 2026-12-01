@@ -4,6 +4,7 @@
 #include <atomic>
 #include <cmath>
 #include <cstring>
+#include "console.h"
 #include "esp_event.h"
 #include "esp_netif.h"
 #include "esp_wifi.h"
@@ -24,6 +25,10 @@ bool slate_request_state(SlateState next) {
   display_set_state(next);
   mic_set_state(next);
   return true;
+}
+bool slate_request_state_unless_muted(SlateState next) {
+  if (state == SLATE_MUTE) return false;
+  return slate_request_state(next);
 }
 static bool microphone, screen;
 static bool continuous_demo;
@@ -58,7 +63,7 @@ static void wipe(void* data, size_t length) {
 }
 static bool wifi_ok(esp_err_t error, const char* operation) {
   if (error == ESP_OK) return true;
-  Serial.printf("slate.wifi: ERROR %s: %s (%d)\n", operation, esp_err_to_name(error), error);
+  console_printf("slate.wifi: ERROR %s: %s (%d)\n", operation, esp_err_to_name(error), error);
   return false;
 }
 static const char* wifi_reason(uint16_t reason) {
@@ -100,12 +105,12 @@ static void wifi_event(void*, esp_event_base_t base, int32_t id, void* data) {
 static bool wifi_enable() {
   if (!wifi_initialized) {
     if (!Network.begin()) {
-      Serial.println("slate.wifi: ERROR network stack initialization failed");
+      console_line("slate.wifi: ERROR network stack initialization failed");
       return false;
     }
     if (!wifi_events) wifi_events = xQueueCreate(16, sizeof(WifiEvent));
     if (!wifi_events) {
-      Serial.println("slate.wifi: ERROR event queue allocation failed");
+      console_line("slate.wifi: ERROR event queue allocation failed");
       return false;
     }
     wifi_netif = esp_netif_create_default_wifi_sta();
@@ -139,7 +144,7 @@ static bool wifi_enable() {
 }
 static void wifi_disconnect() {
   if (!wifi_enabled) {
-    Serial.println(wifi_stopping ? "slate.wifi: stopping; wait before retry" : "slate.wifi: off");
+    console_line(wifi_stopping ? "slate.wifi: stopping; wait before retry" : "slate.wifi: off");
     return;
   }
   if (wifi_scanning) wifi_ok(esp_wifi_scan_stop(), "stop scan");
@@ -149,11 +154,11 @@ static void wifi_disconnect() {
   esp_wifi_clear_ap_list();
   wifi_config_t empty{};
   if (wifi_ok(esp_wifi_set_config(WIFI_IF_STA, &empty), "clear RAM credentials"))
-    Serial.println("slate.wifi: radio off; RAM credentials cleared (driver allocation retained)");
-  else Serial.println("slate.wifi: radio off; ERROR could not clear RAM credentials; reset to clear");
+    console_line("slate.wifi: radio off; RAM credentials cleared (driver allocation retained)");
+  else console_line("slate.wifi: radio off; ERROR could not clear RAM credentials; reset to clear");
 }
 static void wifi_status() {
-  Serial.printf("slate.wifi: radio=%s scan=%s connecting=%s ip=%s last_reason=%u (%s)\n",
+  console_printf("slate.wifi: radio=%s scan=%s connecting=%s ip=%s last_reason=%u (%s)\n",
     wifi_stopping ? "stopping" : wifi_enabled ? "on" : "off",
     wifi_scanning ? "running" : "idle", wifi_connecting ? "yes" : "no",
     wifi_has_ip ? "assigned" : "none", wifi_last_reason, wifi_reason(wifi_last_reason));
@@ -161,7 +166,7 @@ static void wifi_status() {
   if (wifi_enabled && esp_wifi_sta_get_ap_info(&ap) == ESP_OK) {
     esp_netif_ip_info_t info{};
     esp_netif_get_ip_info(wifi_netif, &info);
-    Serial.printf("slate.wifi: ssid=\"%.*s\" channel=%u rssi=%d dBm ip=" IPSTR "\n",
+    console_printf("slate.wifi: ssid=\"%.*s\" channel=%u rssi=%d dBm ip=" IPSTR "\n",
       32, ap.ssid, ap.primary, ap.rssi, IP2STR(&info.ip));
   }
 }
@@ -187,7 +192,7 @@ static void wifi_poll() {
     if (event.kind == WifiEvent::SCAN && wifi_scanning) {
       wifi_scanning = false;
       if (event.reason) {
-        Serial.printf("slate.wifi: ERROR scan status=%u\n", event.reason);
+        console_printf("slate.wifi: ERROR scan status=%u\n", event.reason);
         esp_wifi_clear_ap_list();
         continue;
       }
@@ -198,36 +203,36 @@ static void wifi_poll() {
         esp_wifi_clear_ap_list();
         continue;
       }
-      Serial.printf("slate.wifi: scan complete; %u networks, showing %u (strongest first)\n", total, count);
+      console_printf("slate.wifi: scan complete; %u networks, showing %u (strongest first)\n", total, count);
       for (unsigned i = 0; i < count; ++i)
-        Serial.printf("slate.wifi: %u ssid=\"%.*s\" rssi=%d dBm channel=%u auth=%u\n",
+        console_printf("slate.wifi: %u ssid=\"%.*s\" rssi=%d dBm channel=%u auth=%u\n",
           i + 1, 32, records[i].ssid, records[i].rssi, records[i].primary, records[i].authmode);
     } else if (event.kind == WifiEvent::DISCONNECTED) {
       wifi_has_ip = wifi_connecting = false;
       wifi_last_reason = event.reason;
-      Serial.printf("slate.wifi: disconnected reason=%u (%s); no automatic retry\n",
+      console_printf("slate.wifi: disconnected reason=%u (%s); no automatic retry\n",
         event.reason, wifi_reason(event.reason));
       ble_wifi_status();
     } else if (event.kind == WifiEvent::GOT_IP) {
       wifi_has_ip = true;
       wifi_connecting = false;
-      Serial.printf("slate.wifi: connected; assigned IP=" IPSTR "\n", IP2STR(&event.ip));
+      console_printf("slate.wifi: connected; assigned IP=" IPSTR "\n", IP2STR(&event.ip));
       wifi_status();
       ble_wifi_status();
     } else if (event.kind == WifiEvent::LOST_IP) {
       wifi_has_ip = false;
-      Serial.println("slate.wifi: IP lost; run !wifi disconnect then !wifi connect to retry");
+      console_line("slate.wifi: IP lost; run !wifi disconnect then !wifi connect to retry");
       ble_wifi_status();
     }
   }
   if (wifi_event_overflow.exchange(false)) {
-    Serial.println("slate.wifi: ERROR event queue overflow; stopping radio, retry command");
+    console_line("slate.wifi: ERROR event queue overflow; stopping radio, retry command");
     bool already_stopped = !wifi_enabled;
     wifi_disconnect();
     if (already_stopped) wifi_stopping = false;
   }
   if ((wifi_scanning || wifi_connecting) && int32_t(millis() - wifi_deadline) >= 0) {
-    Serial.println(wifi_scanning ? "slate.wifi: ERROR scan timed out (15 seconds)" :
+    console_line(wifi_scanning ? "slate.wifi: ERROR scan timed out (15 seconds)" :
                                   "slate.wifi: ERROR connect/DHCP timed out (30 seconds)");
     wifi_disconnect();
   }
@@ -263,16 +268,16 @@ static void wifi_command(char* line) {
   char* password = wifi_field(cursor, valid);
   while (*cursor == ' ' || *cursor == '\t') ++cursor;
   if (!valid || !prefix || strcmp(prefix, "wifi") || !command) {
-    Serial.println("slate.wifi: use !wifi scan|connect \"SSID\" \"PASSWORD\"|status|disconnect");
+    console_line("slate.wifi: use !wifi scan|connect \"SSID\" \"PASSWORD\"|status|disconnect");
     return;
   }
   if (!strcmp(command, "connect")) {
     if (!ssid || !*ssid || strlen(ssid) > 32 || !password || strlen(password) > 64 || *cursor) {
-      Serial.println("slate.wifi: ERROR use !wifi connect \"SSID\" \"PASSWORD\" (SSID 1-32 bytes, password 0-64 bytes)");
+      console_line("slate.wifi: ERROR use !wifi connect \"SSID\" \"PASSWORD\" (SSID 1-32 bytes, password 0-64 bytes)");
       return;
     }
     if (wifi_stopping || wifi_scanning || wifi_connecting || wifi_has_ip) {
-      Serial.println("slate.wifi: busy/connected; use !wifi disconnect and wait, then retry");
+      console_line("slate.wifi: busy/connected; use !wifi disconnect and wait, then retry");
       return;
     }
     if (!wifi_enable()) return;
@@ -287,16 +292,16 @@ static void wifi_command(char* line) {
     wifi_connecting = true;
     wifi_last_reason = 0;
     wifi_deadline = millis() + 30000;
-    Serial.println("slate.wifi: connecting (30-second limit; no automatic retry)");
+    console_line("slate.wifi: connecting (30-second limit; no automatic retry)");
   } else if (ssid || password || *cursor) {
-    Serial.println("slate.wifi: ERROR unexpected arguments");
+    console_line("slate.wifi: ERROR unexpected arguments");
   } else if (!strcmp(command, "status")) {
     wifi_status();
   } else if (!strcmp(command, "disconnect")) {
     wifi_disconnect();
   } else if (!strcmp(command, "scan")) {
     if (wifi_stopping || wifi_scanning || wifi_connecting) {
-      Serial.println("slate.wifi: busy; wait or use !wifi disconnect");
+      console_line("slate.wifi: busy; wait or use !wifi disconnect");
       return;
     }
     if (!wifi_enable()) return;
@@ -305,9 +310,9 @@ static void wifi_command(char* line) {
     if (!wifi_ok(esp_wifi_scan_start(&config, false), "start scan")) return;
     wifi_scanning = true;
     wifi_deadline = millis() + 15000;
-    Serial.println("slate.wifi: scanning asynchronously (15-second limit)");
+    console_line("slate.wifi: scanning asynchronously (15-second limit)");
   } else {
-    Serial.println("slate.wifi: use !wifi scan|connect \"SSID\" \"PASSWORD\"|status|disconnect");
+    console_line("slate.wifi: use !wifi scan|connect \"SSID\" \"PASSWORD\"|status|disconnect");
   }
 }
 
@@ -326,7 +331,7 @@ static void ble_poll() {
     if (!strcmp(command.line, "ping")) {
       ++ble_pings;
       ble_setup_status("pong");
-      Serial.printf("slate.ble: ping received; pong sent/readable; count=%lu\n", static_cast<unsigned long>(ble_pings));
+      console_printf("slate.ble: ping received; pong sent/readable; count=%lu\n", static_cast<unsigned long>(ble_pings));
     } else if (!strcmp(command.line, "status")) {
       ble_wifi_status();
     } else if (!strncmp(command.line, "net wifi ", 9)) {
@@ -337,7 +342,7 @@ static void ble_poll() {
       ble_wifi_status();
     } else {
       ble_setup_status("error command; use ping, status, net wifi (RAM only)");
-      Serial.println("slate.ble: bring-up accepts ping, status, net wifi; cloud/saved provisioning requires normal firmware");
+      console_line("slate.ble: bring-up accepts ping, status, net wifi; cloud/saved provisioning requires normal firmware");
     }
   }
   wipe(&command, sizeof(command));
@@ -345,12 +350,12 @@ static void ble_poll() {
 static void bringup_command(char* line) {
   if (!strcmp(line, "mcu off")) {
     mcu_heartbeat = false;
-    Serial.println("slate.test: MCU heartbeat off");
+    console_line("slate.test: MCU heartbeat off");
     return;
   }
   if (!strcmp(line, "mcu on")) {
     mcu_heartbeat = true;
-    Serial.println("slate.test: MCU heartbeat on (every 2 seconds)");
+    console_line("slate.test: MCU heartbeat on (every 2 seconds)");
     return;
   }
   if (!strcmp(line, "mcu status")) { mcu(); return; }
@@ -364,31 +369,31 @@ static void bringup_command(char* line) {
   char* command = wifi_field(cursor, valid);
   char* extra = wifi_field(cursor, valid);
   if (!valid || !command || extra) {
-    Serial.println("slate.ble: use !ble start | !ble status | !ble stop");
+    console_line("slate.ble: use !ble start | !ble status | !ble stop");
     return;
   }
   if (!strcmp(command, "start")) {
     if (!ble_commands) ble_commands = xQueueCreate(4, sizeof(BleCommand));
-    if (!ble_commands) { Serial.println("slate.ble: ERROR command queue allocation failed"); return; }
+    if (!ble_commands) { console_line("slate.ble: ERROR command queue allocation failed"); return; }
     ble_setup_start(ble_receive);
     ble_setup_report();
   } else if (!strcmp(command, "status")) {
     ble_setup_report();
-    Serial.printf("slate.ble: test pings=%lu; provisioning is RAM-only in bring-up\n", static_cast<unsigned long>(ble_pings));
+    console_printf("slate.ble: test pings=%lu; provisioning is RAM-only in bring-up\n", static_cast<unsigned long>(ble_pings));
   } else if (!strcmp(command, "stop")) {
     ble_setup_finish();
     BleCommand pending;
     while (ble_commands && xQueueReceive(ble_commands, &pending, 0) == pdTRUE) wipe(&pending, sizeof(pending));
     ble_setup_report();
-  } else Serial.println("slate.ble: use !ble start | !ble status | !ble stop");
+  } else console_line("slate.ble: use !ble start | !ble status | !ble stop");
 }
 
 static void mcu() {
-  Serial.printf("slate.mcu: chip=%s rev=%u cores=%u flash=%u psram=%u free_heap=%u free_psram=%u\n",
+  console_printf("slate.mcu: chip=%s rev=%u cores=%u flash=%u psram=%u free_heap=%u free_psram=%u\n",
     ESP.getChipModel(), ESP.getChipRevision(), ESP.getChipCores(),
     ESP.getFlashChipSize(), ESP.getPsramSize(), ESP.getFreeHeap(), ESP.getFreePsram());
   if (ESP.getFlashChipSize() != 16 * 1024 * 1024 || ESP.getPsramSize() != 8 * 1024 * 1024)
-    Serial.println("slate.mcu: ERROR expected 16 MB flash and 8 MB initialized PSRAM");
+    console_line("slate.mcu: ERROR expected 16 MB flash and 8 MB initialized PSRAM");
 }
 static bool stop() {
   continuous_demo = false;
@@ -412,7 +417,7 @@ static bool stop() {
     mic_set_state(IDLE);
     deadline = 0;
   }
-  Serial.printf("slate.test: cleanup %s\n", ok ? "complete" : "ERROR timed out; reset before retry");
+  console_printf("slate.test: cleanup %s\n", ok ? "complete" : "ERROR timed out; reset before retry");
   return ok;
 }
 static void run(char key) {
@@ -434,11 +439,11 @@ static void run(char key) {
     if (screen) display_set_state(SLATE_LISTEN);
     pdm_start();
     microphone = pdm_ready();
-    Serial.printf("slate.test: I2S0 PDM 16000 Hz left %s\n", microphone ? "initialized" : "ERROR");
+    console_printf("slate.test: I2S0 PDM 16000 Hz left %s\n", microphone ? "initialized" : "ERROR");
   }
   if (key == 's' || key == 'c') {
     speaker_start();
-    Serial.printf("slate.test: I2S1 Philips stereo 16000 Hz %s\n", speaker_ready() ? "initialized" : "ERROR");
+    console_printf("slate.test: I2S1 Philips stereo 16000 Hz %s\n", speaker_ready() ? "initialized" : "ERROR");
     if (speaker_ready()) speaker_test();
     if (key == 's') { delay(50); stop(); return; }
   }
@@ -446,7 +451,7 @@ static void run(char key) {
   continuous_demo = continuous;
   last_tone = millis();
   last_report = millis();
-  Serial.println(continuous ? "slate.test: continuous demo; x stops" : "slate.test: running for 10 seconds; x stops early");
+  console_line(continuous ? "slate.test: continuous demo; x stops" : "slate.test: running for 10 seconds; x stops early");
 }
 void setup() {
 #if ARDUINO_USB_CDC_ON_BOOT && ARDUINO_USB_MODE
@@ -460,11 +465,11 @@ void setup() {
     demo_tone[i] = int16_t(2000 * sinf(2.0f * PI * 440 * i / SPEAKER_RATE));
   display_set_state(IDLE);
   mcu();
-  Serial.println("slate.test: m=MCU i=microphone s=speaker o=OLED c=combined d=continuous demo x=stop");
-  Serial.println("slate.test: MCU heartbeat off; !mcu on | !mcu off | !mcu status (Enter required)");
-  Serial.println("slate.wifi: off; commands (Enter required): !wifi scan | !wifi connect \"SSID\" \"PASSWORD\" | !wifi status | !wifi disconnect");
-  Serial.println("slate.ble: off; commands (Enter required): !ble start | !ble status | !ble stop; after stop reset before start");
-  Serial.println("slate.test: AMP_SD releases to external bias; verify shutdown wiring before speaker test");
+  console_line("slate.test: m=MCU i=microphone s=speaker o=OLED c=combined d=continuous demo x=stop");
+  console_line("slate.test: MCU heartbeat off; !mcu on | !mcu off | !mcu status (Enter required)");
+  console_line("slate.wifi: off; commands (Enter required): !wifi scan | !wifi connect \"SSID\" \"PASSWORD\" | !wifi status | !wifi disconnect");
+  console_line("slate.ble: off; commands (Enter required): !ble start | !ble status | !ble stop; after stop reset before start");
+  console_line("slate.test: AMP_SD releases to external bias; verify shutdown wiring before speaker test");
 }
 void loop() {
   wifi_poll();
@@ -481,7 +486,7 @@ void loop() {
         if (!command_overflow) {
           command[command_length] = 0;
           bringup_command(command);
-        } else Serial.println("slate.test: ERROR command too long or invalid; discarded");
+        } else console_line("slate.test: ERROR command too long or invalid; discarded");
         wipe(command, sizeof(command));
         command_length = 0;
         command_open = command_overflow = false;
@@ -501,7 +506,7 @@ void loop() {
     wipe(command, sizeof(command));
     command_length = 0;
     command_overflow = true;
-    Serial.println("slate.test: ERROR incomplete command timed out; send Enter to clear");
+    console_line("slate.test: ERROR incomplete command timed out; send Enter to clear");
   }
   if (microphone) {
     int16_t block[MIC_FRAME_SAMPLES];
@@ -518,7 +523,7 @@ void loop() {
     if (millis() - last_report >= 500) {
       float rms = samples ? sqrtf(float(energy) / samples) : 0;
       min_rms = fminf(min_rms, rms); max_rms = fmaxf(max_rms, rms);
-      Serial.printf("slate.mic: %u samples rms=%.1f peak=%u rms_range=%.1f..%.1f%s\n",
+      console_printf("slate.mic: %u samples rms=%.1f peak=%u rms_range=%.1f..%.1f%s\n",
         samples, rms, peak, min_rms, max_rms, samples ? "" : " ERROR no samples");
       samples = peak = 0; energy = 0; last_report = millis();
     }
@@ -526,10 +531,10 @@ void loop() {
   if (continuous_demo && speaker_ready() && millis() - last_tone >= 3000) {
     speaker_play(reinterpret_cast<const uint8_t*>(demo_tone), sizeof(demo_tone));
     last_tone = millis();
-    Serial.println("slate.test: headphone tone queued (440 Hz, 200 ms)");
+    console_line("slate.test: headphone tone queued (440 Hz, 200 ms)");
   }
   if (deadline && int32_t(millis() - deadline) >= 0) {
-    if (microphone) Serial.printf("slate.mic: level variation %s; speak/tap and inspect RMS, silence alone is inconclusive\n",
+    if (microphone) console_printf("slate.mic: level variation %s; speak/tap and inspect RMS, silence alone is inconclusive\n",
       max_rms - min_rms > 10 ? "observed" : "not observed");
     stop();
   }

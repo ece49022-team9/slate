@@ -2,6 +2,7 @@
 #include <atomic>
 #include <Adafruit_ST7789.h>
 #include <SPI.h>
+#include "console.h"
 #include "board.h"
 #include "esp_heap_caps.h"
 #include "esp_timer.h"
@@ -94,7 +95,7 @@ static void draw_pattern(uint32_t clock) {
 }
 
 static void report_clock(uint32_t clock) {
-  Serial.printf("slate.display: SPI clock %.2f MHz\n", clock / 1e6f);
+  console_printf("slate.display: SPI clock %.2f MHz\n", clock / 1e6f);
 }
 
 static void draw(void*) {
@@ -115,13 +116,13 @@ static void draw(void*) {
       pattern = !pattern;
       if (pattern) draw_pattern(CLOCKS[clock_index]);
       full = !pattern;
-      Serial.println(pattern ? "slate.display: color bars on; press b to go back to the orb"
+      console_line(pattern ? "slate.display: color bars on; press b to go back to the orb"
                              : "slate.display: color bars off");
     }
     if (flip_requested.exchange(false)) {
       rotation ^= 2;
       setup_panel(CLOCKS[clock_index]);
-      Serial.printf("slate.display: rotation %u until reboot; set tft.rotation in board.toml to keep it\n",
+      console_printf("slate.display: rotation %u until reboot; set tft.rotation in board.toml to keep it\n",
                     unsigned(rotation));
       if (pattern) draw_pattern(CLOCKS[clock_index]);
       else full = true;
@@ -141,7 +142,7 @@ static void draw(void*) {
       static unsigned overflows_seen = 0;
       if (display_tft_overflows() != overflows_seen) {
         overflows_seen = display_tft_overflows();
-        Serial.printf("slate.display: ERROR the screen needs more than the display list holds "
+        console_printf("slate.display: ERROR the screen needs more than the display list holds "
                       "(%u times); some items were left out\n", overflows_seen);
       }
       int64_t rendered = esp_timer_get_time();
@@ -153,7 +154,7 @@ static void draw(void*) {
     perf_stack(PerfTask::OLED);
     uint32_t elapsed = millis() - report_started;
     if (elapsed >= 2000) {
-      Serial.printf("slate.oled: %lu frames in %lu ms (%.1f fps)\n",
+      console_printf("slate.oled: %lu frames in %lu ms (%.1f fps)\n",
                     static_cast<unsigned long>(frames),
                     static_cast<unsigned long>(elapsed),
                     frames * 1000.0f / elapsed);
@@ -174,7 +175,7 @@ static void draw(void*) {
 }
 
 static void fail(const char* reason) {
-  Serial.printf("slate.display: ERROR %s; the TFT stays off, voice and serial keep working\n",
+  console_printf("slate.display: ERROR %s; the TFT stays off, voice and serial keep working\n",
                 reason);
   stopped.store(true);
 }
@@ -187,7 +188,7 @@ bool oled_stop() {
 
 void oled_test_pattern() {
   if (!panel || stopped.load()) {
-    Serial.println("slate.display: ERROR the TFT is not running; see the boot log");
+    console_line("slate.display: ERROR the TFT is not running; see the boot log");
     return;
   }
   pattern_toggled.store(true);
@@ -195,7 +196,7 @@ void oled_test_pattern() {
 
 void oled_flip() {
   if (!panel || stopped.load()) {
-    Serial.println("slate.display: ERROR the TFT is not running; see the boot log");
+    console_line("slate.display: ERROR the TFT is not running; see the boot log");
     return;
   }
   flip_requested.store(true);
@@ -203,7 +204,7 @@ void oled_flip() {
 
 void oled_step_clock() {
   if (!panel || stopped.load()) {
-    Serial.println("slate.display: ERROR the TFT is not running; see the boot log");
+    console_line("slate.display: ERROR the TFT is not running; see the boot log");
     return;
   }
   clock_stepped.store(true);
@@ -212,7 +213,7 @@ void oled_step_clock() {
 void oled_start() {
   stop_requested.store(false);
   stopped.store(false);
-  Serial.printf("slate.boot: TFT on SCK=%d MOSI=%d CS=%d DC=%d RESET=%d BACKLIGHT=%d\n", TFT_CLK,
+  console_printf("slate.boot: TFT on SCK=%d MOSI=%d CS=%d DC=%d RESET=%d BACKLIGHT=%d\n", TFT_CLK,
                 TFT_DATA, TFT_CS, TFT_DC, TFT_RESET, TFT_BACKLIGHT);
   if (!pixels) {
     pixels = static_cast<uint16_t*>(
@@ -243,7 +244,7 @@ void oled_start() {
     fail("could not create the display task");
     return;
   }
-  Serial.printf("slate.display: ST7789 %ux%u set up at %.0f MHz, drawing at %.2f MHz, rotation "
+  console_printf("slate.display: ST7789 %ux%u set up at %.0f MHz, drawing at %.2f MHz, rotation "
                 "%u. The panel cannot answer back. Press b for color bars; if the screen stays "
                 "black or white, press k to set it up again and draw at the next clock.\n",
                 DISPLAY_WIDTH, DISPLAY_HEIGHT, SETUP_HZ / 1e6f, TFT_SPI_HZ / 1e6f, unsigned(rotation));
