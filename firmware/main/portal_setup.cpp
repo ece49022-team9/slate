@@ -79,7 +79,7 @@ input:focus{outline:2px solid var(--ink);outline-offset:1px}
 </main>
 <script>
 const el=id=>document.getElementById(id),app=el('app');
-let info=null,nets=[],opened='',bundle='',lastFail=null,pollTimer=null,chosenName='';
+let info=null,nets=[],opened='',bundle='',lastFail=null,pollTimer=null,chosenName='',otherKind='personal',phoneTab=/Android/.test(navigator.userAgent)?'android':'iphone';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bars=r=>r>=-55?4:r>=-65?3:r>=-75?2:r>=-85?1:0;
 const sig=r=>'<span class="sig">'+[5,8,11,14].map((h,i)=>`<i class="${i<bars(r)?'on':''}" style="height:${h}px"></i>`).join('')+'</span>';
@@ -120,6 +120,10 @@ function renderList(){
     if(exp)html+=formHtml(n.name,n.security);
     html+='</li>';
   }
+  const hsOpen=opened==='__hotspot__';
+  html+='<li class="'+(hsOpen?'open':'')+'"><button type="button" class="tile" aria-expanded="'+hsOpen+'" onclick="toggle(\'__hotspot__\')"><span class="grow">Use your phone’s hotspot</span></button>';
+  if(hsOpen)html+=hotspotHtml();
+  html+='</li>';
   const otherOpen=opened==='__other__';
   html+='<li class="'+(otherOpen?'open':'')+'"><button type="button" class="tile" aria-expanded="'+otherOpen+'" onclick="toggle(\'__other__\')"><span class="grow">Other network</span></button>';
   if(otherOpen)html+=otherHtml();
@@ -127,6 +131,10 @@ function renderList(){
   app.innerHTML=html;
 }
 function toggle(k){k=decodeURIComponent(k);opened=opened===k?'':k;renderList();}
+function hotspotHtml(){
+  const ip=phoneTab==='iphone';
+  return '<div class="body"><div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="'+ip+'" onclick="phoneTab=\'iphone\';renderList()">iPhone</button><button type="button" role="tab" aria-selected="'+(!ip)+'" onclick="phoneTab=\'android\';renderList()">Android</button></div>'+(ip?'<ol style="margin:0;padding-left:1.25rem;font-size:15px;line-height:1.45"><li>Open <strong>Settings</strong>, then <strong>Personal Hotspot</strong>.</li><li>Turn on <strong>Allow Others to Join</strong> and <strong>Maximize Compatibility</strong>. Slate needs 2.4 GHz.</li><li>Stay on that screen, then scan again here.</li></ol>':'<ol style="margin:0;padding-left:1.25rem;font-size:15px;line-height:1.45"><li>Open <strong>Settings</strong>, then <strong>Hotspot &amp; tethering</strong>.</li><li>Set <strong>AP band</strong> to <strong>2.4 GHz</strong> and security to <strong>WPA2</strong>, then turn it on.</li><li>Scan again here and pick the hotspot name.</li></ol>')+'<div class="acts"><button type="button" class="pill" onclick="opened=\'\';scan()">Scan again</button></div></div>';
+}
 function formHtml(name,sec){
   let h='<div class="body">';
   if(lastFail&&lastFail.name===name)h+='<div class="note bad" role="alert"><p><strong>'+esc(lastFail.title)+'</strong> '+esc(lastFail.body)+'</p></div>';
@@ -137,24 +145,40 @@ function formHtml(name,sec){
   h+='<form onsubmit="event.preventDefault();submitJoin(\''+encodeURIComponent(name)+'\',\''+esc(sec)+'\')">';
   if(sec==='enterprise'){
     h+='<label for="id">Username</label><input id="id" placeholder="name@school.edu" autocomplete="username" spellcheck="false">';
-    h+='<label for="pw">Password</label><div class="fld"><input id="pw" type="password" autocomplete="current-password"><button type="button" onclick="vis(this)">Show</button></div>';
+    h+='<label for="pw">Password</label><div class="fld"><input id="pw" type="password" autocomplete="current-password"><button type="button" aria-pressed="false" aria-label="Show password" onclick="vis(this)">Show</button></div>';
     h+='<label for="an">Outer identity (optional)</label><input id="an" placeholder="anonymous@school.edu" spellcheck="false">';
     h+='<label for="dm">Server name (optional)</label><input id="dm" placeholder="radius.school.edu" spellcheck="false">';
     h+='<label for="ca">CA certificate PEM (optional)</label><input id="ca" type="file" accept=".pem,.crt,.cer">';
   }else{
-    h+='<label for="pw">Password</label><div class="fld"><input id="pw" type="password" autocomplete="current-password"><button type="button" onclick="vis(this)">Show</button></div>';
+    h+='<label for="pw">Password</label><div class="fld"><input id="pw" type="password" autocomplete="current-password" oninput="pwHint(this)"><button type="button" aria-pressed="false" aria-label="Show password" onclick="vis(this)">Show</button></div><p id="pwh" class="q" style="font-size:13px;margin:.4rem 0 0;display:none">Wi-Fi passwords are at least 8 characters.</p>';
   }
   h+='<div class="acts"><button type="submit" class="pill s">Join '+esc(name)+'</button></div></form></div>';
   return h;
 }
 function otherHtml(){
-  return '<div class="body"><form onsubmit="event.preventDefault();submitOther()"><label for="oname">Network name</label><input id="oname" spellcheck="false"><label for="opw">Password (leave blank if open)</label><div class="fld"><input id="opw" type="password"><button type="button" onclick="vis(this)">Show</button></div><div class="acts"><button type="submit" class="pill s">Join network</button></div></form></div>';
+  let h='<div class="body"><form onsubmit="event.preventDefault();submitOther()"><label for="oname">Network name</label><input id="oname" spellcheck="false"><div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="'+(otherKind==='personal')+'" onclick="otherKind=\'personal\';renderList()">Password</button><button type="button" role="tab" aria-selected="'+(otherKind==='enterprise')+'" onclick="otherKind=\'enterprise\';renderList()">Work or school</button><button type="button" role="tab" aria-selected="'+(otherKind==='open')+'" onclick="otherKind=\'open\';renderList()">None</button></div>';
+  if(otherKind==='enterprise'){
+    h+='<label for="oid">Username</label><input id="oid" placeholder="name@school.edu" spellcheck="false"><label for="opw">Password</label><div class="fld"><input id="opw" type="password"><button type="button" aria-pressed="false" aria-label="Show password" onclick="vis(this)">Show</button></div><label for="oan">Outer identity (optional)</label><input id="oan" spellcheck="false"><label for="odm">Server name (optional)</label><input id="odm" spellcheck="false"><label for="oca">CA certificate PEM (optional)</label><input id="oca" type="file" accept=".pem,.crt,.cer">';
+  }else if(otherKind==='personal'){
+    h+='<label for="opw">Password</label><div class="fld"><input id="opw" type="password" oninput="pwHint(this)"><button type="button" aria-pressed="false" aria-label="Show password" onclick="vis(this)">Show</button></div><p id="pwh" class="q" style="font-size:13px;margin:.4rem 0 0;display:none">Wi-Fi passwords are at least 8 characters.</p>';
+  }
+  h+='<div class="acts"><button type="submit" class="pill s">Join network</button></div></form></div>';
+  return h;
 }
-function vis(b){const i=b.previousElementSibling;i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'Show':'Hide';}
+function pwHint(i){const h=el('pwh');if(h)h.style.display=(i.value.length>0&&i.value.length<8)?'block':'none';}
+function vis(b){const i=b.previousElementSibling,show=i.type==='password';i.type=show?'text':'password';b.textContent=show?'Hide':'Show';b.setAttribute('aria-pressed',String(show));b.setAttribute('aria-label',show?'Hide password':'Show password');}
 async function submitOther(){
-  const name=(el('oname')?.value||'').trim(),pw=el('opw')?.value||'';
+  const name=(el('oname')?.value||'').trim();
   if(!name)return;
-  await sendJoin({ssid:name,password:pw});
+  const payload={ssid:name,password:otherKind==='open'?'':(el('opw')?.value||'')};
+  if(otherKind==='enterprise'){
+    payload.identity=(el('oid')?.value||'').trim();
+    payload.anonymous=(el('oan')?.value||'').trim();
+    payload.domain=(el('odm')?.value||'').trim();
+    const f=el('oca')?.files?.[0];
+    if(f)payload.ca=await f.text();
+  }
+  await sendJoin(payload);
 }
 async function submitJoin(encName,sec){
   const name=decodeURIComponent(encName);

@@ -169,7 +169,12 @@ async def run() -> None:
                 assert code == 403, code
 
                 code, _, html = await request_async(f"{portal_url}/")
-                assert code == 200 and b"Slate" in html, code
+                assert (
+                    code == 200
+                    and b"Slate" in html
+                    and b"Use your phone" in html
+                    and b"Work or school" in html
+                ), code
 
                 code, _, raw = await request_async(f"{portal_url}/api/info")
                 assert code == 200, (code, raw)
