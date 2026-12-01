@@ -26,7 +26,7 @@ from slate.screen.screens import Outcome, Scene, render
 from slate.st7789 import HEIGHT, WIDTH, Faults, St7789, png, rgb888
 from slate.voice.device import CLOUD
 from slate.voice.firmware import speak_turn, stereo_pcm
-from slate.weather import forecast_from, weather_card
+from slate.weather import forecast_from, glance, weather_card
 from websockets.asyncio.server import serve
 
 ENVIRONMENT = "sim-tft"
@@ -1479,11 +1479,14 @@ async def cloud_run(report: "Report") -> None:
                     release.set()
 
 
-def recorded_weather(turn_id: str) -> dict:
+def recorded_forecast():
     place = json.loads((WEATHER_RECORDS / "geocode-san-francisco.json").read_text())
     data = json.loads((WEATHER_RECORDS / "forecast-san-francisco.json").read_text())
-    forecast = forecast_from(place["results"][0], data, "fahrenheit")
-    card = weather_card(turn_id, [forecast])
+    return forecast_from(place["results"][0], data, "fahrenheit")
+
+
+def recorded_weather(turn_id: str) -> dict:
+    card = weather_card(turn_id, [recorded_forecast()])
     assert card is not None, "the recorded forecast gives no card"
     return card
 
@@ -1592,6 +1595,26 @@ async def weather_run(report: "Report", bench: Breadboard, socket, clock: Clock)
     await send(socket, after)
     await logged(bench, f"slate.display: dropped a card for another turn {call}")
     report.check(True, "after hanging up a card for the old call is dropped")
+    if bench.link.state() != 0:
+        await wait_line(bench, "slate.state: 0")
+    cleared = asyncio.create_task(wait_line(bench, "slate.display: cleared"))
+    await asyncio.sleep(0)
+    bench.link.type("z")
+    await cleared
+    home = glance(recorded_forecast(), None, 1800)
+    assert home is not None and "weather" in home, home
+    shown = asyncio.create_task(wait_line(bench, "slate.display: glance"))
+    await asyncio.sleep(0)
+    await send(socket, home)
+    await shown
+    await verify_live(
+        report,
+        bench,
+        clock,
+        replace(LIVE, glance={"weather": home["weather"]}),
+        "86-cloud-glance-home-weather",
+        "the idle glance with the home weather the server built",
+    )
 
 
 def write_measurements(out: Path, measured: list[dict]) -> None:
