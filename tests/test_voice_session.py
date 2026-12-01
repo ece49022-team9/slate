@@ -140,6 +140,7 @@ def cloud(agent, heard=None, said=None):
         patch.dict(os.environ, {"SLATE_DEVICE_TOKEN": TOKEN}),
         patch("slate.voice.session.create_agent", return_value=agent),
         patch("slate.voice.session.transcribe_stream", transcribe),
+        patch("slate.voice.session.stt_pauses", AsyncMock(return_value=True)),
         patch("slate.voice.session.speak_stream", speak),
         TestClient(app) as client,
     ):
@@ -215,10 +216,18 @@ class DeviceSocketTests(unittest.TestCase):
                 socket.send_text(json.dumps({"type": "hello", "rate": 24000}))
                 socket.send_text(
                     json.dumps(
+                        {"type": "device_state", "resting": True, "muted": False}
+                    )
+                )
+                socket.send_text(
+                    json.dumps(
                         {"type": "start", "turn_id": "f1", "origin": "follow_up"}
                     )
                 )
-                self.assertEqual(json.loads(socket.receive_text())["turn_id"], "f1")
+                frame = json.loads(socket.receive_text())
+                while frame["type"] != "turn":
+                    frame = json.loads(socket.receive_text())
+                self.assertEqual(frame["turn_id"], "f1")
                 socket.send_bytes(b"\x10\x00" * 480)
                 socket.send_text(json.dumps({"type": "end", "turn_id": "f1"}))
                 events, _ = receive_until_final(socket)
@@ -1220,10 +1229,12 @@ def pause(step, head):
 
 
 class TurnTakingTests(unittest.IsolatedAsyncioTestCase):
-    def session(self, origin=None):
+    def session(self, origin=None, reports_state=True):
         socket = Mock(send_text=AsyncMock(), send_bytes=AsyncMock(), close=AsyncMock())
         with patch("slate.voice.session.create_agent", return_value=FakeAgent()):
             session = VoiceSession(socket, Hello(type="hello", rate=SAMPLE_RATE))
+        if reports_state:
+            session.resting = True
         session.turn = Turn(id="t1", origin=origin)
         return session
 
@@ -1233,7 +1244,7 @@ class TurnTakingTests(unittest.IsolatedAsyncioTestCase):
             for call in session.socket.send_text.await_args_list
         ]
 
-    async def run_turn(self, session, script, said="Twelve."):
+    async def run_turn(self, session, script, said="Twelve.", stt_hints=True):
         requested = []
 
         async def transcribe(audio, *, timings, pauses=False, flush_seconds=None):
@@ -1249,9 +1260,31 @@ class TurnTakingTests(unittest.IsolatedAsyncioTestCase):
             return said, "completed"
 
         session.respond = AsyncMock(side_effect=respond)
-        with patch("slate.voice.session.transcribe_stream", transcribe):
+        with (
+            patch("slate.voice.session.transcribe_stream", transcribe),
+            patch("slate.voice.session.stt_pauses", AsyncMock(return_value=stt_hints)),
+        ):
             await session.transcribe(session.turn)
-        self.assertEqual(requested, [(True, 0.25)])
+        hinted = session.resting is not None and stt_hints
+        expected = (True, 0.25) if hinted else (False, None)
+        self.assertEqual(requested, [expected])
+
+    async def test_new_firmware_on_an_old_speech_app_takes_the_old_path(self):
+        session = self.session("wake")
+        await self.run_turn(session, [" Weather?"], stt_hints=False)
+        self.assertFalse(any(e["type"] == "endpoint" for e in self.events(session)))
+
+    async def test_old_firmware_asks_the_stt_for_nothing_new_and_gets_no_new_frames(
+        self,
+    ):
+        session = self.session("wake", reports_state=False)
+        await self.run_turn(
+            session, [" Weather?"], said="It's sunny. Want the hourly forecast?"
+        )
+        final = self.events(session)[-1]
+        self.assertEqual(final["type"], "reply")
+        self.assertNotIn("expects_reply", final)
+        self.assertFalse(any(e["type"] == "endpoint" for e in self.events(session)))
 
     async def test_endpoint_hints_follow_the_pause_head_and_change_only_on_changes(
         self,

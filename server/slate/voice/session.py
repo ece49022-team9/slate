@@ -36,6 +36,7 @@ from slate.voice.client import (
     keep_warm,
     speak_stream,
     speech_backends,
+    stt_pauses,
     transcribe_stream,
 )
 from slate.voice.controls import DEFAULT_VOLUME, Control, control
@@ -986,6 +987,7 @@ class VoiceSession:
         stt_timing = {} if self.profile else None
         tts_timing = []
         endpoint = Endpoint()
+        hinted = self.resting is not None and await stt_pauses()
         try:
             logger.info("Transcription started for turn %s", turn.id)
             turn.timing.mark("stt_requested")
@@ -994,8 +996,8 @@ class VoiceSession:
                     transcribe_stream(
                         turn.chunks(),
                         timings=stt_timing,
-                        pauses=True,
-                        flush_seconds=STT_FLUSH_SECONDS,
+                        pauses=hinted,
+                        flush_seconds=STT_FLUSH_SECONDS if hinted else None,
                     )
                 ) as stream:
                     async for piece in stream:
@@ -1077,8 +1079,9 @@ class VoiceSession:
                 if setting is not None:
                     fields.update(setting.fields())
                 if asks(turn.said):
-                    fields["expects_reply"] = True
                     self.asked = True
+                    if self.resting is not None:
+                        fields["expects_reply"] = True
                 logger.info(
                     "Turn %s from %s answered%s",
                     turn.id,

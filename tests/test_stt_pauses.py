@@ -4,6 +4,7 @@ from contextlib import aclosing, asynccontextmanager
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
+from slate.voice import client
 from slate.voice.client import Pause, moshi_stream, pause_item
 from slate.voice.queues import QueueSender, coalesce
 
@@ -174,3 +175,24 @@ class MoshiStreamTests(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FeatureCheckTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        client._features.clear()
+
+    async def test_an_old_speech_app_without_features_means_no_hints(self):
+        with patch.object(
+            client.modal.Cls, "from_name", side_effect=RuntimeError("gone")
+        ):
+            self.assertFalse(await client.stt_pauses())
+
+    async def test_a_new_speech_app_is_asked_once_per_five_minutes(self):
+        model = Mock()
+        model.features.remote.aio = AsyncMock(return_value=["pauses", "flush_seconds"])
+        with patch.object(
+            client.modal.Cls, "from_name", return_value=Mock(return_value=model)
+        ):
+            self.assertTrue(await client.stt_pauses())
+            self.assertTrue(await client.stt_pauses())
+        self.assertEqual(model.features.remote.aio.await_count, 1)

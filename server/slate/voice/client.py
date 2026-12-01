@@ -157,6 +157,31 @@ async def transcribe_stream(
             yield piece
 
 
+FEATURE_SECONDS = 300
+_features: dict[str, tuple[float, bool]] = {}
+
+
+async def stt_pauses() -> bool:
+    if STT != "moshi":
+        return False
+    now = time.monotonic()
+    cached = _features.get(STT_APP)
+    if cached is not None and now - cached[0] < FEATURE_SECONDS:
+        return cached[1]
+    try:
+        model = modal.Cls.from_name(STT_APP, "SpeechToText")()
+        found = "pauses" in await model.features.remote.aio()
+    except Exception as error:
+        logger.warning(
+            "slate.voice.stt: %s has no pause hints (%s); turns use the old path",
+            STT_APP,
+            type(error).__name__,
+        )
+        found = False
+    _features[STT_APP] = (now, found)
+    return found
+
+
 async def moshi_stream(
     audio: AsyncIterable[bytes],
     *,
