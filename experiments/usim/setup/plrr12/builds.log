@@ -1,0 +1,13 @@
+make firmware FIRMWARE_ENV=sim
+sim            SUCCESS   00:00:09.245
+6 board preflight warnings
+make firmware FIRMWARE_ENV=slate-s3-voice-test-tft
+slate-s3-voice-test-tft  SUCCESS   00:00:15.917
+6 board preflight warnings
+1 PlatformIO warnings
+74 vendor SDK warnings
+8 libopus warnings
+make firmware FIRMWARE_ENV=slate-s3-pcb
+slate-s3-pcb   SUCCESS   00:00:23.926
+6 board preflight warnings
+4 libopus warnings
