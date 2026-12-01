@@ -245,6 +245,8 @@ bool bitmap_attach(CardImage& image, char* why, size_t why_size) {
   std::lock_guard<std::mutex> hold(s.lock);
   if (!prepare(s)) return fail(why, why_size, "no memory for pictures");
   if (!s.complete || std::strcmp(s.id, image.id)) return fail(why, why_size, "its picture never arrived");
+  s.complete = false;
+  s.id[0] = 0;
   if (s.used != image.bytes) return fail(why, why_size, "its picture has the wrong size");
   if (bitmap_crc32(s.assembly, s.used) != image.crc) return fail(why, why_size, "its picture fails its checksum");
   const size_t pixels = size_t(image.w) * image.h * image.frames;
@@ -279,8 +281,6 @@ bool bitmap_attach(CardImage& image, char* why, size_t why_size) {
   s.latest = chosen;
   image.slot = uint8_t(chosen);
   image.generation = generation;
-  s.complete = false;
-  s.id[0] = 0;
   return true;
 }
 
