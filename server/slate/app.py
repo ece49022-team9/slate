@@ -19,7 +19,7 @@ from slate.health import router as health_router
 from slate.home import Places
 from slate.tasks.routes import router as tasks_router
 from slate.tasks.service import Tasks
-from slate.tasks.store import open_store
+from slate.tasks.store import open_audit_store, open_store
 from slate.voice.client import speak_stream, speech_backends
 from slate.voice.routes import router as voice_router
 from slate.voice.session import VoiceSessions
@@ -47,7 +47,10 @@ async def lifespan(app: FastAPI):
     app.state.devices = Devices.from_environment()
     app.state.places = Places()
     app.state.tasks = Tasks.from_store(
-        open_store(), create_task_agent, homes=app.state.devices.home
+        open_store(),
+        create_task_agent,
+        homes=app.state.devices.home,
+        audits=open_audit_store(),
     )
     await app.state.tasks.start()
     app.state.voice = VoiceSessions(

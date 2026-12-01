@@ -30,6 +30,7 @@ TOUCH_SECONDS = 6 * 3600.0
 WRITE_RETRY_SECONDS = 30.0
 APPROVE_SECONDS = 10.0
 NOTES_KEPT = 5
+SESSIONS_KEPT = 200
 SPOKEN_END = "\n---"
 Notice = Callable[[str, dict], Awaitable[None]]
 TASK_INSTRUCTIONS = (
@@ -48,14 +49,12 @@ TASK_INSTRUCTIONS = (
 )
 READ_ONLY = (
     "This task is read-only: do not send messages, spend money, book, post or "
-    "change anything outside Slate. Slate refuses the terminal, code execution, "
-    "and browser clicks or form submits outside web search and Wikipedia "
-    "articles, so research with web search, web pages you open, and reading."
+    "change anything outside Slate. Slate refuses anything that sends a message, "
+    "buys or pays, so research with web search, web pages you open, and reading."
 )
 MAY_ACT = (
-    "The terminal, code execution, browser clicks and form submits, sending "
-    "messages and spending money all stop for the user's approval on their own "
-    "and wait for it; if an approval is declined, report failed."
+    "Sending messages, buying and paying stop for the user's approval on their "
+    "own and wait for it; if an approval is declined, report failed."
 )
 
 
@@ -203,6 +202,7 @@ class Tasks:
         self.clearing = asyncio.Lock()
         self.recovered_at = float("-inf")
         self.touched_at = float("-inf")
+        self.sessions: dict[str, tuple[str | None, str | None]] = {}
 
     @classmethod
     def in_memory(cls, agent_factory: Callable[[], Agent]) -> "Tasks":
@@ -214,8 +214,9 @@ class Tasks:
         store: Store,
         agent_factory: Callable[[], Agent],
         homes: Homes | None = None,
+        audits: Store | None = None,
     ) -> "Tasks":
-        return cls(Ledger(store), agent_factory, homes=homes)
+        return cls(Ledger(store, audits=audits), agent_factory, homes=homes)
 
     async def home(self) -> Place | None:
         if self.homes is None:
@@ -510,6 +511,11 @@ class Tasks:
         task_id: str | None,
         turn_id: str | None = None,
     ) -> None:
+        session_id = getattr(agent, "session_id", None)
+        if session_id:
+            self.sessions[session_id] = (task_id, turn_id)
+            if len(self.sessions) > SESSIONS_KEPT:
+                self.sessions.pop(next(iter(self.sessions)))
         kind = event.get("type")
         if kind == "tool.started":
             trace.tool_started(str(event.get("tool") or ""))
@@ -521,6 +527,24 @@ class Tasks:
             )
         elif kind == "approval.request":
             await self.requested(event, agent, trace, notice, task_id, turn_id)
+
+    async def guarded(self, decision: dict) -> dict:
+        session_id = str(decision.get("session_id") or "")
+        task_id, turn_id = self.sessions.get(session_id, (None, None))
+        entry = {
+            key: decision.get(key)
+            for key in ("at", "tool", "label", "url", "decision", "reason", "checked")
+        } | {"task_id": task_id, "turn_id": turn_id}
+        await self.ledger.audit(session_id, entry)
+        logger.info(
+            "slate.tasks: guard %s %s on %s for task %s turn %s",
+            entry["decision"],
+            entry["tool"],
+            entry["url"] or "-",
+            task_id,
+            turn_id,
+        )
+        return entry
 
     async def requested(
         self,

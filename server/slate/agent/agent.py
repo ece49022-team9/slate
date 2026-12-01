@@ -14,6 +14,8 @@ from slate.agent.runtime import settings
 from slate.board import ROOT
 from slate.home import Audience, Place, situation
 
+KEY_FILE = ROOT / ".local/hermes-home/api-key"
+
 logger = logging.getLogger("slate.agent")
 Progress = Callable[[dict], Awaitable[None]]
 SCREEN = (
@@ -59,13 +61,17 @@ INSTRUCTIONS = (
     "repeat it. Sending messages and spending money stop for the user's approval "
     "on their own, so go ahead with those requests without asking again. To "
     "remember something for the user, save it with the memory tool. After an "
-    "action the user had to approve, like sending a message, spending money or "
-    "running a command, call report_outcome with status "
+    "action the user had to approve, like sending a message or spending money, "
+    "call report_outcome with status "
     "finished or failed, a one sentence summary, and evidence: a short exact "
     "quote from the tool result that confirms it, such as a receipt or a value "
     "you read back. Slate only says it is done when that quote matches. "
     "If you're missing something you need, ask one short question."
 )
+
+
+def agent_key(key_file: Path = KEY_FILE) -> str:
+    return os.getenv("SLATE_AGENT_KEY") or key_file.read_text().strip()
 
 
 class Agent:
@@ -77,14 +83,11 @@ class Agent:
         model: str | None = None,
         provider: str | None = None,
         instructions: str = INSTRUCTIONS,
-        key_file: Path = ROOT / ".local/hermes-home/api-key",
+        key_file: Path = KEY_FILE,
     ) -> None:
         self.client = client or httpx.AsyncClient(
             base_url=os.getenv("SLATE_AGENT_URL", "http://127.0.0.1:8642"),
-            headers={
-                "Authorization": "Bearer "
-                + (os.getenv("SLATE_AGENT_KEY") or key_file.read_text().strip())
-            },
+            headers={"Authorization": "Bearer " + agent_key(key_file)},
             timeout=httpx.Timeout(30, read=30),
         )
         cfg = settings()

@@ -1,3 +1,4 @@
+import hmac
 import logging
 from datetime import datetime
 from typing import Annotated, Literal
@@ -8,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from slate.access.devices import DeviceError
 from slate.access.routes import save_home
+from slate.agent.agent import agent_key
 from slate.home import QUERY_LIMIT, PlaceError
 from slate.tasks.ledger import LedgerError, MootError
 from slate.tasks.records import REQUEST_LIMIT, SUMMARY_LIMIT, TITLE_LIMIT
@@ -53,6 +55,18 @@ class HomeRequest(Body):
     place: str = Field(min_length=1, max_length=QUERY_LIMIT)
 
 
+class GuardDecision(Body):
+    tool: str = Field(min_length=1, max_length=200)
+    label: str = Field(default="", max_length=200)
+    url: str = Field(default="", max_length=500)
+    decision: Literal["asked", "passed", "blocked"]
+    reason: str = Field(default="", max_length=300)
+    session_id: str = Field(default="", max_length=128)
+    task_id: str = Field(default="", max_length=128)
+    checked: bool = True
+    at: float
+
+
 class ApprovalChoice(Body):
     run_id: str = Field(min_length=1, max_length=256)
     choice: Literal["once", "deny"]
@@ -68,6 +82,20 @@ def scope(
     if credentials is None:
         raise HTTPException(401, "Send the turn scope as a bearer token")
     return credentials.credentials
+
+
+def hermes(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+) -> None:
+    try:
+        expected = agent_key()
+    except OSError as error:
+        logger.error("slate.tasks: no agent key to check the guard with: %r", error)
+        raise HTTPException(503, "Slate has no agent key") from error
+    given = credentials.credentials if credentials else ""
+    if not hmac.compare_digest(given.encode(), expected.encode()):
+        logger.warning("slate.tasks: refused a guard decision without the agent key")
+        raise HTTPException(401, "Send the agent key as a bearer token")
 
 
 Service = Annotated[Tasks, Depends(tasks)]
@@ -159,6 +187,12 @@ async def set_home(
         "note": f"Saved. Slate's home is now {place.label}. Tell the user in a few "
         "words, and if that is not the place they meant, ask which one.",
     }
+
+
+@router.post("/guard/decisions", dependencies=[Depends(hermes)])
+async def guard_decision(body: GuardDecision, service: Service) -> dict:
+    entry = await service.guarded(body.model_dump())
+    return {"recorded": True, "task_id": entry["task_id"], "turn_id": entry["turn_id"]}
 
 
 @router.get("/tasks")

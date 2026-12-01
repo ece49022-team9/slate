@@ -16,7 +16,7 @@ from slate.tasks.records import (
     delivery_id,
     occurrence_id,
 )
-from slate.tasks.store import Store
+from slate.tasks.store import MemoryStore, Store
 
 logger = logging.getLogger("slate.tasks.ledger")
 RERUNS = 2
@@ -24,6 +24,7 @@ DELIVERY_TRIES = 8
 LEASE_SECONDS = 30
 HISTORY = 40
 FIRED_KEPT = 20
+AUDIT_KEPT = 500
 
 
 class LedgerError(ValueError):
@@ -53,11 +54,14 @@ class Ledger:
         *,
         boot: str | None = None,
         clock: Callable[[], float] = time.time,
+        audits: Store | None = None,
     ) -> None:
         self.store = store
         self.boot = boot or uuid4().hex
         self.clock = clock
         self.lock = asyncio.Lock()
+        self.audits = audits or MemoryStore()
+        self.audit_lock = asyncio.Lock()
 
     async def task(self, task_id: str) -> Task | None:
         value = await self.store.get(f"task/{task_id}")
@@ -530,6 +534,18 @@ class Ledger:
             for approval in await self.approvals()
             if approval.state == "pending"
         ]
+
+    async def audit(self, session_id: str, entry: dict) -> None:
+        key = f"audit/{session_id or 'unknown'}"
+        async with self.audit_lock:
+            trail = await self.audits.get(key) or {"session_id": session_id}
+            trail["entries"] = [*trail.get("entries", []), entry][-AUDIT_KEPT:]
+            trail["updated_at"] = self.clock()
+            await self.audits.put(key, trail)
+
+    async def audit_trail(self, session_id: str) -> list[dict]:
+        trail = await self.audits.get(f"audit/{session_id or 'unknown'}")
+        return list((trail or {}).get("entries", []))
 
 
 def digest(key: str) -> str:
