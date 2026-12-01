@@ -264,12 +264,19 @@ def wanted(query: str) -> tuple[str, list[str]]:
     name, *within = [part.strip() for part in query.split(",")]
     if not name:
         raise PlaceError(400, "Type a city, like West Lafayette, Indiana")
-    return name, [part.lower() for part in within if part]
+    return name, [token for part in within if (token := plain_words(part))]
+
+
+def plain_words(text: str) -> str:
+    words = clean(str(text or "").replace(".", " ")).lower().split()
+    if words and all(len(word) == 1 for word in words):
+        return "".join(words)
+    return " ".join(words)
 
 
 def fits(result: dict, within: list[str]) -> bool:
     fields = {
-        clean(result.get(key, "")).lower()
+        plain_words(result.get(key))
         for key in ("admin1", "admin2", "admin3", "country")
     }
     code = str(result.get("country_code") or "").lower()

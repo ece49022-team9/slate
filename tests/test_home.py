@@ -320,6 +320,46 @@ class LookupTests(unittest.IsolatedAsyncioTestCase):
             await lookup.best("West Lafayette, France")
         self.assertEqual(missing.exception.status, 404)
 
+    async def test_abbreviations_with_periods_match_their_region(self):
+        found = {
+            "results": [
+                {
+                    "name": "Washington",
+                    "latitude": 38.89511,
+                    "longitude": -77.03637,
+                    "country_code": "US",
+                    "country": "United States",
+                    "admin1": "District of Columbia",
+                },
+                {
+                    "name": "Washington",
+                    "latitude": 40.17396,
+                    "longitude": -80.24618,
+                    "country_code": "US",
+                    "country": "United States",
+                    "admin1": "Pennsylvania",
+                },
+                {
+                    "name": "Washington",
+                    "latitude": 54.9,
+                    "longitude": -1.51667,
+                    "country_code": "GB",
+                    "country": "United Kingdom",
+                    "admin1": "England",
+                },
+            ]
+        }
+        lookup = places(answering({"geocoding-api.open-meteo.com": found}))
+        for query, region in (
+            ("Washington, D.C.", "District of Columbia"),
+            ("Washington, DC", "District of Columbia"),
+            ("Washington, D. C., U.S.A.", "District of Columbia"),
+            ("Washington, Pa.", "Pennsylvania"),
+            ("Washington, U.K.", "England"),
+            ("Washington, .", "District of Columbia"),
+        ):
+            self.assertEqual((await lookup.best(query)).region, region, query)
+
     async def test_typed_queries_are_bounded_and_plain(self):
         lookup = places(answering({}))
         for query in ("", "   ", ", Indiana", "x" * 101, "Chicago\x00"):
