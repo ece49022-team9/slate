@@ -373,6 +373,7 @@ bool ble_setup_hold_link() {
   while (!link_held.load() && millis() - started < 2000 && connection.load() == handle) {
     vTaskDelay(pdMS_TO_TICKS(10));
   }
+  if (!link_held.load()) Serial.println("slate.ble: the phone did not confirm the 5 s link timeout");
   return link_held.load();
 }
 

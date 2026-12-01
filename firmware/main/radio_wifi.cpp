@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include "esp_eap_client.h"
+#include "esp_mac.h"
 #include "esp_wifi.h"
 #include "radio.h"
 
@@ -165,3 +166,5 @@ void radio_prefer_public_dns() {
 }
 
 bool radio_behind_portal() { return false; }
+
+void radio_mac(uint8_t mac[6]) { esp_read_mac(mac, ESP_MAC_WIFI_STA); }

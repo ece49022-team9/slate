@@ -1015,8 +1015,15 @@ static void forget_unused_cas() {
   }
 }
 
+static void setup_screen(const char* text) {
+  display_set_text(text);
+  Serial.printf("slate.setup.screen: %s\n", text);
+}
+
 static bool has_network() {
-  return mode == "eth" || (mode == "wifi" && wifi.ssid.length());
+  const String& kind = join_deadline ? saved_mode : mode;
+  const WifiLogin& login = join_deadline ? saved_wifi : wifi;
+  return kind == "eth" || (kind == "wifi" && login.ssid.length());
 }
 
 static void finish_setup() {
@@ -1041,7 +1048,7 @@ static void revoke_token() {
   socket.disconnect();
   configured = false;
   ready.store(false);
-  display_set_text("Removed from account");
+  setup_screen("Removed from account");
   ble_setup_status("revoked");
   vTaskDelay(pdMS_TO_TICKS(1500));
   open_setup();
@@ -1051,7 +1058,7 @@ static void reply_hello() {
   char name[11];
   ble_setup_name(name);
   uint8_t mac[6] = {};
-  esp_read_mac(mac, ESP_MAC_WIFI_STA);
+  radio_mac(mac);
   char ssid[WIFI_SSID_MAX + 1] = "";
   bool up = network_up.load();
   if (up && !use_ethernet.load()) radio_network(ssid);
@@ -1066,7 +1073,7 @@ static void scan_networks() {
     return;
   }
   ble_setup_hold_link();
-  display_set_text("Looking for Wi-Fi");
+  setup_screen("Looking for Wi-Fi");
   constexpr int capacity = 32;
   if (!last_scan) last_scan = static_cast<SetupNetwork*>(calloc(capacity, sizeof(SetupNetwork)));
   int found = last_scan ? radio_scan(last_scan, capacity) : -1;
@@ -1124,7 +1131,7 @@ static void link_service(const char* origin) {
   provisioned.store(true);
   cloud_saved = true;
   uint8_t mac[6] = {};
-  esp_read_mac(mac, ESP_MAC_WIFI_STA);
+  radio_mac(mac);
   char hardware[13];
   setup_hardware_id(mac, hardware);
   char reply[96];
@@ -1179,7 +1186,7 @@ static void start_join(const WifiFields& fields, bool v2) {
     char shown[WIFI_SSID_MAX + 1];
     setup_display_name(wifi.ssid.c_str(), shown, sizeof(shown));
     String text = "Joining " + String(shown);
-    display_set_text(text.c_str());
+    setup_screen(text.c_str());
   }
   ble_setup_status(v2 ? "joining" : "joining wifi");
   connect_network();
@@ -1253,11 +1260,11 @@ static void join_succeeded() {
   ble_setup_status(reply.c_str());
   Internet internet = check_internet();
   if (internet == Internet::ONLINE) {
-    display_set_text("Online");
+    setup_screen("Online");
     ble_setup_status("online");
     if (url.length() && token.length()) finish_setup();
   } else {
-    display_set_text("Joined, no internet");
+    setup_screen("Joined, no internet");
     ble_setup_status(internet == Internet::PORTAL ? "error portal" : "error internet");
   }
 }
@@ -1268,7 +1275,7 @@ static void join_failed(JoinFailure failure) {
   if (join_v2) {
     String reply = "error join " + String(join_failure_name(failure));
     ble_setup_status(reply.c_str());
-    display_set_text(join_failure_text(failure));
+    setup_screen(join_failure_text(failure));
   } else {
     ble_setup_status("error wifi join");
   }
@@ -1595,7 +1602,8 @@ static void cloud_task(void* starter) {
     }
     if (ble_setup_active()) {
       if (!setup_heard_at || ble_setup_connected()) setup_heard_at = millis() | 1;
-      if (has_network() && token.length() && millis() - setup_heard_at >= SETUP_IDLE_MS) {
+      if (has_network() && token.length() &&
+          int32_t(millis() - setup_heard_at) >= int32_t(SETUP_IDLE_MS)) {
         Serial.println("slate.ble: closing setup after 5 minutes without a phone");
         finish_setup();
       }

@@ -150,6 +150,11 @@ bool radio_address(char* out, size_t capacity) {
 
 void radio_prefer_public_dns() {}
 
+void radio_mac(uint8_t mac[6]) {
+  static const uint8_t SIMULATED[6] = {0x02, 0x51, 0xa7, 0xe5, 0x00, 0x01};
+  memcpy(mac, SIMULATED, sizeof(SIMULATED));
+}
+
 bool radio_behind_portal() {
   int index = joined.load();
   return index >= 0 && NETWORKS[index].security == SetupSecurity::OPEN;
