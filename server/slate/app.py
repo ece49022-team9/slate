@@ -20,6 +20,8 @@ from slate.home import Places
 from slate.tasks.routes import router as tasks_router
 from slate.tasks.service import Tasks
 from slate.tasks.store import open_store
+from slate.visuals.routes import Visuals
+from slate.visuals.routes import router as visuals_router
 from slate.voice.client import speak_stream, speech_backends
 from slate.voice.routes import router as voice_router
 from slate.voice.session import VoiceSessions
@@ -59,6 +61,7 @@ async def lifespan(app: FastAPI):
         weather=app.state.weather,
     )
     app.state.eduroam = Directory()
+    app.state.visuals = Visuals()
     app.state.warm = Keeper(
         app.state.tasks.ledger.store,
         lambda: [Backend(name, service) for name, service in speech_backends().items()],
@@ -72,6 +75,7 @@ async def lifespan(app: FastAPI):
     await app.state.tasks.close()
     await app.state.weather.close()
     await app.state.places.close()
+    await app.state.visuals.close()
 
 
 app = FastAPI(
@@ -87,6 +91,7 @@ app.include_router(health_router, prefix="/api")
 app.include_router(voice_router, prefix="/api")
 app.include_router(device_router, prefix="/api")
 app.include_router(tasks_router, prefix="/api")
+app.include_router(visuals_router, prefix="/api")
 app.include_router(warm_router, prefix="/api")
 app.include_router(access_router, prefix="/api")
 
