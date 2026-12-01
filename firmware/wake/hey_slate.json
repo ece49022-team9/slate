@@ -1,0 +1,13 @@
+{
+  "name": "hey slate",
+  "type": "micro",
+  "model": "hey_slate.tflite",
+  "version": 2,
+  "architecture": "mixednet",
+  "stride": 3,
+  "feature_step_ms": 10,
+  "probability_cutoff": 247,
+  "sliding_window_size": 5,
+  "warmup_slices": 100,
+  "tensor_arena_bytes": 40960
+}
