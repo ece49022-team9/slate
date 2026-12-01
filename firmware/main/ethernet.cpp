@@ -44,15 +44,8 @@ bool ethernet_start() {
   }
   esp_err_t result = esp_eth_start(ethernet);
   started = result == ESP_OK;
-  if (!started) {
-    Serial.printf("slate.net: ethernet start failed %s\n", esp_err_to_name(result));
-    return false;
-  }
-  result = esp_netif_dhcpc_start(ethernet_netif);
-  if (result != ESP_OK && result != ESP_ERR_ESP_NETIF_DHCP_ALREADY_STARTED) {
-    Serial.printf("slate.net: ethernet DHCP start failed %s\n", esp_err_to_name(result));
-  }
-  return true;
+  if (!started) Serial.printf("slate.net: ethernet start failed %s\n", esp_err_to_name(result));
+  return started;
 #else
   Serial.println("slate.net: simulator Ethernet unavailable; provision Wi-Fi on this board");
   return false;
@@ -62,9 +55,6 @@ bool ethernet_start() {
 void ethernet_stop() {
   if (!started) return;
   esp_eth_stop(ethernet);
-  esp_netif_dhcpc_stop(ethernet_netif);
-  esp_netif_ip_info_t none = {};
-  esp_netif_set_ip_info(ethernet_netif, &none);
   started = false;
 }
 
