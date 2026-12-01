@@ -103,6 +103,8 @@ class Delivery:
 
     @property
     def key(self) -> str:
+        if self.approval is not None:
+            return "a" + self.approval["request_id"]
         return self.task_id or self.delivery_id
 
 
@@ -231,6 +233,7 @@ class Tasks:
         self.touched_at = float("-inf")
         self.asked: Asked | None = None
         self.offering: str | None = None
+        self.offers: dict[str, int] = {}
         self.withdrawn_at = float("-inf")
 
     @classmethod
@@ -742,6 +745,7 @@ class Tasks:
 
     def offered(self, request_id: str) -> None:
         self.offering = request_id
+        self.offers[request_id] = self.offers.get(request_id, 0) + 1
         connection = self.connection
         if connection is not None:
             connection.tries["a" + request_id] = CONNECTION_TRIES
@@ -1007,9 +1011,11 @@ class Tasks:
         elif shown is not None and shown in self.live:
             waiting = []
         for approval in waiting[:1]:
+            offers = self.offers.get(approval.request_id, 0)
             items.append(
                 Delivery(
-                    delivery_id="a" + approval.request_id,
+                    delivery_id=f"a{approval.request_id}"
+                    + (f"-r{offers}" if offers else ""),
                     text=speech.approval_question(approval),
                     screen=speech.approval_screen(approval),
                     kind=None,
@@ -1053,7 +1059,9 @@ class Tasks:
             item = items[0]
             connection.tries[item.key] = CONNECTION_TRIES
             if item.approval is not None:
-                self.offering = item.approval["request_id"]
+                request_id = item.approval["request_id"]
+                self.offering = request_id
+                self.offers[request_id] = self.offers.get(request_id, 0) + 1
             logger.info("slate.tasks: delivering %s", item.delivery_id)
             result = await connection.listener.deliver(item)
             logger.info("slate.tasks: delivery %s ended %s", item.delivery_id, result)
