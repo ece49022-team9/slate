@@ -31,3 +31,6 @@ bool radio_address(char* out, size_t capacity);
 void radio_prefer_public_dns();
 bool radio_behind_portal();
 void radio_mac(uint8_t mac[6]);
+bool radio_ap_start(const char* ssid, const char* password);
+void radio_ap_stop();
+bool radio_ap_active();

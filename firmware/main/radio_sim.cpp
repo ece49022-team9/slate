@@ -29,6 +29,7 @@ static RadioListener listener;
 static esp_timer_handle_t failing;
 static std::atomic<int> joined{-1};
 static std::atomic<bool> up{false};
+static std::atomic<bool> ap_active{false};
 static std::atomic<unsigned> failure{0};
 static char login_ssid[WIFI_SSID_MAX + 1];
 static char login_password[WIFI_EAP_PASSWORD_MAX + 1];
@@ -161,3 +162,20 @@ bool radio_behind_portal() {
   int index = joined.load();
   return index >= 0 && NETWORKS[index].security == SetupSecurity::OPEN;
 }
+
+bool radio_ap_start(const char* ssid, const char*) {
+  if (!ethernet_start()) {
+    Serial.println("slate.portal: simulated ap ethernet start failed");
+    return false;
+  }
+  ap_active.store(true);
+  Serial.printf("slate.portal: ap %s ready on simulated interface\n", ssid);
+  return true;
+}
+
+void radio_ap_stop() {
+  if (!ap_active.exchange(false)) return;
+  Serial.println("slate.portal: ap stopped");
+}
+
+bool radio_ap_active() { return ap_active.load(); }

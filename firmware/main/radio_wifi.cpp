@@ -9,6 +9,7 @@ const bool RADIO_SIMULATED = false;
 
 static RadioListener listener;
 static bool eap_enabled;
+static bool ap_active;
 static char* active_ca;
 
 static SetupSecurity security(wifi_auth_mode_t mode) {
@@ -44,11 +45,15 @@ void radio_listen(RadioListener callback) {
 }
 
 void radio_on() {
-  WiFi.mode(WIFI_STA);
+  WiFi.mode(ap_active ? WIFI_AP_STA : WIFI_STA);
   WiFi.setTxPower(WIFI_POWER_15dBm);
 }
 
 void radio_off() {
+  if (ap_active) {
+    WiFi.disconnect(false);
+    return;
+  }
   if (WiFi.getMode() != WIFI_OFF) WiFi.disconnect(true);
 }
 
@@ -168,3 +173,28 @@ void radio_prefer_public_dns() {
 bool radio_behind_portal() { return false; }
 
 void radio_mac(uint8_t mac[6]) { esp_read_mac(mac, ESP_MAC_WIFI_STA); }
+
+bool radio_ap_start(const char* ssid, const char* password) {
+  ap_active = true;
+  WiFi.mode(WIFI_AP_STA);
+  WiFi.setTxPower(WIFI_POWER_15dBm);
+  WiFi.softAPConfig(IPAddress(192, 168, 4, 1), IPAddress(192, 168, 4, 1), IPAddress(255, 255, 255, 0));
+  bool ok = WiFi.softAP(ssid, password, 1, 0, 2);
+  if (!ok) {
+    ap_active = false;
+    Serial.println("slate.portal: softap start failed");
+    return false;
+  }
+  Serial.printf("slate.portal: ap %s ready on 192.168.4.1\n", ssid);
+  return true;
+}
+
+void radio_ap_stop() {
+  if (!ap_active) return;
+  ap_active = false;
+  WiFi.softAPdisconnect(true);
+  WiFi.mode(WIFI_STA);
+  Serial.println("slate.portal: ap stopped");
+}
+
+bool radio_ap_active() { return ap_active; }

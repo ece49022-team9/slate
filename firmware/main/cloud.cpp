@@ -19,6 +19,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/idf_additions.h"
 #include "freertos/queue.h"
+#include "freertos/semphr.h"
 #include "cloud.h"
 #include "ble_setup.h"
 #include "cloud_ca.h"
@@ -27,6 +28,7 @@
 #include "ethernet.h"
 #include "mic.h"
 #include "perf.h"
+#include "portal_setup.h"
 #include "radio.h"
 #include "setup_line.h"
 #include "speaker.h"
@@ -132,6 +134,20 @@ static int last_scan_count;
 static bool setup_linked_now;
 static bool revoked_heard, revoke_requested, setup_requested;
 static unsigned long setup_heard_at;
+static unsigned long portal_finish_at;
+static portMUX_TYPE portal_lock = portMUX_INITIALIZER_UNLOCKED;
+static PortalStatus portal_state;
+static SemaphoreHandle_t portal_scan_mutex;
+static SemaphoreHandle_t portal_scan_done;
+static std::atomic<bool> portal_scan_pending{false};
+static int portal_scan_result;
+static SemaphoreHandle_t portal_join_mutex;
+static SemaphoreHandle_t portal_join_done;
+static PortalJoinRequest* portal_join_pending;
+static bool portal_join_ok;
+static char portal_join_error[128];
+static char pending_claim_origin[SETUP_URL_MAX];
+static char pending_claim_code[129];
 static constexpr unsigned long SETUP_IDLE_MS = 300000;
 static constexpr uint32_t CHECK_TIMEOUT_MS = 5000;
 static bool configured, connected, active_turn, replying;
@@ -1026,7 +1042,95 @@ static bool has_network() {
   return kind == "eth" || (kind == "wifi" && login.ssid.length());
 }
 
+static void clear_pending_claim() {
+  memset(pending_claim_origin, 0, sizeof(pending_claim_origin));
+  memset(pending_claim_code, 0, sizeof(pending_claim_code));
+}
+
+static void set_portal_status(const char* state, const char* detail = "", const char* ip = "") {
+  portENTER_CRITICAL(&portal_lock);
+  strlcpy(portal_state.state, state, sizeof(portal_state.state));
+  strlcpy(portal_state.detail, detail ? detail : "", sizeof(portal_state.detail));
+  if (ip && *ip) strlcpy(portal_state.ip, ip, sizeof(portal_state.ip));
+  else if (!strcmp(state, "idle") || !strcmp(state, "joining")) portal_state.ip[0] = 0;
+  portEXIT_CRITICAL(&portal_lock);
+}
+
+static void portal_info_cb(PortalInfo& out) {
+  ble_setup_name(out.name);
+  uint8_t mac[6] = {};
+  radio_mac(mac);
+  snprintf(out.mac, sizeof(out.mac), "%02x:%02x:%02x:%02x:%02x:%02x",
+           mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+  setup_hardware_id(mac, out.hardware_id);
+  out.linked = provisioned.load();
+  out.online = network_up.load();
+  if (out.online && !use_ethernet.load()) radio_network(out.ssid);
+  else out.ssid[0] = 0;
+}
+
+static int portal_scan_cb(SetupNetwork* networks, int capacity) {
+  if (!portal_scan_mutex || !portal_scan_done) return -1;
+  if (xSemaphoreTake(portal_scan_mutex, pdMS_TO_TICKS(20000)) != pdTRUE) return -1;
+  xSemaphoreTake(portal_scan_done, 0);
+  portal_scan_result = -1;
+  portal_scan_pending.store(true);
+  int count = -1;
+  if (xSemaphoreTake(portal_scan_done, pdMS_TO_TICKS(15000)) == pdTRUE && portal_scan_result >= 0) {
+    count = std::min(portal_scan_result, capacity);
+    if (last_scan && count > 0) memcpy(networks, last_scan, size_t(count) * sizeof(SetupNetwork));
+  }
+  xSemaphoreGive(portal_scan_mutex);
+  return count;
+}
+
+static bool portal_join_cb(const PortalJoinRequest& request, char* error, size_t error_capacity) {
+  if (!portal_join_mutex || !portal_join_done) return false;
+  if (xSemaphoreTake(portal_join_mutex, pdMS_TO_TICKS(5000)) != pdTRUE) {
+    strlcpy(error, "Setup is busy", error_capacity);
+    return false;
+  }
+  xSemaphoreTake(portal_join_done, 0);
+  PortalJoinRequest copy = request;
+  portal_join_ok = false;
+  portal_join_error[0] = 0;
+  portal_join_pending = &copy;
+  bool done = xSemaphoreTake(portal_join_done, pdMS_TO_TICKS(10000)) == pdTRUE;
+  bool ok = done && portal_join_ok;
+  if (!ok) strlcpy(error, done && portal_join_error[0] ? portal_join_error : "Timed out", error_capacity);
+  portal_join_pending = nullptr;
+  memset(copy.password, 0, sizeof(copy.password));
+  memset(copy.claim_code, 0, sizeof(copy.claim_code));
+  xSemaphoreGive(portal_join_mutex);
+  return ok;
+}
+
+static void portal_status_cb(PortalStatus& out) {
+  portENTER_CRITICAL(&portal_lock);
+  out = portal_state;
+  portEXIT_CRITICAL(&portal_lock);
+}
+
+static void start_portal() {
+  char name[11];
+  ble_setup_name(name);
+  PortalCallbacks callbacks = {portal_info_cb, portal_scan_cb, portal_join_cb, portal_status_cb};
+  set_portal_status("idle");
+  if (portal_setup_start(name, callbacks) && !RADIO_SIMULATED) {
+    char pass[9];
+    portal_setup_password(pass);
+    char banner[48];
+    snprintf(banner, sizeof(banner), "%s Wi-Fi %s", name, pass);
+    memset(pass, 0, sizeof(pass));
+    setup_screen(banner);
+    memset(banner, 0, sizeof(banner));
+  }
+}
+
 static void finish_setup() {
+  portal_finish_at = 0;
+  clear_pending_claim();
+  portal_setup_stop();
   if (ble_setup_active()) ble_setup_finish();
   else ble_setup_status("done");
   free(last_scan);
@@ -1036,10 +1140,13 @@ static void finish_setup() {
 
 static void open_setup() {
   if (!ble_setup_active()) net_saved = cloud_saved = false;
+  portal_finish_at = 0;
+  clear_pending_claim();
   socket.disconnect();
   ready.store(false);
   setup_heard_at = millis() | 1;
   ble_setup_start();
+  if (!RADIO_SIMULATED) start_portal();
 }
 
 static void revoke_token() {
@@ -1192,6 +1299,7 @@ static void start_join(const WifiFields& fields, bool v2) {
     setup_screen(text.c_str());
   }
   ble_setup_status(v2 ? "joining" : "joining wifi");
+  if (portal_setup_active()) set_portal_status("joining");
   connect_network();
 }
 
@@ -1226,9 +1334,14 @@ static Internet check_internet() {
   String host = "connectivitycheck.gstatic.com";
   uint16_t port = 80;
   const char* path = "/generate_204";
-  if (url.startsWith("ws://")) {
-    int slash = url.indexOf('/', 5);
-    host = slash < 0 ? url.substring(5) : url.substring(5, slash);
+  String local_target;
+  if (url.startsWith("ws://")) local_target = url.substring(5);
+  else if (RADIO_SIMULATED && !strncmp(pending_claim_origin, "http://", 7)) {
+    local_target = String(pending_claim_origin + 7);
+  }
+  if (local_target.length()) {
+    int slash = local_target.indexOf('/');
+    host = slash < 0 ? local_target : local_target.substring(0, slash);
     int colon = host.indexOf(':');
     if (colon >= 0) {
       port = uint16_t(host.substring(colon + 1).toInt());
@@ -1240,6 +1353,78 @@ static Internet check_internet() {
   Serial.printf("slate.net: internet check http://%s:%u%s answered %d\n", host.c_str(), port, path,
                 status);
   return status == 204 ? Internet::ONLINE : status > 0 ? Internet::PORTAL : Internet::NONE;
+}
+
+static bool redeem_pending_claim(const char* address) {
+  set_portal_status("claiming", "", address);
+  setup_screen("Linking Slate");
+  char next_ws[SETUP_URL_MAX];
+  const char* problem = setup_link_url(pending_claim_origin, RADIO_SIMULATED, next_ws, sizeof(next_ws));
+  if (problem) {
+    clear_pending_claim();
+    set_portal_status("error_claim", problem, address);
+    return false;
+  }
+  uint8_t raw[SETUP_TOKEN_BYTES];
+  esp_fill_random(raw, sizeof(raw));
+  char minted[SETUP_TOKEN_TEXT + 1];
+  setup_b64_encode(raw, sizeof(raw), minted, sizeof(minted));
+  memset(raw, 0, sizeof(raw));
+  uint8_t digest[32];
+  mbedtls_sha256(reinterpret_cast<const unsigned char*>(minted), strlen(minted), digest, 0);
+  char verifier[65];
+  for (int i = 0; i < 32; ++i) snprintf(verifier + 2 * i, 3, "%02x", digest[i]);
+  memset(digest, 0, sizeof(digest));
+  uint8_t mac[6] = {};
+  radio_mac(mac);
+  char hardware[13];
+  setup_hardware_id(mac, hardware);
+  char name[11];
+  ble_setup_name(name);
+
+  JsonDocument body;
+  body["code"] = pending_claim_code;
+  body["verifier"] = verifier;
+  body["hardware_id"] = hardware;
+  body["name"] = name;
+  String payload;
+  serializeJson(body, payload);
+  memset(verifier, 0, sizeof(verifier));
+
+  String endpoint = String(pending_claim_origin) + "/api/devices/claim";
+  int status = portal_http_post(endpoint.c_str(), payload.c_str(), CLOUD_CA);
+  for (size_t i = 0; i < payload.length(); ++i) payload[i] = ' ';
+  clear_pending_claim();
+
+  if (status != 200 && status != 202) {
+    memset(minted, 0, sizeof(minted));
+    const char* msg = status == 410 ? "Setup code expired or already used"
+                      : status == 404 ? "Setup code is not valid"
+                                      : "Could not reach your Slate service";
+    Serial.printf("slate.cloud: claim rejected %d\n", status);
+    set_portal_status("error_claim", msg, address);
+    return false;
+  }
+  bool saved = save_preference("url", next_ws) && save_preference("token", minted);
+  if (!saved) {
+    memset(minted, 0, sizeof(minted));
+    set_portal_status("error_claim", "Could not save device key", address);
+    return false;
+  }
+  url = next_ws;
+  token = minted;
+  memset(minted, 0, sizeof(minted));
+  socket.disconnect();
+  ready.store(false);
+  configured = false;
+  retry_ms = 1000;
+  provisioned.store(true);
+  cloud_saved = true;
+  Serial.printf("slate.cloud: claimed link to %s (status %d)\n", url.c_str(), status);
+  set_portal_status(status == 202 ? "needs_replace" : "done", "", address);
+  setup_screen("Online");
+  portal_finish_at = (millis() + 1800) | 1;
+  return true;
 }
 
 static void join_succeeded() {
@@ -1261,14 +1446,32 @@ static void join_succeeded() {
   radio_address(address, sizeof(address));
   String reply = "joined " + String(address);
   ble_setup_status(reply.c_str());
+  if (portal_setup_active()) set_portal_status("joined", "", address);
   Internet internet = check_internet();
   if (internet == Internet::ONLINE) {
-    setup_screen("Online");
     ble_setup_status("online");
-    if (url.length() && token.length()) finish_setup();
+    if (pending_claim_code[0]) {
+      redeem_pending_claim(address);
+      return;
+    }
+    setup_screen("Online");
+    if (url.length() && token.length()) {
+      if (portal_setup_active()) {
+        set_portal_status("done", "", address);
+        portal_finish_at = (millis() + 1800) | 1;
+      } else {
+        finish_setup();
+      }
+    } else if (portal_setup_active()) {
+      set_portal_status("online", "", address);
+    }
   } else {
     setup_screen("Joined, no internet");
     ble_setup_status(internet == Internet::PORTAL ? "error portal" : "error internet");
+    if (portal_setup_active()) {
+      set_portal_status(internet == Internet::PORTAL ? "error_portal" : "error_internet", "",
+                        address);
+    }
   }
 }
 
@@ -1279,6 +1482,7 @@ static void join_failed(JoinFailure failure) {
     String reply = "error join " + String(join_failure_name(failure));
     ble_setup_status(reply.c_str());
     setup_screen(join_failure_text(failure));
+    if (portal_setup_active()) set_portal_status("error_join", join_failure_name(failure));
   } else {
     ble_setup_status("error wifi join");
   }
@@ -1368,6 +1572,11 @@ static void provision(char* line) {
   setup_heard_at = millis() | 1;
   if (!strcmp(line, "setup")) {
     open_setup();
+    return;
+  }
+  if (!strcmp(line, "portal")) {
+    start_portal();
+    ble_setup_status(portal_setup_active() ? "portal ready" : "error portal_start");
     return;
   }
   if (!strcmp(line, "hello")) {
@@ -1510,7 +1719,13 @@ static void cloud_task(void* starter) {
     Serial.printf("slate.net: provisioning load failed %s\n", esp_err_to_name(result));
   }
   provisioned.store(url.length() && token.length());
-  ble_setup_boot(!url.length() || !token.length());
+  portal_scan_mutex = xSemaphoreCreateMutex();
+  portal_scan_done = xSemaphoreCreateBinary();
+  portal_join_mutex = xSemaphoreCreateMutex();
+  portal_join_done = xSemaphoreCreateBinary();
+  bool need_setup = !url.length() || !token.length();
+  ble_setup_boot(need_setup);
+  if (need_setup && !RADIO_SIMULATED) start_portal();
   radio_notes = xQueueCreate(16, sizeof(RadioNote));
   configASSERT(radio_notes);
   ESP_ERROR_CHECK(esp_event_handler_register(ETH_EVENT, ESP_EVENT_ANY_ID, ethernet_event, nullptr));
@@ -1527,6 +1742,57 @@ static void cloud_task(void* starter) {
     while (xQueueReceive(provisions, &command, 0) == pdTRUE) {
       provision(command.line);
       memset(&command, 0, sizeof(command));
+    }
+    if (portal_scan_pending.exchange(false)) {
+      if (join_deadline) {
+        portal_scan_result = -1;
+      } else {
+        constexpr int capacity = 32;
+        if (!last_scan) last_scan = static_cast<SetupNetwork*>(calloc(capacity, sizeof(SetupNetwork)));
+        int found = last_scan ? radio_scan(last_scan, capacity) : -1;
+        wifi_heard_at.store(millis());
+        last_scan_count = found < 0 ? 0 : setup_select_networks(last_scan, found);
+        portal_scan_result = found < 0 ? -1 : last_scan_count;
+      }
+      xSemaphoreGive(portal_scan_done);
+    }
+    if (portal_join_pending) {
+      PortalJoinRequest* req = portal_join_pending;
+      portal_join_pending = nullptr;
+      setup_heard_at = millis() | 1;
+      const char* problem = nullptr;
+      if (join_deadline) {
+        problem = "Already joining a network";
+      } else {
+        WifiFields fields{};
+        fields.ssid = req->ssid;
+        fields.password = req->password;
+        fields.identity = req->identity[0] ? req->identity : nullptr;
+        fields.anonymous = req->anonymous;
+        fields.domain = req->domain;
+        problem = check_wifi_fields(fields);
+        if (!problem && req->claim_code[0]) {
+          char check_ws[SETUP_URL_MAX];
+          if (!req->origin[0]) problem = "Setup code is missing the service address";
+          else problem = setup_link_url(req->origin, RADIO_SIMULATED, check_ws, sizeof(check_ws));
+        }
+        if (!problem) {
+          staged_ca = req->ca;
+          if (req->claim_code[0]) {
+            strlcpy(pending_claim_origin, req->origin, sizeof(pending_claim_origin));
+            strlcpy(pending_claim_code, req->claim_code, sizeof(pending_claim_code));
+          } else {
+            clear_pending_claim();
+          }
+          start_join(fields, true);
+          portal_join_ok = true;
+        }
+      }
+      if (!portal_join_ok && problem) strlcpy(portal_join_error, problem, sizeof(portal_join_error));
+      xSemaphoreGive(portal_join_done);
+    }
+    if (portal_finish_at && int32_t(millis() - portal_finish_at) >= 0) {
+      finish_setup();
     }
     if (setup_requested) {
       setup_requested = false;
