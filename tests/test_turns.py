@@ -366,6 +366,12 @@ class Scenarios(unittest.TestCase):
         self.assertIn(Action.SEND_PREROLL, out.actions)
         self.assertEqual(now - start, 160)
 
+    def test_far_room_speech_in_the_window_sends_nothing(self):
+        machine, now = answered()
+        now = speak(machine, now, 3000, -45.0)
+        self.assertEqual(machine.state, State.FOLLOW_UP)
+        self.assertFalse(machine.uploading)
+
     def test_own_voice_tail_in_the_guard_does_not_open_a_turn(self):
         machine, now = answered()
         now = speak(machine, now, 300, SPEECH)

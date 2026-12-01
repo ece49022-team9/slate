@@ -10,6 +10,15 @@ static const char* EVENT_NAMES[] = {"WAKE",          "PRESS",          "HOLD",  
                                     "LIVE_STARTED",  "LIVE_ENDED",     "HINT_DONE",    "HINT_PENDING",
                                     "EXPECTS_REPLY"};
 
+float turn_level_db(const int16_t* samples, size_t count) {
+  if (!samples || !count) return -120.0f;
+  double energy = 0;
+  for (size_t i = 0; i < count; ++i) energy += double(samples[i]) * samples[i];
+  double rms = sqrt(energy / double(count)) / 32768.0;
+  if (rms < 1e-6) return -120.0f;
+  return float(20.0 * log10(rms));
+}
+
 const char* turn_state_name(TurnState state) {
   return state < TurnState::COUNT ? STATE_NAMES[uint8_t(state)] : "?";
 }
@@ -362,7 +371,9 @@ TurnOutput TurnMachine::audio(float level_db, uint32_t now_ms) {
   }
   if (state_ == TurnState::FOLLOW_UP) {
     if (int32_t(now_ms - entered_ms_) < int32_t(settings_.guard_ms)) return stay();
-    if (level_db >= threshold(settings_.onset_margin_db)) {
+    float onset = threshold(settings_.onset_margin_db);
+    if (onset < settings_.onset_floor_db) onset = settings_.onset_floor_db;
+    if (level_db >= onset) {
       onset_run_ms_ += settings_.frame_ms;
       if (onset_run_ms_ >= settings_.onset_ms) {
         return open_turn(TurnOrigin::FOLLOW_UP, ACT_SEND_PREROLL, now_ms);

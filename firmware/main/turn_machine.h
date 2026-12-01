@@ -62,6 +62,7 @@ struct TurnSettings {
   uint16_t frame_ms;
   float margin_db;
   float onset_margin_db;
+  float onset_floor_db;
   float floor_db;
   float floor_seed_db;
   uint16_t speech_ms;
@@ -82,7 +83,7 @@ struct TurnSettings {
   uint32_t speaking_quiet_ms;
 };
 
-constexpr TurnSettings TURN_DEFAULTS = {20,    10.0f, 12.0f, -58.0f, -60.0f, 120,  40,   160,
+constexpr TurnSettings TURN_DEFAULTS = {20,    10.0f, 12.0f, -42.0f, -58.0f, -60.0f, 120, 40, 160,
                                         300,   800,   2000,  5000,  30000,  60000, 1000, 5000,
                                         8000,  300,   1500,  130000, 120000};
 
@@ -94,6 +95,7 @@ struct TurnOutput {
   bool changed() const { return from != to; }
 };
 
+float turn_level_db(const int16_t* samples, size_t count);
 const char* turn_state_name(TurnState state);
 const char* turn_event_name(TurnEvent event);
 
@@ -119,6 +121,7 @@ class TurnMachine {
   bool uploading() const;
   bool hearing_locally() const;
   uint32_t window_ends_ms() const { return deadline_; }
+  uint32_t held_since_ms() const { return held_since_ms_; }
   uint32_t silence_needed_ms() const;
 
  private:

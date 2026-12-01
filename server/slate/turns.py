@@ -78,6 +78,7 @@ class Settings:
     frame_ms: int = 20
     margin_db: float = 10.0
     onset_margin_db: float = 12.0
+    onset_floor_db: float = -42.0
     floor_db: float = -58.0
     floor_seed_db: float = -60.0
     speech_ms: int = 120
@@ -405,7 +406,9 @@ class Machine:
         if self.state == State.FOLLOW_UP:
             if i32(now - self.entered) < s.guard_ms:
                 return self.stay()
-            if level >= self.threshold(s.onset_margin_db):
+            onset = self.threshold(s.onset_margin_db)
+            onset = max(onset, F(s.onset_floor_db))
+            if level >= onset:
                 self.onset_run += s.frame_ms
                 if self.onset_run >= s.onset_ms:
                     return self.open_turn(Origin.FOLLOW_UP, Action.SEND_PREROLL, now)
