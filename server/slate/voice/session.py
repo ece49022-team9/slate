@@ -263,6 +263,7 @@ class VoiceSession:
         elif kind == "end":
             await self.end_turn(device_turn(message))
         elif kind == "cancel":
+            self.last_turn = time.monotonic()
             await self.abort()
         elif kind == "live":
             await self.live(message.get("sdp"))
