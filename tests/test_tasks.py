@@ -11,9 +11,9 @@ from hypothesis import strategies as st
 from slate.agent.device_mcp import build_server
 from slate.home import Place
 from slate.tasks import speech
-from slate.tasks.judge import RunTrace, judge
+from slate.tasks.judge import RunTrace, clipped, judge
 from slate.tasks.ledger import RERUNS, Ledger, LedgerError, MootError
-from slate.tasks.records import TERMINAL, Outcome
+from slate.tasks.records import SUMMARY_LIMIT, TERMINAL, Outcome
 from slate.tasks.routes import router
 from slate.tasks.service import Delivery, Scope, Tasks, described, when_text
 from slate.tasks.store import CachedStore, MemoryStore
@@ -503,6 +503,48 @@ noise = st.lists(
     ),
     max_size=4,
 )
+
+
+class ClipProperties(unittest.TestCase):
+    @settings(max_examples=400, deadline=None)
+    @given(
+        st.lists(
+            st.text(alphabet="abcdefghij ,", min_size=1, max_size=160).map(
+                lambda words: " ".join(words.split()) or "x"
+            ),
+            min_size=1,
+            max_size=12,
+        ),
+        st.lists(st.sampled_from([".", "!", "?", ""]), min_size=12, max_size=12),
+    )
+    def test_a_long_summary_ends_on_a_whole_sentence_or_says_it_was_cut(
+        self, parts, marks
+    ):
+        text = " ".join(part + mark for part, mark in zip(parts, marks, strict=False))
+        flat = " ".join(text.split())
+        kept = clipped(text)
+        self.assertLessEqual(len(kept), SUMMARY_LIMIT)
+        if len(flat) <= SUMMARY_LIMIT:
+            self.assertEqual(kept, flat)
+        elif kept.endswith("..."):
+            self.assertTrue(flat.startswith(kept[:-3]))
+        else:
+            self.assertTrue(flat.startswith(kept))
+            self.assertIn(kept[-1], ".!?")
+            self.assertEqual(flat[len(kept)], " ")
+            self.assertGreaterEqual(len(kept), SUMMARY_LIMIT // 2)
+
+    def test_a_long_comparison_keeps_its_last_whole_sentence(self):
+        sentences = [
+            f"Option {number} weighs {200 + number} grams and lasts {20 + number} "
+            "hours on one charge."
+            for number in range(1, 20)
+        ]
+        kept = clipped(" ".join(sentences))
+        self.assertTrue(kept.endswith("hours on one charge."))
+        self.assertLessEqual(len(kept), SUMMARY_LIMIT)
+        self.assertGreater(len(kept), SUMMARY_LIMIT - 70)
+        self.assertEqual(clipped("x" * 700), "x" * (SUMMARY_LIMIT - 3) + "...")
 
 
 class JudgeProperties(unittest.TestCase):

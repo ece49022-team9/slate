@@ -15,6 +15,7 @@ DEVICE_TOOLS = (
     "device_get_status",
 )
 EVIDENCE_MIN = 6
+SENTENCE_END = re.compile(r"[.!?](?= )")
 VAGUE = {
     "true",
     "false",
@@ -200,6 +201,9 @@ def clipped(text: str) -> str:
     text = " ".join(text.split())
     if len(text) <= SUMMARY_LIMIT:
         return text
+    ends = [end.end() for end in SENTENCE_END.finditer(text[: SUMMARY_LIMIT + 1])]
+    if ends and ends[-1] >= SUMMARY_LIMIT // 2:
+        return text[: ends[-1]]
     return text[: SUMMARY_LIMIT - 3].rsplit(" ", 1)[0] + "..."
 
 
