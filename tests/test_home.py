@@ -527,6 +527,9 @@ class Listener:
     async def clear(self, request_id):
         return True
 
+    def background(self, running):
+        self.running = running
+
 
 class RecordingAgent:
     run_id = None

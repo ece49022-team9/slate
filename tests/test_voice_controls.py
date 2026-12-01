@@ -157,7 +157,7 @@ class Agent:
         self.last_run = {}
         self.run_id = None
 
-    async def run(self, message, progress, *, device_context=None):
+    async def run(self, message, progress, *, device_context=None, place=None):
         self.messages.append(message)
         await progress({"type": "reply.delta", "delta": "Agent reply here."})
         return "Agent reply here."
