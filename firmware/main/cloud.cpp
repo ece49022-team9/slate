@@ -166,6 +166,7 @@ static std::atomic<bool> recording{false};
 static bool net_saved, cloud_saved;
 static String turn_id;
 static std::atomic<bool> live{false};
+static String live_call_id;
 static std::atomic<bool> provisioned{false};
 static unsigned long retry_ms = 1000;
 static unsigned long finish_at, error_at, turn_heard_at, end_at;
@@ -592,8 +593,13 @@ static void receive_glance(JsonDocument& document, size_t length) {
   console_line("slate.display: glance");
 }
 
+static bool card_turn(const char* incoming_turn) {
+  if (live.load()) return live_call_id.length() && live_call_id == incoming_turn;
+  return active_turn && turn_id.length() && turn_id == incoming_turn;
+}
+
 static void receive_card(JsonDocument& document, size_t length, const char* incoming_turn) {
-  if (!active_turn || !turn_id.length() || turn_id != incoming_turn) {
+  if (!card_turn(incoming_turn)) {
     console_printf("slate.display: dropped a card for another turn %s\n", incoming_turn);
     return;
   }
@@ -680,7 +686,12 @@ static void receive_text(uint8_t* payload, size_t length) {
   if (!strcmp(type, "live")) {
     const char* state = document["state"] | "";
     if (!strcmp(state, "started")) {
-      console_printf("slate.live: started %s\n", document["call_id"] | "");
+      const char* call = document["call_id"] | "";
+      size_t size = strlen(call);
+      bool fits = size && size <= 64;
+      for (size_t i = 0; fits && i < size; ++i) fits = call[i] > 32 && call[i] < 127;
+      live_call_id = live.load() && fits ? call : "";
+      console_printf("slate.live: started %s\n", call);
     } else if (!strcmp(state, "ended")) {
       String line = "slate.live: ended " + String(document["seconds"] | 0.0) + "s";
       const char* error = document["error"] | "";
@@ -2085,6 +2096,7 @@ static void cloud_task(void* starter) {
         } else {
           if (active_turn) send_turn("cancel");
           drop_turn();
+          live_call_id = "";
           error_at = 0;
           slate_request_state_unless_muted(SLATE_LISTEN);
           send_type("live");
