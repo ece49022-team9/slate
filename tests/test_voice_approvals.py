@@ -511,6 +511,22 @@ class VoiceApprovalTests(unittest.IsolatedAsyncioTestCase):
         evidence = await self.tasks.ledger.answer("ask-1")
         self.assertEqual((evidence.via, evidence.words), ("button", ""))
 
+    async def test_a_reoffered_question_gets_a_fresh_delivery_id(self):
+        await self.park()
+        self.session.played("aask-1")
+        await until(lambda: self.tasks.asked is not None)
+        turn = Turn(id="t9", origin="wake")
+        self.assertIsNone(
+            await self.session.answer_by_voice(turn, "what time is it", [])
+        )
+        first = [i for i in await self.tasks.pending_deliveries() if i.approval]
+        self.assertEqual(first[0].delivery_id, "aask-1-r1")
+        self.assertEqual(first[0].key, "aask-1")
+        self.tasks.connection.tries.pop("aask-1", None)
+        self.tasks.offers["ask-1"] += 1
+        second = [i for i in await self.tasks.pending_deliveries() if i.approval]
+        self.assertEqual(second[0].delivery_id, "aask-1-r2")
+
     async def test_one_approval_at_a_time_on_the_card(self):
         await self.park()
         self.session.played("aask-1")
