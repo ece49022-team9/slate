@@ -77,7 +77,11 @@ class Phone:
                 assert handle == self.handles[STATUS]
                 assert len(value) <= self.phone.mtu - 3, (len(value), self.phone.mtu)
                 self.chunks += 1
-                self.lines += self.stream.feed(value)
+                self.lines += [
+                    entry
+                    for entry in self.stream.feed(value)
+                    if not entry.startswith(("net up ", "net down"))
+                ]
 
     async def ask(
         self, text: str | bytes, *ends: str, seconds: float = 60
@@ -105,7 +109,7 @@ async def device_socket(sockets: asyncio.Queue, seconds: float = 90):
     return socket, token, hello
 
 
-async def run(mtu: int, final: bytes) -> dict:
+async def run(mtu: int, final: bytes, idle_close: bool) -> dict:
     sockets: asyncio.Queue = asyncio.Queue()
     release = asyncio.Event()
 
@@ -266,6 +270,17 @@ async def run(mtu: int, final: bytes) -> dict:
                     "saved " + protocol.encode(final) + " personal",
                     "networks end 2",
                 ], networks
+                if idle_close:
+                    phone.phone.disconnect()
+                    await line(
+                        bench.link,
+                        "slate.ble: closing setup after 5 minutes without a phone",
+                        330,
+                    )
+                    socket, idle_token, _ = await device_socket(sockets)
+                    assert idle_token == second_token
+                    await socket.send(json.dumps({"type": "setup"}))
+                    await phone.open()
                 erased = await phone.ask("erase", "erased")
                 assert erased[-1] == "erased", erased
                 await line(bench.link, "slate.ble: advertising", 60)
@@ -294,13 +309,14 @@ async def run(mtu: int, final: bytes) -> dict:
                     "chunks": phone.chunks,
                     "fail_fast_s": timings,
                     "final": final.decode(),
+                    "idle": idle_close,
                 }
         finally:
             release.set()
 
 
 async def check() -> None:
-    results = [await run(23, b"Home"), await run(256, IPHONE)]
+    results = [await run(23, b"Home", False), await run(256, IPHONE, True)]
     for result in results:
         timings = ", ".join(
             f"{reason} {seconds:.1f}s"
@@ -311,7 +327,8 @@ async def check() -> None:
             f"link timeout, link, {timings}, line too long, captive portal kept setup "
             f"open, joined {result['final']} online, bearer matches the verifier, "
             "revoked erased only the token, relinked, setup frame kept Wi-Fi, forget, "
-            f"enterprise join, erase; {result['chunks']} notification chunks, "
+            f"enterprise join, {'idle close at 5 min, ' if result['idle'] else ''}"
+            f"erase; {result['chunks']} notification chunks, "
             "no secret on serial"
         )
 
