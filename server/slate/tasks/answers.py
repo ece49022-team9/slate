@@ -44,6 +44,8 @@ NO = {
     "decline it",
     "don't",
     "don't do it",
+    "no don't",
+    "no don't do it",
     "do not do it",
 }
 LEADING = (
@@ -139,7 +141,7 @@ async def classify(question: str, words: str) -> dict[str, float]:
         label = entry["token"].strip().lower()
         if label in ("yes", "no", "other"):
             found[label] = found.get(label, 0.0) + math.exp(entry["logprob"])
-    return found
+    return {label: min(1.0, p) for label, p in found.items()}
 
 
 async def judge(
