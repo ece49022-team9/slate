@@ -1190,7 +1190,7 @@ struct Screen {
         stage(LISTEN_LOOK, "I'm listening", nullptr, TEXT2);
       }
     } else if (s.state == SLATE_MUTE) {
-      stage(MUTED_LOOK, "Microphone is off", "Press the button to turn it on", TEXT2, {}, true);
+      stage(MUTED_LOOK, "Microphone is off", "Double press to turn it on", TEXT2, {}, true);
     } else if (s.state == SLATE_TRANSCRIBE) {
       stage(THINK_LOOK, b.fit(body, live[0] ? live : "Working on it", width), nullptr, TEXT2,
             {RingSpec::THINKING, 0, 0});
@@ -1204,11 +1204,11 @@ struct Screen {
         stage(SPEAK_LOOK, "", nullptr, TEXT2);
       }
     } else if (s.state == SLATE_ERROR) {
-      stage(ERROR_LOOK, "Something went wrong", "Press the button to try again", TEXT2);
+      stage(ERROR_LOOK, "Something went wrong", "Hold the button to try again", TEXT2);
     } else if (s.state == SLATE_FOLLOW) {
       stage(FOLLOW_LOOK, "Ask a follow-up", "No need to say \"Hey Slate\"", TEXT2, follow_ring());
     } else {
-      stage(IDLE_LOOK, "Say \"Hey Slate\"", "or press the button", TEXT2);
+      stage(IDLE_LOOK, "Say \"Hey Slate\"", "or hold the button", TEXT2);
     }
   }
 

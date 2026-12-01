@@ -546,7 +546,7 @@ def stage_screen(cv, scene: Scene):
             scene,
             "muted",
             "Microphone is off",
-            "Press the button to turn it on",
+            "Double press to turn it on",
             hollow=True,
         )
     elif scene.state == TRANSCRIBE:
@@ -561,7 +561,7 @@ def stage_screen(cv, scene: Scene):
         stage(cv, scene, "speak", asked_line(scene.asked))
     elif scene.state == ERROR:
         stage(
-            cv, scene, "error", "Something went wrong", "Press the button to try again"
+            cv, scene, "error", "Something went wrong", "Hold the button to try again"
         )
     elif scene.state == FOLLOW:
         stage(
@@ -573,7 +573,7 @@ def stage_screen(cv, scene: Scene):
             ring=follow_ring(scene),
         )
     else:
-        stage(cv, scene, "idle", 'Say "Hey Slate"', "or press the button")
+        stage(cv, scene, "idle", 'Say "Hey Slate"', "or hold the button")
 
 
 def content_look(scene: Scene) -> str:
