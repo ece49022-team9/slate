@@ -3,6 +3,7 @@ import { api, NetworkError, type Device } from '../api.ts'
 import { events } from '../events.ts'
 import { readCachedDevices, writeCachedDevices, type PwaState } from '../pwa.ts'
 import { Label } from '../ui/Label.tsx'
+import { useOfflineHint } from '../ui/hint.ts'
 import { InstallPrompt } from '../ui/PwaBar.tsx'
 import { seen } from '../seen.ts'
 
@@ -51,14 +52,19 @@ export function Home({ offline, pwaState, initialDevices, bootReady = true }: { 
     return () => { live = false; unsubscribe(); clearInterval(timer) }
   }, [offline, initialDevices, bootReady, cached])
 
+  useOfflineHint(!offline ? '' : !devices
+    ? 'Your Slates show here once you reconnect.'
+    : devices.length === 0
+      ? 'Setting up a Slate needs the internet.'
+      : 'Showing your Slates as last seen. Live status and changes return once you reconnect.')
+
   if (!devices) {
     if (error) return <p className="error" role="alert">{error}</p>
     if (offline) {
       return (
         <>
-          <Label tone="off">Offline</Label>
+          <Label tone="off">Not loaded yet</Label>
           <h1>Your Slates</h1>
-          <p className="quiet">Connect to the internet once to load your Slates.</p>
           <InstallPrompt state={pwaState} />
         </>
       )
@@ -73,7 +79,7 @@ export function Home({ offline, pwaState, initialDevices, bootReady = true }: { 
         <Label tone={offline ? 'off' : 'idle'}>New Slate</Label>
         <h1>Set up your Slate</h1>
         <p className="quiet">Turn Slate on and keep it nearby. It takes about two minutes.</p>
-        <div className="actions"><button type="button" className="pill solid" onClick={() => { location.hash = '#/setup' }}>Set up a Slate</button></div>
+        <div className="actions"><button type="button" className="pill solid" disabled={offline} onClick={() => { location.hash = '#/setup' }}>Set up a Slate</button></div>
         <InstallPrompt state={pwaState} />
       </>
     )
@@ -82,7 +88,7 @@ export function Home({ offline, pwaState, initialDevices, bootReady = true }: { 
     <>
       <Label tone={onlineCount > 0 ? 'good' : 'off'}>
         {devices.length} {devices.length === 1 ? 'Slate' : 'Slates'}{' '}
-        <span className="dim">{offline ? 'cached offline' : `${onlineCount} online`}</span>
+        <span className="dim">{offline ? 'as last seen' : `${onlineCount} online`}</span>
       </Label>
       <h1>Your Slates</h1>
       <ul className="tiles">
@@ -91,12 +97,12 @@ export function Home({ offline, pwaState, initialDevices, bootReady = true }: { 
             <a className="tile" href={`#/device/${device.id}`}>
               <span aria-hidden="true" className={`dot ${!offline && device.online ? 'good' : 'off'}`} />
               <span className="grow">{device.name}</span>
-              <span className="meta">{offline ? 'Offline' : seen(device)}</span>
+              <span className="meta">{offline ? 'Status unknown' : seen(device)}</span>
             </a>
           </li>
         ))}
       </ul>
-      <div className="actions"><button type="button" className="pill" onClick={() => { location.hash = '#/setup' }}>Set up another Slate</button></div>
+      <div className="actions"><button type="button" className="pill" disabled={offline} onClick={() => { location.hash = '#/setup' }}>Set up another Slate</button></div>
       {error && <p className="error" role="alert">{error}</p>}
       <InstallPrompt state={pwaState} />
     </>

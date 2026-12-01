@@ -82,7 +82,7 @@ class FakeAgent:
         self.receipts = []
         self.approvals = []
 
-    async def run(self, message, progress, *, device_context):
+    async def run(self, message, progress, *, device_context, place=None):
         self.messages.append(message)
         if self.control:
             scope = device_context.split("opaque scope is ", 1)[1].split(".", 1)[0]
@@ -107,7 +107,7 @@ class FakeAgent:
 
 
 class StartsTask(FakeAgent):
-    async def run(self, message, progress, *, device_context):
+    async def run(self, message, progress, *, device_context, place=None):
         self.messages.append(message)
         scope = device_context.split("opaque scope is ", 1)[1].split(".", 1)[0]
         async with httpx.AsyncClient(
@@ -397,7 +397,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         first = " \nThis is the first spoken sentence. "
         second = "This is the second spoken sentence.\n "
 
-        async def generate(message, progress, *, device_context):
+        async def generate(message, progress, *, device_context, place=None):
             self.assertIn(session.turn.scope, device_context)
             await progress({"type": "tool.started", "tool": "web_search"})
             await progress({"type": "reply.delta", "delta": first})
@@ -430,7 +430,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         spoken: list[tuple[str, bool]] = []
         state = {"finished": False, "count": 0}
 
-        async def generate(message, progress, *, device_context):
+        async def generate(message, progress, *, device_context, place=None):
             message_text = ""
             for step in script:
                 if step == "say":
@@ -487,7 +487,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         spoken = []
         released = asyncio.Event()
 
-        async def generate(message, progress, *, device_context):
+        async def generate(message, progress, *, device_context, place=None):
             await progress({"type": "tool.started", "tool": "write_file"})
             await progress({"type": "message.delta", "delta": "I saved the note. "})
             await asyncio.sleep(0.05)
@@ -511,7 +511,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         summary = "Paris is the capital of France."
         full = f"{summary}\n---\nIt has about two million residents."
 
-        async def generate(message, progress, *, device_context):
+        async def generate(message, progress, *, device_context, place=None):
             if streamed:
                 for delta in (summary + "\n-", "--\n", full.split("\n", 2)[2]):
                     await progress({"type": "reply.delta", "delta": delta})
@@ -598,7 +598,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         session = self.session()
         spoken = []
 
-        async def generate(message, progress, *, device_context):
+        async def generate(message, progress, *, device_context, place=None):
             await progress({"type": "tool.started", "tool": "start_background_task"})
             return "I've started that for you."
 
@@ -669,6 +669,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
                     progress,
                     *,
                     device_context,
+                    place=None,
                     claim=claim,
                     session=session,
                     done=done,
@@ -752,7 +753,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         def no_browser(ref):
             raise AssertionError("no browser in this turn")
 
-        async def hermes(message, progress, *, device_context):
+        async def hermes(message, progress, *, device_context, place=None):
             for number, (tool, args, result) in enumerate(calls):
                 await progress({"type": "tool.started", "tool": tool})
                 reason = review(tool, args, no_browser)
@@ -877,7 +878,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
     async def test_synthesis_failure_fails_the_reply(self):
         session = self.session()
 
-        async def generate(message, progress, *, device_context):
+        async def generate(message, progress, *, device_context, place=None):
             return "A sentence long enough to speak."
 
         async def speak(text, *, timings):
@@ -897,7 +898,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         producer_cancelled = asyncio.Event()
         stream_closed = asyncio.Event()
 
-        async def generate(message, progress, *, device_context):
+        async def generate(message, progress, *, device_context, place=None):
             try:
                 return "A sentence long enough to speak."
             finally:
@@ -1017,7 +1018,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         session = self.session()
         spoken = []
 
-        async def generate(message, progress, *, device_context):
+        async def generate(message, progress, *, device_context, place=None):
             await progress({"type": "tool.started", "tool": "browser_click"})
             await progress(
                 {

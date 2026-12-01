@@ -1,18 +1,21 @@
 import { useState } from 'react'
+import { bannerFor } from '../connection.ts'
 import { pwa, type PwaState } from '../pwa.ts'
+import { useHint } from './hint.ts'
 
-export function StatusBanners({ state, onRetry, hideOffline = false }: { state: PwaState; onRetry: () => void; hideOffline?: boolean }) {
-  const offline = !hideOffline && (!state.online || !state.reachable)
+export function StatusBanners({ state, fallback = '', onRetry }: { state: PwaState; fallback?: string; onRetry?: () => void }) {
+  const hint = useHint()
+  const banner = bannerFor(state, hint || fallback)
   return (
     <>
-      {offline && (
+      {banner && (
         <div className="banner" role="status" aria-live="polite">
           <span className="status mono">
             <span aria-hidden="true" className="dot off" />
-            <span>{!state.online ? 'Offline' : 'Reconnecting'}</span>
+            <span>{banner.word}</span>
           </span>
-          <p>{!state.online ? 'No internet connection. Live device status and changes resume when you are back online.' : 'Cannot reach your Slate service right now. Check your connection and try again.'}</p>
-          <button type="button" className="pill" onClick={onRetry}>Retry</button>
+          <p>{banner.text}</p>
+          {onRetry && <button type="button" className="pill" onClick={onRetry}>Retry</button>}
         </div>
       )}
       {state.updateReady && (

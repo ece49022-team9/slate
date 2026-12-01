@@ -2,17 +2,20 @@ import asyncio
 import logging
 import re
 import time
+import zoneinfo
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Literal, Protocol
 from uuid import uuid4
 
+from slate.home import Homes, Place
 from slate.tasks import speech
 from slate.tasks.judge import RunTrace, clipped, judge
 from slate.tasks.ledger import MOOT_WHY, Ledger, LedgerError, MootError
 from slate.tasks.records import Approval, Job, Outcome, Task
 from slate.tasks.store import MemoryStore, Store
+from slate.time_zone import default_zone
 
 logger = logging.getLogger("slate.tasks")
 GATED_TOOL = re.compile(r"<([\w.-]+)>")
@@ -94,6 +97,8 @@ class Scope:
     notice: Notice | None = None
     turn_id: str | None = None
     task_id: str | None = None
+    device_id: str | None = None
+    place: Place | None = None
 
 
 @dataclass
@@ -133,13 +138,24 @@ def spoken(answer: str) -> str:
     return answer.partition(SPOKEN_END)[0].strip()
 
 
-def when_text(at: float, now: float) -> str:
+def when_text(at: float, now: float, zone: str | None = None) -> str:
     seconds = max(0, at - now)
     if seconds <= 90:
         return f"in about {round(seconds)} seconds"
     if seconds < 90 * 60:
         return f"in about {round(seconds / 60)} minutes"
-    return "at " + datetime.fromtimestamp(at, UTC).strftime("%H:%M UTC on %b %d")
+    if zone is None:
+        return "at " + datetime.fromtimestamp(at, UTC).strftime("%H:%M UTC on %b %d")
+    local = datetime.fromtimestamp(at, zoneinfo.ZoneInfo(zone))
+    hour = local.hour % 12 or 12
+    clock = f"{hour}:{local:%M} {'AM' if local.hour < 12 else 'PM'}"
+    today = datetime.fromtimestamp(now, zoneinfo.ZoneInfo(zone)).date()
+    days = (local.date() - today).days
+    if days == 0:
+        return f"at {clock} today"
+    if days == 1:
+        return f"at {clock} tomorrow"
+    return f"at {clock} on {local:%A}, {local:%B} {local.day}"
 
 
 class Tasks:
@@ -149,10 +165,12 @@ class Tasks:
         agent_factory: Callable[[], Agent],
         *,
         clock: Callable[[], float] = time.time,
+        homes: Homes | None = None,
     ) -> None:
         self.ledger = ledger
         self.agent_factory = agent_factory
         self.clock = clock
+        self.homes = homes
         self.scopes: dict[str, Scope] = {}
         self.live: dict[str, Live] = {}
         self.running: dict[str, asyncio.Task] = {}
@@ -171,8 +189,23 @@ class Tasks:
         return cls(Ledger(MemoryStore()), agent_factory)
 
     @classmethod
-    def from_store(cls, store: Store, agent_factory: Callable[[], Agent]) -> "Tasks":
-        return cls(Ledger(store), agent_factory)
+    def from_store(
+        cls,
+        store: Store,
+        agent_factory: Callable[[], Agent],
+        homes: Homes | None = None,
+    ) -> "Tasks":
+        return cls(Ledger(store), agent_factory, homes=homes)
+
+    async def home(self) -> Place | None:
+        if self.homes is None:
+            return None
+        listener = self.connection.listener if self.connection else None
+        try:
+            return await self.homes(getattr(listener, "device_id", None))
+        except Exception:
+            logger.exception("slate.tasks: could not read the Slate's home")
+            return None
 
     @property
     def active(self) -> int:
@@ -311,7 +344,9 @@ class Tasks:
         entry.trace.scheduled.append(job.id)
         self.kick()
         if entry.notice is not None:
-            text = speech.scheduled(job.title, when_text(job.next_at, self.clock()))
+            zone = entry.place.time_zone if entry.place else default_zone()
+            when = when_text(job.next_at, self.clock(), zone)
+            text = speech.scheduled(job.title, when)
             await entry.notice("scheduled", {"job": job, "text": text})
         return job
 
@@ -370,7 +405,9 @@ class Tasks:
         )
         try:
             try:
-                answer = await agent.run(self.message(task, token), progress)
+                answer = await agent.run(
+                    self.message(task, token), progress, place=await self.home()
+                )
                 status, error = "completed", ""
             except asyncio.CancelledError:
                 raise

@@ -12,6 +12,7 @@ import httpx
 
 from slate.agent.runtime import settings
 from slate.board import ROOT
+from slate.home import Place, situation
 
 logger = logging.getLogger("slate.agent")
 Progress = Callable[[dict], Awaitable[None]]
@@ -90,6 +91,7 @@ class Agent:
         progress: Progress | None = None,
         *,
         device_context: str | None = None,
+        place: Place | None = None,
     ) -> str:
         requested = monotonic_ns()
         async with self.lock:
@@ -103,7 +105,7 @@ class Agent:
                 )
                 self.session_id = created["session"]["id"]
             self._timings["session_ready"] = monotonic_ns()
-            context = "Current date and time: " + datetime.now(UTC).isoformat()
+            context = situation(place, datetime.now(UTC))
             payload = {
                 "input": message,
                 "session_id": self.session_id,
