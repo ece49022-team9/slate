@@ -643,12 +643,12 @@ static void receive_text(uint8_t* payload, size_t length) {
   }
   const char* type = document["type"] | "";
   if (!strcmp(type, "setup")) {
-    Serial.println("slate.cloud: the service asked to open setup");
+    console_line("slate.cloud: the service asked to open setup");
     setup_requested = true;
     return;
   }
   if (!strcmp(type, "revoked")) {
-    Serial.println("slate.cloud: the service removed this device from its account");
+    console_line("slate.cloud: the service removed this device from its account");
     revoked_heard = true;
     return;
   }
@@ -806,7 +806,7 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
   } else if (type == WStype_DISCONNECTED) {
     int code = close_code.exchange(0);
     if (code == 4401 && (revoked_heard || socket.verified())) revoke_requested = true;
-    else if (revoked_heard) Serial.printf("slate.cloud: kept the token; the revoke ended with close %d\n", code);
+    else if (revoked_heard) console_printf("slate.cloud: kept the token; the revoke ended with close %d\n", code);
     revoked_heard = false;
     ready.store(false);
     bool interrupted = active_turn || live.load();
@@ -815,7 +815,7 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     interrupt_turn("cloud link lost");
     flush_speech();
     drop_turn();
-    Serial.printf("slate.cloud: disconnected %.*s%s\n", int(length),
+    console_printf("slate.cloud: disconnected %.*s%s\n", int(length),
                   payload ? reinterpret_cast<char*>(payload) : "", code ? (" close " + String(code)).c_str() : "");
     socket.setReconnectInterval(retry_ms);
     retry_ms = min(retry_ms * 2, 30000UL);
@@ -859,7 +859,7 @@ static void radio_event(RadioEvent event, unsigned reason) {
   }
   RadioNote note = {event, uint16_t(reason)};
   if (radio_notes && xQueueSend(radio_notes, &note, 0) != pdTRUE) {
-    Serial.println("slate.net: radio event queue full");
+    console_line("slate.net: radio event queue full");
   }
 }
 
@@ -872,9 +872,9 @@ static void begin_wifi() {
     return;
   }
   if (wifi.enterprise()) {
-    Serial.printf("slate.net: signing in to %s with PEAP and MSCHAPv2\n", wifi.ssid.c_str());
+    console_printf("slate.net: signing in to %s with PEAP and MSCHAPv2\n", wifi.ssid.c_str());
     if (!wifi.ca.length()) {
-      Serial.printf("slate.net: warning: %s server certificate not checked; provision its CA "
+      console_printf("slate.net: warning: %s server certificate not checked; provision its CA "
                     "certificate so a look-alike network cannot take the sign-in\n",
                     wifi.ssid.c_str());
     }
@@ -1129,8 +1129,8 @@ static void rejoin_wifi() {
   int choice = count > 0 ? pick_network(found, count) : -1;
   free(found);
   wifi_heard_at.store(millis());
-  if (count < 0) Serial.println("slate.net: scan failed");
-  else if (choice < 0) Serial.printf("slate.net: no saved network in range, scan found %d\n", count);
+  if (count < 0) console_line("slate.net: scan failed");
+  else if (choice < 0) console_printf("slate.net: no saved network in range, scan found %d\n", count);
   last_rejoin = choice;
   if (choice >= 0 && known[choice] != wifi) {
     wifi = known[choice];
@@ -1165,7 +1165,7 @@ static void forget_unused_cas() {
 
 static void setup_screen(const char* text) {
   display_set_text(text);
-  Serial.printf("slate.setup.screen: %s\n", text);
+  console_printf("slate.setup.screen: %s\n", text);
 }
 
 static bool has_network() {
@@ -1287,7 +1287,7 @@ static void open_setup() {
 }
 
 static void revoke_token() {
-  Serial.println("slate.cloud: erased the device token; opening setup");
+  console_line("slate.cloud: erased the device token; opening setup");
   if (!preferences_open) preferences_open = preferences.begin("slate-cloud", false);
   if (preferences_open) forget_preference("token");
   token = "";
@@ -1327,11 +1327,11 @@ static void scan_networks() {
   wifi_heard_at.store(millis());
   if (found < 0) {
     last_scan_count = 0;
-    Serial.println("slate.net: scan failed");
+    console_line("slate.net: scan failed");
     ble_setup_status("error scan");
   } else {
     last_scan_count = setup_select_networks(last_scan, found);
-    Serial.printf("slate.net: scan found %d networks, listing %d\n", found, last_scan_count);
+    console_printf("slate.net: scan found %d networks, listing %d\n", found, last_scan_count);
     for (int i = 0; i < last_scan_count; ++i) {
       char line[96];
       if (setup_format_network(last_scan[i], line, sizeof(line))) ble_setup_status(line);
@@ -1347,7 +1347,7 @@ static void link_service(const char* origin) {
   char next[SETUP_URL_MAX];
   const char* problem = setup_link_url(origin, RADIO_SIMULATED, next, sizeof(next));
   if (problem) {
-    Serial.printf("slate.cloud: invalid link: %s\n", problem);
+    console_printf("slate.cloud: invalid link: %s\n", problem);
     String reply = "error link " + String(problem);
     ble_setup_status(reply.c_str());
     return;
@@ -1384,7 +1384,7 @@ static void link_service(const char* origin) {
   char reply[96];
   snprintf(reply, sizeof(reply), "linked %s %s", verifier, hardware);
   memset(verifier, 0, sizeof(verifier));
-  Serial.printf("slate.cloud: linked to %s\n", url.c_str());
+  console_printf("slate.cloud: linked to %s\n", url.c_str());
   ble_setup_status(reply);
   memset(reply, 0, sizeof(reply));
 }
@@ -1394,13 +1394,13 @@ static void start_join(const WifiFields& fields, bool v2) {
   staged_ca = "";
   const char* problem = nullptr;
   if (!fields.identity && ca.length()) {
-    Serial.println("slate.net: dropped the staged CA certificate; only enterprise Wi-Fi uses one");
+    console_line("slate.net: dropped the staged CA certificate; only enterprise Wi-Fi uses one");
     ca = "";
   }
   if (fields.identity && *fields.domain && !ca.length()) problem = "server domain needs a CA certificate";
   if (!problem && ca.length() && !ca_parses(ca)) problem = "CA certificate does not parse";
   if (problem) {
-    Serial.printf("slate.net: invalid wifi provisioning: %s\n", problem);
+    console_printf("slate.net: invalid wifi provisioning: %s\n", problem);
     String reply = v2 ? "error invalid " + String(problem) : String("error wifi");
     ble_setup_status(reply.c_str());
     return;
@@ -1427,7 +1427,7 @@ static void start_join(const WifiFields& fields, bool v2) {
   join_retry_at = 0;
   xQueueReset(radio_notes);
   join_deadline = (millis() + (wifi.enterprise() ? EAP_JOIN_MS : JOIN_MS)) | 1;
-  Serial.printf("slate.net: joining %s%s\n", wifi.ssid.c_str(),
+  console_printf("slate.net: joining %s%s\n", wifi.ssid.c_str(),
                 seen ? (" seen at " + String(rssi) + " dBm").c_str() : "");
   if (v2) {
     char shown[WIFI_SSID_MAX + 1];
@@ -1492,7 +1492,7 @@ static Internet check_internet() {
     path = "/api/health";
   }
   int status = radio_behind_portal() ? 302 : http_status(host, port, path);
-  Serial.printf("slate.net: internet check http://%s:%u%s answered %d\n", host.c_str(), port, path,
+  console_printf("slate.net: internet check http://%s:%u%s answered %d\n", host.c_str(), port, path,
                 status);
   return status == 204 ? Internet::ONLINE : status > 0 ? Internet::PORTAL : Internet::NONE;
 }
@@ -1543,7 +1543,7 @@ static bool redeem_pending_claim(const char* address) {
     const char* msg = status == 410 ? "Setup code expired or already used"
                       : status == 404 ? "Setup code is not valid"
                                       : "Could not reach your Slate service";
-    Serial.printf("slate.cloud: claim rejected %d\n", status);
+    console_printf("slate.cloud: claim rejected %d\n", status);
     set_portal_status("error_claim", msg, address);
     return false;
   }
@@ -1562,7 +1562,7 @@ static bool redeem_pending_claim(const char* address) {
   retry_ms = 1000;
   provisioned.store(true);
   cloud_saved = true;
-  Serial.printf("slate.cloud: claimed link to %s (status %d)\n", url.c_str(), status);
+  console_printf("slate.cloud: claimed link to %s (status %d)\n", url.c_str(), status);
   set_portal_status(status == 202 ? "needs_replace" : "done", "", address);
   setup_screen("Online");
   portal_done_acked.store(false);
@@ -1579,7 +1579,7 @@ static void join_succeeded() {
   }
   net_saved = true;
   radio_retry_on_its_own(!wifi.enterprise());
-  Serial.printf("slate.net: saved %s\n", wifi.ssid.c_str());
+  console_printf("slate.net: saved %s\n", wifi.ssid.c_str());
   if (!join_v2) {
     ble_setup_status("saved net");
     if (cloud_saved) finish_setup();
@@ -1620,7 +1620,7 @@ static void join_succeeded() {
 }
 
 static void join_failed(JoinFailure failure) {
-  Serial.printf("slate.net: could not join %s: %s; kept the previous network\n", wifi.ssid.c_str(),
+  console_printf("slate.net: could not join %s: %s; kept the previous network\n", wifi.ssid.c_str(),
                 join_failure_name(failure));
   if (join_v2) {
     String reply = "error join " + String(join_failure_name(failure));
@@ -1685,12 +1685,12 @@ static void forget_network(const char* text) {
     if (!join_deadline) connect_network();
   }
   if (!found || !saved) {
-    Serial.printf("slate.net: could not forget %s\n", name);
+    console_printf("slate.net: could not forget %s\n", name);
     ble_setup_status("error forget");
     return;
   }
   forget_unused_cas();
-  Serial.printf("slate.net: forgot %s\n", name);
+  console_printf("slate.net: forgot %s\n", name);
   String reply = "forgot " + String(text);
   ble_setup_status(reply.c_str());
 }
@@ -1698,7 +1698,7 @@ static void forget_network(const char* text) {
 static void erase_everything() {
   if (!preferences_open) preferences_open = preferences.begin("slate-cloud", false);
   if (!preferences_open || !preferences.clear()) {
-    Serial.println("slate.net: erase failed");
+    console_line("slate.net: erase failed");
     ble_setup_status("error storage");
     return;
   }
@@ -1706,7 +1706,7 @@ static void erase_everything() {
   wifi = WifiLogin{};
   for (WifiLogin& login : known) login = WifiLogin{};
   provisioned.store(false);
-  Serial.println("slate.net: erased saved networks, CA certificates and the device token; restarting");
+  console_line("slate.net: erased saved networks, CA certificates and the device token; restarting");
   ble_setup_status("erased");
   Serial.flush();
   ble_setup_restart();
@@ -1739,7 +1739,7 @@ static void provision(char* line) {
     SetupJoin* join = static_cast<SetupJoin*>(calloc(1, sizeof(SetupJoin)));
     const char* problem = join ? setup_parse_join(line + 5, *join) : "no memory";
     if (problem) {
-      Serial.printf("slate.net: invalid join: %s\n", problem);
+      console_printf("slate.net: invalid join: %s\n", problem);
       String reply = "error invalid " + String(problem);
       ble_setup_status(reply.c_str());
     } else {
@@ -1960,7 +1960,7 @@ static void cloud_task(void* starter) {
       if (note.event == RadioEvent::ASSOCIATED) {
         if (join_deadline) join_watch.associated = true;
       } else if (note.event == RadioEvent::DOWN) {
-        Serial.printf("slate.net: down reason=%u\n", note.reason);
+        console_printf("slate.net: down reason=%u\n", note.reason);
         if (join_deadline && join_failure == JoinFailure::NONE) {
           join_failure = join_watch_disconnect(join_watch, note.reason);
           if (join_failure == JoinFailure::NONE) join_retry_at = (millis() + JOIN_RETRY_MS) | 1;
@@ -1979,16 +1979,16 @@ static void cloud_task(void* starter) {
       char ssid[WIFI_SSID_MAX + 1] = "";
       if (use_ethernet.load()) {
         ethernet_address(address, sizeof(address));
-        Serial.printf("slate.net: up %s\n", address);
+        console_printf("slate.net: up %s\n", address);
       } else {
         radio_address(address, sizeof(address));
         radio_network(ssid);
-        Serial.printf("slate.net: up %s rssi=%d dBm ssid=%s\n", address, radio_rssi(), ssid);
+        console_printf("slate.net: up %s rssi=%d dBm ssid=%s\n", address, radio_rssi(), ssid);
       }
       String status = "net up " + String(address);
       if (!(join_deadline && join_v2)) ble_setup_status(status.c_str());
     } else if (!up && was_up) {
-      Serial.println("slate.net: down");
+      console_line("slate.net: down");
       if (!(join_deadline && join_v2)) ble_setup_status("net down");
     }
     was_up = up;
@@ -2045,7 +2045,7 @@ static void cloud_task(void* starter) {
       if (!setup_heard_at || ble_setup_connected()) setup_heard_at = millis() | 1;
       if (has_network() && token.length() &&
           int32_t(millis() - setup_heard_at) >= int32_t(SETUP_IDLE_MS)) {
-        Serial.println("slate.ble: closing setup after 5 minutes without a phone");
+        console_line("slate.ble: closing setup after 5 minutes without a phone");
         finish_setup();
       }
     } else {

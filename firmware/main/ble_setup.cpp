@@ -116,7 +116,7 @@ static int access(uint16_t, uint16_t, ble_gatt_access_ctxt* context, void*) {
   size_t sent = xMessageBufferSend(writes, chunk, length + 1, 0);
   memset(chunk, 0, sizeof(chunk));
   if (sent != length + 1) {
-    Serial.println("slate.ble: setup writes are backed up; refused a write");
+    console_line("slate.ble: setup writes are backed up; refused a write");
     return BLE_ATT_ERR_INSUFFICIENT_RES;
   }
   return 0;
@@ -146,10 +146,10 @@ static void receive_task(void*) {
         run_line(incoming.data);
         setup_line_clear(incoming);
       } else if (result == SetupLineResult::TOO_LONG) {
-        Serial.println("slate.ble: dropped a line over 767 bytes");
+        console_line("slate.ble: dropped a line over 767 bytes");
         ble_setup_status("error length");
       } else {
-        Serial.println("slate.ble: dropped a line that is not UTF-8 text");
+        console_line("slate.ble: dropped a line that is not UTF-8 text");
         ble_setup_status("error encoding");
       }
     }
@@ -232,11 +232,11 @@ static int gap_event(ble_gap_event* event, void*) {
   } else if (event->type == BLE_GAP_EVENT_CONN_UPDATE) {
     ble_gap_conn_desc descriptor{};
     if (!event->conn_update.status && !ble_gap_conn_find(event->conn_update.conn_handle, &descriptor)) {
-      Serial.printf("slate.ble: link interval %u ms, supervision timeout %u ms\n",
+      console_printf("slate.ble: link interval %u ms, supervision timeout %u ms\n",
                     unsigned(descriptor.conn_itvl * 5 / 4), unsigned(descriptor.supervision_timeout * 10));
       link_held.store(descriptor.supervision_timeout >= SUPERVISION_TIMEOUT_10MS);
     } else {
-      Serial.printf("slate.ble: link update failed %d\n", event->conn_update.status);
+      console_printf("slate.ble: link update failed %d\n", event->conn_update.status);
     }
   } else if (event->type == BLE_GAP_EVENT_SUBSCRIBE) {
     if (event->subscribe.attr_handle == status_handle) subscribed.store(event->subscribe.cur_notify);
@@ -309,7 +309,7 @@ static void send_task(void*) {
       int result = value ? ble_gatts_notify_custom(handle, status_handle, value) : BLE_HS_ENOMEM;
       if (!result) break;
       if ((result != BLE_HS_ENOMEM && result != BLE_HS_EBUSY) || millis() - started > 10000) {
-        Serial.printf("slate.ble: notify failed %d\n", result);
+        console_printf("slate.ble: notify failed %d\n", result);
         break;
       }
       vTaskDelay(pdMS_TO_TICKS(10));
@@ -351,7 +351,7 @@ void ble_setup_start(BleSetupCommandHandler handler) {
     if (!outgoing || !outgoing_lock || !writes || !receiver_done ||
         xTaskCreate(send_task, "ble-setup-tx", 3072, nullptr, 3, &sender_handle) != pdPASS ||
         xTaskCreate(receive_task, "ble-setup-rx", 4096, nullptr, 3, &receiver_handle) != pdPASS) {
-      Serial.println("slate.ble: reply stream allocation failed");
+      console_line("slate.ble: reply stream allocation failed");
       return;
     }
   }
@@ -421,14 +421,14 @@ bool ble_setup_hold_link() {
   link_held.store(false);
   int result = ble_gap_update_params(handle, &parameters);
   if (result) {
-    Serial.printf("slate.ble: link update request failed %d\n", result);
+    console_printf("slate.ble: link update request failed %d\n", result);
     return false;
   }
   uint32_t started = millis();
   while (!link_held.load() && millis() - started < 2000 && connection.load() == handle) {
     vTaskDelay(pdMS_TO_TICKS(10));
   }
-  if (!link_held.load()) Serial.println("slate.ble: the phone did not confirm the 5 s link timeout");
+  if (!link_held.load()) console_line("slate.ble: the phone did not confirm the 5 s link timeout");
   return link_held.load();
 }
 
@@ -445,20 +445,20 @@ void ble_setup_report() {
 }
 
 void ble_setup_status(const char* line) {
-  Serial.printf("slate.setup: %s\n", line);
+  console_printf("slate.setup: %s\n", line);
   portENTER_CRITICAL(&status_lock);
   strlcpy(status_line, line, sizeof(status_line));
   portEXIT_CRITICAL(&status_lock);
   if (!running.load() || !outgoing || !notify_ready(connection.load())) return;
   TickType_t wait = pdMS_TO_TICKS(3000);
   if (xSemaphoreTake(outgoing_lock, wait) != pdTRUE) {
-    Serial.println("slate.ble: reply stream busy; a reply was not sent");
+    console_line("slate.ble: reply stream busy; a reply was not sent");
     return;
   }
   size_t length = strlen(line);
   size_t sent = xStreamBufferSend(outgoing, line, length, wait);
   if (sent == length) sent += xStreamBufferSend(outgoing, "\n", 1, wait);
-  if (sent != length + 1) Serial.println("slate.ble: reply stream full; a reply was cut short");
+  if (sent != length + 1) console_line("slate.ble: reply stream full; a reply was cut short");
   xSemaphoreGive(outgoing_lock);
 }
 
@@ -500,7 +500,7 @@ void ble_setup_finish() {
   uint8_t stop = STOP_RECEIVER;
   if (xMessageBufferSend(writes, &stop, 1, pdMS_TO_TICKS(5000)) != 1 ||
       xSemaphoreTake(receiver_done, pdMS_TO_TICKS(10000)) != pdTRUE) {
-    Serial.println("slate.ble: setup receiver did not stop; deleting it");
+    console_line("slate.ble: setup receiver did not stop; deleting it");
     vTaskDelete(receiver_handle);
   }
   receiver_handle = nullptr;

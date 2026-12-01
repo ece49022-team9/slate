@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include <WiFi.h>
+#include "console.h"
 #include "esp_eap_client.h"
 #include "esp_mac.h"
 #include "esp_wifi.h"
@@ -65,7 +66,7 @@ int radio_scan(SetupNetwork* networks, int capacity) {
     found = WiFi.scanNetworks(false, false, false, 120);
   }
   if (found < 0) {
-    Serial.printf("slate.net: scan failed %d\n", found);
+    console_printf("slate.net: scan failed %d\n", found);
     return -1;
   }
   int kept = 0;
@@ -115,7 +116,7 @@ bool radio_join(const RadioLogin& login) {
   if (eap_enabled) {
     esp_err_t result = esp_wifi_sta_enterprise_disable();
     if (result != ESP_OK) {
-      Serial.printf("slate.net: enterprise sign-in reset failed %s\n", esp_err_to_name(result));
+      console_printf("slate.net: enterprise sign-in reset failed %s\n", esp_err_to_name(result));
     }
     eap_enabled = false;
   }
@@ -123,17 +124,17 @@ bool radio_join(const RadioLogin& login) {
   WiFi.setAutoReconnect(login.retry_on_its_own && !enterprise);
   if (!enterprise) {
     if (WiFi.begin(login.ssid, login.password) == WL_CONNECT_FAILED) {
-      Serial.printf("slate.net: Wi-Fi did not take %s; restarting Wi-Fi later\n", login.ssid);
+      console_printf("slate.net: Wi-Fi did not take %s; restarting Wi-Fi later\n", login.ssid);
     }
     return true;
   }
   esp_err_t result = sign_in_enterprise(login);
   if (result != ESP_OK) {
-    Serial.printf("slate.net: enterprise sign-in setup failed %s\n", esp_err_to_name(result));
+    console_printf("slate.net: enterprise sign-in setup failed %s\n", esp_err_to_name(result));
     return false;
   }
   if (WiFi.begin(login.ssid, nullptr, 0, nullptr, false) == WL_CONNECT_FAILED) {
-    Serial.printf("slate.net: Wi-Fi did not take %s; restarting Wi-Fi later\n", login.ssid);
+    console_printf("slate.net: Wi-Fi did not take %s; restarting Wi-Fi later\n", login.ssid);
   }
   wifi_config_t config;
   result = esp_wifi_get_config(WIFI_IF_STA, &config);
@@ -143,7 +144,7 @@ bool radio_join(const RadioLogin& login) {
   }
   if (result == ESP_OK) result = esp_wifi_connect();
   if (result != ESP_OK) {
-    Serial.printf("slate.net: enterprise join failed %s\n", esp_err_to_name(result));
+    console_printf("slate.net: enterprise join failed %s\n", esp_err_to_name(result));
     return false;
   }
   return true;
@@ -197,10 +198,10 @@ bool radio_ap_start(const char* ssid, const char* password) {
   bool ok = WiFi.softAP(ssid, password, 1, 0, 2);
   if (!ok) {
     ap_active = false;
-    Serial.println("slate.portal: softap start failed");
+    console_line("slate.portal: softap start failed");
     return false;
   }
-  Serial.printf("slate.portal: ap %s ready on 192.168.4.1\n", ssid);
+  console_printf("slate.portal: ap %s ready on 192.168.4.1\n", ssid);
   return true;
 }
 
@@ -209,7 +210,7 @@ void radio_ap_stop() {
   ap_active = false;
   WiFi.softAPdisconnect(true);
   WiFi.mode(WIFI_STA);
-  Serial.println("slate.portal: ap stopped");
+  console_line("slate.portal: ap stopped");
 }
 
 bool radio_ap_active() { return ap_active; }

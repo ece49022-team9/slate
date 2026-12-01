@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include <atomic>
+#include "console.h"
 #include "esp_eth.h"
 #include "esp_event.h"
 #include "esp_netif.h"
@@ -61,7 +62,7 @@ void radio_listen(RadioListener callback) {
   ESP_ERROR_CHECK(esp_timer_create(&timer, &failing));
   ESP_ERROR_CHECK(esp_event_handler_register(ETH_EVENT, ESP_EVENT_ANY_ID, network_event, nullptr));
   ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_ETH_GOT_IP, network_event, nullptr));
-  Serial.println("slate.net: simulated Wi-Fi radio");
+  console_line("slate.net: simulated Wi-Fi radio");
 }
 
 void radio_on() {}
@@ -169,17 +170,17 @@ bool radio_behind_portal() {
 
 bool radio_ap_start(const char* ssid, const char*) {
   if (!ethernet_start()) {
-    Serial.println("slate.portal: simulated ap ethernet start failed");
+    console_line("slate.portal: simulated ap ethernet start failed");
     return false;
   }
   ap_active.store(true);
-  Serial.printf("slate.portal: ap %s ready on simulated interface\n", ssid);
+  console_printf("slate.portal: ap %s ready on simulated interface\n", ssid);
   return true;
 }
 
 void radio_ap_stop() {
   if (!ap_active.exchange(false)) return;
-  Serial.println("slate.portal: ap stopped");
+  console_line("slate.portal: ap stopped");
 }
 
 bool radio_ap_active() { return ap_active.load(); }

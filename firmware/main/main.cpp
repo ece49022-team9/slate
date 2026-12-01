@@ -150,7 +150,7 @@ static void read_boot_button() {
   }
   if (pressed && !pending && !reopened && now - pressed_at >= 5000 && !cloud_approval_pending()) {
     reopened = true;
-    Serial.println("slate.button: BOOT held 5 s; opening setup");
+    console_line("slate.button: BOOT held 5 s; opening setup");
     cloud_provision("setup");
   }
 }

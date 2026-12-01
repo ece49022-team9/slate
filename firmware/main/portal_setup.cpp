@@ -2,6 +2,7 @@
 #include <ArduinoJson.h>
 #include <atomic>
 #include <cstring>
+#include "console.h"
 #include "esp_http_client.h"
 #include "esp_http_server.h"
 #include "esp_random.h"
@@ -869,7 +870,7 @@ bool portal_setup_start(const char* name, const PortalCallbacks& callbacks) {
   config.lru_purge_enable = true;
   config.uri_match_fn = httpd_uri_match_wildcard;
   if (httpd_start(&server, &config) != ESP_OK) {
-    Serial.println("slate.portal: http server start failed");
+    console_line("slate.portal: http server start failed");
     radio_ap_stop();
     memset(ap_password, 0, sizeof(ap_password));
     return false;
@@ -893,7 +894,7 @@ bool portal_setup_start(const char* name, const PortalCallbacks& callbacks) {
     xTaskCreate(dns_task, "portal-dns", 3072, nullptr, 1, &dns_task_handle);
   }
   active.store(true);
-  Serial.printf("slate.portal: setup portal listening for %s\n", name);
+  console_printf("slate.portal: setup portal listening for %s\n", name);
   return true;
 }
 
@@ -906,7 +907,7 @@ void portal_setup_stop() {
   }
   radio_ap_stop();
   memset(ap_password, 0, sizeof(ap_password));
-  Serial.println("slate.portal: setup portal stopped");
+  console_line("slate.portal: setup portal stopped");
 }
 
 bool portal_setup_active() { return active.load(); }
@@ -925,7 +926,7 @@ int portal_http_post(const char* endpoint, const char* json_body, const char* ca
   esp_http_client_set_post_field(client, json_body, int(strlen(json_body)));
   esp_err_t err = esp_http_client_perform(client);
   int status = err == ESP_OK ? esp_http_client_get_status_code(client) : -1;
-  if (err != ESP_OK) Serial.printf("slate.cloud: claim post failed %s\n", esp_err_to_name(err));
+  if (err != ESP_OK) console_printf("slate.cloud: claim post failed %s\n", esp_err_to_name(err));
   esp_http_client_cleanup(client);
   return status;
 }
