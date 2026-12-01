@@ -65,6 +65,7 @@ static constexpr size_t OUTGOING_BYTES = 2048;
 static constexpr size_t WRITE_MAX = 512;
 static constexpr size_t WRITES_BYTES = 2 * (WRITE_MAX + 1 + sizeof(size_t));
 static constexpr uint8_t STOP_RECEIVER = 0xff;
+static constexpr int MSYS_RESERVE = 3;
 static constexpr uint16_t SUPERVISION_TIMEOUT_10MS = 500;
 static ble_uuid128_t service_uuid = BLE_UUID128_INIT(
     0x10, 0x4a, 0x0d, 0x1e, 0x2c, 0x8b, 0x5d, 0x9f,
@@ -288,6 +289,10 @@ static void send_task(void*) {
       handle = connection.load();
       if (!notify_ready(handle)) break;
       os_mbuf* value = ble_hs_mbuf_from_flat(chunk, size);
+      if (value && value->om_omp->omp_pool->mp_num_free < MSYS_RESERVE) {
+        os_mbuf_free_chain(value);
+        value = nullptr;
+      }
       int result = value ? ble_gatts_notify_custom(handle, status_handle, value) : BLE_HS_ENOMEM;
       if (!result) break;
       if ((result != BLE_HS_ENOMEM && result != BLE_HS_EBUSY) || millis() - started > 10000) {
