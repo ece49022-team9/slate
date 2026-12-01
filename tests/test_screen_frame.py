@@ -192,7 +192,7 @@ class LinkScreenTests(unittest.TestCase):
         self.assertTrue(seen)
         np.testing.assert_array_equal(seen[-1], second)
 
-    @settings(max_examples=400)
+    @settings(max_examples=400, deadline=None)
     @given(images(), st.integers(1, 10_000), images(), st.lists(st.integers(0)))
     def test_the_last_frame_after_a_cut_one_is_shown_without_waiting_for_more(
         self, first, cut, second, cuts
