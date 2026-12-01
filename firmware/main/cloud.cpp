@@ -864,7 +864,6 @@ static void radio_event(RadioEvent event, unsigned reason) {
 }
 
 static void begin_wifi() {
-  wifi_begun_at = millis();
   if (wifi.enterprise() && wifi.ca_key.length() && !wifi.ca.length()) {
     console_printf("slate.net: the saved CA certificate for %s is missing; provision it again\n",
                   wifi.ssid.c_str());
@@ -899,6 +898,7 @@ static void connect_network() {
   } else if (mode == "wifi" && wifi.ssid.length()) {
     radio_on();
     wifi_heard_at.store(millis());
+    wifi_begun_at = millis();
     rejoin_wait = wifi.enterprise() ? EAP_REJOIN_FIRST_MS : REJOIN_FIRST_MS;
     begin_wifi();
   }
