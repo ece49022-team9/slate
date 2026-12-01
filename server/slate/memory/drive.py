@@ -31,7 +31,7 @@ WIKILINK_RE = re.compile(r"\[\[([^\[\]]+)\]\]")
 BULLET_RE = re.compile(r"^\s*[-*]\s+(.*)$")
 META_BLOCK_RE = re.compile(r"^(.*?)\s*\[([^\[\]]+)\]\s*$")
 SAFE_SEGMENT_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
-TOKEN_RE = re.compile(r"[a-z0-9][a-z0-9'_/-]{1,}")
+TOKEN_RE = re.compile(r"[a-z0-9][a-z0-9'_/-]*")
 
 STOPWORDS = frozenset(
     {
@@ -257,7 +257,7 @@ def tokenize(text: str) -> list[str]:
     return [
         tok
         for tok in TOKEN_RE.findall(text.lower())
-        if tok not in STOPWORDS and len(tok) >= 2
+        if tok not in STOPWORDS and (tok.isdigit() or len(tok) >= 2)
     ]
 
 
