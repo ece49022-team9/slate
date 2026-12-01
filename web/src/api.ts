@@ -59,10 +59,66 @@ export class NetworkError extends Error {
   }
 }
 
+export class ServiceUnreachable extends NetworkError {
+  readonly status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.name = 'ServiceUnreachable'
+    this.status = status
+  }
+}
+
 function notifyNetwork(ok: boolean): void {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent<boolean>('slate-network', { detail: ok }))
   }
+}
+
+function browserOnline(): boolean {
+  return typeof navigator === 'undefined' || navigator.onLine !== false
+}
+
+export function lostConnection(failure: unknown): NetworkError {
+  if (failure instanceof NetworkError) return failure
+  if (browserOnline()) notifyNetwork(false)
+  return new NetworkError((failure as Error)?.message || 'Network unavailable')
+}
+
+function fromService(body: unknown): body is { detail: unknown } {
+  return typeof body === 'object' && body !== null && !Array.isArray(body) && 'detail' in body
+}
+
+async function readJson(response: Response): Promise<{ ok: true; value: unknown } | { ok: false }> {
+  try {
+    return { ok: true, value: await response.json() }
+  } catch {
+    return { ok: false }
+  }
+}
+
+function unreachable(method: string, path: string, response: Response, why: string): ServiceUnreachable {
+  console.warn('slate.api: reply did not come from the Slate service', method, path, response.status, why)
+  notifyNetwork(false)
+  return new ServiceUnreachable(response.status, `Slate service unavailable (${response.status})`)
+}
+
+export async function interpret<T>(method: string, path: string, response: Response): Promise<T> {
+  if (response.ok) {
+    if (response.status === 204) {
+      notifyNetwork(true)
+      return undefined as T
+    }
+    const body = await readJson(response)
+    if (!body.ok) throw unreachable(method, path, response, 'success without a JSON body')
+    notifyNetwork(true)
+    return body.value as T
+  }
+  const body = await readJson(response)
+  if (!body.ok || !fromService(body.value)) throw unreachable(method, path, response, 'error without the service error shape')
+  notifyNetwork(true)
+  if (response.status === 401 && path !== '/owner/session' && typeof window !== 'undefined') window.dispatchEvent(new Event('slate-signed-out'))
+  const detail = body.value.detail
+  throw new ApiError(response.status, typeof detail === 'string' ? detail : response.statusText)
 }
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -78,28 +134,29 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch (failure) {
+    throw lostConnection(failure)
+  }
+  return await interpret<T>(method, path, response)
+}
+
+export function checkBootstrap(boot: unknown): Bootstrap {
+  if (typeof boot !== 'object' || boot === null || typeof (boot as Bootstrap).signed_in !== 'boolean') {
+    console.warn('slate.api: bootstrap reply has no signed_in flag')
     notifyNetwork(false)
-    throw new NetworkError((failure as Error).message || 'Network unavailable')
+    throw new ServiceUnreachable(200, 'Slate service sent an unexpected reply')
   }
-  notifyNetwork(true)
-  if (response.status === 401 && path !== '/owner/session') window.dispatchEvent(new Event('slate-signed-out'))
-  if (!response.ok) {
-    let message = response.statusText
-    try {
-      const detail = (await response.json()).detail
-      if (typeof detail === 'string') message = detail
-    } catch {
-      console.warn('slate.api: error without a JSON body', method, path, response.status)
-    }
-    throw new ApiError(response.status, message)
-  }
-  if (response.status === 204) return undefined as T
-  return await response.json() as T
+  return boot as Bootstrap
+}
+
+export async function bootstrapFrom(pending: Promise<Response | Error>): Promise<Bootstrap> {
+  const settled = await pending
+  if (!(settled instanceof Response)) throw lostConnection(settled)
+  return checkBootstrap(await interpret<unknown>('GET', '/bootstrap', settled))
 }
 
 export const api = {
   owner: () => call<{ signed_in: boolean }>('GET', '/owner'),
-  bootstrap: () => call<Bootstrap>('GET', '/bootstrap'),
+  bootstrap: async () => checkBootstrap(await call<unknown>('GET', '/bootstrap')),
   signIn: (invite: string) => call<void>('POST', '/owner/session', { invite }),
   signOut: () => call<void>('DELETE', '/owner/session'),
   service: () => call<{ origin: string }>('GET', '/service'),
