@@ -644,7 +644,7 @@ class AgentRuntimeTests(unittest.TestCase):
         script = (
             "from slate.agent.agent import INSTRUCTIONS; "
             "start = INSTRUCTIONS.index('When a request needs'); "
-            "print(INSTRUCTIONS[start:start + 60])"
+            "print(INSTRUCTIONS[start:start + 120])"
         )
         base = {
             key: value for key, value in os.environ.items() if key != "PARALLEL_API_KEY"
@@ -660,8 +660,8 @@ class AgentRuntimeTests(unittest.TestCase):
                 env={**base, **extra},
             )
             seen[name] = done.stdout
-        self.assertIn("a tool other than a web search", seen["native"])
-        self.assertIn("When a request needs a tool, first say", seen["hermes"])
+        self.assertNotIn("look something up", seen["native"])
+        self.assertIn("a tool to look something up", seen["hermes"])
 
     def test_device_mcp_config_preserves_credentials_and_other_servers(self):
         config = {

@@ -16,7 +16,9 @@ from slate.board import ROOT
 logger = logging.getLogger("slate.agent")
 Progress = Callable[[dict], Awaitable[None]]
 PREAMBLE_TOOLS = (
-    "a tool" if searches_through_hermes() else "a tool other than a web search"
+    "a tool to look something up, remember something, or change the orb or screen"
+    if searches_through_hermes()
+    else "a tool to remember something or change the orb or screen"
 )
 INSTRUCTIONS = (
     "You are Slate, a personal voice assistant. Use tools when you need them, and "
@@ -36,7 +38,8 @@ INSTRUCTIONS = (
     "then call the "
     "tool, and don't repeat that sentence in your answer. That sentence never "
     "says something was sent, bought, saved or finished, and never promises to "
-    "send, buy, post or pay. Don't say later progress "
+    "send, buy, post or pay. Say nothing first before a tool that sends, buys, "
+    "posts, pays or runs a command. Don't say later progress "
     "updates or your private reasoning. For work that will "
     "take more than about a minute, like research, browsing several pages, or "
     "coding, call the slate-device start_background_task tool with the turn's "
