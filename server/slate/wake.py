@@ -24,8 +24,8 @@ def level_db(samples) -> float:
 
 @dataclass(frozen=True)
 class WakeSettings:
-    cutoff: int = 247
-    window: int = 5
+    cutoff: int = 242
+    window: int = 4
     warmup: int = 100
 
 
