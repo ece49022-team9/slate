@@ -4,7 +4,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from turn_board_test import echo_report, first, transitions, verdict  # noqa: E402
+from turn_board_test import (  # noqa: E402
+    echo_report,
+    first,
+    latest,
+    transitions,
+    verdict,
+)
 
 
 class TurnBoardParsing(unittest.TestCase):
@@ -21,6 +27,15 @@ class TurnBoardParsing(unittest.TestCase):
             first(lines, 2.0, "FOLLOW_UP", "LISTENING", "follow_up"), (7.0, "follow_up")
         )
         self.assertIsNone(first(lines, 8.0, None, "LISTENING"))
+
+    def test_window_close_times_the_latest_window(self):
+        lines = [
+            (6.0, "slate.turn: SPEAKING -> FOLLOW_UP origin=wake"),
+            (7.0, "slate.turn: FOLLOW_UP -> LISTENING origin=follow_up"),
+            (20.0, "slate.turn: SPEAKING -> FOLLOW_UP origin=follow_up"),
+            (25.3, "slate.turn: FOLLOW_UP -> IDLE origin=none"),
+        ]
+        self.assertEqual(latest(lines, "FOLLOW_UP"), 20.0)
 
     def test_echo_report_finds_the_level_above_the_room_and_the_delay(self):
         lines = [(0.0, "slate.echo: tone 2000 starts at 1000 ms")]

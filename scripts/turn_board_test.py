@@ -47,6 +47,11 @@ def transitions(lines: list[tuple[float, str]]) -> list[tuple[float, str, str, s
     return found
 
 
+def latest(lines, after: str) -> float | None:
+    found = [when for when, _, new, _ in transitions(lines) if new == after]
+    return found[-1] if found else None
+
+
 def first(
     lines, start: float, before: str | None, after: str, origin: str | None = None
 ):
@@ -218,11 +223,11 @@ class Run:
         return turns
 
     def window_close(self) -> float | None:
-        opened = self.wait_turn(time.monotonic() - 60, "FOLLOW_UP", 1.0)
+        opened = latest(self.board.since(time.monotonic() - 60), "FOLLOW_UP")
         if opened is None:
             return None
-        closed = self.wait_turn(opened[0], "IDLE", 12.0, before="FOLLOW_UP")
-        return None if closed is None else closed[0] - opened[0]
+        closed = self.wait_turn(opened, "IDLE", 12.0, before="FOLLOW_UP")
+        return None if closed is None else closed[0] - opened
 
     def mid_sentence(self, voice: str) -> dict:
         settle = time.monotonic() + 15
