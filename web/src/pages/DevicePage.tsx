@@ -137,7 +137,7 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
         <>
           <h2>Last answer</h2>
           {turn.transcript && <p className="quiet">{turn.transcript}</p>}
-          <Suspense fallback={null}><TurnCard card={turn.card} /></Suspense>
+          <Suspense fallback={null}><TurnCard card={turn.card} screen={`/api/devices/${device.id}/turn/screen.png?turn=${encodeURIComponent(turn.turn_id ?? '')}`} /></Suspense>
         </>
       )}
       {confirming && (

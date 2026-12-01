@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
 import type { TurnCard as Card } from '../api.ts'
 
-const STYLE = `.turn-card { margin: 1.5rem 0 0; padding: 20px 24px 22px; border-radius: 24px; background: var(--tile); max-width: 26rem; } .turn-card .card-label { margin-bottom: 0.75rem; } .turn-card .dim { color: var(--muted); } .turn-card .sky { flex: none; display: block; } .weather-now { display: flex; align-items: center; gap: 14px; } .weather-temp { font-size: 56px; line-height: 56px; font-weight: 500; letter-spacing: -0.04em; } .weather-range { margin-left: auto; display: grid; gap: 2px; text-align: right; font-size: 15px; } .weather-text { margin: 0.6rem 0 0; color: var(--ink-soft); } .weather-hours { display: grid; grid-template-columns: repeat(4, 1fr); margin: 1rem 0 0; padding: 0.9rem 0 0; border-top: 1px solid var(--line); list-style: none; } .weather-hours li { display: grid; justify-items: center; gap: 4px; font-size: 15px; } .card-source { margin-top: 0.9rem; font-size: 13px; color: var(--muted); } .turn-card.list ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; } .turn-card.list li { display: grid; gap: 2px; padding-left: 12px; border-left: 3px solid var(--good); } .turn-card.list .lead { font-size: 13px; color: var(--good); }`
+const STYLE = `.turn-card { margin: 1.5rem 0 0; padding: 20px 24px 22px; border-radius: 24px; background: var(--tile); max-width: 26rem; } .turn-card .card-label { margin-bottom: 0.75rem; } .turn-card.screen { padding: 12px; width: fit-content; } .turn-card.screen img { display: block; width: 240px; height: 320px; image-rendering: pixelated; border-radius: 14px; } .turn-card .dim { color: var(--muted); } .turn-card .sky { flex: none; display: block; } .weather-now { display: flex; align-items: center; gap: 14px; } .weather-temp { font-size: 56px; line-height: 56px; font-weight: 500; letter-spacing: -0.04em; } .weather-range { margin-left: auto; display: grid; gap: 2px; text-align: right; font-size: 15px; } .weather-text { margin: 0.6rem 0 0; color: var(--ink-soft); } .weather-hours { display: grid; grid-template-columns: repeat(4, 1fr); margin: 1rem 0 0; padding: 0.9rem 0 0; border-top: 1px solid var(--line); list-style: none; } .weather-hours li { display: grid; justify-items: center; gap: 4px; font-size: 15px; } .card-source { margin-top: 0.9rem; font-size: 13px; color: var(--muted); } .turn-card.list ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; } .turn-card.list li { display: grid; gap: 2px; padding-left: 12px; border-left: 3px solid var(--good); } .turn-card.list .lead { font-size: 13px; color: var(--good); }`
 
 if (typeof document !== 'undefined' && !document.getElementById('slate-turn-card')) {
   const style = document.createElement('style')
@@ -170,9 +170,21 @@ function ListView({ data }: { data: Record<string, unknown> }) {
   )
 }
 
-export function TurnCard({ card }: { card?: Card }) {
+const DRAWN = ['chart', 'stat', 'score', 'table', 'image']
+
+function ScreenView({ kind, src }: { kind: string; src: string }) {
+  const name = kind === 'image' ? 'picture' : kind === 'score' ? 'scoreboard' : kind
+  return (
+    <div className="turn-card screen">
+      <img src={src} width={240} height={320} alt={`The ${name} Slate drew on its screen`} />
+    </div>
+  )
+}
+
+export function TurnCard({ card, screen }: { card?: Card; screen?: string }) {
   if (!card || typeof card.data !== 'object' || card.data === null) return null
   if (card.kind === 'weather') return <WeatherView data={card.data} />
   if (card.kind === 'list') return <ListView data={card.data} />
+  if (screen && DRAWN.includes(card.kind)) return <ScreenView kind={card.kind} src={screen} />
   return null
 }
