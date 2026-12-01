@@ -67,7 +67,7 @@ async def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     results = []
     async with breadboard(realtime=True, panel="tft", environment=ENVIRONMENT) as bench:
-        await bench.link.wait_for("slate.cloud: connected", 120)
+        await bench.link.wait_for("slate.cloud: connected", 300)
         glanced = await wait_any(bench, 0, ["slate.display: glance"], 30)
         await asyncio.sleep(3)
         if MODE != "live":
