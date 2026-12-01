@@ -281,3 +281,21 @@ test('while the browser is offline the loop waits for the online event instead o
   assert.equal(run.checks.length, 1)
   assert.equal(run.clock.pending(), 0)
 })
+
+test('every setup step offline gets one plain hint that never says signed out', async () => {
+  const { offlineHintFor } = await import('../src/setup/hints.ts')
+  const phases = ['connect', 'reopening', 'hotspot', 'pairing', 'linking', 'relink', 'wifi', 'joining', 'reaching', 'unreached', 'portal', 'hello', 'finished']
+  for (const wifiOnly of [false, true]) {
+    for (const name of phases) {
+      const hint = offlineHintFor({ name, network: 'Home' }, wifiOnly)
+      assert.ok(!/signed out|undefined/i.test(hint), `${name}: ${hint}`)
+      assert.ok(!/[—–;]/.test(hint), `${name}: ${hint}`)
+      const banner = bannerFor({ online: false, reachable: false }, hint)
+      assert.equal(banner.text.match(/No internet connection/g).length, 1)
+    }
+  }
+  assert.match(offlineHintFor({ name: 'connect' }, true), /still/)
+  assert.match(offlineHintFor({ name: 'wifi' }, false), /still/)
+  assert.match(offlineHintFor({ name: 'hotspot' }, false), /Slate’s Wi-Fi/)
+  assert.match(offlineHintFor({ name: 'reaching', network: 'Home' }, false), /joining Home/)
+})
