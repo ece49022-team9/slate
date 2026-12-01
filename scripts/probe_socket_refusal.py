@@ -284,6 +284,47 @@ async def repeated_relink(case: str, address: str, owner: Owner) -> Outcome:
     return outcome
 
 
+async def relinked_while_connected(
+    case: str, address: str, owner: Owner, compression: str | None
+) -> Outcome:
+    outcome = Outcome(case)
+    hardware = hardware_id()
+    old, device_id = await owner.link(hardware)
+    started = time.monotonic()
+    try:
+        async with connect(
+            address,
+            additional_headers={"Authorization": f"Bearer {old}"},
+            compression=compression,
+            proxy=None,
+            open_timeout=20,
+        ) as socket:
+            outcome.status = socket.response.status_code
+            await socket.send(HELLO)
+            await asyncio.sleep(1)
+            await owner.relink(hardware, secrets.token_urlsafe(32))
+            while True:
+                message = await asyncio.wait_for(socket.recv(), 15)
+                if isinstance(message, str):
+                    outcome.frames.append(json.loads(message))
+    except ConnectionClosed as error:
+        received = error.rcvd
+        outcome.code = received.code if received else None
+        outcome.reason = received.reason if received else None
+    except Exception as error:
+        outcome.error = f"{type(error).__name__}: {error}"
+    finally:
+        await owner.forget(device_id)
+    outcome.elapsed_ms = round((time.monotonic() - started) * 1000)
+    texts = [frame for frame in outcome.frames if frame.get("type") != "glance"]
+    outcome.passed = (
+        outcome.status == 101
+        and texts == [{"type": "revoked"}]
+        and (outcome.code, outcome.reason) == (4401, "Linked again")
+    )
+    return outcome
+
+
 def refusal(reason: str) -> Expect:
     return Expect(code=4403, reason=reason)
 
@@ -382,6 +423,14 @@ async def suite(
                 owner,
             )
         )
+    outcomes.append(
+        await relinked_while_connected(
+            f"{label}: device relinked while connected",
+            address,
+            owner,
+            compression,
+        )
+    )
     outcomes.append(
         await removed_while_streaming(
             f"{label}: device removed while streaming audio",
