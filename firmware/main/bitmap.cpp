@@ -44,14 +44,20 @@ struct Store {
   tinfl_decompressor* inflater;
 #endif
   bool ready;
+  bool failed;
 };
 
 void* big(size_t size) {
 #ifdef SLATE_BITMAP_PSRAM
-  void* memory = heap_caps_malloc(size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-  if (memory) return memory;
-#endif
+  return heap_caps_malloc(size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+#else
   return std::malloc(size);
+#endif
+}
+
+void release(void*& memory) {
+  std::free(memory);
+  memory = nullptr;
 }
 
 Store& store() {
@@ -66,16 +72,32 @@ Store& store() {
 
 bool prepare(Store& s) {
   if (s.ready) return true;
-  s.assembly = static_cast<uint8_t*>(big(IMAGE_BYTES));
-  for (Slot& slot : s.slots) slot.bytes = static_cast<uint8_t*>(big(SLOT_BYTES));
-#ifdef SLATE_ROM_INFLATE
-  s.inflater = static_cast<tinfl_decompressor*>(big(sizeof(tinfl_decompressor)));
-  if (!s.inflater) return false;
-#endif
-  if (!s.assembly) return false;
-  for (Slot& slot : s.slots) {
-    if (!slot.bytes) return false;
+  if (s.failed) return false;
+  void* assembly = big(IMAGE_BYTES);
+  void* slots[BITMAP_SLOTS];
+  bool ok = assembly != nullptr;
+  for (unsigned i = 0; i < BITMAP_SLOTS; ++i) {
+    slots[i] = big(SLOT_BYTES);
+    ok = ok && slots[i];
   }
+#ifdef SLATE_ROM_INFLATE
+  void* inflater = big(sizeof(tinfl_decompressor));
+  ok = ok && inflater;
+#endif
+  if (!ok) {
+    release(assembly);
+    for (void*& slot : slots) release(slot);
+#ifdef SLATE_ROM_INFLATE
+    release(inflater);
+#endif
+    s.failed = true;
+    return false;
+  }
+  s.assembly = static_cast<uint8_t*>(assembly);
+  for (unsigned i = 0; i < BITMAP_SLOTS; ++i) s.slots[i].bytes = static_cast<uint8_t*>(slots[i]);
+#ifdef SLATE_ROM_INFLATE
+  s.inflater = static_cast<tinfl_decompressor*>(inflater);
+#endif
   s.ready = true;
   return true;
 }
