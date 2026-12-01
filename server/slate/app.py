@@ -51,11 +51,14 @@ async def lifespan(app: FastAPI):
         open_store(), create_task_agent, homes=app.state.devices.home
     )
     await app.state.tasks.start()
+    app.state.weather = Weather()
     app.state.voice = VoiceSessions(
-        app.state.tasks, events=app.state.events, homes=app.state.devices.home
+        app.state.tasks,
+        events=app.state.events,
+        homes=app.state.devices.home,
+        weather=app.state.weather,
     )
     app.state.eduroam = Directory()
-    app.state.weather = Weather()
     app.state.warm = Keeper(
         app.state.tasks.ledger.store,
         lambda: [Backend(name, service) for name, service in speech_backends().items()],

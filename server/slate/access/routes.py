@@ -101,7 +101,7 @@ async def save_home(state, device_id: str | None, place: Place) -> dict:
     )
     if online:
         try:
-            await session.send_time_zone()
+            await session.send_glance()
         except Exception:
             logger.exception("slate.access: could not send %s its new time", device_id)
     events = getattr(state, "events", None)

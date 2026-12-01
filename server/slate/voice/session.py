@@ -22,7 +22,6 @@ from slate.agent import create_agent, create_task_agent
 from slate.device import DeviceCommand, DeviceSDK, agent_context
 from slate.home import Homes, Place, situation
 from slate.plain_text import PlainStream, for_display, for_speech
-from slate.screen.cards import verdict
 from slate.tasks import speech
 from slate.tasks.judge import RunTrace, judge
 from slate.tasks.ledger import LedgerError, MootError
@@ -39,7 +38,7 @@ from slate.voice.client import (
 from slate.voice.live import BACKEND_CONTEXT, LiveCall, Progress
 from slate.voice.reply import Sentences
 from slate.voice.turn import Turn
-from slate.weather import Forecast, weather_card
+from slate.weather import Forecast, Weather, WeatherError, glance, weather_card
 
 logger = logging.getLogger("slate.voice.session")
 SPOKEN_END = "\n---"
@@ -59,6 +58,8 @@ TURN_ID = re.compile(r"[0-9A-Za-z-]{1,64}")
 DELIVERY_ID = re.compile(r"[0-9A-Za-z-]{1,80}")
 PLAYED_GRACE_SECONDS = 15
 TIME_ZONE_GLANCE_SECONDS = 60
+GLANCE_SECONDS = 1800
+GLANCE_REFRESH_SECONDS = 900
 READ_TOOLS = (
     "web_search",
     "web_extract",
@@ -141,9 +142,12 @@ class VoiceSession:
         tasks: Tasks | None = None,
         latest: dict[str | None, tuple[str, dict]] | None = None,
         homes: Homes | None = None,
+        weather: Weather | None = None,
     ) -> None:
         self.socket = socket
         self.homes = homes
+        self.weather = weather
+        self.glanced: tuple[Place, float] | None = None
         self.latest = latest if latest is not None else {}
         self.tasks = tasks or Tasks.in_memory(create_task_agent)
         self.playouts: dict[str, asyncio.Future] = {}
@@ -214,7 +218,7 @@ class VoiceSession:
             self.spawn(keep_warm(name, backend, self.speech_wanted))
         self.tasks.connect(self)
         if self.board:
-            self.spawn(self.send_time_zone())
+            self.spawn(self.keep_glance())
         try:
             while True:
                 message = await self.socket.receive()
@@ -414,17 +418,59 @@ class VoiceSession:
                 }
             )
 
-    async def send_time_zone(self) -> None:
+    async def keep_glance(self) -> None:
+        await self.send_glance()
+        while not self.closed:
+            await asyncio.sleep(GLANCE_REFRESH_SECONDS)
+            await self.send_glance(refresh=True)
+
+    async def send_glance(self, refresh: bool = False) -> None:
         place = await self.place()
-        zone = device_time_zone(place.time_zone if place else None)
-        if zone is None:
+        if refresh and place is None:
             return
-        frame = {"type": "glance", "tz": zone, "ttl_s": TIME_ZONE_GLANCE_SECONDS}
-        if verdict(frame) != "show":
-            logger.error("Time zone %r does not fit a glance frame; not sent", zone)
+        zone = device_time_zone(place.time_zone if place else None)
+        forecast = await self.home_weather(place)
+        if forecast is None and self.still_glanced(place):
+            return
+        if forecast is None and zone is None:
+            return
+        frame = glance(
+            forecast,
+            zone,
+            GLANCE_SECONDS if forecast is not None else TIME_ZONE_GLANCE_SECONDS,
+        )
+        if frame is None:
             return
         await self.send(frame)
-        logger.info("Sent device %s its time zone %s", self.id, zone)
+        if forecast is not None and place is not None:
+            self.glanced = (place, time.monotonic())
+            logger.info(
+                "Sent device %s its glance: %s, %s at home in %s",
+                self.id,
+                forecast.temp,
+                forecast.text,
+                place.city,
+            )
+        else:
+            self.glanced = None
+            logger.info("Sent device %s its time zone %s", self.id, zone)
+
+    async def home_weather(self, place: Place | None) -> Forecast | None:
+        if place is None or self.weather is None:
+            return None
+        try:
+            return await self.weather.at_home(place)
+        except WeatherError as error:
+            logger.warning(
+                "No glance weather for device %s at %s: %s", self.id, place.city, error
+            )
+            return None
+
+    def still_glanced(self, place: Place | None) -> bool:
+        if self.glanced is None or place is None:
+            return False
+        home, at = self.glanced
+        return home == place and time.monotonic() - at < GLANCE_SECONDS
 
     async def clear(self, request_id: str) -> bool:
         if self.closed:
@@ -1218,18 +1264,22 @@ class VoiceSessions:
         tasks: Tasks | None = None,
         events: EventBus | None = None,
         homes: Homes | None = None,
+        weather: Weather | None = None,
     ) -> None:
         self.latest: dict[str | None, tuple[str, dict]] = ObservableLatest(events)
         self.current: VoiceSession | None = None
         self.lock = asyncio.Lock()
         self.tasks = tasks or Tasks.in_memory(create_task_agent)
         self.homes = homes
+        self.weather = weather
 
     async def connect(self, socket: WebSocket, hello: Hello) -> VoiceSession:
         async with self.lock:
             previous, self.current = (
                 self.current,
-                VoiceSession(socket, hello, self.tasks, self.latest, self.homes),
+                VoiceSession(
+                    socket, hello, self.tasks, self.latest, self.homes, self.weather
+                ),
             )
             if previous is not None and not previous.closed:
                 logger.warning("Device %s replaced by a new connection", previous.id)

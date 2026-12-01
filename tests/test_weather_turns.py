@@ -43,9 +43,9 @@ def use_recorded_weather(client, seen=None) -> None:
             seen.append(request)
         return recorded(request)
 
-    client.app.state.weather = Weather(
-        httpx.AsyncClient(transport=httpx.MockTransport(handler))
-    )
+    weather = Weather(httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+    client.app.state.weather = weather
+    client.app.state.voice.weather = weather
 
 
 LAFAYETTE = Spot(
@@ -234,6 +234,108 @@ class HomeWeatherTests(unittest.TestCase):
             spoken_turn(client)
         self.assertEqual(seen[0].url.params["temperature_unit"], "celsius")
         self.assertEqual(agent.answers[0][1]["unit"], "celsius")
+
+
+BOARD_HELLO = json.dumps({"type": "hello", "rate": 16000, "mcu": "esp32s3"})
+
+
+def first_glance(socket) -> dict:
+    while True:
+        frame = json.loads(socket.receive_text())
+        if frame.get("type") == "glance":
+            return frame
+
+
+class GlanceTests(unittest.TestCase):
+    def test_a_board_with_a_home_gets_its_home_weather_on_the_idle_glance(self):
+        seen = []
+        with cloud(FakeAgent()) as client:
+            use_recorded_weather(client, seen)
+            set_home(client)
+            with client.websocket_connect("/api/device/socket", headers=AUTH) as socket:
+                socket.send_text(BOARD_HELLO)
+                frame = first_glance(socket)
+        self.assertEqual(verdict(frame), "show")
+        self.assertEqual(frame["tz"], "EST5EDT,M3.2.0,M11.1.0")
+        self.assertEqual(frame["ttl_s"], 1800)
+        recorded_now = json.loads(
+            (FIXTURES / "forecast-san-francisco.json").read_text()
+        )
+        self.assertEqual(
+            frame["weather"]["temp"], round(recorded_now["current"]["temperature_2m"])
+        )
+        self.assertIn(frame["weather"]["sky"], ("partly_cloudy", "night"))
+        self.assertEqual(seen[0].url.params["latitude"], "40.43")
+
+    def test_a_board_without_a_home_keeps_todays_time_zone_glance(self):
+        seen = []
+        with cloud(FakeAgent()) as client:
+            use_recorded_weather(client, seen)
+            with client.websocket_connect("/api/device/socket", headers=AUTH) as socket:
+                socket.send_text(BOARD_HELLO)
+                frame = first_glance(socket)
+        self.assertEqual(
+            frame, {"type": "glance", "tz": "EST5EDT,M3.2.0,M11.1.0", "ttl_s": 60}
+        )
+        self.assertEqual(seen, [])
+
+
+class GlanceRefreshTests(unittest.IsolatedAsyncioTestCase):
+    def board(self, homes, weather):
+        from unittest.mock import AsyncMock, Mock
+
+        from slate.voice.session import Hello, VoiceSession
+
+        with patch(
+            "slate.voice.session.create_agent", return_value=Mock(pending=set())
+        ):
+            return VoiceSession(
+                Mock(send_text=AsyncMock(), send_bytes=AsyncMock(), close=AsyncMock()),
+                Hello(type="hello", mcu="esp32s3"),
+                homes=homes,
+                weather=weather,
+            )
+
+    def sent(self, board) -> list[dict]:
+        return [json.loads(c.args[0]) for c in board.socket.send_text.await_args_list]
+
+    async def test_refresh_sends_nothing_without_a_home(self):
+        async def homes(device_id):
+            return None
+
+        board = self.board(
+            homes, Weather(httpx.AsyncClient(transport=httpx.MockTransport(recorded)))
+        )
+        await board.send_glance(refresh=True)
+        self.assertEqual(self.sent(board), [])
+
+    async def test_a_failed_refresh_keeps_the_weather_glance_already_shown(self):
+        home = {"place": LAFAYETTE}
+        up = {"ok": True}
+
+        async def homes(device_id):
+            return home["place"]
+
+        def handler(request):
+            if not up["ok"]:
+                return httpx.Response(503)
+            return recorded(request)
+
+        board = self.board(
+            homes, Weather(httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+        )
+        await board.send_glance()
+        up["ok"] = False
+        await board.send_glance(refresh=True)
+        frames = self.sent(board)
+        self.assertEqual(len(frames), 1)
+        self.assertIn("weather", frames[0])
+        home["place"] = Spot(
+            city="Phoenix", country="United States", latitude=33.45, longitude=-112.07
+        ).place()
+        await board.send_glance()
+        frames = self.sent(board)
+        self.assertEqual(frames[-1], {"type": "glance", "tz": "MST7", "ttl_s": 60})
 
 
 class WeatherRouteTests(unittest.TestCase):
