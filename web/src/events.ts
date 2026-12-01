@@ -1,8 +1,10 @@
+import type { TurnCard } from './api.ts'
+
 export type SlateEvent =
   | { type: 'device'; device_id: string; online: boolean }
   | { type: 'devices' }
   | { type: 'claim'; id?: string; status?: string }
-  | { type: 'turn'; device_id: string; turn_id: string; transcript: string; reply: string; online: boolean }
+  | { type: 'turn'; device_id: string; turn_id: string; transcript: string; reply: string; online: boolean; card?: TurnCard }
   | { type: 'reconnect' }
 
 type Listener = (event: SlateEvent) => void
