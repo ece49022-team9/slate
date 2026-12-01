@@ -17,7 +17,7 @@ from slate.tasks.judge import RunTrace
 from slate.tasks.ledger import Ledger, MootError
 from slate.tasks.records import Approval, Job, Task
 from slate.tasks.service import Scope, Tasks, owner
-from slate.tasks.store import MemoryStore
+from slate.tasks.store import CachedStore, MemoryStore
 from slate.voice.audio import SAMPLE_RATE
 from slate.voice.session import Hello, VoiceSession, VoiceSessions
 from slate.voice.turn import Turn
@@ -586,6 +586,60 @@ class DeliveryLoopTests(unittest.IsolatedAsyncioTestCase):
                 await asyncio.sleep(1.5)
                 await tasks.close()
                 self.assertEqual(len(first.heard) + len(late.heard), 1)
+
+
+class BusySlotTests(unittest.IsolatedAsyncioTestCase):
+    async def test_busy_devices_never_wake_each_other_in_a_loop(self):
+        jitter = random.Random(11)
+
+        class Remote(LaggyStore):
+            def pause(self):
+                return self.lag * (1 + jitter.uniform(-0.3, 0.3))
+
+            async def get(self, key):
+                await asyncio.sleep(self.pause())
+                return await MemoryStore.get(self, key)
+
+            async def put(self, key, value):
+                await asyncio.sleep(self.pause())
+                await MemoryStore.put(self, key, value)
+
+            async def items(self, prefix):
+                found = await MemoryStore.items(self, prefix)
+                await asyncio.sleep(self.pause())
+                return found
+
+        remote = Remote()
+        tasks = Tasks(Ledger(CachedStore(remote)), lambda: Agent())
+        devices = (A, B, C)
+        for device in devices:
+            await tasks.accept(scope(tasks, f"s{device}", device), "Done", "r", True)
+        await settle(tasks)
+        busy = [Timed(device, result="busy") for device in devices]
+        tasks.connect(busy[0])
+        await tasks.start()
+        remote.lag = 0.04
+        for listener in busy[1:]:
+            await asyncio.sleep(0.02)
+            tasks.connect(listener)
+        await asyncio.sleep(4)
+        await tasks.close()
+        counts = [len(listener.heard) for listener in busy]
+        self.assertTrue(all(count <= 3 for count in counts), counts)
+
+    async def test_a_device_removed_later_is_noticed(self):
+        removed = set()
+
+        async def gone(device_id):
+            return device_id in removed
+
+        tasks = Tasks(Ledger(MemoryStore()), lambda: Agent())
+        tasks.removed = gone
+        task = await tasks.accept(scope(tasks, "s1", A), "Late", "r", True)
+        await settle(tasks)
+        self.assertEqual(await tasks.task_home(task), A)
+        removed.add(A)
+        self.assertIsNone(await tasks.task_home(task))
 
 
 class Socket:
