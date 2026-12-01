@@ -272,9 +272,23 @@ async def run(mtu: int, final: bytes, idle_close: bool) -> dict:
                     (await phone.ask(f"link http://10.0.2.2:{port}", "linked"))[-1]
                 )
                 assert relinked["verifier"] != linked["verifier"]
+                relinked_from = len(bench.link.lines)
                 assert (await phone.ask("finish", "done"))[-1] == "done"
+                pending, pending_token, _ = await device_socket(sockets)
+                assert verifier(pending_token) == relinked["verifier"]
+                await pending.close(4403, "Unknown device token")
+                await logged_after(
+                    bench,
+                    relinked_from,
+                    "slate.cloud: the service refused this device with close 4403",
+                )
                 socket, second_token, _ = await device_socket(sockets)
-                assert verifier(second_token) == relinked["verifier"]
+                assert second_token == pending_token, "a refusal changed the token"
+                assert not any(
+                    "slate.cloud.link: online" in e
+                    for e in bench.link.lines[relinked_from:]
+                ), "a freshly linked token showed online before the service knew it"
+                await logged_after(bench, relinked_from, "slate.cloud.link: online")
 
                 await socket.send(json.dumps({"type": "setup"}))
                 await line(bench.link, "slate.cloud: the service asked to open setup")
@@ -371,6 +385,7 @@ async def check() -> None:
             f"link timeout, link, {timings}, line too long, captive portal kept setup "
             f"open, joined {result['final']} online, bearer matches the verifier, "
             "refusals kept the token and backed off, "
+            "a refused fresh token never showed online, "
             "revoked erased only the token, relinked, setup frame kept Wi-Fi, forget, "
             f"enterprise join, {'idle close at 5 min, ' if result['idle'] else ''}"
             f"erase; {result['chunks']} notification chunks, "
