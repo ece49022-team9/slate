@@ -143,7 +143,12 @@ def spoken(answer: str) -> str:
 def carried(trace: RunTrace, answer: str, status: str, error: str) -> Outcome:
     prose = spoken(answer)
     outcome = judge(trace, status=status, answer=prose, error=error)
-    if outcome is not None and (status != "completed" or trace.sensitive or not prose):
+    if outcome is not None and (
+        outcome.kind != "finished"
+        or status != "completed"
+        or trace.sensitive
+        or not prose
+    ):
         return outcome
     return Outcome(kind="finished", summary=clipped(prose))
 
