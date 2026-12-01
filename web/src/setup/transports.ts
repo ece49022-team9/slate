@@ -40,6 +40,25 @@ function sleep(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms))
 }
 
+const WRITE_ATTEMPTS = 5
+
+export async function writeWithRetry(
+  characteristic: Pick<BluetoothRemoteGATTCharacteristic, 'writeValueWithResponse'>,
+  part: Uint8Array<ArrayBuffer>,
+  wait: (ms: number) => Promise<void> = sleep,
+): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await characteristic.writeValueWithResponse(part)
+      return
+    } catch (error) {
+      if (attempt >= WRITE_ATTEMPTS || (error as DOMException).name !== 'NotSupportedError' && (error as DOMException).name !== 'NetworkError') throw error
+      console.info('slate.setup: Slate is busy, writing again', attempt)
+      await wait(150 * attempt)
+    }
+  }
+}
+
 class BluetoothTransport implements Transport {
   readonly kind = 'bluetooth'
   onLine: (line: string) => void = () => {}
@@ -68,7 +87,7 @@ class BluetoothTransport implements Transport {
   send(line: string): Promise<void> {
     const parts = chunks(line, WRITE_CHUNK)
     const write = this.queue.then(async () => {
-      for (const part of parts) await this.command.writeValueWithResponse(part)
+      for (const part of parts) await writeWithRetry(this.command, part)
     })
     this.queue = write.catch(() => {})
     return write
