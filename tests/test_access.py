@@ -4,6 +4,7 @@ import json
 import os
 import secrets
 import tempfile
+import time
 import unittest
 from contextlib import contextmanager
 from pathlib import Path
@@ -169,6 +170,28 @@ class DeviceLinkTests(unittest.TestCase):
                 listed = client.get("/api/devices").json()
                 self.assertEqual([entry["id"] for entry in listed], [device["id"]])
                 self.assertTrue(listed[0]["online"])
+
+    def test_a_slate_that_disconnects_is_last_seen_when_it_dropped(self):
+        with service() as client:
+            signed_in(client)
+            token, device = link(client)
+            devices = client.app.state.devices
+            with client.websocket_connect(
+                "/api/device/socket", headers={"Authorization": f"Bearer {token}"}
+            ) as socket:
+                socket.send_text(HELLO)
+                connected = client.get(f"/api/devices/{device['id']}").json()
+                self.assertTrue(connected["online"])
+                dropped = time.time() + 3600
+                devices.clock = lambda: dropped
+            for _ in range(100):
+                found = client.get(f"/api/devices/{device['id']}").json()
+                if not found["online"] and found["last_seen_at"] == dropped:
+                    break
+                time.sleep(0.02)
+            self.assertFalse(found["online"])
+            self.assertEqual(found["last_seen_at"], dropped)
+            self.assertLess(connected["last_seen_at"], found["last_seen_at"])
 
     def test_registering_the_same_hash_twice_is_one_device(self):
         with service() as client:

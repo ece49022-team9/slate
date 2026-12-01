@@ -126,4 +126,9 @@ async def device_socket(socket: WebSocket) -> None:
         hello.rate,
         hello.codec,
     )
-    await session.serve()
+    try:
+        await session.serve()
+    finally:
+        if found.device_id is not None:
+            await socket.app.state.devices.seen(found.device_id)
+            logger.info("Device %s went offline; last seen now", found.device_id)
