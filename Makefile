@@ -20,7 +20,7 @@ ENTERPRISE_WIFI = $(if $(IDENTITY),--identity "$(IDENTITY)") $(if $(ANONYMOUS_ID
 PIO := uv tool run --from pioarduino==6.2.0 pio
 PIO_PYTHON := $(or $(PLATFORMIO_CORE_DIR),$(HOME)/.platformio)/penv/bin/python
 BUILD := firmware/.pio/build/$(FIRMWARE_ENV)
-SIM_CHECKS ?= breadboard mic display speaker device resources cloud_link ble_setup
+SIM_CHECKS ?= breadboard mic display speaker device resources cloud_link ble_setup onboarding
 
 setup:
 	uv sync --locked
