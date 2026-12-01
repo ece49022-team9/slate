@@ -475,3 +475,63 @@ class Machine:
         if state in (State.SPEAKING, State.ERROR):
             return self.go(state, Action.NONE, now)
         return self.stay()
+
+
+class Gesture:
+    def __init__(
+        self, debounce_ms: int = 30, hold_ms: int = 300, double_ms: int = 400
+    ) -> None:
+        self.debounce_ms = debounce_ms
+        self.hold_ms = hold_ms
+        self.double_ms = double_ms
+        self.raw = False
+        self.stable = False
+        self.armed = False
+        self.started = False
+        self.holding = False
+        self.quick_pending = False
+        self.changed = 0
+        self.down_at = 0
+        self.quick_at = 0
+
+    def step(self, pressed: bool, now: int) -> Event | None:
+        if not self.started:
+            self.started = True
+            self.raw = self.stable = pressed
+            self.armed = not pressed
+            self.changed = now
+            return None
+        if pressed != self.raw:
+            self.raw = pressed
+            self.changed = now
+        if self.quick_pending and i32(now - self.quick_at) > self.double_ms:
+            self.quick_pending = False
+        if i32(now - self.changed) >= self.debounce_ms and self.raw != self.stable:
+            self.stable = self.raw
+            if not self.armed:
+                if not self.stable:
+                    self.armed = True
+                return None
+            if self.stable:
+                self.down_at = now
+                self.holding = False
+                return None
+            if self.holding:
+                self.holding = False
+                return Event.RELEASE
+            if self.quick_pending:
+                self.quick_pending = False
+                return Event.DOUBLE
+            self.quick_pending = True
+            self.quick_at = now
+            return Event.PRESS
+        if (
+            self.armed
+            and self.stable
+            and not self.holding
+            and i32(now - self.down_at) >= self.hold_ms
+        ):
+            self.holding = True
+            self.quick_pending = False
+            return Event.HOLD
+        return None

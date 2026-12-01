@@ -153,3 +153,25 @@ class TurnMachine {
   uint32_t last_audio_ms_;
   float floor_;
 };
+
+class ButtonGesture {
+ public:
+  ButtonGesture(uint16_t debounce_ms = 30, uint16_t hold_ms = 300, uint16_t double_ms = 400);
+  bool step(bool pressed, uint32_t now_ms, TurnEvent& event);
+  bool down() const { return stable_; }
+  uint32_t held_ms(uint32_t now_ms) const;
+
+ private:
+  uint16_t debounce_ms_;
+  uint16_t hold_ms_;
+  uint16_t double_ms_;
+  bool raw_;
+  bool stable_;
+  bool armed_;
+  bool started_;
+  bool holding_;
+  bool quick_pending_;
+  uint32_t changed_ms_;
+  uint32_t down_ms_;
+  uint32_t quick_ms_;
+};

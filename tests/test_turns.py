@@ -8,7 +8,7 @@ from pathlib import Path
 
 from hypothesis import given, settings
 from hypothesis import strategies as st
-from slate.turns import RESTING, Action, Event, Machine, Origin, State
+from slate.turns import RESTING, Action, Event, Gesture, Machine, Origin, State
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEECH = -30.0
@@ -54,6 +54,8 @@ class Harness:
                 lines.append(f"a {step[1]!r} {step[2]}")
             elif kind == "t":
                 lines.append(f"t {step[1]}")
+            elif kind == "b":
+                lines.append(f"b {int(step[1])} {step[2]}")
             else:
                 lines.append(f"f {int(step[1])} {step[2]}")
         result = subprocess.run(
@@ -156,6 +158,76 @@ class DeviceAgreesWithSpec(unittest.TestCase):
     def test_firmware_matches_python_twin(self, steps):
         assert harness is not None
         self.assertEqual(harness.run(steps), python_run(steps))
+
+
+def press_pattern(levels: list[tuple[bool, int]]) -> list[tuple]:
+    now = 0
+    steps = []
+    for pressed, ms in levels:
+        for _ in range(max(1, ms // 10)):
+            now += 10
+            steps.append(("b", pressed, now))
+    return steps
+
+
+def python_buttons(steps: list[tuple]) -> list[str]:
+    gesture = Gesture()
+    out = []
+    for _, pressed, now in steps:
+        event = gesture.step(pressed, now)
+        out.append("button none" if event is None else f"button {int(event)}")
+    return out
+
+
+def events(steps: list[tuple]) -> list[Event]:
+    gesture = Gesture()
+    found = []
+    for _, pressed, now in steps:
+        event = gesture.step(pressed, now)
+        if event is not None:
+            found.append(event)
+    return found
+
+
+class ButtonGestures(unittest.TestCase):
+    @settings(max_examples=300, deadline=None)
+    @given(st.lists(st.tuples(st.booleans(), st.integers(0, 1500)), max_size=30))
+    def test_firmware_matches_python_twin(self, levels):
+        assert harness is not None
+        steps = press_pattern([(False, 50), *levels])
+        self.assertEqual(harness.run(steps), python_buttons(steps))
+
+    def test_quick_press(self):
+        self.assertEqual(
+            events(press_pattern([(False, 100), (True, 150), (False, 600)])),
+            [Event.PRESS],
+        )
+
+    def test_double_press(self):
+        pattern = [(False, 100), (True, 120), (False, 150), (True, 120), (False, 600)]
+        self.assertEqual(events(press_pattern(pattern)), [Event.PRESS, Event.DOUBLE])
+
+    def test_two_slow_presses_are_two_presses(self):
+        pattern = [(False, 100), (True, 120), (False, 700), (True, 120), (False, 600)]
+        self.assertEqual(events(press_pattern(pattern)), [Event.PRESS, Event.PRESS])
+
+    def test_hold_and_release(self):
+        self.assertEqual(
+            events(press_pattern([(False, 100), (True, 2000), (False, 300)])),
+            [Event.HOLD, Event.RELEASE],
+        )
+
+    def test_press_held_through_boot_does_nothing_until_released(self):
+        self.assertEqual(
+            events(
+                press_pattern([(True, 3000), (False, 300), (True, 100), (False, 600)])
+            ),
+            [Event.PRESS],
+        )
+
+    def test_bounce_shorter_than_debounce_is_ignored(self):
+        pattern = [(False, 100), (True, 10), (False, 10), (True, 10), (False, 600)]
+        self.assertEqual(events(press_pattern(pattern)), [])
 
 
 class StateMachineProperties(unittest.TestCase):

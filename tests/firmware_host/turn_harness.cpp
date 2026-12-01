@@ -23,6 +23,15 @@ int main() {
       unsigned state;
       if (scanf("%u %lu", &state, &now) != 2) return 2;
       out = machine.force(TurnState(state), uint32_t(now));
+    } else if (kind == 'b') {
+      static ButtonGesture gesture;
+      unsigned pressed;
+      if (scanf("%u %lu", &pressed, &now) != 2) return 2;
+      TurnEvent event;
+      if (gesture.step(pressed != 0, uint32_t(now), event)) printf("button %u\n", unsigned(event));
+      else printf("button none\n");
+      fflush(stdout);
+      continue;
     } else if (kind == 'q') {
       return 0;
     } else {

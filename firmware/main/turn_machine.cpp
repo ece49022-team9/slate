@@ -439,3 +439,67 @@ TurnOutput TurnMachine::force(TurnState state, uint32_t now_ms) {
       return stay();
   }
 }
+
+ButtonGesture::ButtonGesture(uint16_t debounce_ms, uint16_t hold_ms, uint16_t double_ms)
+    : debounce_ms_(debounce_ms),
+      hold_ms_(hold_ms),
+      double_ms_(double_ms),
+      raw_(false),
+      stable_(false),
+      armed_(false),
+      started_(false),
+      holding_(false),
+      quick_pending_(false),
+      changed_ms_(0),
+      down_ms_(0),
+      quick_ms_(0) {}
+
+uint32_t ButtonGesture::held_ms(uint32_t now_ms) const { return stable_ ? now_ms - down_ms_ : 0; }
+
+bool ButtonGesture::step(bool pressed, uint32_t now_ms, TurnEvent& event) {
+  if (!started_) {
+    started_ = true;
+    raw_ = stable_ = pressed;
+    armed_ = !pressed;
+    changed_ms_ = now_ms;
+    return false;
+  }
+  if (pressed != raw_) {
+    raw_ = pressed;
+    changed_ms_ = now_ms;
+  }
+  if (quick_pending_ && int32_t(now_ms - quick_ms_) > int32_t(double_ms_)) quick_pending_ = false;
+  if (int32_t(now_ms - changed_ms_) >= int32_t(debounce_ms_) && raw_ != stable_) {
+    stable_ = raw_;
+    if (!armed_) {
+      if (!stable_) armed_ = true;
+      return false;
+    }
+    if (stable_) {
+      down_ms_ = now_ms;
+      holding_ = false;
+      return false;
+    }
+    if (holding_) {
+      holding_ = false;
+      event = TurnEvent::RELEASE;
+      return true;
+    }
+    if (quick_pending_) {
+      quick_pending_ = false;
+      event = TurnEvent::DOUBLE;
+      return true;
+    }
+    quick_pending_ = true;
+    quick_ms_ = now_ms;
+    event = TurnEvent::PRESS;
+    return true;
+  }
+  if (armed_ && stable_ && !holding_ && int32_t(now_ms - down_ms_) >= int32_t(hold_ms_)) {
+    holding_ = true;
+    quick_pending_ = false;
+    event = TurnEvent::HOLD;
+    return true;
+  }
+  return false;
+}
