@@ -17,6 +17,7 @@ SOURCE = ROOT / ".local/hermes"
 PROFILE = Path(os.environ.get("SLATE_HERMES_HOME", ROOT / ".local/hermes-home"))
 CONFIG = ROOT / "experiments/agent.toml"
 GUARD = ROOT / "hermes/slate-guard"
+DELEGATION = ROOT / "hermes/slate-delegation"
 GUARD_HOOK_SECONDS = 600
 HERMES_APPROVAL_SECONDS = 30 * 86400
 BROWSER = ROOT / ".local/browser.json"
@@ -36,6 +37,11 @@ TOOLSETS = [
     "connections",
     "mcp-slate-device",
 ]
+SUBAGENTS = {
+    "max_concurrent_children": 4,
+    "max_spawn_depth": 1,
+    "subagent_auto_approve": False,
+}
 
 
 def settings() -> dict:
@@ -61,8 +67,10 @@ def configure_tools(config: dict) -> None:
     plugins = config.setdefault("plugins", {})
     plugins["hook_callback_timeout"] = GUARD_HOOK_SECONDS
     enabled = plugins.setdefault("enabled", [])
-    if "slate-guard" not in enabled:
-        enabled.append("slate-guard")
+    for plugin in ("slate-guard", "slate-delegation"):
+        if plugin not in enabled:
+            enabled.append(plugin)
+    config.setdefault("delegation", {}).update(SUBAGENTS)
     server = config.setdefault("mcp_servers", {}).setdefault("slate-device", {})
     server.update({"command": sys.executable, "args": ["-m", "slate.agent.device_mcp"]})
     env = server.setdefault("env", {})
@@ -106,6 +114,13 @@ def install_guard() -> None:
     shutil.copyfile(ROOT / "server/slate/agent/guard.py", target / "policy.py")
 
 
+def install_delegation() -> None:
+    target = PROFILE / "plugins/slate-delegation"
+    target.mkdir(parents=True, exist_ok=True)
+    for name in ("plugin.yaml", "__init__.py"):
+        shutil.copyfile(DELEGATION / name, target / name)
+
+
 def write_profile(key: str, host: str = "127.0.0.1") -> None:
     path = PROFILE / "config.yaml"
     config = json.loads(path.read_text()) if path.exists() else {}
@@ -125,6 +140,7 @@ def write_profile(key: str, host: str = "127.0.0.1") -> None:
     }
     configure_tools(config)
     install_guard()
+    install_delegation()
     path.write_text(json.dumps(config, indent=2))
 
 

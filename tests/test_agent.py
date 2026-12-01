@@ -1,7 +1,9 @@
 import asyncio
+import importlib.util
 import json
 import sys
 import tempfile
+import types
 import unittest
 from collections.abc import AsyncIterator, Callable
 from pathlib import Path
@@ -11,7 +13,7 @@ from unittest.mock import AsyncMock, Mock, patch
 import httpx
 from slate.agent import runtime as agent_runtime
 from slate.agent.agent import Agent
-from slate.voice.session import Hello, VoiceSession
+from slate.voice.session import Hello, VoiceSession, reads_only, tool_fields
 from slate.voice.turn import Turn
 
 MODEL = "gpt-6.1-sol"
@@ -631,7 +633,17 @@ class AgentRuntimeTests(unittest.TestCase):
         )
         self.assertEqual(config["terminal"], {"backend": "modal"})
         self.assertEqual(config["bot_desktop"], {"placement": "gateway"})
-        self.assertEqual(config["plugins"]["enabled"], ["slate-guard"])
+        self.assertEqual(
+            config["plugins"]["enabled"], ["slate-guard", "slate-delegation"]
+        )
+        self.assertEqual(
+            config["delegation"],
+            {
+                "max_concurrent_children": 4,
+                "max_spawn_depth": 1,
+                "subagent_auto_approve": False,
+            },
+        )
         device = config["mcp_servers"]["slate-device"]
         self.assertEqual(device["command"], sys.executable)
         self.assertEqual(device["args"], ["-m", "slate.agent.device_mcp"])
@@ -644,6 +656,81 @@ class AgentRuntimeTests(unittest.TestCase):
                 "SLATE_PUBLIC_URL": "https://slate.test",
                 "MODAL_PROFILE": "slate-test",
             },
+        )
+
+    def test_hermes_can_delegate_and_delegation_never_holds_speech(self):
+        self.assertIn("delegation", agent_runtime.TOOLSETS)
+        for tool in (
+            "delegate_task",
+            "mcp__slate_device__list_tasks",
+            "mcp_slate_device_list_tasks",
+            "browser_wait",
+        ):
+            self.assertTrue(reads_only(tool), tool)
+        for tool in ("browser_click", "terminal", "send_message"):
+            self.assertFalse(reads_only(tool), tool)
+        self.assertEqual(
+            tool_fields("delegate_task"), {"label": "Working on parts in parallel"}
+        )
+        self.assertEqual(
+            tool_fields("mcp_slate_device_list_tasks"),
+            {"label": "Checking on your tasks"},
+        )
+
+    def test_profile_installs_the_plugin_that_joins_subagents_in_the_run(self):
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(agent_runtime, "PROFILE", Path(directory)),
+            patch.object(agent_runtime, "install_guard"),
+        ):
+            agent_runtime.write_profile("test-key")
+            config = json.loads((Path(directory) / "config.yaml").read_text())
+            plugin = Path(directory) / "plugins/slate-delegation"
+            for name in ("plugin.yaml", "__init__.py"):
+                self.assertEqual(
+                    (plugin / name).read_text(),
+                    (agent_runtime.DELEGATION / name).read_text(),
+                )
+        self.assertIn("slate-delegation", config["plugins"]["enabled"])
+        self.assertIn("delegation", config["platform_toolsets"]["api_server"])
+        self.assertIs(config["delegation"]["subagent_auto_approve"], False)
+
+    def test_delegation_plugin_turns_detached_dispatch_into_a_joined_batch(self):
+        def detached(origin_wake_sid, origin_session_history_delivery=False):
+            return origin_wake_sid
+
+        dispatch = types.SimpleNamespace(_resolve_async_wake_sid=detached)
+        package = types.ModuleType("tools")
+        package.delegate_tool_dispatch = dispatch
+        spec = importlib.util.spec_from_file_location(
+            "slate_delegation_plugin", agent_runtime.DELEGATION / "__init__.py"
+        )
+        module = importlib.util.module_from_spec(spec)
+        with patch.dict(
+            sys.modules, {"tools": package, "tools.delegate_tool_dispatch": dispatch}
+        ):
+            spec.loader.exec_module(module)
+        self.assertEqual(
+            dispatch._resolve_async_wake_sid("session-1", True), "session-1"
+        )
+        with self.assertLogs("slate.delegation", "INFO"):
+            module.register(Mock())
+        self.assertIsNone(dispatch._resolve_async_wake_sid("session-1", True))
+        self.assertIsNone(dispatch._resolve_async_wake_sid("", False))
+
+    @unittest.skipUnless(
+        (agent_runtime.SOURCE / "tools/delegate_tool_dispatch.py").exists(),
+        "pinned Hermes source is not installed",
+    )
+    def test_pinned_hermes_still_runs_a_batch_inline_when_no_wake_target(self):
+        source = (agent_runtime.SOURCE / "tools/delegate_tool_dispatch.py").read_text()
+        self.assertIn(
+            "wake_sid = _resolve_async_wake_sid(batch.origin_wake_sid", source
+        )
+        self.assertIn(
+            'if wake_sid is None:\n        logger.info("delegate_task: async delivery '
+            "unsupported on this session runtime; running the batch synchronously",
+            source,
         )
 
 
