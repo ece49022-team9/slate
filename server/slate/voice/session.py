@@ -76,6 +76,7 @@ READ_TOOLS = (
     "device_show_text",
     "device_get_status",
     "device_reset_orb",
+    "report_outcome",
 )
 PROFILE = os.getenv("SLATE_PROFILE") == "1"
 
@@ -502,7 +503,7 @@ class VoiceSession:
     ) -> tuple[str, str, str]:
         prose = spoken_part(answer.lstrip(), final=True)[0].strip()
         outcome = judge(trace, status="completed", answer=prose)
-        if outcome is not None and (trace.sensitive or trace.claims):
+        if outcome is not None and trace.sensitive:
             said = speech.turn_result(outcome)
             return said, " ".join([*told, said]), outcome.display
         missed = (trace.tried("start_background_task") and not trace.accepted) or (
@@ -583,7 +584,7 @@ class VoiceSession:
                             "Turn %s holds its speech: %s may act", turn.id, tool
                         )
                     held = True
-            if trace.decisions or trace.claims or trace.accepted or trace.scheduled:
+            if trace.decisions or trace.accepted or trace.scheduled:
                 held = True
             if kind in ("tool.started", "message.interim"):
                 if streamed.strip():
