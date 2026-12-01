@@ -9,17 +9,18 @@ from dataclasses import dataclass
 from urllib.parse import urljoin, urlparse
 
 import httpx
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageEnhance, ImageOps
 
 from slate.screen.bitmaps import Bitmap, BitmapError, photo
 from slate.screen.cards import IMAGE_H, IMAGE_W
+from slate.visuals.cards import ascii_only
 from slate.weather import GEOCODE, WeatherError, choose_place
 
 logger = logging.getLogger("slate.visuals.pictures")
 USER_AGENT = "SlateDevice/1.0 (+https://github.com/ece49022-team9/slate)"
 COMMONS = "https://commons.wikimedia.org/w/api.php"
 ITUNES = "https://itunes.apple.com/search"
-TILES = "https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"
+TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 PICTURE_BYTES = 8 * 1024 * 1024
 REDIRECTS = 3
 TILE = 256
@@ -53,8 +54,7 @@ def public_address(host: str) -> bool:
 
 
 def plain(text: str) -> str:
-    text = TAGS.sub("", text or "")
-    return " ".join("".join(ch if 32 <= ord(ch) <= 126 else " " for ch in text).split())
+    return " ".join(ascii_only(TAGS.sub("", text or "")).split())
 
 
 def tile_of(lat: float, lon: float, zoom: int) -> tuple[float, float]:
@@ -62,6 +62,14 @@ def tile_of(lat: float, lon: float, zoom: int) -> tuple[float, float]:
     x = (lon + 180.0) / 360.0 * n
     y = (1.0 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2.0 * n
     return x, y
+
+
+def night(image: Image.Image) -> Image.Image:
+    inverted = ImageOps.invert(image.convert("RGB"))
+    hue, saturation, value = inverted.convert("HSV").split()
+    hue = hue.point(lambda h: (h + 128) % 256)
+    turned = Image.merge("HSV", (hue, saturation, value)).convert("RGB")
+    return ImageEnhance.Brightness(turned).enhance(0.85)
 
 
 def pin(image: Image.Image, x: int, y: int) -> None:
@@ -208,10 +216,11 @@ class Pictures:
         for (tx, ty), data in zip(tiles, images, strict=True):
             tile = Image.open(io.BytesIO(data)).convert("RGB")
             canvas.paste(tile, (tx * TILE - left, ty * TILE - top))
+        canvas = night(canvas)
         pin(canvas, IMAGE_W // 2, IMAGE_H // 2)
         buffer = io.BytesIO()
         canvas.save(buffer, "PNG")
         bitmap = await asyncio.to_thread(self.encode, buffer.getvalue())
         name = plain(spot.get("name", place))
         region = plain(spot.get("admin1") or spot.get("country") or "")
-        return Picture(bitmap, name, region, "OpenStreetMap, CARTO")
+        return Picture(bitmap, name, region, "OpenStreetMap contributors")
