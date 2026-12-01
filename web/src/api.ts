@@ -121,7 +121,7 @@ export async function interpret<T>(method: string, path: string, response: Respo
   throw new ApiError(response.status, typeof detail === 'string' ? detail : response.statusText)
 }
 
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response
   try {
     response = await fetch(`/api${path}`, {
