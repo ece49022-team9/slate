@@ -1,0 +1,34 @@
+[
+ {
+  "type": "glance",
+  "tz": "EST5EDT,M3.2.0,M11.1.0",
+  "ttl_s": 60
+ },
+ {
+  "type": "reply",
+  "turn_id": "710ef35712994b2e982c84e843dd371c",
+  "text": "Background task failed: Find today's local weather. I couldn\u2019t determine your local forecast for December 1 because Slate doesn\u2019t know where it lives yet and no authorized location source is available. You can tell Slate your",
+  "final": false,
+  "delivery_id": "dt716ca21f506d8587ed0bfbd1063d7a6f-25",
+  "replay": true,
+  "announcement": true
+ },
+ {
+  "type": "outcome",
+  "turn_id": "710ef35712994b2e982c84e843dd371c",
+  "kind": "unsuccessful",
+  "delivery_id": "dt716ca21f506d8587ed0bfbd1063d7a6f-25",
+  "replay": true,
+  "announcement": true
+ },
+ {
+  "type": "reply",
+  "turn_id": "710ef35712994b2e982c84e843dd371c",
+  "text": "Background task failed: Find today's local weather. I couldn\u2019t determine your local forecast for December 1 because Slate doesn\u2019t know where it lives yet and no authorized location source is available. You can tell Slate your city.",
+  "final": true,
+  "delivery_id": "dt716ca21f506d8587ed0bfbd1063d7a6f-25",
+  "replay": true,
+  "announcement": true
+ }
+]
+binary frames: 711

@@ -1,0 +1,69 @@
+{
+ "boot": "ad68741b471a467bbaed5caecae17a10",
+ "tasks": [
+  {
+   "id": "t716ca21f506d8587ed0bfbd1063d7a6f",
+   "kind": "background",
+   "title": "Find today's local weather",
+   "request": "Find the user's local weather forecast for December 1, 2026 and report when done. The user explicitly requests no questions. No home location is saved; America/Indiana/Indianapolis is only a default time zone and is not evidence of the user's location. Use an existing authorized location source if available, without asking the user. If the location cannot be established, report that the local forecast cannot be determined without a location; do not assume Indianapolis. Obtain current weather forecast from a live weather source if a reliable location is available.",
+   "read_only": true,
+   "state": "failed",
+   "created_at": 1796155356.704312,
+   "updated_at": 1796155521.634475,
+   "claim": "d23da3da10b24acf8503b4bd15c55ef5",
+   "boot": "ad68741b471a467bbaed5caecae17a10",
+   "turn_id": "8893bf97e372469ab3fe8341e45e042f",
+   "job_id": null,
+   "due_at": null,
+   "attempts": 1,
+   "interruptions": 0,
+   "run_id": "run_3e42c9d572624ec1a7b12673fad64083",
+   "outcome": {
+    "kind": "failed",
+    "summary": "I couldn\u2019t determine your local forecast for December 1 because Slate doesn\u2019t know where it lives yet and no authorized location source is available. You can tell Slate your city.",
+    "reason": "reported_failure",
+    "evidence": null
+   },
+   "delivery_id": "dt716ca21f506d8587ed0bfbd1063d7a6f",
+   "delivery_attempts": 2,
+   "unconfirmed": 0,
+   "spoken_at": null,
+   "given_up_at": null,
+   "history": [
+    {
+     "at": 1796155356.704312,
+     "event": "accepted",
+     "detail": "Find today's local weather"
+    },
+    {
+     "at": 1796155356.7960665,
+     "event": "running",
+     "detail": "attempt 1"
+    },
+    {
+     "at": 1796155364.0038617,
+     "event": "run",
+     "detail": "run_3e42c9d572624ec1a7b12673fad64083"
+    },
+    {
+     "at": 1796155371.9602065,
+     "event": "failed",
+     "detail": "reported_failure"
+    },
+    {
+     "at": 1796155504.319617,
+     "event": "delivery",
+     "detail": "1 cancelled"
+    },
+    {
+     "at": 1796155521.634475,
+     "event": "delivery",
+     "detail": "2 cancelled"
+    }
+   ]
+  }
+ ],
+ "jobs": [],
+ "approvals": [],
+ "moot": []
+}

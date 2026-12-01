@@ -1,0 +1,2 @@
+base 816015a + c6b95f7: slate.perf.budget ok: entry=44997B (14855B br), html=11305B (2871B br), fonts=19336B, wire=37062B, portal=5495B gz
+branch 1813266 + c6b95f7: slate.perf.budget ok: entry=44731B (14790B br), html=11305B (2874B br), fonts=19336B, wire=37000B, portal=5495B gz

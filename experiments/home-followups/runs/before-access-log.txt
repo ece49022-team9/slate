@@ -1,0 +1,10 @@
+45:INFO:     172.20.41.118:25255 - "GET /assets/home-BR9eOgra.js HTTP/1.1" 200 OK
+55:    GET /assets/home-BR9eOgra.js -> 200 OK  (duration: 461.2 ms, execution: 228.2 ms)
+100:INFO:     172.20.41.118:49532 - "GET /api/places?q=Indianapolis HTTP/1.1" 200 OK
+101:    GET /api/places -> 200 OK  (duration: 1.02 s, execution: 928.8 ms)
+103:INFO slate.voice.client: slate.voice.warm: slate-homefix-exp-stt ready after 16.2 s
+129:INFO:     172.20.41.118:31528 - "GET /api/places/near?latitude=40.4259&longitude=-86.9081 HTTP/1.1" 200 OK
+130:    GET /api/places/near -> 200 OK  (duration: 1.37 s, execution: 1.28 s)
+131:INFO slate.devices: slate.devices: 68384e47ff0da8c2 home set to West Lafayette, Indiana, United States (America/Indiana/Indianapolis)
+133:INFO:     172.20.41.118:34873 - "PUT /api/devices/68384e47ff0da8c2/home HTTP/1.1" 200 OK
+137:    PUT /api/devices/68384e47ff0da8c2/home -> 200 OK  (duration: 356.0 ms, execution: 260.3 ms)

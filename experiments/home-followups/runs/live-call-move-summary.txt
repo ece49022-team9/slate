@@ -1,0 +1,21 @@
+{"type": "glance", "tz": "EST5EDT,M3.2.0,M11.1.0", "ttl_s": 60}
+{"type": "cancelled", "turn_id": "9af1f77c40334bcab1868e01978d61b9"}
+{"type": "live", "call_id": "7798156d110c490892f8949878fffdbd", "state": "started", "transport": "websocket"}
+said: Hey, what's up?
+heard:  I moved to Chicago
+said:  Okay,
+{"type": "tool", "turn_id": "24bbe210143d41f98f475f4559efda28", "tool": "slate agent"}
+said:  saving that.
+{"type": "tool", "turn_id": "24bbe210143d41f98f475f4559efda28", "tool": "mcp__slate_device__set_home_location"}
+{"type": "glance", "tz": "CST6CDT,M3.2.0,M11.1.0", "ttl_s": 60}
+said: All set—Chicago is home now.
+{"type": "tool", "turn_id": "24bbe210143d41f98f475f4559efda28", "tool": "mcp__slate_device__report_outcome"}
+said: Your home is now set to Chicago, Illinois.
+heard:  What's the weather
+said: Checking.
+heard:  What time is it
+said: Checking
+{"type": "tool", "turn_id": "805ec13ca9f34f73906d84d807d276b9", "tool": "slate agent"}
+said:  that too.It's 2:28 PM in Chicago, and it's mostly cloudy and 43 degrees.
+{"type": "live", "state": "ended", "call_id": "7798156d110c490892f8949878fffdbd", "seconds": 79.0}
+reply audio bytes 3948920

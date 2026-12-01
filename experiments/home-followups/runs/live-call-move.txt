@@ -1,0 +1,53 @@
+{"type": "glance", "tz": "EST5EDT,M3.2.0,M11.1.0", "ttl_s": 60}
+{"type": "cancelled", "turn_id": "9af1f77c40334bcab1868e01978d61b9"}
+{"type": "live", "call_id": "7798156d110c490892f8949878fffdbd", "state": "started", "transport": "websocket"}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": "Hey,"}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": " what's up"}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": "?"}
+{"type": "heard", "call_id": "7798156d110c490892f8949878fffdbd", "text": " I"}
+{"type": "heard", "call_id": "7798156d110c490892f8949878fffdbd", "text": " moved"}
+{"type": "heard", "call_id": "7798156d110c490892f8949878fffdbd", "text": " to"}
+{"type": "heard", "call_id": "7798156d110c490892f8949878fffdbd", "text": " Chicago"}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": " Okay,"}
+{"type": "tool", "turn_id": "24bbe210143d41f98f475f4559efda28", "tool": "slate agent"}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": " saving"}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": " that."}
+{"type": "tool", "turn_id": "24bbe210143d41f98f475f4559efda28", "tool": "mcp__slate_device__set_home_location"}
+{"type": "glance", "tz": "CST6CDT,M3.2.0,M11.1.0", "ttl_s": 60}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": "All set"}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": "\u2014Chicago"}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": " is home"}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": " now."}
+{"type": "tool", "turn_id": "24bbe210143d41f98f475f4559efda28", "tool": "mcp__slate_device__report_outcome"}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": "Your"}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": " home"}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": " is now"}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": " set"}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": " to Chicago"}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": ","}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": " Illinois."}
+{"type": "heard", "call_id": "7798156d110c490892f8949878fffdbd", "text": " What's the"}
+{"type": "heard", "call_id": "7798156d110c490892f8949878fffdbd", "text": " weather"}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": "Checking."}
+{"type": "heard", "call_id": "7798156d110c490892f8949878fffdbd", "text": " What"}
+{"type": "heard", "call_id": "7798156d110c490892f8949878fffdbd", "text": " time"}
+{"type": "heard", "call_id": "7798156d110c490892f8949878fffdbd", "text": " is it"}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": "Checking"}
+{"type": "tool", "turn_id": "805ec13ca9f34f73906d84d807d276b9", "tool": "slate agent"}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": " that"}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": " too."}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": "It's "}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": "2:"}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": "28"}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": " PM"}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": " in Chicago"}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": ","}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": " and"}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": " it's"}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": " mostly"}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": " cloudy"}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": " and "}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": "43"}
+{"type": "said", "call_id": "7798156d110c490892f8949878fffdbd", "text": " degrees."}
+{"type": "live", "state": "ended", "call_id": "7798156d110c490892f8949878fffdbd", "seconds": 79.0}
+reply audio bytes 3948920

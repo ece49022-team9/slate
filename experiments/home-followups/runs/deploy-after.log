@@ -1,0 +1,53 @@
+424654b Keep the nearest-town coordinates out of httpx's request log by logging the OpenStreetMap address without its query
+doppler run --only-secrets OPENAI_API_KEY --only-secrets GEMINI_API_KEY -- env -u MODAL_TOKEN_ID -u MODAL_TOKEN_SECRET -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u http_proxy -u https_proxy -u all_proxy MODAL_PROFILE=sudarshan-1 SLATE_APP=slate-homefix-exp uv run python -m slate.cloud deploy
+npm warn Unknown user config "min-release-age". This will stop working in the next major version of npm.
+
+> @slate/web@0.0.0 build
+> tsc -b && vite build
+
+vite v8.3.0 building client environment for production...
+transforming...
+✓ 46 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/sw.js                           2.86 kB
+dist/index.html                     11.30 kB │ gzip:  3.39 kB
+dist/assets/DevHub-C4mbT6xD.js       0.66 kB │ gzip:  0.38 kB
+dist/assets/homeApi-BDa14jtE.js      1.29 kB │ gzip:  0.71 kB
+dist/assets/FirstTurn-KrbWpwfA.js    3.25 kB │ gzip:  1.48 kB
+dist/assets/HomeStep-CX5jFywY.js     3.81 kB │ gzip:  1.69 kB
+dist/assets/protocol-Fy_SVQ7R.js     3.99 kB │ gzip:  1.78 kB
+dist/assets/DevicePage-D9IkCMAu.js   4.24 kB │ gzip:  1.78 kB
+dist/assets/demo-3NzWc8iD.js         4.82 kB │ gzip:  1.96 kB
+dist/assets/voice-CvzNKAH5.js       10.63 kB │ gzip:  3.51 kB
+dist/assets/WifiStep-CANu_Fmz.js    11.13 kB │ gzip:  3.78 kB
+dist/assets/Setup-DksUkm8t.js       27.32 kB │ gzip:  9.09 kB
+dist/assets/index-CDcMYdGn.js       44.63 kB │ gzip: 16.46 kB
+dist/assets/Bench-BP8FbQLj.js       65.98 kB │ gzip: 19.62 kB
+
+✓ built in 244ms
+✓ Created objects.
+├── 🔨 Created mount 
+│   /Users/sudarshan/.blob/worktrees/slate-c72f00f8/experiments/agent.toml
+├── 🔨 Created mount /Users/sudarshan/.blob/worktrees/slate-c72f00f8/hermes
+├── 🔨 Created mount /Users/sudarshan/.blob/worktrees/slate-c72f00f8/web/dist
+├── 🔨 Created mount 
+│   /Users/sudarshan/.blob/worktrees/slate-c72f00f8/server/slate
+├── 🔨 Created mount 
+│   /Users/sudarshan/.blob/worktrees/slate-c72f00f8/.local/hermes/hermes_cli/web
+│   _dist
+├── 🔨 Created mount 
+│   /Users/sudarshan/.blob/worktrees/slate-c72f00f8/.local/hermes-source.tar.gz
+├── 🔨 Created function Slate.*.
+├── 🔨 Created Web Function URL for Slate.serve => 
+│   https://sudarshan-1--slate-homefix-exp-slate-serve.us-east.modal.run
+├── 🔨 Created Web Function URL for Slate.dashboard => 
+│   https://sudarshan-1--slate-homefix-exp-slate-dashboard.us-east.modal.run
+└── 🔨 Created Web Function URL for Slate.agent => 
+    https://sudarshan-1--slate-homefix-exp-slate-agent.us-east.modal.run
+✓ App deployed in 1.835s! 🎉
+
+View Deployment: 
+https://modal.com/apps/sudarshan-1/main/deployed/slate-homefix-exp
+slate.cloud: deployed at https://sudarshan-1--slate-homefix-exp-slate-serve.us-east.modal.run
+EXIT 0
