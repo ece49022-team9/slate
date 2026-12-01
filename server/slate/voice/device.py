@@ -330,7 +330,9 @@ class ProtocolDevice:
     async def on_event(self, event: dict) -> None:
         kind = event.get("type")
         if kind == "command":
-            await self.socket.send(json.dumps(self.display.apply(event, self.active or "")))
+            await self.socket.send(
+                json.dumps(self.display.apply(event, self.active or ""))
+            )
             return
         if kind == "approval" and self.approve_all:
             request_id = event.get("request_id")
