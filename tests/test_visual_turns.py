@@ -11,8 +11,8 @@ from slate.app import app
 from slate.screen.bitmaps import unpack
 from slate.screen.cards import verdict
 from slate.visuals.market import Instrument, MarketError, yahoo_series
-from slate.visuals.routes import Visuals
 from slate.visuals.preview import PICTURES, screen_png
+from slate.visuals.routes import Visuals
 from slate.visuals.sports import Sports
 from test_voice_session import AUTH, FakeAgent, cloud, receive_until_final
 from test_weather_turns import scope_of
