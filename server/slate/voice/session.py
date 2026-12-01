@@ -175,6 +175,11 @@ class VoiceSession:
     def speech_wanted(self) -> bool:
         return time.monotonic() - self.last_turn < WARM_IDLE_SECONDS
 
+    def quiet_seconds(self) -> float:
+        if self.turn is not None or self.call is not None:
+            return 0.0
+        return time.monotonic() - self.last_turn
+
     def spawn(self, work: Coroutine[Any, Any, None]) -> asyncio.Task:
         task = asyncio.create_task(work)
         self.spawned.add(task)
@@ -746,6 +751,7 @@ class VoiceSession:
             turn.finish()
             if self.turn is turn:
                 self.turn = None
+            self.last_turn = time.monotonic()
             self.tasks.kick()
 
     async def live(self, offer: object) -> None:
@@ -879,6 +885,7 @@ class VoiceSession:
                 ended["report"] = report
             await self.send(ended)
             logger.info("Live call %s ended after %.1fs", call.id, call.seconds)
+            self.last_turn = time.monotonic()
             self.tasks.kick()
 
     async def speak_call(self, call: LiveCall, voice: asyncio.Queue[bytes]) -> None:
