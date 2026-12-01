@@ -142,3 +142,9 @@ bool is_wifi_ca_key(const char* key) {
   }
   return true;
 }
+
+WifiRetry wifi_retry(const WifiRetryInput& input) {
+  if (input.since_begin >= input.restart_wait) return WifiRetry::restart;
+  if (input.since_event < input.quiet_wait) return WifiRetry::wait;
+  return input.driver_matches ? WifiRetry::reconnect : WifiRetry::restart;
+}

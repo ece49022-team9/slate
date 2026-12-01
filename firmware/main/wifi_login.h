@@ -34,3 +34,15 @@ size_t encode_wifi_record(const WifiRecord& record, unsigned char* out, size_t c
 const char* decode_wifi_record(unsigned char* data, size_t size, WifiRecord& record);
 void wifi_ca_key(const char* pem, size_t length, char key[WIFI_CA_KEY_SIZE]);
 bool is_wifi_ca_key(const char* key);
+
+enum class WifiRetry { wait, reconnect, restart };
+
+struct WifiRetryInput {
+  unsigned long since_event;
+  unsigned long since_begin;
+  unsigned long quiet_wait;
+  unsigned long restart_wait;
+  bool driver_matches;
+};
+
+WifiRetry wifi_retry(const WifiRetryInput& input);

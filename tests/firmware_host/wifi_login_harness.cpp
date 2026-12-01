@@ -94,6 +94,14 @@ int main() {
         printf("\n");
       }
       free(data);
+    } else if (!strcmp(line, "retry")) {
+      WifiRetryInput input = {};
+      unsigned matches = 0;
+      sscanf(space + 1, "%lu %lu %lu %lu %u", &input.since_event, &input.since_begin,
+             &input.quiet_wait, &input.restart_wait, &matches);
+      input.driver_matches = matches;
+      WifiRetry retry = wifi_retry(input);
+      printf("%s\n", retry == WifiRetry::wait ? "wait" : retry == WifiRetry::reconnect ? "reconnect" : "restart");
     } else if (!strcmp(line, "cakey")) {
       std::string pem = unhex(space + 1);
       char key[WIFI_CA_KEY_SIZE];
