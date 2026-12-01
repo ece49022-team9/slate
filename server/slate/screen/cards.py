@@ -6,6 +6,7 @@ import re
 from slate.screen.assets import MATERIAL, WEATHER
 
 FRAME_LIMIT = 1024
+VISUAL_FRAME_LIMIT = 4096
 KINDS = [
     "answer",
     "weather",
@@ -392,7 +393,11 @@ def check_chunk(message: dict) -> bytes:
 
 
 def frame_limit(message: dict) -> int:
-    return CHUNK_FRAME_LIMIT if message.get("type") == "bitmap" else FRAME_LIMIT
+    if message.get("type") == "bitmap":
+        return CHUNK_FRAME_LIMIT
+    if message.get("type") != "glance" and message.get("kind") in VISUAL_KINDS:
+        return VISUAL_FRAME_LIMIT
+    return FRAME_LIMIT
 
 
 def verdict(message: dict) -> str:
