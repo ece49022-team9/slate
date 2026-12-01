@@ -490,6 +490,17 @@ class LaggyStore(MemoryStore):
         return found
 
 
+class LaggyScans(MemoryStore):
+    def __init__(self) -> None:
+        super().__init__()
+        self.lag = 0.0
+
+    async def items(self, prefix):
+        found = await super().items(prefix)
+        await asyncio.sleep(self.lag)
+        return found
+
+
 class Timed(Listener):
     def __init__(self, device_id, seconds=0.0, result="played") -> None:
         super().__init__(device_id)
@@ -560,9 +571,9 @@ class DeliveryLoopTests(unittest.IsolatedAsyncioTestCase):
                 )
 
     async def test_a_stale_snapshot_never_plays_a_result_twice(self):
-        for second in (B, None):
-            with self.subTest(second=second):
-                store = LaggyStore()
+        for second, laggy in ((B, LaggyStore), (None, LaggyStore), (B, LaggyScans)):
+            with self.subTest(second=second, store=laggy.__name__):
+                store = laggy()
                 tasks = Tasks(Ledger(store), lambda: Agent())
                 await old_results(tasks, "only")
                 first = Timed(A if second is not None else None, seconds=0.3)
