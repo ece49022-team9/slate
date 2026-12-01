@@ -1,0 +1,16 @@
+{
+  "label": "warm3",
+  "turns": 1,
+  "failed": 0,
+  "show_cases": 0,
+  "display_use_rate": 0.0,
+  "right_screen_rate": 0.0,
+  "quiet_cases": 1,
+  "false_use_rate": 0.0,
+  "first_audio_median_ms": 12686,
+  "first_audio_p90_ms": null,
+  "first_audio_no_tool_median_ms": 12686,
+  "by_group": {},
+  "misses": [],
+  "false_uses": []
+}

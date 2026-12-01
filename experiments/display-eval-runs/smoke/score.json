@@ -1,0 +1,20 @@
+{
+  "label": "smoke",
+  "turns": 1,
+  "failed": 0,
+  "show_cases": 1,
+  "display_use_rate": 0.0,
+  "right_screen_rate": 0.0,
+  "quiet_cases": 0,
+  "false_use_rate": 0.0,
+  "first_audio_median_ms": 12421,
+  "first_audio_p90_ms": null,
+  "first_audio_no_tool_median_ms": 12421,
+  "by_group": {
+    "math": "0/1"
+  },
+  "misses": [
+    "tip"
+  ],
+  "false_uses": []
+}
