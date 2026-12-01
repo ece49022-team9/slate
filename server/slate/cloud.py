@@ -210,6 +210,7 @@ async def warm_up() -> None:
     secrets=[modal.Secret.from_name(SECRET)],
     min_containers=1,
     max_containers=1,
+    nonpreemptible=True,
     timeout=24 * 3600,
     cpu=2,
     memory=4096,
