@@ -174,6 +174,13 @@ SCENES = {
     "21-approval": replace(
         BASE, approval=True, note="Send Mom: Running 10 minutes late"
     ),
+    "21b-approval-voice": replace(
+        BASE,
+        state=FOLLOW,
+        approval=True,
+        approval_voice=True,
+        note="Send Mom: Running 10 minutes late",
+    ),
     "22-pairing": replace(BASE, link="no_wifi", pairing=482913),
     "28-set-orb": replace(BASE, color=0xFF8000, radius=45.0),
     "29-idle-no-status": Scene(),

@@ -1250,7 +1250,10 @@ struct Screen {
     const int lines = std::max(1, (in.fy - 6 - (in.y + 2)) / line_step(TFT_FONT_TITLE, 4));
     const char* body = s.config.text[0] ? s.config.text : "Waiting for your OK";
     b.paragraph(TFT_FONT_TITLE, in.x, in.y + 2, body, in.w, TEXT, unsigned(lines), 4);
-    b.text(TFT_FONT_SMALL, in.x, in.fy, "Hold to approve, tap to decline", TEXT3);
+    b.text(TFT_FONT_SMALL, in.x, in.fy,
+           s.config.approval_voice ? "Say yes or hold the button"
+                                   : "Hold to approve, tap to decline",
+           TEXT3);
   }
 
   void outcome_card(int height) {
