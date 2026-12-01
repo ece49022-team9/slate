@@ -173,26 +173,26 @@ SCENES = {
     "28-set-orb": replace(BASE, color=0xFF8000, radius=45.0),
     "29-idle-no-status": Scene(),
     "30-timer-pill-speaking": replace(BASE, state=RESPOND, timer=TIMER),
-    "40-chart-week": replace(
+    "v01-chart-week": replace(
         BASE, state=RESPOND, level=300, content="card", card=visuals.STOCK_WEEK
     ),
-    "41-chart-day": replace(BASE, content="card", card=visuals.STOCK_DAY),
-    "42-chart-bars": replace(BASE, content="card", card=visuals.BARS),
-    "43-stat": replace(
+    "v02-chart-day": replace(BASE, content="card", card=visuals.STOCK_DAY),
+    "v03-chart-bars": replace(BASE, content="card", card=visuals.BARS),
+    "v04-stat": replace(
         BASE, state=RESPOND, level=300, content="card", card=visuals.STAT
     ),
-    "44-score-live": replace(
+    "v05-score-live": replace(
         BASE, state=RESPOND, level=300, content="card", card=visuals.SCORE_LIVE
     ),
-    "45-score-pre": replace(BASE, content="card", card=visuals.SCORE_PRE),
-    "46-table": replace(BASE, content="card", card=visuals.TABLE),
-    "47-watchlist": replace(BASE, content="card", card=visuals.WATCHLIST),
-    "48-photo": replace(
+    "v06-score-pre": replace(BASE, content="card", card=visuals.SCORE_PRE),
+    "v07-table": replace(BASE, content="card", card=visuals.TABLE),
+    "v08-watchlist": replace(BASE, content="card", card=visuals.WATCHLIST),
+    "v09-photo": replace(
         BASE, state=RESPOND, level=300, content="card", card=visuals.photo_card()
     ),
-    "49-pixel-art": replace(BASE, content="card", card=visuals.art_card()),
-    "50-pixel-art-blink": replace(BASE, content="card", card=visuals.art_card(800)),
-    "51-chart-offline": replace(
+    "v10-pixel-art": replace(BASE, content="card", card=visuals.art_card()),
+    "v11-pixel-art-blink": replace(BASE, content="card", card=visuals.art_card(800)),
+    "v12-chart-offline": replace(
         BASE, link="no_wifi", content="card", card=visuals.STOCK_WEEK
     ),
 }
