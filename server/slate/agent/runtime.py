@@ -23,6 +23,7 @@ BROWSER = ROOT / ".local/browser.json"
 ARCHIVE = ROOT / ".local/hermes-source.tar.gz"
 SEARCH_KEY = "PARALLEL_API_KEY"
 SEARCH_MODE = "one-shot"
+SEARCH_BACKEND = "parallel"
 TOOLSETS = [
     "memory",
     "session_search",
@@ -61,10 +62,12 @@ def search_environment() -> dict[str, str]:
 def configure_tools(config: dict) -> None:
     config.setdefault("platform_toolsets", {})["api_server"] = list(TOOLSETS)
     if searches_through_hermes():
-        config["web"] = {**config.get("web", {}), "backend": "parallel"}
-    elif config.get("web", {}).get("backend") == "parallel":
+        config["web"] = {**config.get("web", {}), "search_backend": SEARCH_BACKEND}
+    elif config.get("web", {}).get("search_backend") == SEARCH_BACKEND:
         config["web"] = {
-            key: value for key, value in config["web"].items() if key != "backend"
+            key: value
+            for key, value in config["web"].items()
+            if key != "search_backend"
         }
         if not config["web"]:
             del config["web"]

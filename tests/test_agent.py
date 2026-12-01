@@ -616,7 +616,8 @@ class AgentRuntimeTests(unittest.TestCase):
             agent_runtime.configure_tools(config)
             agent_runtime.configure_tools(config)
             self.assertEqual(
-                config["web"], {"extract_backend": "firecrawl", "backend": "parallel"}
+                config["web"],
+                {"extract_backend": "firecrawl", "search_backend": "parallel"},
             )
             self.assertEqual(
                 agent_runtime.search_environment(),
@@ -625,15 +626,15 @@ class AgentRuntimeTests(unittest.TestCase):
 
     def test_removing_the_search_key_restores_the_default_search(self):
         with patch.dict("os.environ", {}, clear=True):
-            alone = {"web": {"backend": "parallel"}}
+            alone = {"web": {"search_backend": "parallel"}}
             agent_runtime.configure_tools(alone)
             self.assertNotIn("web", alone)
-            shared = {"web": {"backend": "parallel", "extract_backend": "exa"}}
+            shared = {"web": {"search_backend": "parallel", "extract_backend": "exa"}}
             agent_runtime.configure_tools(shared)
             self.assertEqual(shared["web"], {"extract_backend": "exa"})
-            chosen = {"web": {"backend": "tavily"}}
+            chosen = {"web": {"search_backend": "tavily"}}
             agent_runtime.configure_tools(chosen)
-            self.assertEqual(chosen["web"], {"backend": "tavily"})
+            self.assertEqual(chosen["web"], {"search_backend": "tavily"})
 
     def test_the_spoken_preamble_covers_web_search_only_when_hermes_searches(self):
         script = (
