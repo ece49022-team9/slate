@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from slate.tasks import speech
 from slate.tasks.judge import RunTrace, clipped, judge
-from slate.tasks.ledger import Ledger, LedgerError
+from slate.tasks.ledger import MOOT_WHY, Ledger, LedgerError, MootError
 from slate.tasks.records import Approval, Job, Outcome, Task
 from slate.tasks.store import MemoryStore, Store
 
@@ -24,6 +24,7 @@ RECOVER_SECONDS = 15.0
 TOUCH_SECONDS = 6 * 3600.0
 WRITE_RETRY_SECONDS = 30.0
 APPROVE_SECONDS = 10.0
+NOTES_KEPT = 5
 SPOKEN_END = "\n---"
 Notice = Callable[[str, dict], Awaitable[None]]
 TASK_INSTRUCTIONS = (
@@ -48,8 +49,8 @@ READ_ONLY = (
 )
 MAY_ACT = (
     "The terminal, code execution, browser clicks and form submits, sending "
-    "messages and spending money all stop for the user's approval on their own; "
-    "if an approval is declined or expires, report failed."
+    "messages and spending money all stop for the user's approval on their own "
+    "and wait for it; if an approval is declined, report failed."
 )
 
 
@@ -157,6 +158,9 @@ class Tasks:
         self.wake = asyncio.Event()
         self.connection: Connection | None = None
         self.started = False
+        self.notes: list[Delivery] = []
+        self.recovered_at = float("-inf")
+        self.touched_at = float("-inf")
 
     @classmethod
     def in_memory(cls, agent_factory: Callable[[], Agent]) -> "Tasks":
@@ -174,11 +178,9 @@ class Tasks:
         if self.started:
             return
         self.started = True
-        await self.ledger.heartbeat()
-        await self.recover()
+        await self.tick()
         self.loops = [
             asyncio.create_task(self.schedule_loop()),
-            asyncio.create_task(self.expiry_loop()),
             asyncio.create_task(self.delivery_loop()),
             asyncio.create_task(self.lease_loop()),
         ]
@@ -211,25 +213,26 @@ class Tasks:
                 await self.ledger.abandon(task.id, "Its worker stopped")
         self.kick()
 
+    async def tick(self) -> None:
+        now = self.clock()
+        await self.ledger.heartbeat()
+        if now - self.recovered_at >= RECOVER_SECONDS:
+            await self.recover()
+            self.recovered_at = now
+        if now - self.touched_at >= TOUCH_SECONDS:
+            count = await self.ledger.touch()
+            self.touched_at = now
+            logger.info("slate.tasks: kept %d ledger records from expiring", count)
+
     async def lease_loop(self) -> None:
-        beat = recovered = touched = asyncio.get_running_loop().time()
         while True:
             await asyncio.sleep(HEARTBEAT_SECONDS)
-            now = asyncio.get_running_loop().time()
             try:
-                await self.ledger.heartbeat()
-                beat = now
-                if now - recovered >= RECOVER_SECONDS:
-                    recovered = now
-                    await self.recover()
-                if now - touched >= TOUCH_SECONDS:
-                    touched = now
-                    count = await self.ledger.touch()
-                    logger.info("slate.tasks: kept %d ledger records fresh", count)
+                await self.tick()
             except Exception:
                 logger.exception(
-                    "slate.tasks: lease tick failed; last heartbeat %.0f s ago",
-                    now - beat,
+                    "slate.tasks: lease tick failed; last touch %.0f s ago",
+                    self.clock() - self.touched_at,
                 )
 
     async def close(self) -> None:
@@ -486,8 +489,14 @@ class Tasks:
         if live is None:
             approval = await self.ledger.approval(request_id)
             state = approval.state if approval else "unknown"
-            raise LedgerError(f"No approval is waiting for that request ({state})")
-        await self.ledger.claim_decision(request_id, run_id, choice, by)
+            error = MootError(state, MOOT_WHY.get(state, "nothing was waiting for it"))
+            await self.moot(request_id, run_id, choice, by, error)
+            raise error
+        try:
+            await self.ledger.claim_decision(request_id, run_id, choice, by)
+        except MootError as error:
+            await self.moot(request_id, run_id, choice, by, error)
+            raise
         state = "approved" if choice == "once" else "denied"
         self.live.pop(request_id, None)
         live.trace.approval_closed(request_id, state)
@@ -510,6 +519,28 @@ class Tasks:
             await live.notice("decided", {"approval": approval})
         return approval
 
+    async def moot(
+        self, request_id: str, run_id: str, choice: str, by: str, error: MootError
+    ) -> None:
+        moot = await self.ledger.record_moot(
+            request_id=request_id,
+            run_id=run_id,
+            choice=choice,
+            by=by,
+            state=error.state,
+            why=error.why,
+        )
+        self.notes.append(
+            Delivery(
+                delivery_id=moot.id,
+                text=speech.moot(moot),
+                screen=speech.moot(moot),
+                kind=None,
+            )
+        )
+        self.notes = self.notes[-NOTES_KEPT:]
+        self.kick()
+
     async def release(self, trace: RunTrace) -> None:
         for request_id, live in list(self.live.items()):
             if live.trace is trace:
@@ -529,21 +560,6 @@ class Tasks:
                 error,
             )
 
-    async def expire(self) -> list[Approval]:
-        expired = await self.ledger.expire_due()
-        for approval in expired:
-            live = self.live.pop(approval.request_id, None)
-            logger.info("slate.tasks: approval %s expired", approval.request_id)
-            if live is None:
-                continue
-            live.trace.approval_closed(approval.request_id, "expired")
-            await self.tell_hermes(
-                live.agent, approval.run_id, approval.request_id, "deny"
-            )
-            if live.notice is not None:
-                await live.notice("expired", {"approval": approval})
-        return expired
-
     async def fire(self) -> list[Task]:
         fired = await self.ledger.fire_due()
         for task in fired:
@@ -556,14 +572,6 @@ class Tasks:
                 await self.fire()
             except Exception:
                 logger.exception("slate.tasks: scheduler tick failed")
-            await asyncio.sleep(TICK_SECONDS)
-
-    async def expiry_loop(self) -> None:
-        while True:
-            try:
-                await self.expire()
-            except Exception:
-                logger.exception("slate.tasks: approval expiry tick failed")
             await asyncio.sleep(TICK_SECONDS)
 
     async def delivery_loop(self) -> None:
@@ -580,7 +588,7 @@ class Tasks:
                 logger.exception("slate.tasks: delivery pass failed")
 
     async def pending_deliveries(self) -> list[Delivery]:
-        items = []
+        items = list(self.notes)
         for approval in await self.ledger.pending_approvals():
             if approval.task_id and approval.request_id in self.live:
                 task = await self.ledger.task(approval.task_id)
@@ -594,9 +602,6 @@ class Tasks:
                             "run_id": approval.run_id,
                             "request_id": approval.request_id,
                             "command": approval.command,
-                            "expires_in": max(
-                                0, round(approval.expires_at - self.clock())
-                            ),
                         },
                     )
                 )
@@ -636,6 +641,8 @@ class Tasks:
             if result in ("busy", "closed"):
                 connection.tries.pop(item.key, None)
                 return
+            if item in self.notes:
+                self.notes.remove(item)
             if item.task_id is None:
                 continue
             task = await self.ledger.note_delivery(item.task_id, result)
@@ -670,5 +677,8 @@ class Tasks:
             "approvals": [
                 approval.model_dump(mode="json")
                 for approval in await self.ledger.approvals()
+            ],
+            "moot": [
+                moot.model_dump(mode="json") for moot in await self.ledger.moots()
             ],
         }

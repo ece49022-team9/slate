@@ -10,6 +10,7 @@ from slate.tasks.records import (
     Approval,
     Event,
     Job,
+    Moot,
     Outcome,
     Task,
     delivery_id,
@@ -18,7 +19,6 @@ from slate.tasks.records import (
 from slate.tasks.store import Store
 
 logger = logging.getLogger("slate.tasks.ledger")
-APPROVAL_SECONDS = 120
 RERUNS = 2
 DELIVERY_TRIES = 8
 LEASE_SECONDS = 30
@@ -28,6 +28,22 @@ FIRED_KEPT = 20
 
 class LedgerError(ValueError):
     pass
+
+
+class MootError(LedgerError):
+    def __init__(self, state: str, why: str) -> None:
+        super().__init__(f"That approval no longer applies: {why or state}")
+        self.state = state
+        self.why = why or state
+
+
+MOOT_WHY = {
+    "deciding": "another answer is already being passed on",
+    "approved": "it was already approved",
+    "denied": "it was already declined",
+    "cancelled": "the task or turn it belonged to had already ended",
+    "expired": "it had already expired",
+}
 
 
 class Ledger:
@@ -384,7 +400,6 @@ class Ledger:
             run_id=run_id,
             command=command[:300],
             created_at=now,
-            expires_at=now + APPROVAL_SECONDS,
             task_id=task_id,
             turn_id=turn_id,
             boot=self.boot,
@@ -413,11 +428,9 @@ class Ledger:
         async with self.lock:
             approval = await self.approval(request_id)
             if approval is None or approval.run_id != run_id:
-                raise LedgerError("No such approval request for this run")
+                raise MootError("unknown", "no such approval request for this run")
             if approval.state != "pending":
-                raise LedgerError(f"This approval request is already {approval.state}")
-            if self.clock() >= approval.expires_at:
-                raise LedgerError("This approval request expired")
+                raise MootError(approval.state, MOOT_WHY.get(approval.state, ""))
             approval.state = "deciding"
             approval.decided_by = by
             await self.store.put(
@@ -427,16 +440,22 @@ class Ledger:
         return approval
 
     async def touch(self) -> int:
-        touched = 0
-        for key, value in await self.store.items("job/"):
-            if value.get("enabled"):
-                await self.store.put(key, value)
-                touched += 1
-        for task in await self.tasks():
-            if not task.terminal or task.spoken_at is None:
-                await self.store.put(f"task/{task.id}", task.model_dump(mode="json"))
-                touched += 1
-        return touched
+        keys = [
+            key for key, value in await self.store.fresh("job/") if value.get("enabled")
+        ]
+        keys += [
+            key
+            for key, value in await self.store.fresh("task/")
+            if value.get("state") not in TERMINAL or value.get("spoken_at") is None
+        ]
+        keys += [
+            key
+            for key, value in await self.store.fresh("approval/")
+            if value.get("state") in ("pending", "deciding")
+        ]
+        for key in keys:
+            await self.store.get(key)
+        return len(keys)
 
     async def close_approval(
         self,
@@ -458,17 +477,45 @@ class Ledger:
         logger.info("slate.tasks.ledger: approval %s %s by %s", request_id, state, by)
         return approval
 
-    async def expire_due(self) -> list[Approval]:
-        now = self.clock()
-        expired = []
-        for approval in await self.approvals():
-            if approval.state == "pending" and now >= approval.expires_at:
-                closed = await self.close_approval(
-                    approval.request_id, "expired", "expiry"
-                )
-                if closed is not None:
-                    expired.append(closed)
-        return expired
+    async def record_moot(
+        self,
+        *,
+        request_id: str,
+        run_id: str,
+        choice: str,
+        by: str,
+        state: str,
+        why: str,
+    ) -> Moot:
+        approval = await self.approval(request_id)
+        moot = Moot(
+            id="m" + uuid4().hex,
+            request_id=request_id,
+            run_id=run_id,
+            choice=choice,
+            by=by,
+            at=self.clock(),
+            state=state,
+            why=why,
+            command=approval.command if approval else "",
+            task_id=approval.task_id if approval else None,
+            turn_id=approval.turn_id if approval else None,
+        )
+        await self.store.put(f"moot/{moot.id}", moot.model_dump(mode="json"))
+        logger.warning(
+            "slate.tasks.ledger: moot answer %s to %s by %s: %s",
+            choice,
+            request_id,
+            by,
+            why,
+        )
+        return moot
+
+    async def moots(self) -> list[Moot]:
+        found = [
+            Moot.model_validate(value) for _, value in await self.store.items("moot/")
+        ]
+        return sorted(found, key=lambda moot: moot.at)
 
     async def open_approvals(self) -> list[Approval]:
         return [
@@ -478,11 +525,10 @@ class Ledger:
         ]
 
     async def pending_approvals(self) -> list[Approval]:
-        now = self.clock()
         return [
             approval
             for approval in await self.approvals()
-            if approval.state == "pending" and now < approval.expires_at
+            if approval.state == "pending"
         ]
 
 
