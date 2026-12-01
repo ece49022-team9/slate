@@ -71,6 +71,19 @@ class Parser:
             bytes.fromhex(v[1:]).decode(errors="surrogateescape") for v in rest
         )
 
+    def retry(
+        self,
+        since_event: int,
+        since_begin: int,
+        quiet: int,
+        restart: int,
+        matches: bool,
+    ) -> str:
+        restart = min(restart, 2**32 - 1)
+        return self.ask(
+            f"retry {since_event} {since_begin} {quiet} {restart} {int(matches)}"
+        )
+
     def ca_key(self, pem: bytes) -> tuple[str, bool]:
         key, valid = self.ask("cakey " + pem.hex()).split("\t")
         return key, valid == "1"
@@ -371,6 +384,143 @@ class WifiLoginParserTests(unittest.TestCase):
         self.assertEqual(self.parser.ca_key(root), (key, True))
         self.assertNotEqual(self.parser.ca_key(other)[0], key)
         self.assertEqual(self.parser.ca_key(b"")[0], "ca811c9dc5")
+
+    def test_a_curly_apostrophe_network_survives_provisioning_and_a_reboot(self):
+        ssid, password = "Sudarshan\u2019s iPhone", "hotspot pass"
+        parsed = self.parser.wifi(command(ssid, password))
+        self.assertEqual(parsed, personal(ssid, password))
+        self.assertEqual(len(ssid.encode()), 20)
+        saved = self.parser.record(ssid, password, "", "", "", "")
+        self.assertEqual(self.parser.decode(saved), (ssid, password, "", "", "", ""))
+
+
+ULONG_MAX = 2**32 - 1
+EVENT_MS = 2500
+REJOIN_FIRST_MS = 15000
+REJOIN_LONGEST_MS = 30000
+RESTART_FIRST_MS = 30000
+RESTART_LONGEST_MS = 240000
+
+
+class Radio:
+    """The cloud task's offline loop against an Arduino layer that retries a failed
+    scan every 2.5 s with whatever network the driver holds, as on the board."""
+
+    def __init__(self, parser, saved, driver, visible, joining=False, legacy=False):
+        self.parser = parser
+        self.saved = saved
+        self.driver = driver
+        self.visible = visible
+        self.joining = joining
+        self.legacy = legacy
+        self.now = 0
+        self.heard_at = 0
+        self.begun_at = 0
+        self.rejoin_wait = REJOIN_FIRST_MS
+        self.restart_wait = RESTART_FIRST_MS
+        self.next_event = EVENT_MS
+        self.up_at = None
+        self.restarts = 0
+        self.reconnects = 0
+
+    def tick(self) -> None:
+        if self.now >= self.next_event:
+            self.next_event = self.now + EVENT_MS
+            self.heard_at = self.now
+            if self.driver == self.saved and self.visible(self.now):
+                self.up_at = self.now
+                return
+        quiet = self.now - self.heard_at >= self.rejoin_wait
+        if self.legacy:
+            decision = "reconnect" if quiet else "wait"
+        else:
+            decision = self.parser.retry(
+                self.now - self.heard_at,
+                self.now - self.begun_at,
+                self.rejoin_wait,
+                ULONG_MAX if self.joining else self.restart_wait,
+                self.driver == self.saved,
+            )
+        if decision == "reconnect":
+            self.reconnects += 1
+            self.heard_at = self.now
+            self.rejoin_wait = min(self.rejoin_wait * 2, REJOIN_LONGEST_MS)
+            self.next_event = self.now + EVENT_MS
+        elif decision == "restart":
+            self.restarts += 1
+            self.restart_wait = min(self.restart_wait * 2, RESTART_LONGEST_MS)
+            self.driver = self.saved
+            self.heard_at = self.begun_at = self.now
+            self.rejoin_wait = REJOIN_FIRST_MS
+            self.next_event = self.now + EVENT_MS
+
+    def run(self, until_ms: int, step_ms: int = 100) -> "Radio":
+        while self.up_at is None and self.now < until_ms:
+            self.tick()
+            self.now += step_ms
+        return self
+
+
+@unittest.skipUnless(shutil.which("g++"), "host C++ compiler unavailable")
+class WifiRetryTests(unittest.TestCase):
+    HOTSPOT = "Sudarshan\u2019s iPhone"
+    setUpClass = classmethod(WifiLoginParserTests.setUpClass.__func__)
+
+    def test_the_reported_boot_loop_never_ends_with_reconnect_alone(self):
+        radio = Radio(
+            self.parser, self.HOTSPOT, "eduroam", lambda _: True, legacy=True
+        ).run(600_000)
+        self.assertIsNone(radio.up_at)
+        self.assertEqual(radio.reconnects, 0)
+
+    def test_a_stale_driver_network_is_replaced_within_30_s(self):
+        for stale in ("eduroam", "", "Sudarshan's iPhone"):
+            with self.subTest(stale=stale):
+                radio = Radio(self.parser, self.HOTSPOT, stale, lambda _: True).run(
+                    600_000
+                )
+                self.assertIsNotNone(radio.up_at)
+                self.assertLessEqual(radio.up_at, RESTART_FIRST_MS + EVENT_MS)
+                self.assertEqual(radio.restarts, 1)
+
+    def test_a_hotspot_back_after_a_minute_is_joined_on_the_next_scan(self):
+        radio = Radio(
+            self.parser, self.HOTSPOT, self.HOTSPOT, lambda now: now >= 60_000
+        ).run(600_000)
+        self.assertIsNotNone(radio.up_at)
+        self.assertLessEqual(radio.up_at, 60_000 + EVENT_MS)
+
+    def test_restarts_back_off_while_the_network_stays_away(self):
+        radio = Radio(self.parser, self.HOTSPOT, self.HOTSPOT, lambda _: False).run(
+            3_600_000, step_ms=500
+        )
+        self.assertIsNone(radio.up_at)
+        self.assertLessEqual(radio.restarts, 3_600_000 // RESTART_LONGEST_MS + 4)
+        self.assertGreater(radio.restarts, 0)
+
+    def test_a_pending_join_is_never_restarted(self):
+        radio = Radio(
+            self.parser, self.HOTSPOT, "eduroam", lambda _: True, joining=True
+        ).run(120_000)
+        self.assertIsNone(radio.up_at)
+        self.assertEqual(radio.restarts, 0)
+
+    def test_decisions(self):
+        self.assertEqual(self.parser.retry(0, 30_000, 15_000, 30_000, True), "restart")
+        self.assertEqual(self.parser.retry(2_000, 29_999, 15_000, 30_000, True), "wait")
+        self.assertEqual(
+            self.parser.retry(15_000, 1_000, 15_000, 30_000, True), "reconnect"
+        )
+        self.assertEqual(
+            self.parser.retry(15_000, 1_000, 15_000, 30_000, False), "restart"
+        )
+        self.assertEqual(
+            self.parser.retry(14_999, 1_000, 15_000, 30_000, False), "wait"
+        )
+        self.assertEqual(
+            self.parser.retry(15_000, 10**9 % ULONG_MAX, 15_000, ULONG_MAX, True),
+            "reconnect",
+        )
 
 
 class WifiCommandTests(unittest.TestCase):
