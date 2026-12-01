@@ -24,6 +24,8 @@ DELIVERY_TRIES = 8
 LEASE_SECONDS = 30
 HISTORY = 40
 FIRED_KEPT = 20
+RECENT_TURNS = 4
+RECENT_CHARS = 300
 
 
 class LedgerError(ValueError):
@@ -189,6 +191,21 @@ class Ledger:
             for task in await self.tasks()
             if task.terminal and task.spoken_at is None and task.given_up_at is None
         ]
+
+    async def note_turn(self, device_id: str, asked: str, said: str) -> None:
+        key = f"recent/{device_id}"
+        async with self.lock:
+            kept = (await self.store.get(key) or {}).get("turns", [])
+            turn = {
+                "at": self.clock(),
+                "asked": asked.strip()[:RECENT_CHARS],
+                "said": said.strip()[:RECENT_CHARS],
+            }
+            await self.store.put(key, {"turns": [*kept, turn][-RECENT_TURNS:]})
+
+    async def recent_turns(self, device_id: str, since: float) -> list[dict]:
+        kept = (await self.store.get(f"recent/{device_id}") or {}).get("turns", [])
+        return [turn for turn in kept if turn.get("at", 0) >= since]
 
     async def unfinished(self) -> list[Task]:
         return [task for task in await self.tasks() if not task.terminal]
