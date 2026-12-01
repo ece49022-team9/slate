@@ -160,6 +160,29 @@ async def silent_service(bench, socket, sockets: asyncio.Queue):
         f"slate.cloud.check: idle service silent; board noticed after {noticed:.2f} s "
         f"and reconnected after {back:.2f} s"
     )
+    socket, noticed, back, watchdog = await silent_turn(bench, socket, sockets, True)
+    assert watchdog, "the silence watchdog did not drop a link the service kept"
+    assert 15 <= noticed < 17, noticed
+    assert back < 20, back
+    print(
+        f"slate.cloud.check: service silent mid-turn while still reading the mic "
+        f"upload; board noticed after {noticed:.2f} s, latched the turn "
+        f"interrupted, reconnected after {back:.2f} s"
+    )
+    socket, noticed, back, watchdog = await silent_turn(bench, socket, sockets, False)
+    assert noticed < 17, noticed
+    assert back < 20, back
+    detector = "the silence watchdog" if watchdog else "the TCP stack"
+    print(
+        f"slate.cloud.check: service silent mid-turn and not reading the mic "
+        f"upload; board dropped the link after {noticed:.2f} s ({detector}), "
+        f"reconnected after {back:.2f} s"
+    )
+    assert not any("ignored keepalive" in entry for entry in bench.link.lines)
+    return socket
+
+
+async def silent_turn(bench, socket, sockets: asyncio.Queue, reading: bool):
     await socket.send(json.dumps({"type": "keepalive"}))
     await bench.sleep(0.2)
     bench.link.type("1")
@@ -167,34 +190,27 @@ async def silent_service(bench, socket, sockets: asyncio.Queue):
     await socket.send(json.dumps({"type": "turn", "turn_id": cut}))
     await socket.send(json.dumps({"type": "keepalive", "turn_id": cut}))
     silent_at = bench.now
-    stalled = socket
+    before = sum(SILENT_LINE in entry for entry in bench.link.lines)
+    reader = asyncio.create_task(drain(socket)) if reading else None
     print(
         await bench.link.wait_for(
             f"slate.outcome: interrupted {cut} cloud link lost", 25
         )
     )
     noticed = (bench.now - silent_at) / 1e9
-    silences = sum(SILENT_LINE in entry for entry in bench.link.lines)
-    detector = "the silence watchdog" if silences == 2 else "the TCP stack"
+    watchdog = sum(SILENT_LINE in entry for entry in bench.link.lines) > before
     await line(bench.link, "slate.state: 0")
+    stalled = socket
     async with asyncio.timeout(30):
         socket = await sockets.get()
     await receive(socket, "hello")
     back = (bench.now - silent_at) / 1e9
     async with asyncio.timeout(10):
-        await drain(stalled)
-    assert noticed < 17, noticed
-    assert back < 20, back
+        await (reader if reader is not None else drain(stalled))
     await bench.sleep(0.1)
     await shows(bench, 0, set())
     await shows(bench, 1, {0xFD20})
-    assert not any("ignored keepalive" in entry for entry in bench.link.lines)
-    print(
-        f"slate.cloud.check: service silent mid-turn and not reading the mic "
-        f"upload; board dropped the link after {noticed:.2f} s ({detector}), "
-        f"latched {cut} interrupted, reconnected after {back:.2f} s"
-    )
-    return socket
+    return socket, noticed, back, watchdog
 
 
 async def offline(realtime: bool) -> None:
