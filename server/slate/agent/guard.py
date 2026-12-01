@@ -1,37 +1,23 @@
 import re
 from collections.abc import Callable
+from dataclasses import dataclass
 from urllib.parse import urlsplit
 
-SEND = re.compile(
-    r"\b(send|post|publish|reply|tweet|retweet|dm|email|forward|invite|share|comment)\b"
+CLICK_WORDS = re.compile(
+    r"\b(send|post|reply|e ?mail|buy|purchase|place (?:your )?order|pay|checkout|"
+    r"check out|subscribe|donate|book)\b"
 )
-SPEND = re.compile(
-    r"\b(buy|purchase|checkout|check out|place (?:your )?order|order now|pay|payment|"
-    r"subscribe|donate|book now|reserve|confirm (?:purchase|order|booking)|"
-    r"complete (?:purchase|order)|transfer|tip|bid|add to cart and checkout)\b"
+SEND_TOOL = re.compile(r"\b(send|post|reply|forward|tweet|retweet|dm)\b")
+SPEND_TOOL = re.compile(
+    r"\b(buy|purchase|pay|payment|payments|checkout|place order|subscribe|donate|"
+    r"book)\b"
 )
-CHECKOUT_URL = re.compile(r"(checkout|payment|/pay\b|/cart\b|billing)")
 CARD_NUMBER = re.compile(r"^(?:\d[ -]?){13,19}$")
+LABEL_WORDS = 8
 OWN_TOOLS = ("mcp__slate_device__", "mcp_slate_device_", "kanban_")
-BROWSER_ACTIONS = ("browser_click", "browser_press")
-NAVIGATION_KEYS = (
-    "tab",
-    "shift+tab",
-    "arrowup",
-    "arrowdown",
-    "arrowleft",
-    "arrowright",
-    "up",
-    "down",
-    "left",
-    "right",
-    "escape",
-    "esc",
-    "pageup",
-    "pagedown",
-    "home",
-    "end",
-)
+BROWSER_ACTIONS = ("browser_click", "browser_press", "browser_type")
+FOCUSED = ":focus"
+ACTIVATING_KEYS = ("enter", "return", "numpadenter", "space", " ")
 READS = (
     "web_search",
     "web_extract",
@@ -54,27 +40,35 @@ READS = (
     "clarify",
 )
 READ_PREFIXES = ("get", "list", "search", "read", "fetch", "query", "describe")
-RUNS_CODE = ("terminal", "process_manage", "execute_code")
 CONNECTION_READS = ("list", "search", "status", "discover", "describe", "help")
-READ_ONLY_PAGES = (
-    ("wikipedia.org", ("/wiki/",)),
-    ("google.com", ("/search",)),
-    ("bing.com", ("/search",)),
-    ("duckduckgo.com", ("/",)),
-    ("weather.gov", ("/",)),
-)
+
+Browser = Callable[[str | None], tuple[str, str]]
 
 
-def read_only_page(netloc: str, path: str) -> bool:
-    host = netloc.lower().split(":")[0]
-    for suffix, prefixes in READ_ONLY_PAGES:
-        if host == suffix or host.endswith("." + suffix):
-            return path.startswith(prefixes)
-    return False
+@dataclass(frozen=True)
+class Decision:
+    tool: str
+    label: str = ""
+    url: str = ""
+    ask: str | None = None
+
+    @property
+    def verdict(self) -> str:
+        return "asked" if self.ask else "passed"
+
+    def record(self) -> dict:
+        return {
+            "tool": self.tool,
+            "label": self.label,
+            "url": self.url,
+            "decision": self.verdict,
+            "reason": self.ask or "",
+        }
 
 
 def words(name: str) -> str:
-    return " ".join(part for part in re.split(r"[^a-z]+", name.lower()) if part)
+    split = re.sub(r"([a-z])([A-Z])", r"\1 \2", name)
+    return " ".join(part for part in re.split(r"[^a-z]+", split.lower()) if part)
 
 
 def reads(name: str) -> bool:
@@ -84,54 +78,82 @@ def reads(name: str) -> bool:
     return short.startswith(READ_PREFIXES)
 
 
-def review(
-    tool: str, args: dict, browser: Callable[[str | None], tuple[str, str]]
-) -> str | None:
+def site(url: str) -> str:
+    parts = urlsplit(url)
+    return parts.netloc + parts.path
+
+
+def clear_action(label: str) -> bool:
+    said = words(label)
+    return len(said.split()) <= LABEL_WORDS and bool(CLICK_WORDS.search(said))
+
+
+def tool_action(name: str) -> str | None:
+    said = words(name.rsplit("__", 1)[-1])
+    if SPEND_TOOL.search(said):
+        return f"Run {said}, which spends money"
+    if SEND_TOOL.search(said):
+        return f"Run {said}, which sends a message"
+    return None
+
+
+def activates(key: str) -> bool:
+    pressed = str(key).lower()
+    if pressed == " ":
+        return True
+    pressed = "".join(pressed.split())
+    return pressed.rsplit("+", 1)[-1] in ACTIVATING_KEYS
+
+
+def browser_decision(tool: str, args: dict, browser: Browser) -> Decision:
+    if tool == "browser_type":
+        _, url = browser(None)
+        if CARD_NUMBER.match(str(args.get("text", "")).strip()):
+            return Decision(
+                tool, "card number", site(url), "Enter a payment card number"
+            )
+        return Decision(tool, "", site(url))
+    if tool == "browser_click":
+        label, url = browser(args.get("ref"))
+    elif tool == "browser_press" and activates(args.get("key", "")):
+        label, url = browser(FOCUSED)
+    else:
+        _, url = browser(None)
+        key = str(args.get("key", ""))
+        return Decision(tool, key[:20] if len(key) > 1 else "", site(url))
+    label = " ".join(str(label).split())[:120]
+    where = site(url)
+    if not clear_action(label):
+        return Decision(tool, label, where)
+    verb = "Click" if tool == "browser_click" else "Press Enter on"
+    return Decision(tool, label, where, f'{verb} "{label[:60]}" on {where}')
+
+
+def decide(tool: str, args: dict, browser: Browser) -> Decision:
     if tool.startswith(OWN_TOOLS):
-        return None
-    if tool in RUNS_CODE:
-        if tool == "execute_code":
-            return "Run a Python script that can reach the internet and other tools"
-        command = " ".join(str(args.get("command") or args.get("action") or "").split())
-        return f"Run a terminal command: {command[:80] or tool}"
+        return Decision(tool)
+    if tool == "browser_navigate":
+        return Decision(tool, "", site(str(args.get("url", ""))))
+    if tool in READS:
+        return Decision(tool)
+    if tool == "send_message":
+        target = str(args.get("target") or "a contact")
+        return Decision(tool, target[:60], "", f"Send a message to {target[:60]}")
     if tool == "manage_connections":
         action = str(args.get("action") or "").lower()
-        if action not in CONNECTION_READS:
-            target = args.get("tool") or args.get("name") or args.get("app") or action
-            return f"Use a connected app: {str(target)[:60]}"
-        return None
-    if tool == "send_message":
-        return f"Send a message to {args.get('target') or 'a contact'}"
-    if tool == "browser_type":
-        if CARD_NUMBER.match(str(args.get("text", "")).strip()):
-            return "Enter a payment card number"
-        return None
+        target = str(args.get("tool") or args.get("name") or args.get("app") or "")
+        if action in CONNECTION_READS or reads(target):
+            return Decision(tool, target[:60])
+        return Decision(tool, target[:60], "", tool_action(target))
     if tool in BROWSER_ACTIONS:
-        label, url = browser(args.get("ref") if tool == "browser_click" else None)
-        label = " ".join(label.lower().split())
-        parts = urlsplit(url)
-        safe = read_only_page(parts.netloc, parts.path)
-        url = parts.netloc + parts.path
-        if tool == "browser_press":
-            key = "".join(str(args.get("key", "")).lower().split())
-            if key in NAVIGATION_KEYS or safe:
-                return None
-            if CHECKOUT_URL.search(url.lower()):
-                return f"Submit a checkout or payment page ({url})"
-            return f"Submit a form on {url}"
-        if SPEND.search(label):
-            return f'Click "{label[:60]}" on {url}, which may spend money'
-        if SEND.search(label):
-            return f'Click "{label[:60]}" on {url}, which may send a message'
-        if safe:
-            return None
-        return f'Click "{label[:60]}" on {url}'
+        return browser_decision(tool, args, browser)
     target = str(args.get("name", "")) if tool == "tool_call" else tool
     if reads(target):
-        return None
-    name = words(target.rsplit("__", 1)[-1]) or tool
-    if SPEND.search(name):
-        return f"Run {name}, which may spend money"
-    if SEND.search(name):
-        return f"Run {name}, which may send a message"
-    return f"Run {name}, which may change something"
+        return Decision(tool, target[:60] if target != tool else "")
+    return Decision(
+        tool, target[:60] if target != tool else "", "", tool_action(target)
+    )
+
+
+def review(tool: str, args: dict, browser: Browser) -> str | None:
+    return decide(tool, args, browser).ask
