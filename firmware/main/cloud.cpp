@@ -135,6 +135,7 @@ static bool setup_linked_now;
 static bool revoked_heard, revoke_requested, setup_requested;
 static unsigned long setup_heard_at;
 static unsigned long portal_finish_at;
+static std::atomic<bool> portal_done_acked{false};
 static portMUX_TYPE portal_lock = portMUX_INITIALIZER_UNLOCKED;
 static PortalStatus portal_state;
 static SemaphoreHandle_t portal_scan_mutex;
@@ -1109,6 +1110,9 @@ static void portal_status_cb(PortalStatus& out) {
   portENTER_CRITICAL(&portal_lock);
   out = portal_state;
   portEXIT_CRITICAL(&portal_lock);
+  if (!strcmp(out.state, "done") || !strcmp(out.state, "needs_replace")) {
+    portal_done_acked.store(true);
+  }
 }
 
 static void start_portal() {
@@ -1129,6 +1133,7 @@ static void start_portal() {
 
 static void finish_setup() {
   portal_finish_at = 0;
+  portal_done_acked.store(false);
   clear_pending_claim();
   portal_setup_stop();
   if (ble_setup_active()) ble_setup_finish();
@@ -1141,6 +1146,7 @@ static void finish_setup() {
 static void open_setup() {
   if (!ble_setup_active()) net_saved = cloud_saved = false;
   portal_finish_at = 0;
+  portal_done_acked.store(false);
   clear_pending_claim();
   socket.disconnect();
   ready.store(false);
@@ -1315,14 +1321,19 @@ static int http_status(const String& host, uint16_t port, const char* path) {
   size_t size = 0;
   bool ended = false;
   uint32_t started = millis();
+  uint8_t buf[64];
   while (!ended && millis() - started < CHECK_TIMEOUT_MS) {
-    while (client.available() && !ended) {
-      char c = char(client.read());
-      if (c == '\n') ended = true;
-      else if (size < sizeof(line) - 1) line[size++] = c;
+    int avail = client.available();
+    if (avail > 0) {
+      int n = client.read(buf, std::min<int>(avail, sizeof(buf)));
+      for (int i = 0; i < n && !ended; ++i) {
+        char c = char(buf[i]);
+        if (c == '\n') ended = true;
+        else if (size < sizeof(line) - 1) line[size++] = c;
+      }
     }
     if (!ended && !client.connected() && !client.available()) break;
-    if (!ended) vTaskDelay(pdMS_TO_TICKS(10));
+    if (!ended && !client.available()) vTaskDelay(pdMS_TO_TICKS(2));
   }
   client.stop();
   line[size] = 0;
@@ -1423,7 +1434,8 @@ static bool redeem_pending_claim(const char* address) {
   Serial.printf("slate.cloud: claimed link to %s (status %d)\n", url.c_str(), status);
   set_portal_status(status == 202 ? "needs_replace" : "done", "", address);
   setup_screen("Online");
-  portal_finish_at = (millis() + 1800) | 1;
+  portal_done_acked.store(false);
+  portal_finish_at = (millis() + 600) | 1;
   return true;
 }
 
@@ -1458,7 +1470,8 @@ static void join_succeeded() {
     if (url.length() && token.length()) {
       if (portal_setup_active()) {
         set_portal_status("done", "", address);
-        portal_finish_at = (millis() + 1800) | 1;
+        portal_done_acked.store(false);
+        portal_finish_at = (millis() + 600) | 1;
       } else {
         finish_setup();
       }
@@ -1790,6 +1803,10 @@ static void cloud_task(void* starter) {
       }
       if (!portal_join_ok && problem) strlcpy(portal_join_error, problem, sizeof(portal_join_error));
       xSemaphoreGive(portal_join_done);
+    }
+    if (portal_finish_at && portal_done_acked.exchange(false)) {
+      unsigned long soon = (millis() + 50) | 1;
+      if (int32_t(soon - portal_finish_at) < 0) portal_finish_at = soon;
     }
     if (portal_finish_at && int32_t(millis() - portal_finish_at) >= 0) {
       finish_setup();

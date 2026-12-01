@@ -59,10 +59,10 @@ void radio_off() {
 
 int radio_scan(SetupNetwork* networks, int capacity) {
   if (WiFi.getMode() == WIFI_OFF) radio_on();
-  int found = WiFi.scanNetworks();
+  int found = WiFi.scanNetworks(false, false, false, 120);
   if (found < 0) {
     WiFi.disconnect();
-    found = WiFi.scanNetworks();
+    found = WiFi.scanNetworks(false, false, false, 120);
   }
   if (found < 0) {
     Serial.printf("slate.net: scan failed %d\n", found);

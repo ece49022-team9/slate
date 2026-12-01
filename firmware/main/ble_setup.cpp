@@ -431,7 +431,7 @@ void ble_setup_finish() {
   if (!running.load()) return;
   ble_setup_status("done");
   drain_replies();
-  vTaskDelay(pdMS_TO_TICKS(100));
+  vTaskDelay(pdMS_TO_TICKS(20));
   running.store(false);
   Serial.println("slate.ble: setup done");
   int result = nimble_port_stop();

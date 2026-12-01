@@ -68,14 +68,7 @@ class BluetoothTransport implements Transport {
   send(line: string): Promise<void> {
     const parts = chunks(line, WRITE_CHUNK)
     const write = this.queue.then(async () => {
-      const noRsp = Boolean(this.command.properties?.writeWithoutResponse)
-      for (const part of parts) {
-        if (noRsp && typeof this.command.writeValueWithoutResponse === 'function') {
-          await this.command.writeValueWithoutResponse(part)
-        } else {
-          await this.command.writeValueWithResponse(part)
-        }
-      }
+      for (const part of parts) await this.command.writeValueWithResponse(part)
     })
     this.queue = write.catch(() => {})
     return write
