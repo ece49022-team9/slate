@@ -47,7 +47,10 @@ async def lifespan(app: FastAPI):
     app.state.devices = Devices.from_environment()
     app.state.places = Places()
     app.state.tasks = Tasks.from_store(
-        open_store(), create_task_agent, homes=app.state.devices.home
+        open_store(),
+        create_task_agent,
+        homes=app.state.devices.home,
+        events=app.state.events,
     )
     await app.state.tasks.start()
     app.state.voice = VoiceSessions(
