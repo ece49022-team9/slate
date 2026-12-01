@@ -204,12 +204,10 @@ def photo(
             int(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3))
             for r, g, b in rgb[:count]
         ]
-        bitmap = build(palette, indices[None, :, :], 1, 1, None)
-        if len(bitmap.blob) <= PHOTO_BUDGET:
-            return bitmap
+        size = len(pack(palette, indices[None, :, :]))
+        if size <= PHOTO_BUDGET or colors == PHOTO_COLORS[-1]:
+            return build(palette, indices[None, :, :], 1, 1, None)
         logger.info(
-            "slate.screen.bitmaps: %d colors made %d bytes, trying fewer",
-            colors,
-            len(bitmap.blob),
+            "slate.screen.bitmaps: %d colors made %d bytes, trying fewer", colors, size
         )
-    return bitmap
+    raise BitmapError("the picture does not compress small enough")
