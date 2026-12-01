@@ -159,7 +159,9 @@ def build_server(*, mode: str | None = None) -> MCPServer:
         @server.tool(
             name="device_show_text",
             description=(
-                "Show up to 64 printable ASCII characters; return firmware receipt."
+                "Show up to 64 printable ASCII characters right now; return firmware "
+                "receipt. Only for text the user asks to see mid-turn. For answers, "
+                "use the screen block after --- instead, which costs no tool call."
             ),
             structured_output=True,
         )
@@ -176,6 +178,9 @@ def build_server(*, mode: str | None = None) -> MCPServer:
     else:
         description = (
             "Compose the device SDK in one sandboxed program for the active scope. "
+            "Only for orb changes or exact text the user asks to see right now. "
+            "Answers go on the screen through the screen block after --- in your "
+            "final answer, which needs no tool call. "
             "Pass the opaque scope from the active turn instructions as scope. "
             "Await device.set_orb(color, radius), device.show_text(text), and "
             "device.get_status(). Empty text clears the screen; a new voice turn "
