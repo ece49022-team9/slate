@@ -207,6 +207,17 @@ def summarize(items: list[Dump]) -> str:
     )
 
 
+async def listen(bench) -> None:
+    bench.link.type("1")
+    await bench.link.wait_for("slate.state: 1")
+
+
+async def rest(bench) -> None:
+    bench.link.type("0")
+    if bench.link.state() != 0:
+        await bench.link.wait_for("slate.state: 0")
+
+
 async def mic_window(bench: Breadboard, seconds: float, dumps: bool) -> dict:
     arrivals: list[int] = []
     queue = bench.link.audio
@@ -366,16 +377,16 @@ async def run(report: Report) -> None:
             "one dump a second costs the orb at most 1 frame per second",
         )
 
-        bench.link.type("1")
-        await bench.link.wait_for("slate.state: 1")
+        await listen(bench)
         bench.link.type("a")
         await bench.link.wait_for("slate.audio: streaming")
         quiet = await mic_window(bench, MIC_WINDOW, False)
+        await rest(bench)
+        await listen(bench)
         busy_mic = await mic_window(bench, MIC_WINDOW, True)
         bench.link.type("x")
         await bench.link.wait_for("slate.audio: off")
-        bench.link.type("0")
-        await bench.link.wait_for("slate.state: 0")
+        await rest(bench)
         report.note(
             f"mic audio streamed over the same serial console: "
             f"{quiet['rate']:.0f} samples/s, longest gap {quiet['gap_max_ms']:.1f} ms "
