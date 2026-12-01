@@ -76,6 +76,19 @@ class ScoreTest(unittest.TestCase):
         )
         self.assertTrue(turn.mic_before_listen)
 
+    def test_offline_turn_counts_request_ended_line(self) -> None:
+        lines = [
+            (20.44, "slate.state: 1"),
+            (23.10, "slate.wake: request ended after 2.5 s"),
+            (23.12, "slate.state: 0"),
+        ]
+        turn = board_test.score_turn(
+            Turn("Karen"), lines, wake_end=20.0, speech_end=22.0
+        )
+        self.assertEqual(turn.listen_after_wake, 0.44)
+        self.assertEqual(turn.ended_after_speech, 1.1)
+        self.assertFalse(turn.mic_before_listen)
+
 
 class VerdictTest(unittest.TestCase):
     def passing(self, **changes) -> dict:
