@@ -8,6 +8,8 @@ export type Device = {
   online: boolean
 }
 
+export type SoundSettings = { online: boolean; supported: boolean; volume?: number | null; muted?: boolean | null }
+
 export type Turn = { online: boolean; turn_id?: string; transcript?: string; reply?: string }
 
 export type Claim = {
@@ -122,6 +124,9 @@ export const api = {
   forget: (id: string) => call<void>('DELETE', `/devices/${id}`),
   reopenSetup: (id: string) => call<{ state: string }>('POST', `/devices/${id}/setup`),
   turn: (id: string) => call<Turn>('GET', `/devices/${id}/turn`),
+  settings: (id: string) => call<SoundSettings>('GET', `/devices/${id}/settings`),
+  changeSettings: (id: string, change: { volume?: number; mute?: true }) =>
+    call<SoundSettings>('POST', `/devices/${id}/settings`, change),
   eduroam: (realm: string) => call<Eduroam>('GET', `/wifi/eduroam?realm=${encodeURIComponent(realm)}`),
   institutions: (search: string) => call<{ institutions: Institution[] }>('GET', `/wifi/eduroam?search=${encodeURIComponent(search)}`),
   institution: (id: string) => call<Eduroam>('GET', `/wifi/eduroam?institution=${encodeURIComponent(id)}`),

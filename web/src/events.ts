@@ -3,6 +3,7 @@ export type SlateEvent =
   | { type: 'devices' }
   | { type: 'claim'; id?: string; status?: string }
   | { type: 'turn'; device_id: string; turn_id: string; transcript: string; reply: string; online: boolean }
+  | { type: 'settings'; device_id: string; volume: number; muted: boolean }
   | { type: 'reconnect' }
 
 type Listener = (event: SlateEvent) => void

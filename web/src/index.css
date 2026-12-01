@@ -203,4 +203,6 @@ ol.howto li { margin-bottom: 0.55rem; line-height: 22px; font-size: 16px; }
 
 p + .tiles, h1 + .tiles { margin-top: 2rem; }
 .tile.danger { color: var(--danger-ink); }
+.tile.sound { cursor: default; }
+.tile.sound input { flex: 1; min-width: 0; min-height: 0; margin: 0; padding: 0; accent-color: var(--ink); }
 form + .tiles { margin-top: 2rem; }

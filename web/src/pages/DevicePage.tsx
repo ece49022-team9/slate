@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { api, NetworkError, type Device } from '../api.ts'
+import { useEffect, useRef, useState } from 'react'
+import { api, NetworkError, type Device, type SoundSettings } from '../api.ts'
 import { events } from '../events.ts'
 import { readCachedDevices } from '../pwa.ts'
 import { Label } from '../ui/Label.tsx'
@@ -11,6 +11,9 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
   const [name, setName] = useState('')
   const [renaming, setRenaming] = useState(false)
   const [confirming, setConfirming] = useState(false)
+  const [sound, setSound] = useState<SoundSettings>()
+  const [volume, setVolume] = useState<number>()
+  const pending = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   useEffect(() => {
     let live = true
@@ -25,20 +28,35 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
         if (failure instanceof NetworkError) return
         setError(String(failure.message))
       })
+    const loadSound = () => api.settings(id)
+      .then(found => {
+        if (!live) return
+        setSound(found)
+        setVolume(found.volume ?? undefined)
+      })
+      .catch(failure => {
+        if (live && !(failure instanceof NetworkError)) console.warn('slate.settings: could not read', failure)
+      })
     load()
+    loadSound()
     const unsubscribe = events.subscribe(event => {
-      if (event.type === 'device' && event.device_id === id) {
+      if (event.type === 'settings' && event.device_id === id) {
+        setSound({ online: true, supported: true, volume: event.volume, muted: event.muted })
+        setVolume(event.volume)
+      } else if (event.type === 'device' && event.device_id === id) {
+        loadSound()
         setDevice(current => current
           ? { ...current, online: event.online, last_seen_at: event.online ? Date.now() / 1000 : current.last_seen_at }
           : current)
       } else if (event.type === 'devices' || event.type === 'reconnect') {
         load()
+        loadSound()
       }
     })
     const timer = setInterval(() => {
       if (!events.connected && document.visibilityState === 'visible') load()
     }, 30_000)
-    return () => { live = false; unsubscribe(); clearInterval(timer) }
+    return () => { live = false; unsubscribe(); clearInterval(timer); clearTimeout(pending.current) }
   }, [id, offline])
 
   useEffect(() => {
@@ -72,6 +90,25 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
 
   const liveOnline = !offline && device.online
 
+  const change = async (body: { volume?: number; mute?: true }) => {
+    try {
+      const found = await api.changeSettings(device.id, body)
+      setSound(found)
+      setError('')
+    } catch (failure) {
+      setError((failure as Error).message)
+    }
+  }
+
+  const slide = (value: number) => {
+    setVolume(value)
+    clearTimeout(pending.current)
+    pending.current = setTimeout(() => void change({ volume: value }), 250)
+  }
+
+  const soundReady = liveOnline && sound?.online === true && sound.supported
+  const soundNote = !liveOnline || !sound?.online ? 'Slate is offline' : sound.supported ? '' : 'Needs a firmware update'
+
   return (
     <>
       <Label tone={liveOnline ? 'good' : 'off'}>{offline ? 'Offline, cached' : seen(device)}</Label>
@@ -89,6 +126,36 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
       )}
 
       <ul className="tiles">
+        <li>
+          <label className="tile sound" htmlFor="volume">
+            <span>Volume</span>
+            <input
+              id="volume"
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={volume ?? 100}
+              disabled={!soundReady}
+              aria-valuetext={`${volume ?? 100} percent`}
+              onChange={event => slide(Number(event.target.value))}
+            />
+            <span className="meta">{soundReady ? `${volume ?? 100}%` : soundNote}</span>
+          </label>
+        </li>
+        <li>
+          <button
+            type="button"
+            className="tile"
+            role="switch"
+            aria-checked={sound?.muted === true}
+            disabled={!soundReady || sound?.muted === true}
+            onClick={() => void change({ mute: true })}
+          >
+            <span className="grow">{sound?.muted ? 'Microphone muted' : 'Mute the microphone'}</span>
+            <span className="meta">{!soundReady ? soundNote : sound?.muted ? 'Press Slate twice to unmute' : 'Off'}</span>
+          </button>
+        </li>
         <li><button type="button" className="tile" onClick={() => { location.hash = `#/device/${device.id}/wifi` }}><span className="grow">Change or add Wi-Fi</span><span className="meta">Up to four networks</span></button></li>
         {!renaming && <li><button type="button" className="tile" disabled={offline} onClick={() => { setName(device.name); setRenaming(true) }}><span className="grow">Rename</span>{offline && <span className="meta">Needs internet</span>}</button></li>}
         {!confirming && <li><button type="button" className="tile danger" disabled={offline} onClick={() => setConfirming(true)}><span className="grow">Remove from your account</span>{offline && <span className="meta">Needs internet</span>}</button></li>}
