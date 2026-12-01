@@ -9,6 +9,7 @@ from pathlib import Path
 from slate.breadboard import breadboard, build_image, tone
 from slate.display import mic_slot_pcm
 from websockets.asyncio.server import serve
+from websockets.exceptions import ConnectionClosed
 
 TOKEN = "slate-offline-fixture"
 RATE = 16000
@@ -72,14 +73,17 @@ class Cloud:
         assert socket.request.headers["Authorization"] == f"Bearer {TOKEN}"
         self.socket = socket
         await self.sockets.put(socket)
-        async for frame in socket:
-            if isinstance(frame, bytes):
-                self.audio_frames += 1
-                continue
-            document = json.loads(frame)
-            if document.get("type") == "device_state":
-                self.states.append(document)
-            await self.frames.put(document)
+        try:
+            async for frame in socket:
+                if isinstance(frame, bytes):
+                    self.audio_frames += 1
+                    continue
+                document = json.loads(frame)
+                if document.get("type") == "device_state":
+                    self.states.append(document)
+                await self.frames.put(document)
+        except ConnectionClosed:
+            return
 
     async def expect(self, kind: str, seconds: float = 20) -> dict:
         async with asyncio.timeout(seconds):
