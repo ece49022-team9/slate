@@ -9,6 +9,14 @@ def speed_up(env, node):
         return node
     flags = [f for f in env.get("CCFLAGS", []) if f != "-Os"]
     flags.append("-O3")
+    if "esp-micro-speech-features" in path:
+        defs = [
+            d
+            for d in env.get("CPPDEFINES", [])
+            if d != "USE_ESP32"
+            and (not isinstance(d, (list, tuple)) or d[0] != "USE_ESP32")
+        ]
+        return env.Object(node, CCFLAGS=flags + ["-UUSE_ESP32"], CPPDEFINES=defs)
     return env.Object(node, CCFLAGS=flags)
 
 

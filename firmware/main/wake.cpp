@@ -4,6 +4,9 @@
 #include <new>
 #include <string.h>
 #include "esp_heap_caps.h"
+#if __has_include("esp_memory_utils.h")
+#include "esp_memory_utils.h"
+#endif
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/stream_buffer.h"
@@ -25,28 +28,32 @@
 #include "wake_model.h"
 
 static constexpr size_t BUFFER_SAMPLES = MIC_SAMPLE_HZ;
-static constexpr size_t ARENA_BYTES = 32 * 1024;
+static constexpr size_t ARENA_BYTES = 24 * 1024;
 static constexpr size_t VARIABLE_ARENA_BYTES = 1024;
 static constexpr uint32_t REPORT_US = 10000000;
 static constexpr uint32_t SCORE_US = 500000;
 static constexpr int64_t TURN_SETTLE_US = 500000;
-static constexpr float PREEMPH_ALPHA = 0.70f;
-static constexpr float PREEMPH_GAIN = 1.0f / (1.0f - 0.5f * PREEMPH_ALPHA);
+
+enum class TraceMode : uint8_t { OFF = 0, FEATURES = 1, FEATURES_PCM = 2 };
 
 static StreamBufferHandle_t buffer;
-static int8_t* feature_ring;
 static std::atomic<bool> enabled{true};
 static std::atomic<bool> test_mode{false};
 static std::atomic<bool> feeding{false};
 static std::atomic<uint32_t> dropped{0};
+static std::atomic<float> ambient_floor_db{-70.0f};
+static std::atomic<uint8_t> requested_trace{uint8_t(TraceMode::OFF)};
+static std::atomic<uint32_t> trace_generation{0};
 static float previous_input;
 static float previous_output;
 
 static FrontendState frontend;
+static bool internal_frontend;
 static tflite::MicroInterpreter* interpreter;
 static TfLiteTensor* input;
 static TfLiteTensor* output;
 static uint8_t stride;
+static uint32_t model_crc;
 
 struct Perf {
   uint32_t inferences = 0;
@@ -76,7 +83,15 @@ static bool start_frontend() {
   config.pcan_gain_control.gain_bits = 21;
   config.log_scale.enable_log = 1;
   config.log_scale.scale_shift = 6;
-  return FrontendPopulateState(&config, &frontend, MIC_SAMPLE_HZ);
+  if (!FrontendPopulateState(&config, &frontend, MIC_SAMPLE_HZ)) return false;
+#if __has_include("esp_memory_utils.h")
+  internal_frontend = esp_ptr_internal(frontend.fft.scratch) &&
+                      esp_ptr_internal(frontend.window.input) &&
+                      esp_ptr_internal(frontend.pcan_gain_control.gain_lut);
+#else
+  internal_frontend = true;
+#endif
+  return true;
 }
 
 static bool start_model() {
@@ -96,6 +111,7 @@ static bool start_model() {
     console_line("slate.wake.error: could not register model operators");
     return false;
   }
+  model_crc = wake_crc32(wake_model_data, wake_model_size, 0);
   const uint8_t* model_bytes = wake_model_data;
   bool internal_model = false;
   uint8_t* copy = static_cast<uint8_t*>(
@@ -151,12 +167,13 @@ static bool start_model() {
     return false;
   }
   stride = uint8_t(input->dims->data[1]);
-  console_printf("slate.wake: model %s %u bytes in %s, arena %u of %u bytes in %s, stride %u, "
-                 "cutoff %u, window %u\n",
+  console_printf("slate.wake: model %s %u bytes in %s, arena %u of %u bytes in %s, frontend in %s, "
+                 "stride %u, cutoff %u, window %u\n",
                  wake_model_name, unsigned(wake_model_size),
                  internal_model ? "internal RAM" : "flash",
                  unsigned(interpreter->arena_used_bytes()), unsigned(ARENA_BYTES),
-                 internal_arena ? "internal RAM" : "PSRAM", unsigned(stride),
+                 internal_arena ? "internal RAM" : "PSRAM",
+                 internal_frontend ? "internal RAM" : "PSRAM", unsigned(stride),
                  unsigned(wake_model_cutoff), unsigned(wake_model_window));
   return true;
 }
@@ -188,75 +205,111 @@ static void restart_model(WakeDetector& detector, uint8_t& step) {
   step = 0;
 }
 
-static bool infer_feature(const int8_t* row, WakeDetector& detector, uint8_t& step, Perf& perf,
-                          uint8_t& score) {
-  memcpy(input->data.int8 + WAKE_FEATURES * step, row, WAKE_FEATURES);
-  bool inferred = ++step >= stride;
-  uint8_t probability = 0;
-  if (inferred) {
-    step = 0;
-    int64_t started = esp_timer_get_time();
-    if (interpreter->Invoke() != kTfLiteOk) {
-      console_line("slate.wake.error: model invoke failed; wake word off");
-      enabled.store(false);
-      return false;
-    }
-    uint32_t infer_us = uint32_t(esp_timer_get_time() - started);
-    perf.infer_us += infer_us;
-    if (infer_us > perf.infer_max) perf.infer_max = infer_us;
-    ++perf.inferences;
-    probability = output->data.uint8[0];
-  }
-  bool heard = detector.step(inferred, probability);
-  uint8_t average = heard ? 255 : detector.average();
-  if (average > score) score = average;
-  return heard;
+static void emit_trace_begin(uint32_t epoch, bool include_pcm) {
+  char line[192];
+  int n = snprintf(
+      line, sizeof(line),
+      "slate.wake.trace.begin: epoch=%lu model_crc=%08lx model_size=%u stride=%u cutoff=%u "
+      "window=%u warmup=%u pcm=%u\r\n",
+      static_cast<unsigned long>(epoch), static_cast<unsigned long>(model_crc),
+      unsigned(wake_model_size), unsigned(stride), unsigned(wake_model_cutoff),
+      unsigned(wake_model_window), unsigned(WAKE_DEFAULTS.warmup), include_pcm ? 1u : 0u);
+  if (n > 0 && size_t(n) < sizeof(line)) console_write_whole(line, size_t(n), 20);
+}
+
+static void emit_trace_end(uint32_t epoch, uint32_t hops, uint32_t dropped_traces) {
+  char line[128];
+  int n = snprintf(line, sizeof(line),
+                   "slate.wake.trace.end: epoch=%lu hops=%lu dropped=%lu\r\n",
+                   static_cast<unsigned long>(epoch), static_cast<unsigned long>(hops),
+                   static_cast<unsigned long>(dropped_traces));
+  if (n > 0 && size_t(n) < sizeof(line)) console_write_whole(line, size_t(n), 20);
 }
 
 static void run(void*) {
   WakeDetector detector({wake_model_cutoff, wake_model_window, WAKE_DEFAULTS.warmup});
   Endpointer endpointer(ENDPOINT_DEFAULTS);
-  EnergyGate energy_gate(ENERGY_GATE_DEFAULTS);
   NoiseFloor floor;
   Perf perf;
   perf.since = esp_timer_get_time();
   int16_t hop[WAKE_HOP_SAMPLES];
-  int16_t shaped[WAKE_HOP_SAMPLES];
   int8_t quantized[WAKE_FEATURES];
-  float preemph_prev = 0;
+  char trace_line[WAKE_TRACE_LINE_MAX];
   size_t filled = 0;
-  size_t ring_head = 0;
-  size_t ring_count = 0;
   uint8_t step = 0;
-  bool was_armed = false;
+  bool cold = true;
   bool turn = false;
   int64_t turn_at = 0;
   uint8_t score = 0;
   int64_t score_at = 0;
+  TraceMode active_trace = TraceMode::OFF;
+  uint32_t seen_trace_gen = 0;
+  uint32_t trace_epoch = 0;
+  uint32_t trace_seq = 0;
+  uint32_t trace_hops = 0;
+  uint32_t trace_dropped = 0;
+
   for (;;) {
     SlateState state = slate_get_state();
-    bool armed = wake_armed({enabled.load(), state, cloud_live(), speaker_playing()});
     if (turn && (state == SLATE_MUTE ||
                  (state != SLATE_LISTEN && esp_timer_get_time() - turn_at > TURN_SETTLE_US))) {
       turn = false;
       console_printf("slate.wake: turn left listening after %.1f s\n", endpointer.frames() / 100.0f);
     }
-    feeding.store(armed || turn);
-    if (armed && !was_armed) {
+    bool active = enabled.load() && state != SLATE_MUTE;
+    feeding.store(active);
+    if (!active) {
+      if (active_trace != TraceMode::OFF &&
+          TraceMode(requested_trace.load()) == TraceMode::OFF) {
+        emit_trace_end(trace_epoch, trace_hops, trace_dropped);
+        active_trace = TraceMode::OFF;
+        seen_trace_gen = trace_generation.load();
+      }
+      cold = true;
+      vTaskDelay(pdMS_TO_TICKS(20));
+      continue;
+    }
+
+    TraceMode want_trace = TraceMode(requested_trace.load());
+    uint32_t gen = trace_generation.load();
+    bool trace_changed = want_trace != active_trace || gen != seen_trace_gen;
+    if (trace_changed && active_trace != TraceMode::OFF) {
+      emit_trace_end(trace_epoch, trace_hops, trace_dropped);
+      active_trace = TraceMode::OFF;
+    }
+    if (cold || (trace_changed && want_trace != TraceMode::OFF)) {
+      cold = false;
       xStreamBufferReset(buffer);
       filled = 0;
-      ring_head = 0;
-      ring_count = 0;
-      preemph_prev = 0;
-      energy_gate.reset();
       restart_model(detector, step);
+      score = 0;
+      int64_t now = esp_timer_get_time();
+      score_at = now;
+      perf = Perf();
+      perf.since = now;
+      seen_trace_gen = gen;
+      if (want_trace != TraceMode::OFF) {
+        active_trace = want_trace;
+        ++trace_epoch;
+        trace_seq = 0;
+        trace_hops = 0;
+        trace_dropped = 0;
+        emit_trace_begin(trace_epoch, active_trace == TraceMode::FEATURES_PCM);
+      }
+    } else if (trace_changed) {
+      seen_trace_gen = gen;
     }
-    was_armed = armed;
-    size_t got = xStreamBufferReceive(buffer, hop + filled, (WAKE_HOP_SAMPLES - filled) * sizeof(int16_t),
+
+    size_t got = xStreamBufferReceive(buffer, hop + filled,
+                                      (WAKE_HOP_SAMPLES - filled) * sizeof(int16_t),
                                       pdMS_TO_TICKS(50));
     filled += got / sizeof(int16_t);
     if (filled < WAKE_HOP_SAMPLES) continue;
     filled = 0;
+
+    state = slate_get_state();
+    bool speaking = speaker_playing();
+    bool armed = wake_armed({enabled.load(), state, cloud_live(), speaking});
     float level = wake_level_db(hop, WAKE_HOP_SAMPLES);
     int64_t now = esp_timer_get_time();
     if (turn && state == SLATE_LISTEN) {
@@ -271,19 +324,14 @@ static void run(void*) {
         turn = false;
       }
     }
-    if (!armed) continue;
-    floor.update(level);
-    for (size_t i = 0; i < WAKE_HOP_SAMPLES; ++i) {
-      float current = float(hop[i]);
-      float emphasized = (current - PREEMPH_ALPHA * preemph_prev) * PREEMPH_GAIN;
-      preemph_prev = current;
-      if (emphasized > 32767.0f) emphasized = 32767.0f;
-      if (emphasized < -32768.0f) emphasized = -32768.0f;
-      shaped[i] = int16_t(emphasized);
+    if (!speaking) {
+      floor.update(level);
+      ambient_floor_db.store(floor.value());
     }
+
     int64_t started = esp_timer_get_time();
     size_t used = 0;
-    FrontendOutput features = FrontendProcessSamples(&frontend, shaped, WAKE_HOP_SAMPLES, &used);
+    FrontendOutput features = FrontendProcessSamples(&frontend, hop, WAKE_HOP_SAMPLES, &used);
     uint32_t frontend_us = uint32_t(esp_timer_get_time() - started);
     perf.frontend_us += frontend_us;
     if (frontend_us > perf.frontend_max) perf.frontend_max = frontend_us;
@@ -292,35 +340,71 @@ static void run(void*) {
     if (has_features) {
       for (size_t i = 0; i < WAKE_FEATURES; ++i) quantized[i] = wake_quantize(features.values[i]);
     }
-    EnergyState energy = energy_gate.step(level, floor.value());
-    if (energy == EnergyState::QUIET) {
-      if (has_features) {
-        memcpy(feature_ring + ring_head * WAKE_FEATURES, quantized, WAKE_FEATURES);
-        ring_head = (ring_head + 1) % WAKE_PREROLL_HOPS;
-        if (ring_count < WAKE_PREROLL_HOPS) ++ring_count;
-      }
-      ++perf.skipped;
-      if (now - perf.since >= REPORT_US) report(perf, floor.value(), now);
-      continue;
-    }
+
+    bool inferred = false;
+    uint8_t probability = 0;
     bool heard = false;
-    if (energy == EnergyState::WAKE && ring_count > 0) {
-      size_t start = (ring_head + WAKE_PREROLL_HOPS - ring_count) % WAKE_PREROLL_HOPS;
-      for (size_t i = 0; i < ring_count && !heard && enabled.load(); ++i) {
-        const int8_t* past = feature_ring + ((start + i) % WAKE_PREROLL_HOPS) * WAKE_FEATURES;
-        heard = infer_feature(past, detector, step, perf, score);
+    if (has_features && enabled.load()) {
+      memcpy(input->data.int8 + WAKE_FEATURES * step, quantized, WAKE_FEATURES);
+      inferred = ++step >= stride;
+      if (inferred) {
+        step = 0;
+        int64_t invoke_started = esp_timer_get_time();
+        if (interpreter->Invoke() != kTfLiteOk) {
+          console_line("slate.wake.error: model invoke failed; wake word off");
+          enabled.store(false);
+          continue;
+        }
+        uint32_t infer_us = uint32_t(esp_timer_get_time() - invoke_started);
+        perf.infer_us += infer_us;
+        if (infer_us > perf.infer_max) perf.infer_max = infer_us;
+        ++perf.inferences;
+        probability = output->data.uint8[0];
       }
-      ring_count = 0;
-      ring_head = 0;
+      if (armed) {
+        heard = detector.step(inferred, probability);
+        uint8_t average = heard ? 255 : detector.average();
+        if (average > score) score = average;
+      } else {
+        detector.clear_window();
+      }
     }
-    if (!heard && has_features && enabled.load()) {
-      heard = infer_feature(quantized, detector, step, perf, score);
+
+    if (active_trace != TraceMode::OFF) {
+      uint8_t flags = (has_features ? WAKE_TRACE_VALID : 0) |
+                      (inferred ? WAKE_TRACE_INFERRED : 0) |
+                      (heard ? WAKE_TRACE_HEARD : 0) |
+                      (armed ? WAKE_TRACE_ARMED : 0) |
+                      (active_trace == TraceMode::FEATURES_PCM ? WAKE_TRACE_PCM : 0);
+      WakeTraceHop trace_hop = {
+          trace_epoch,
+          trace_seq++,
+          flags,
+          step,
+          probability,
+          detector.average(),
+          has_features ? quantized : nullptr,
+          active_trace == TraceMode::FEATURES_PCM ? hop : nullptr,
+      };
+      size_t len = wake_format_trace_hop(trace_hop, trace_line, sizeof(trace_line));
+      if (len > 0 && console_write_whole(trace_line, len, 8) == len) {
+        ++trace_hops;
+      } else {
+        ++trace_dropped;
+      }
     }
-    if (test_mode.load() && now - score_at >= SCORE_US) {
-      if (score >= 64) console_printf("slate.wake.score: %.2f\n", score / 255.0f);
+
+    if (test_mode.load()) {
+      if (heard || now - score_at >= SCORE_US) {
+        if (score >= 64) console_printf("slate.wake.score: %.2f\n", score / 255.0f);
+        score = 0;
+        score_at = now;
+      }
+    } else {
       score = 0;
       score_at = now;
     }
+
     if (heard) {
       bool testing = test_mode.load();
       console_printf("slate.wake: heard hey slate%s\n", testing ? " (test mode, no turn)" : "");
@@ -339,9 +423,7 @@ void wake_start() {
   configASSERT(!buffer);
   buffer = xStreamBufferCreateWithCaps(BUFFER_SAMPLES * sizeof(int16_t), sizeof(int16_t),
                                        MALLOC_CAP_SPIRAM);
-  feature_ring = static_cast<int8_t*>(
-      heap_caps_malloc(WAKE_PREROLL_HOPS * WAKE_FEATURES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
-  configASSERT(buffer && feature_ring);
+  configASSERT(buffer);
   if (!start_frontend()) {
     console_line("slate.wake.error: could not start the feature frontend; wake word off");
     enabled.store(false);
@@ -354,7 +436,7 @@ void wake_start() {
   }
   configASSERT(xTaskCreatePinnedToCoreWithCaps(run, "Wake", 12288, nullptr, 2, nullptr, 1,
                                                MALLOC_CAP_SPIRAM) == pdPASS);
-  console_line("slate.wake: listening for hey slate on the device only; w toggles it, q toggles test mode");
+  console_line("slate.wake: listening for hey slate on the device only; w toggles it, q toggles test mode, f/F streams features");
 }
 
 void wake_submit(const int16_t* stereo, size_t frames) {
@@ -397,3 +479,21 @@ void wake_toggle_test() {
   test_mode.store(now);
   console_printf("slate.wake: test mode %s\n", now ? "on, detections start no turn" : "off");
 }
+
+void wake_toggle_trace(bool include_pcm) {
+  if (!interpreter) {
+    console_line("slate.wake: the model did not load, so trace stays off");
+    return;
+  }
+  TraceMode target = include_pcm ? TraceMode::FEATURES_PCM : TraceMode::FEATURES;
+  TraceMode current = TraceMode(requested_trace.load());
+  TraceMode next = (current == target) ? TraceMode::OFF : target;
+  requested_trace.store(uint8_t(next));
+  trace_generation.fetch_add(1);
+  const char* label = next == TraceMode::OFF          ? "off"
+                      : next == TraceMode::FEATURES_PCM ? "features+pcm"
+                                                        : "features";
+  console_printf("slate.wake: trace %s\n", label);
+}
+
+float wake_noise_floor_db() { return ambient_floor_db.load(); }
