@@ -106,6 +106,15 @@ def verifier(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+async def logged_after(bench, start: int, text: str, seconds: float = 30) -> str:
+    async with bench.timeout(seconds):
+        while True:
+            for entry in bench.link.lines[start:]:
+                if text in entry:
+                    return entry
+            await bench.sleep(0.05)
+
+
 async def device_socket(sockets: asyncio.Queue, seconds: float = 90):
     async with asyncio.timeout(seconds):
         socket, token = await sockets.get()
@@ -224,6 +233,33 @@ async def run(mtu: int, final: bytes, idle_close: bool) -> dict:
                 )
                 assert first_hello["type"] == "hello"
 
+                await logged_after(bench, 0, "slate.cloud.link: online")
+                refused_from = len(bench.link.lines)
+                attempts = []
+                for code in (4403, 4403, 4400, 4403):
+                    closed_at = len(bench.link.lines)
+                    await socket.close(code, "Unknown device token")
+                    await logged_after(
+                        bench,
+                        closed_at,
+                        "slate.cloud: the service refused this device with "
+                        f"close {code}; keeping the token",
+                    )
+                    socket, refused_token, _ = await device_socket(sockets)
+                    assert refused_token == token, "a refusal changed the token"
+                    attempts.append(bench.now)
+                refused_lines = bench.link.lines[refused_from:]
+                assert not any("erased the device token" in e for e in refused_lines)
+                assert not any(
+                    "slate.cloud.link: online" in e for e in refused_lines
+                ), "the link showed online while the service refused the device"
+                gaps = [
+                    (b - a) / 1e9 for a, b in zip(attempts, attempts[1:], strict=False)
+                ]
+                assert all(b > a for a, b in zip(gaps, gaps[1:], strict=False)), gaps
+                assert gaps[-1] >= 6, gaps
+                await logged_after(bench, refused_from, "slate.cloud.link: online")
+
                 await socket.send(json.dumps({"type": "revoked"}))
                 await socket.close(4401, "revoked")
                 await line(bench.link, "slate.cloud: erased the device token", 30)
@@ -334,6 +370,7 @@ async def check() -> None:
             f"slate.onboarding.check: MTU {result['mtu']}: hello, scan of 5 with a 5 s "
             f"link timeout, link, {timings}, line too long, captive portal kept setup "
             f"open, joined {result['final']} online, bearer matches the verifier, "
+            "refusals kept the token and backed off, "
             "revoked erased only the token, relinked, setup frame kept Wi-Fi, forget, "
             f"enterprise join, {'idle close at 5 min, ' if result['idle'] else ''}"
             f"erase; {result['chunks']} notification chunks, "
