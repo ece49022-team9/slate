@@ -10,6 +10,9 @@
 #include "mic.h"
 #include "pdm.h"
 #include "perf.h"
+#ifdef SLATE_WAKE
+#include "wake.h"
+#endif
 
 static i2s_chan_handle_t receiver;
 static std::atomic<bool> stop_requested{false};
@@ -72,6 +75,9 @@ static void capture(void*) {
     int64_t started = esp_timer_get_time();
     bool accepted = mic_submit(samples, bytes / 4);
     perf_time(PerfTimer::AUDIO, uint32_t(esp_timer_get_time() - started));
+#ifdef SLATE_WAKE
+    wake_submit(samples, bytes / 4);
+#endif
     perf_stack(PerfTask::PDM);
     if (!accepted) {
       mic_set_state(SLATE_ERROR);

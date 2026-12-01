@@ -29,6 +29,13 @@ bool mic_configure(MicChannel channel) {
   return accepted;
 }
 
+MicChannel mic_channel() {
+  xSemaphoreTake(lock, portMAX_DELAY);
+  MicChannel channel = selected;
+  xSemaphoreGive(lock);
+  return channel;
+}
+
 void mic_set_state(SlateState state) {
   xSemaphoreTake(lock, portMAX_DELAY);
   bool next = state == SLATE_LISTEN;

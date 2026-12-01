@@ -14,6 +14,9 @@
 #include "cloud.h"
 #include "device_command.h"
 #include "display.h"
+#ifdef SLATE_WAKE
+#include "wake.h"
+#endif
 
 static std::atomic<bool> speaker_test_running{false};
 
@@ -92,11 +95,18 @@ void setup() {
   Serial.printf("slate.boot: %s PDM mic on CLK=%d DATA=%d\n", BOARD_MCU, MIC_CLK, MIC_DATA);
   cloud_start();
   oled_start();
+#ifdef SLATE_WAKE
+  wake_start();
+#endif
 #ifdef SLATE_BOARD_S3
   pinMode(CONSOLE_BOOT, INPUT_PULLUP);
 #endif
 #ifdef SLATE_TFT
-  Serial.println("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, y or n to answer an approval, z to clear the display, b for TFT color bars, k for the next TFT SPI clock");
+  Serial.println("slate.boot: Send 0-5 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, c to toggle a live call, y or n to answer an approval, z to clear the display, b for TFT color bars, k for the next TFT SPI clock"
+#ifdef SLATE_WAKE
+                 ", w to toggle the wake word, v to toggle wake word test mode"
+#endif
+  );
 #else
   Serial.printf("slate.boot: OLED on CLK=%d MOSI=%d CS=%d DC=%d RESET=%d at %u Hz\n",
                 OLED_CLK, OLED_DATA, OLED_CS, OLED_DC, OLED_RESET, OLED_SPI_HZ);
@@ -217,6 +227,12 @@ void loop() {
       cloud_toggle_live();
     } else if (key == 'y' || key == 'n') {
       cloud_answer_approval(key == 'y');
+#ifdef SLATE_WAKE
+    } else if (key == 'w') {
+      wake_toggle();
+    } else if (key == 'v') {
+      wake_toggle_test();
+#endif
     } else if (key == 'z') {
       display_clear();
       Serial.println("slate.display: cleared");
