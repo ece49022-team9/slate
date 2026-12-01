@@ -831,7 +831,7 @@ class KeepAliveTests(unittest.IsolatedAsyncioTestCase):
             patch("slate.tasks.service.TOUCH_SECONDS", 1800),
         ):
             await tasks.start()
-            self.assertIsNone(tasks.connection)
+            self.assertEqual(tasks.connections, {})
             self.assertEqual(store.used[key], clock.now)
             for _ in range(3):
                 clock.now += 3600
