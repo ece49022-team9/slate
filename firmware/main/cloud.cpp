@@ -1316,13 +1316,18 @@ static void reply_hello() {
   ble_setup_status(line);
 }
 
-static void scan_networks() {
+static void scan_networks(bool drop_first) {
   if (join_deadline) {
     ble_setup_status("error busy");
     return;
   }
   ble_setup_hold_link();
-  setup_screen("Looking for Wi-Fi");
+  if (drop_first && !use_ethernet.load()) {
+    console_line("slate.net: dropping Wi-Fi for the scan");
+    radio_off();
+    network_up.store(false);
+  }
+  if (!drop_first) setup_screen("Looking for Wi-Fi");
   constexpr int capacity = 32;
   if (!last_scan) last_scan = static_cast<SetupNetwork*>(calloc(capacity, sizeof(SetupNetwork)));
   int found = last_scan ? radio_scan(last_scan, capacity) : -1;
@@ -1730,7 +1735,7 @@ static void provision(char* line) {
     return;
   }
   if (!strcmp(line, "scan") || !strcmp(line, "net scan")) {
-    scan_networks();
+    scan_networks(!strcmp(line, "net scan"));
     return;
   }
   if (!strncmp(line, "link ", 5)) {
