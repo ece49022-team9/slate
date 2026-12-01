@@ -19,6 +19,7 @@ class Turn:
         self.timing = Timeline()
         self.timing.mark("turn_started")
         self.trace = RunTrace()
+        self.card: dict | None = None
 
     def push(self, pcm: bytes) -> None:
         if not self.receiving:
