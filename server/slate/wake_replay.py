@@ -595,6 +595,7 @@ class ReplayHost:
         )
         self._loaded_path: Path | None = None
         self._loaded_info: dict | None = None
+        self._step_ms: int = 10
 
     def _call(self, payload: str) -> list[str]:
         assert self.proc.stdin is not None and self.proc.stdout is not None
@@ -655,6 +656,16 @@ class ReplayHost:
             return dict(self._loaded_info)
         return self.load(resolved, cutoff=cutoff, window=window, warmup=warmup)
 
+    def set_step_ms(self, step_ms: int) -> None:
+        if step_ms not in (10, 20):
+            raise ValueError(f"unsupported step_ms={step_ms}")
+        if self._step_ms == step_ms:
+            return
+        lines = self._call(f"set_step_ms {step_ms}\n")
+        if not lines or not lines[0].startswith("ok "):
+            raise RuntimeError(f"slate.wake.replay: set_step_ms failed: {lines}")
+        self._step_ms = step_ms
+
     def reset(self) -> None:
         lines = self._call("reset\n")
         if lines != ["ok"]:
@@ -703,7 +714,7 @@ class ReplayHost:
                     speaking = False
                 else:
                     armed, speaking, pcm = item
-                assert len(pcm) == HOP_SAMPLES
+                assert len(pcm) == self._step_ms * 16
                 vals = " ".join(str(v) for v in pcm)
                 buf.append(f"{1 if armed else 0} {1 if speaking else 0} {vals}\n")
             lines = self._call("".join(buf))
