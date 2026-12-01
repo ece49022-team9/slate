@@ -1,0 +1,357 @@
+import argparse
+import json
+import random
+import re
+import subprocess
+import sys
+import threading
+import time
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+import serial
+
+BAUD = 921600
+HEARD = "slate.wake: heard hey slate"
+SCORE = re.compile(r"slate\.wake\.score: ([0-9.]+)")
+STATE = re.compile(r"slate\.state: (\d)")
+PERF = re.compile(r"slate\.wake\.perf: .*cpu=([0-9.]+)%.*dropped=(\d+)")
+WAKE_VOICES = [
+    "Samantha",
+    "Daniel",
+    "Karen",
+    "Moira",
+    "Rishi",
+    "Tessa",
+    "Reed (English (US))",
+    "Flo (English (US))",
+    "Eddy (English (UK))",
+    "Sandy (English (US))",
+    "Shelley (English (UK))",
+    "Grandpa (English (US))",
+]
+WAKE_RATES = [165, 205]
+DECOYS = [
+    "hey slay",
+    "hey Kate",
+    "hey state",
+    "hey plate",
+    "hey late",
+    "hey Nate",
+    "hey sleigh",
+    "hey Siri",
+    "hey Google",
+    "Alexa",
+    "slate",
+    "clean slate",
+    "today's date",
+    "what's the date",
+    "hey there",
+    "hey great",
+    "hey eight",
+    "stay late",
+    "hello slate",
+    "hey skate",
+]
+DECOY_VOICES = ["Samantha", "Daniel"]
+TALK = [
+    "The weather today looks clear with a light breeze from the west.",
+    "Could you remind me to call my sister after dinner tonight?",
+    "We should leave a little early because traffic gets heavy on the bridge.",
+    "The library closes at eight, so return the books before then.",
+    "I think the meeting moved to Thursday afternoon at three.",
+    "Grab some milk, eggs, and bread on the way home please.",
+    "That movie was longer than I expected but the ending was great.",
+    "Let me know when the package arrives at the front desk.",
+]
+TURN_REQUEST = "hey slate, what time is it right now?"
+PASS = {
+    "wake_detected_at_least": 0.85,
+    "decoys_accepted_at_most": 0.05,
+    "never_accepted": ["hey Siri", "hey Google", "Alexa", "today's date", "hey there"],
+    "talk_false_accepts_at_most": 0,
+    "turns_started": 3,
+    "turn_start_seconds": 1.5,
+    "turn_end_seconds": 3.0,
+    "muted_detections_at_most": 0,
+    "wake_cpu_percent_below": 10.0,
+    "dropped_hops_at_most": 0,
+}
+
+
+@dataclass
+class Trial:
+    kind: str
+    text: str
+    voice: str
+    rate: int
+    heard: bool = False
+    score: float = 0.0
+    started: float = 0.0
+    ended: float = 0.0
+
+
+@dataclass
+class Turn:
+    voice: str
+    listen_after_wake: float | None = None
+    ended_after_speech: float | None = None
+    mic_before_listen: bool = False
+    states: list[int] = field(default_factory=list)
+
+
+class Board:
+    def __init__(self, port: str) -> None:
+        self.link = serial.Serial()
+        self.link.port = port
+        self.link.baudrate = BAUD
+        self.link.timeout = 0.1
+        self.link.dtr = False
+        self.link.rts = False
+        self.link.open()
+        self.lines: list[tuple[float, str]] = []
+        self.lock = threading.Lock()
+        self.running = True
+        self.thread = threading.Thread(target=self.read, daemon=True)
+        self.thread.start()
+
+    def read(self) -> None:
+        buffer = b""
+        while self.running:
+            buffer += self.link.read(4096)
+            *complete, buffer = buffer.split(b"\n")
+            now = time.monotonic()
+            with self.lock:
+                for raw in complete:
+                    line = raw.decode(errors="replace").rstrip("\r")
+                    self.lines.append((now, line))
+                    if "slate.wake" in line or "slate.state" in line:
+                        print(f"  board: {line}", flush=True)
+
+    def send(self, key: str) -> None:
+        self.link.write(key.encode())
+
+    def since(self, start: float) -> list[tuple[float, str]]:
+        with self.lock:
+            return [(t, line) for t, line in self.lines if t >= start]
+
+    def wait_for(self, pattern: str, start: float, seconds: float) -> str | None:
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            for _, line in self.since(start):
+                if pattern in line:
+                    return line
+            time.sleep(0.05)
+        return None
+
+    def set_toggle(self, key: str, on_text: str, off_text: str, want: bool) -> None:
+        for _ in range(3):
+            start = time.monotonic()
+            self.send(key)
+            line = self.wait_for("slate.wake:", start, 2.0)
+            if line is None:
+                raise SystemExit(
+                    f"slate.wake.test: no answer to {key!r}; is this the wake image?"
+                )
+            if (on_text in line) == want:
+                return
+            if off_text not in line and on_text not in line:
+                continue
+        raise SystemExit(f"slate.wake.test: could not set {key!r} to {want}")
+
+    def close(self) -> None:
+        self.running = False
+        self.thread.join(timeout=1)
+        self.link.close()
+
+
+def say(text: str, voice: str, rate: int) -> tuple[float, float]:
+    started = time.monotonic()
+    subprocess.run(["say", "-v", voice, "-r", str(rate), text], check=True)
+    return started, time.monotonic()
+
+
+def score_trial(trial: Trial, lines: list[tuple[float, str]], settle: float) -> Trial:
+    window = [line for t, line in lines if trial.started <= t <= trial.ended + settle]
+    trial.heard = any(HEARD in line for line in window)
+    scores = [float(m.group(1)) for line in window if (m := SCORE.search(line))]
+    trial.score = max(scores, default=0.0)
+    return trial
+
+
+def score_turn(turn: Turn, lines, wake_end: float, speech_end: float) -> Turn:
+    listen_at = None
+    transcribe_at = None
+    mic_at = None
+    for t, line in lines:
+        if (m := STATE.search(line)) is not None:
+            state = int(m.group(1))
+            turn.states.append(state)
+            if state == 1 and listen_at is None:
+                listen_at = t
+            if state == 3 and listen_at is not None and transcribe_at is None:
+                transcribe_at = t
+        if line.startswith("slate.mic:") and mic_at is None:
+            mic_at = t
+    if listen_at is not None:
+        turn.listen_after_wake = round(listen_at - wake_end, 2)
+    if transcribe_at is not None:
+        turn.ended_after_speech = round(transcribe_at - speech_end, 2)
+    turn.mic_before_listen = mic_at is not None and (
+        listen_at is None or mic_at < listen_at
+    )
+    return turn
+
+
+def verdict(
+    trials: list[Trial], talk_accepts: int, turns: list[Turn], muted: int, perf
+) -> dict:
+    wake = [t for t in trials if t.kind == "wake"]
+    decoys = [t for t in trials if t.kind == "decoy"]
+    detected = sum(t.heard for t in wake) / max(1, len(wake))
+    accepted = sum(t.heard for t in decoys) / max(1, len(decoys))
+    forbidden = sorted(
+        {t.text for t in decoys if t.heard and t.text in PASS["never_accepted"]}
+    )
+    good_turns = [
+        t
+        for t in turns
+        if t.listen_after_wake is not None
+        and t.listen_after_wake <= PASS["turn_start_seconds"]
+        and t.ended_after_speech is not None
+        and t.ended_after_speech <= PASS["turn_end_seconds"]
+        and not t.mic_before_listen
+    ]
+    cpu = max((p[0] for p in perf), default=None)
+    dropped = sum(p[1] for p in perf)
+    checks = {
+        "wake word detected": detected >= PASS["wake_detected_at_least"],
+        "decoys rejected": accepted <= PASS["decoys_accepted_at_most"]
+        and not forbidden,
+        "no false accepts during talk": talk_accepts
+        <= PASS["talk_false_accepts_at_most"],
+        "turns start and end on their own": len(good_turns) >= PASS["turns_started"],
+        "mute blocks the wake word": muted <= PASS["muted_detections_at_most"],
+        "wake task cpu and audio": cpu is not None
+        and cpu < PASS["wake_cpu_percent_below"]
+        and dropped <= PASS["dropped_hops_at_most"],
+    }
+    return {
+        "passed": all(checks.values()),
+        "checks": checks,
+        "wake_detection_rate": round(detected, 3),
+        "decoy_accept_rate": round(accepted, 3),
+        "forbidden_decoys_accepted": forbidden,
+        "talk_false_accepts": talk_accepts,
+        "good_turns": len(good_turns),
+        "muted_detections": muted,
+        "wake_cpu_percent_max": cpu,
+        "dropped_hops": dropped,
+    }
+
+
+def plan(seed: int) -> list[Trial]:
+    trials = [Trial("wake", "hey slate", v, r) for v in WAKE_VOICES for r in WAKE_RATES]
+    trials += [Trial("decoy", d, v, 185) for d in DECOYS for v in DECOY_VOICES]
+    random.Random(seed).shuffle(trials)
+    return trials
+
+
+def run(args) -> dict:
+    board = Board(args.port)
+    try:
+        time.sleep(1.0)
+        board.set_toggle("w", "slate.wake: on", "slate.wake: off", True)
+        board.set_toggle("v", "test mode on", "test mode off", True)
+        board.send("0")
+        time.sleep(2.0)
+        trials = plan(args.seed)
+        print(
+            f"slate.wake.test: {len(trials)} trials in test mode, no turns start",
+            flush=True,
+        )
+        for i, trial in enumerate(trials):
+            trial.started, trial.ended = say(trial.text, trial.voice, trial.rate)
+            time.sleep(args.settle)
+            score_trial(trial, board.since(trial.started), args.settle)
+            mark = "heard" if trial.heard else "quiet"
+            print(
+                f"  {i + 1}/{len(trials)} {trial.kind} {trial.text!r} {trial.voice} "
+                f"{trial.rate}: {mark} {trial.score:.2f}",
+                flush=True,
+            )
+            time.sleep(1.2)
+        talk_start = time.monotonic()
+        for sentence in TALK:
+            for voice in DECOY_VOICES:
+                say(sentence, voice, 185)
+        time.sleep(args.settle)
+        talk_accepts = sum(HEARD in line for _, line in board.since(talk_start))
+        print(
+            f"slate.wake.test: {talk_accepts} false accepts in "
+            f"{time.monotonic() - talk_start:.0f} s of talk",
+            flush=True,
+        )
+        perf = [
+            (float(m.group(1)), int(m.group(2)))
+            for _, line in board.since(0)
+            if (m := PERF.search(line))
+        ]
+        board.send("2")
+        time.sleep(1.5)
+        mute_start = time.monotonic()
+        for voice in WAKE_VOICES[:3]:
+            say("hey slate", voice, 185)
+            time.sleep(2.0)
+        muted = sum(HEARD in line for _, line in board.since(mute_start))
+        board.send("0")
+        time.sleep(1.5)
+        board.set_toggle("v", "test mode on", "test mode off", False)
+        turns = []
+        for voice in WAKE_VOICES[: args.turns]:
+            start = time.monotonic()
+            _, wake_end = say("hey slate", voice, 185)
+            _, speech_end = say("what time is it right now?", voice, 185)
+            time.sleep(4.0)
+            board.send("0")
+            time.sleep(args.turn_wait)
+            turns.append(
+                score_turn(Turn(voice), board.since(start), wake_end, speech_end)
+            )
+            print(f"  turn {voice}: {asdict(turns[-1])}", flush=True)
+        board.send("0")
+        result = verdict(trials, talk_accepts, turns, muted, perf)
+        result["trials"] = [asdict(t) for t in trials]
+        result["turns"] = [asdict(t) for t in turns]
+        result["criteria"] = PASS
+        return result
+    finally:
+        board.close()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Play hey slate and decoys aloud and score the board."
+    )
+    parser.add_argument("--port", default="/dev/cu.usbmodem101")
+    parser.add_argument("--seed", type=int, default=4)
+    parser.add_argument("--settle", type=float, default=2.0)
+    parser.add_argument("--turns", type=int, default=3)
+    parser.add_argument("--turn-wait", type=float, default=8.0)
+    parser.add_argument(
+        "--output", type=Path, default=Path(".local/wake-board-test.json")
+    )
+    args = parser.parse_args()
+    result = run(args)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(result, indent=1) + "\n")
+    print(
+        json.dumps(
+            {k: v for k, v in result.items() if k not in ("trials", "turns")}, indent=1
+        )
+    )
+    sys.exit(0 if result["passed"] else 1)
+
+
+if __name__ == "__main__":
+    main()
