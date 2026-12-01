@@ -239,8 +239,8 @@ def main():
         trial_bounds.append((s_t, e_t, t))
 
     best_candidates = []
-    for window in (3, 4, 5, 6):
-        for cutoff in range(150, 253, 2):
+    for window in (3, 4, 5, 6, 7, 8):
+        for cutoff in range(150, 254, 1):
             l_heard, l_avg = sim_detector(live_inf, live_prob, live_armed, live_spk, cutoff, window, args.warmup)
             w_hits, w_avgs, d_hits, d_avgs, l_forb = 0, [], 0, [], []
             for s_t, e_t, t in trial_bounds:

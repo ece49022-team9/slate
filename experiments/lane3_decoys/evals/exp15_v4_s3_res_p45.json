@@ -1,0 +1,42 @@
+{
+  "model": "/tmp/lane3-neon-76a9391d/runs/exp15_v4_s3_res_p45/exp15_v4_s3_res_p45_ema_last.tflite",
+  "params": {
+    "cutoff": 106,
+    "window": 7,
+    "warmup": 100,
+    "step_ms": 10,
+    "mic_gain_scale": 1.0
+  },
+  "primary_metrics": {
+    "lane1_estimated_cpu_pct": 17.43,
+    "lane2_composite_recall": 0.8959,
+    "lane3_decoy_safety_margin": -0.0314,
+    "lane4_stress96_recall": 0.9271,
+    "all_gates_pass": false
+  },
+  "live_trace": {
+    "model_size": 82168,
+    "stride": 3,
+    "arena_used": 27888,
+    "live_wake_recall": 0.875,
+    "live_decoy_far": 0.0,
+    "live_forbidden_hits": [],
+    "live_min_wake_score": 0.3725,
+    "live_max_decoy_score": 0.2196,
+    "live_margin": 0.1529
+  },
+  "heldout_and_stress": {
+    "heldout24_recall": 0.9167,
+    "heldout40_decoy_far": 0.0,
+    "heldout_forbidden_hits": [],
+    "heldout_min_wake_score": 0.2941,
+    "heldout_max_decoy_score": 0.3255,
+    "decoy_safety_margin": -0.0314,
+    "talk_false_accepts": 0,
+    "stress96_recall": 0.9271,
+    "capture16_recall": 0.5,
+    "capture8_decoy_far": 0.125
+  },
+  "ambient_18h": null,
+  "seconds": 16.26
+}

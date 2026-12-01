@@ -1,0 +1,294 @@
+  board: slate.wake: model hey slate 61496 bytes in PSRAM, arena 22780 of 40960 bytes in PSRAM, frontend in internal RAM, stride 4, cutoff 198, window 6
+  board: slate.wake: listening for hey slate on the device only; w toggles it, q toggles test mode, f/F streams features
+  board: slate.state: 0
+  board: slate.wake: off
+  board: slate.wake: on
+  board: slate.wake: test mode on, detections start no turn
+  board: slate.wake.score: 0.46
+slate.wake.test: 64 trials (Blob natural speech clips) in test mode
+  1/64 decoy 'hey there' Jessica plain: quiet 0.00
+  board: slate.wake.perf: inferences=249 infer_us=3336/6990 frontend_us=542/843 cpu=13.72% skipped=0 floor_db=-47.4 dropped=0 stack=7980 psram_free=7821316 internal_free=84752
+  2/64 decoy 'hey state' Jessica plain: quiet 0.00
+  3/64 decoy 'hey late' Alice plain: quiet 0.00
+  board: slate.wake.score: 0.32
+  board: slate.wake.score: 1.00
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 0.96
+  board: slate.wake.score: 0.69
+  4/64 wake 'hey slate' Sarah delivery: heard 1.00
+  board: slate.wake.perf: inferences=251 infer_us=3188/4046 frontend_us=514/722 cpu=13.15% skipped=0 floor_db=-47.3 dropped=0 stack=7980 psram_free=7821316 internal_free=84752
+  5/64 decoy 'hey Siri' Sarah plain: quiet 0.00
+  6/64 decoy 'hey Google' Alice plain: quiet 0.00
+  board: slate.wake.perf: inferences=250 infer_us=3204/4419 frontend_us=519/843 cpu=13.18% skipped=0 floor_db=-45.7 dropped=0 stack=7980 psram_free=7821316 internal_free=84752
+  7/64 decoy 'hey state' Eric plain: quiet 0.00
+  8/64 decoy 'hey Kate' Charlie plain: quiet 0.00
+  board: slate.wake.perf: inferences=250 infer_us=3118/4113 frontend_us=517/721 cpu=12.97% skipped=0 floor_db=-45.3 dropped=0 stack=7980 psram_free=7821316 internal_free=84752
+  9/64 decoy "what's the date" Charlie plain: quiet 0.00
+  10/64 decoy 'Alexa' Charlie plain: quiet 0.00
+  board: slate.wake.perf: inferences=250 infer_us=3168/3939 frontend_us=516/836 cpu=13.08% skipped=0 floor_db=-47.4 dropped=0 stack=7980 psram_free=7821316 internal_free=84752
+  11/64 decoy "today's date" Bill plain: quiet 0.00
+  board: slate.wake.score: 1.00
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 1.00
+  board: slate.wake.score: 1.00
+  12/64 wake 'Hey Slate, read my latest message.' River command: heard 1.00
+  board: slate.wake.perf: inferences=250 infer_us=3085/4018 frontend_us=516/827 cpu=12.88% skipped=0 floor_db=-45.7 dropped=0 stack=7980 psram_free=7821316 internal_free=84752
+  13/64 decoy 'hey great' Sarah plain: quiet 0.00
+  14/64 decoy 'Alexa' Daniel plain: quiet 0.00
+  15/64 decoy 'stay late' Charlie plain: quiet 0.00
+  board: slate.wake.perf: inferences=250 infer_us=3088/3930 frontend_us=520/723 cpu=12.92% skipped=0 floor_db=-48.2 dropped=0 stack=7980 psram_free=7821348 internal_free=84752
+  board: slate.wake.score: 0.55
+  board: slate.wake.score: 0.55
+  16/64 decoy 'clean slate' Sarah plain: quiet 0.55
+  board: slate.wake.score: 0.76
+  board: slate.wake.score: 1.00
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 0.96
+  board: slate.wake.score: 0.65
+  17/64 wake 'hey slate' Alice plain: heard 1.00
+  board: slate.wake.perf: inferences=250 infer_us=3084/3830 frontend_us=517/805 cpu=12.89% skipped=0 floor_db=-48.0 dropped=0 stack=7980 psram_free=7821348 internal_free=84704
+  18/64 decoy 'hey eight' Bill plain: quiet 0.00
+  19/64 decoy 'hey sleigh' Jessica plain: quiet 0.00
+  board: slate.wake.score: 1.00
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.perf: inferences=250 infer_us=3110/5698 frontend_us=525/808 cpu=13.03% skipped=0 floor_db=-45.9 dropped=0 stack=7980 psram_free=7821348 internal_free=84752
+  board: slate.wake.score: 1.00
+  board: slate.wake.score: 0.98
+  20/64 wake 'Hey Slate, what time is it?' Alice command: heard 1.00
+  board: slate.wake.score: 1.00
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 1.00
+  board: slate.wake.score: 1.00
+  21/64 wake 'Hey Slate, set a timer for five minutes.' Charlie command: heard 1.00
+  board: slate.wake.perf: inferences=250 infer_us=3173/4089 frontend_us=527/746 cpu=13.21% skipped=0 floor_db=-49.3 dropped=0 stack=7980 psram_free=7821348 internal_free=84704
+  board: slate.wake.score: 1.00
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 1.00
+  board: slate.wake.score: 0.97
+  22/64 wake 'hey slate' Jessica plain: heard 1.00
+  board: slate.wake.score: 0.35
+  23/64 decoy 'hey slay' Alice plain: quiet 0.35
+  board: slate.wake.perf: inferences=250 infer_us=3256/4434 frontend_us=519/780 cpu=13.32% skipped=0 floor_db=-44.9 dropped=0 stack=7980 psram_free=7821348 internal_free=84704
+  board: slate.wake.score: 0.37
+  24/64 decoy 'hey plate' Sarah plain: quiet 0.37
+  board: slate.wake.score: 1.00
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 0.89
+  board: slate.wake.score: 0.89
+  25/64 wake 'hey slate' Charlie delivery: heard 1.00
+  board: slate.wake.score: 0.40
+  board: slate.wake.perf: inferences=250 infer_us=3219/4026 frontend_us=524/726 cpu=13.29% skipped=0 floor_db=-48.0 dropped=0 stack=7980 psram_free=7821388 internal_free=84704
+  26/64 decoy 'hey Siri' River plain: quiet 0.40
+  board: slate.wake.score: 1.00
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 0.43
+  27/64 decoy 'hey sleigh' Eric plain: heard 1.00
+  board: slate.wake.score: 1.00
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 1.00
+  board: slate.wake.score: 0.98
+  28/64 wake 'hey slate' Sarah plain: heard 1.00
+  board: slate.wake.perf: inferences=251 infer_us=3171/4028 frontend_us=517/780 cpu=13.14% skipped=0 floor_db=-48.0 dropped=0 stack=7980 psram_free=7821388 internal_free=84752
+  29/64 decoy 'hey there' Eric plain: quiet 0.00
+  30/64 decoy 'hello slate' Eric plain: quiet 0.00
+  board: slate.wake.perf: inferences=250 infer_us=3078/3681 frontend_us=521/726 cpu=12.89% skipped=0 floor_db=-45.3 dropped=0 stack=7980 psram_free=7821388 internal_free=84704
+  31/64 decoy 'hey Kate' Daniel plain: quiet 0.00
+  32/64 decoy 'hey eight' Alice plain: quiet 0.00
+  board: slate.wake.perf: inferences=250 infer_us=3103/4330 frontend_us=527/847 cpu=13.04% skipped=0 floor_db=-49.0 dropped=0 stack=7980 psram_free=7821388 internal_free=84752
+  board: slate.wake.score: 0.40
+  33/64 decoy 'slate' Jessica plain: quiet 0.40
+  34/64 decoy "what's the date" Daniel plain: quiet 0.00
+  board: slate.wake.perf: inferences=250 infer_us=3200/4831 frontend_us=522/753 cpu=13.22% skipped=0 floor_db=-47.5 dropped=0 stack=7980 psram_free=7821388 internal_free=84752
+  35/64 decoy 'hey skate' River plain: quiet 0.00
+  board: slate.wake.score: 0.50
+  board: slate.wake.score: 1.00
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 0.93
+  board: slate.wake.score: 0.90
+  36/64 wake 'hey slate' Daniel delivery: heard 1.00
+  board: slate.wake.score: 1.00
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 1.00
+  board: slate.wake.score: 1.00
+  board: slate.wake.perf: inferences=250 infer_us=3261/3990 frontend_us=520/831 cpu=13.34% skipped=0 floor_db=-49.1 dropped=0 stack=7980 psram_free=7821388 internal_free=84752
+  37/64 wake 'hey slate' Eric plain: heard 1.00
+  38/64 decoy 'slate' Eric plain: quiet 0.00
+  39/64 decoy 'hey Google' Bill plain: quiet 0.00
+  board: slate.wake.perf: inferences=250 infer_us=3217/4128 frontend_us=518/756 cpu=13.22% skipped=0 floor_db=-48.1 dropped=0 stack=7980 psram_free=7821388 internal_free=84752
+  40/64 decoy 'hey great' River plain: quiet 0.00
+  board: slate.wake.score: 1.00
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 0.99
+  board: slate.wake.score: 0.99
+  41/64 wake 'hey slate' Eric delivery: heard 1.00
+  board: slate.wake.perf: inferences=251 infer_us=3147/4127 frontend_us=516/748 cpu=13.07% skipped=0 floor_db=-48.7 dropped=0 stack=7980 psram_free=7821388 internal_free=84752
+  board: slate.wake.score: 0.28
+  board: slate.wake.score: 1.00
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 0.30
+  42/64 wake 'hey slate' Jessica delivery: heard 1.00
+  43/64 decoy 'hello slate' Jessica plain: quiet 0.00
+  board: slate.wake.perf: inferences=250 infer_us=3108/4082 frontend_us=516/800 cpu=12.93% skipped=0 floor_db=-49.4 dropped=0 stack=7980 psram_free=7821388 internal_free=84752
+  board: slate.wake.score: 1.00
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 0.75
+  board: slate.wake.score: 0.91
+  44/64 wake 'Hey Slate, what is on my calendar?' Daniel command: heard 1.00
+  board: slate.wake.score: 0.40
+  board: slate.wake.score: 1.00
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 1.00
+  board: slate.wake.score: 0.99
+  board: slate.wake.perf: inferences=250 infer_us=3280/4092 frontend_us=519/711 cpu=13.38% skipped=0 floor_db=-47.8 dropped=0 stack=7980 psram_free=7821388 internal_free=84752
+  45/64 wake 'Hey Slate, how does tomorrow look?' Jessica command: heard 1.00
+  board: slate.wake.score: 1.00
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 1.00
+  board: slate.wake.score: 1.00
+  46/64 wake 'Hey Slate, turn on the desk light.' Sarah command: heard 1.00
+  board: slate.wake.perf: inferences=250 infer_us=3100/4088 frontend_us=522/741 cpu=12.99% skipped=0 floor_db=-45.2 dropped=0 stack=7980 psram_free=7821388 internal_free=84752
+  47/64 decoy 'hey Nate' Charlie plain: quiet 0.00
+  48/64 decoy 'hey late' Bill plain: quiet 0.00
+  board: slate.wake.score: 1.00
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 1.00
+  board: slate.wake.score: 1.00
+  board: slate.wake.perf: inferences=250 infer_us=3285/4554 frontend_us=518/802 cpu=13.40% skipped=0 floor_db=-46.4 dropped=0 stack=7980 psram_free=7821388 internal_free=84752
+  49/64 wake 'Hey Slate, remind me to call home.' Eric command: heard 1.00
+  board: slate.wake.score: 0.55
+  board: slate.wake.score: 1.00
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 0.98
+  board: slate.wake.score: 0.94
+  50/64 wake 'hey slate' Bill plain: heard 1.00
+  board: slate.wake.perf: inferences=250 infer_us=3303/4445 frontend_us=518/758 cpu=13.44% skipped=0 floor_db=-47.7 dropped=0 stack=7980 psram_free=7821388 internal_free=84704
+  51/64 decoy "today's date" Alice plain: quiet 0.00
+  board: slate.wake.score: 1.00
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 1.00
+  board: slate.wake.score: 1.00
+  52/64 wake 'hey slate' River plain: heard 1.00
+  board: slate.wake.perf: inferences=250 infer_us=3128/4236 frontend_us=517/809 cpu=12.97% skipped=0 floor_db=-45.0 dropped=0 stack=7980 psram_free=7821388 internal_free=84752
+  53/64 decoy 'hey Nate' Daniel plain: quiet 0.00
+  54/64 decoy 'stay late' Daniel plain: quiet 0.00
+  board: slate.wake.score: 1.00
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 0.94
+  board: slate.wake.score: 0.56
+  55/64 wake 'hey slate' Alice delivery: heard 1.00
+  board: slate.wake.perf: inferences=251 infer_us=3219/4477 frontend_us=523/788 cpu=13.32% skipped=0 floor_db=-49.1 dropped=0 stack=7980 psram_free=7821388 internal_free=84752
+  board: slate.wake.score: 1.00
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 1.00
+  board: slate.wake.score: 1.00
+  board: slate.wake.score: 0.36
+  56/64 wake 'hey slate' Bill delivery: heard 1.00
+  board: slate.wake.score: 1.00
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 1.00
+  board: slate.wake.score: 1.00
+  board: slate.wake.perf: inferences=250 infer_us=3258/3970 frontend_us=517/843 cpu=13.30% skipped=0 floor_db=-47.4 dropped=0 stack=7980 psram_free=7821388 internal_free=84752
+  57/64 wake 'Hey Slate, check the weather today.' Bill command: heard 1.00
+  board: slate.wake.score: 1.00
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 1.00
+  board: slate.wake.score: 0.96
+  58/64 wake 'hey slate' Daniel plain: heard 1.00
+  board: slate.wake.score: 0.60
+  board: slate.wake.score: 0.55
+  board: slate.wake.perf: inferences=250 infer_us=3136/4123 frontend_us=520/783 cpu=13.05% skipped=0 floor_db=-47.0 dropped=0 stack=7980 psram_free=7821388 internal_free=84752
+  59/64 decoy 'hey skate' Sarah plain: quiet 0.60
+  board: slate.wake.score: 0.37
+  board: slate.wake.score: 0.27
+  60/64 decoy 'hey slay' Bill plain: quiet 0.37
+  61/64 decoy 'clean slate' River plain: quiet 0.00
+  board: slate.wake.perf: inferences=250 infer_us=3083/4286 frontend_us=516/759 cpu=12.87% skipped=0 floor_db=-47.5 dropped=0 stack=7980 psram_free=7821388 internal_free=84704
+  board: slate.wake.score: 1.00
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 0.98
+  board: slate.wake.score: 0.98
+  62/64 wake 'hey slate' Charlie plain: heard 1.00
+  board: slate.wake.score: 1.00
+  board: slate.wake: heard hey slate (test mode, no turn)
+  board: slate.wake.score: 1.00
+  board: slate.wake.score: 1.00
+  63/64 wake 'hey slate' River delivery: heard 1.00
+  board: slate.wake.perf: inferences=250 infer_us=3295/4134 frontend_us=516/663 cpu=13.38% skipped=0 floor_db=-47.3 dropped=0 stack=7980 psram_free=7821388 internal_free=84704
+  64/64 decoy 'hey plate' River plain: quiet 0.00
+  board: slate.wake.perf: inferences=251 infer_us=3141/4037 frontend_us=522/746 cpu=13.11% skipped=0 floor_db=-42.3 dropped=0 stack=7980 psram_free=7821388 internal_free=84752
+  board: slate.wake.perf: inferences=250 infer_us=3167/3955 frontend_us=523/742 cpu=13.14% skipped=0 floor_db=-45.9 dropped=0 stack=7980 psram_free=7821388 internal_free=84752
+  board: slate.wake.perf: inferences=250 infer_us=3266/4452 frontend_us=525/815 cpu=13.42% skipped=0 floor_db=-46.0 dropped=0 stack=7980 psram_free=7821388 internal_free=84752
+  board: slate.wake.perf: inferences=250 infer_us=3244/4116 frontend_us=517/721 cpu=13.27% skipped=0 floor_db=-47.4 dropped=0 stack=7980 psram_free=7821388 internal_free=84752
+  board: slate.wake.perf: inferences=250 infer_us=3253/4075 frontend_us=517/742 cpu=13.31% skipped=0 floor_db=-43.4 dropped=0 stack=7980 psram_free=7821388 internal_free=84752
+slate.wake.test: 0 false accepts in 50 s of talk
+  board: slate.state: 2
+  board: slate.state: 0
+  board: slate.wake.score: 0.45
+  board: slate.wake: test mode off
+  board: slate.wake: heard hey slate
+  board: slate.state: 1
+  board: slate.wake: request ended after 3.2 s
+  board: slate.state: 3
+  board: slate.state: 4
+  board: slate.wake.perf: inferences=249 infer_us=3641/9930 frontend_us=680/1927 cpu=15.85% skipped=0 floor_db=-46.2 dropped=0 stack=7980 psram_free=7760968 internal_free=84656
+  board: slate.state: 0
+  turn Alice: {'voice': 'Alice', 'listen_after_wake': -0.39, 'ended_after_speech': -0.12, 'mic_before_listen': False, 'states': [1, 3, 4, 0]}
+  board: slate.wake: heard hey slate
+  board: slate.state: 1
+  board: slate.wake.perf: inferences=250 infer_us=3468/7811 frontend_us=672/1995 cpu=15.40% skipped=0 floor_db=-45.2 dropped=0 stack=7980 psram_free=7759556 internal_free=84608
+  board: slate.wake: request ended after 3.0 s
+  board: slate.state: 3
+  board: slate.state: 0
+  board: slate.wake.perf: inferences=251 infer_us=3174/5401 frontend_us=532/1985 cpu=13.29% skipped=0 floor_db=-47.0 dropped=0 stack=7980 psram_free=7760968 internal_free=84656
+  turn Daniel: {'voice': 'Daniel', 'listen_after_wake': -0.72, 'ended_after_speech': 0.08, 'mic_before_listen': False, 'states': [1, 3, 0]}
+  board: slate.wake: heard hey slate
+  board: slate.state: 1
+  board: slate.wake: request ended after 3.1 s
+  board: slate.state: 3
+  board: slate.state: 0
+  board: slate.wake.perf: inferences=250 infer_us=3461/8081 frontend_us=682/1923 cpu=15.48% skipped=0 floor_db=-49.9 dropped=0 stack=7980 psram_free=7760968 internal_free=84656
+  turn Jessica: {'voice': 'Jessica', 'listen_after_wake': -0.7, 'ended_after_speech': -0.06, 'mic_before_listen': False, 'states': [1, 3, 0]}
+{
+ "passed": false,
+ "checks": {
+  "wake word detected": true,
+  "decoys rejected": true,
+  "no false accepts during talk": true,
+  "turns start and end on their own": true,
+  "mute blocks the wake word": true,
+  "wake task cpu and audio": true,
+  "screen and wifi unaffected": false
+ },
+ "wake_detection_rate": 1.0,
+ "decoy_accept_rate": 0.025,
+ "forbidden_decoys_accepted": [],
+ "talk_false_accepts": 0,
+ "good_turns": 3,
+ "muted_detections": 0,
+ "wake_cpu_percent_max": 15.85,
+ "dropped_hops": 0,
+ "screen_frame_avg_us_max": 52205,
+ "internal_free_bytes_min": 78196,
+ "link_and_audio_faults": 1,
+ "criteria": {
+  "wake_detected_at_least": 0.75,
+  "decoys_accepted_at_most": 0.05,
+  "never_accepted": [
+   "hey Siri",
+   "hey Google",
+   "Alexa",
+   "today's date",
+   "hey there"
+  ],
+  "talk_false_accepts_at_most": 0,
+  "turns_started": 3,
+  "turn_start_seconds": 1.5,
+  "turn_end_seconds": 3.0,
+  "muted_detections_at_most": 0,
+  "wake_cpu_percent_below": 20.0,
+  "dropped_hops_at_most": 0,
+  "screen_frame_avg_us_at_most": 30303,
+  "internal_free_bytes_at_least": 32768,
+  "link_and_audio_faults_at_most": 0
+ }
+}

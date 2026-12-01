@@ -1,0 +1,42 @@
+{
+  "model": ".local/sprint3/candidates/r2_m64_s3_last.tflite",
+  "params": {
+    "cutoff": 220,
+    "window": 7,
+    "warmup": 100,
+    "step_ms": 10,
+    "mic_gain_scale": 1.0
+  },
+  "primary_metrics": {
+    "lane1_estimated_cpu_pct": 15.04,
+    "lane2_composite_recall": 1.0,
+    "lane3_decoy_safety_margin": 0.6353,
+    "lane4_stress96_recall": 0.9583,
+    "all_gates_pass": false
+  },
+  "live_trace": {
+    "model_size": 62536,
+    "stride": 3,
+    "arena_used": 24608,
+    "live_wake_recall": 1.0,
+    "live_decoy_far": 0.0,
+    "live_forbidden_hits": [],
+    "live_min_wake_score": 1.0,
+    "live_max_decoy_score": 0.851,
+    "live_margin": 0.149
+  },
+  "heldout_and_stress": {
+    "heldout24_recall": 1.0,
+    "heldout40_decoy_far": 0.0,
+    "heldout_forbidden_hits": [],
+    "heldout_min_wake_score": 1.0,
+    "heldout_max_decoy_score": 0.3647,
+    "decoy_safety_margin": 0.6353,
+    "talk_false_accepts": 0,
+    "stress96_recall": 0.9583,
+    "capture16_recall": 0.25,
+    "capture8_decoy_far": 0.125
+  },
+  "ambient_18h": null,
+  "seconds": 14.09
+}
