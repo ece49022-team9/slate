@@ -7,6 +7,10 @@ export type Place = {
   time_zone: string
 }
 
+export function cityLevel(value: number): number {
+  return Math.round(value * 100) / 100 + 0
+}
+
 const NOT_PLACES = new Set(['UTC', 'GMT', 'Etc', 'Universal', 'Zulu'])
 
 export function zoneCity(zone: string | undefined): string | null {
