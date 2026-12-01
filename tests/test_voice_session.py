@@ -610,6 +610,23 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(kind, "unsuccessful")
         self.assertEqual(spoken, ["I couldn't save that task, so it has not started."])
 
+    async def test_a_late_device_answer_gets_a_moot_note_not_an_error(self):
+        session = self.session()
+        await session.control(
+            {
+                "type": "approve",
+                "turn_id": session.turn.id,
+                "run_id": "run-gone",
+                "request_id": "ask-gone",
+                "choice": "once",
+            }
+        )
+        (frame,) = self.events(session)
+        self.assertEqual(frame["type"], "approval_moot")
+        self.assertEqual(frame["request_id"], "ask-gone")
+        (moot,) = await session.tasks.ledger.moots()
+        self.assertEqual((moot.request_id, moot.by), ("ask-gone", "device"))
+
     async def test_delivery_without_a_receipt_is_unconfirmed(self):
         session = self.session()
         session.turn = None

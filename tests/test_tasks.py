@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import unittest
 from unittest.mock import patch
 
@@ -6,7 +7,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from slate.tasks import speech
 from slate.tasks.judge import RunTrace, judge
-from slate.tasks.ledger import APPROVAL_SECONDS, RERUNS, Ledger, LedgerError
+from slate.tasks.ledger import RERUNS, Ledger, LedgerError, MootError
 from slate.tasks.records import TERMINAL, Outcome
 from slate.tasks.service import Delivery, Scope, Tasks, described
 from slate.tasks.store import CachedStore, MemoryStore
@@ -234,60 +235,121 @@ class LedgerProperties(unittest.TestCase):
 
     @settings(max_examples=300, deadline=None)
     @given(
-        waits=st.lists(st.floats(min_value=0, max_value=200), max_size=6),
+        waits=st.lists(st.floats(min_value=0, max_value=30 * 86400), max_size=6),
         choice=st.sampled_from(["once", "deny", "always", "session", "yes", ""]),
-        expiry_during=st.booleans(),
-        hermes_late=st.floats(min_value=0, max_value=200),
     )
-    def test_approvals_need_an_exact_choice_before_they_expire(
-        self, waits, choice, expiry_during, hermes_late
-    ):
+    def test_an_approval_waits_however_long_for_an_exact_choice(self, waits, choice):
         async def scenario():
             clock = Clock()
             ledger = Ledger(MemoryStore(), clock=clock)
-            approval = await ledger.open_approval(
+            await ledger.open_approval(
                 request_id="ask", run_id="run", command="send email"
             )
             claimed = None
-            claimed_at = None
             for wait in waits:
                 clock.now += wait
-                if claimed is None:
-                    try:
-                        claimed = await ledger.claim_decision(
-                            "ask", "run", choice, "device"
-                        )
-                        claimed_at = clock.now
-                    except LedgerError:
-                        pass
-                    if claimed is not None and expiry_during:
-                        clock.now += hermes_late
-                        self.assertEqual(await ledger.expire_due(), [])
-                        await ledger.close_approval(
-                            "ask",
-                            "approved" if choice == "once" else "denied",
-                            "device",
-                            start=("deciding",),
-                        )
-                with self.assertRaises(LedgerError):
+                try:
+                    claimed = await ledger.claim_decision(
+                        "ask", "run", choice, "device"
+                    )
+                except MootError:
+                    self.assertIsNotNone(claimed)
+                except LedgerError:
+                    self.assertNotIn(choice, ("once", "deny"))
+                with self.assertRaises(MootError):
                     await ledger.claim_decision("ask", "other-run", "once", "device")
             final = await ledger.approval("ask")
             if claimed is not None:
                 self.assertIn(choice, ("once", "deny"))
-                self.assertLess(claimed_at, approval.expires_at)
-                if expiry_during:
-                    self.assertEqual(
-                        final.state, "approved" if choice == "once" else "denied"
-                    )
-                else:
-                    self.assertEqual(final.state, "deciding")
-            elif clock.now >= approval.expires_at:
-                await ledger.expire_due()
-                self.assertEqual((await ledger.approval("ask")).state, "expired")
+                self.assertEqual(final.state, "deciding")
             else:
                 self.assertEqual(final.state, "pending")
 
         run(scenario())
+
+
+class Hermes:
+    def __init__(self, ended: list[bool], delay: float) -> None:
+        self.run_id = "run"
+        self.calls: list[tuple[str, bool]] = []
+        self.ended = ended
+        self.delay = delay
+
+    async def approve(self, run_id, request_id, choice):
+        self.calls.append((choice, self.ended[0]))
+        await asyncio.sleep(self.delay)
+
+
+class MootProperties(unittest.TestCase):
+    @settings(max_examples=300, deadline=None)
+    @given(
+        steps=st.lists(
+            st.one_of(
+                st.tuples(st.just("answer"), st.sampled_from(["once", "deny"])),
+                st.tuples(st.just("end"), st.just("")),
+                st.tuples(st.just("race"), st.sampled_from(["once", "deny"])),
+            ),
+            min_size=1,
+            max_size=8,
+        ),
+        delay=st.sampled_from([0, 0.001]),
+    )
+    def test_no_approval_ever_acts_after_its_task_ended(self, steps, delay):
+        async def scenario():
+            tasks = Tasks.in_memory(lambda: ScriptedAgent(idle))
+            ended = [False]
+            hermes = Hermes(ended, delay)
+            trace = RunTrace()
+            await tasks.requested(
+                {"type": "approval.request", "run_id": "run", "request_id": "ask"},
+                hermes,
+                trace,
+                None,
+                "task-1",
+                None,
+            )
+            answers = 0
+
+            async def answer(choice: str) -> None:
+                nonlocal answers
+                answers += 1
+                try:
+                    await tasks.decide("ask", "run", choice, "device")
+                except MootError:
+                    pass
+
+            async def end() -> None:
+                await tasks.release(trace)
+                ended[0] = True
+
+            for kind, choice in steps:
+                if kind == "answer":
+                    await answer(choice)
+                elif kind == "end":
+                    await end()
+                else:
+                    await asyncio.gather(answer(choice), end())
+            self.assertLessEqual(len(hermes.calls), 1)
+            for _, after_end in hermes.calls:
+                self.assertFalse(after_end)
+            final = await tasks.ledger.approval("ask")
+            moots = await tasks.ledger.moots()
+            if hermes.calls:
+                self.assertIn(final.state, ("approved", "denied"))
+            else:
+                self.assertIn(final.state, ("pending", "cancelled"))
+            self.assertEqual(len(moots), answers - len(hermes.calls))
+            for moot in moots:
+                self.assertIn(
+                    moot.state,
+                    ("cancelled", "approved", "denied", "deciding", "unknown"),
+                )
+
+        logging.disable(logging.CRITICAL)
+        try:
+            run(scenario())
+        finally:
+            logging.disable(logging.NOTSET)
 
 
 class SlowScan(MemoryStore):
@@ -834,9 +896,7 @@ class TaskServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(agents[0].approvals, [(agents[0].run_id, "buy", "deny")])
         self.assertEqual((await tasks.ledger.approval("buy")).decided_by, "read_only")
 
-    async def test_approval_expires_after_two_minutes_and_the_task_cannot_continue(
-        self,
-    ):
+    async def test_an_answer_after_the_task_ended_is_moot_and_never_acts(self):
         clock = Clock()
 
         async def script(agent, progress):
@@ -848,28 +908,59 @@ class TaskServiceTests(unittest.IsolatedAsyncioTestCase):
                     "command": "Pay the electric bill",
                 }
             )
-            while "pay" in tasks.live:
-                await asyncio.sleep(0.01)
-            return "I paid the bill."
+            clock.now += 3 * 86400
+            return "I could not pay it."
 
         tasks, agents = self.service(script, clock=clock)
         token, _ = turn_scope(tasks)
         task = await tasks.accept(token, "Pay bill", "r", False)
-        while "pay" not in tasks.live:
-            await asyncio.sleep(0.01)
-        clock.now += APPROVAL_SECONDS - 1
-        self.assertEqual(await tasks.expire(), [])
-        clock.now += 1
-        expired = await tasks.expire()
-        self.assertEqual([each.request_id for each in expired], ["pay"])
         await settle(tasks)
-        self.assertEqual(agents[0].approvals, [(agents[0].run_id, "pay", "deny")])
-        stored = await tasks.ledger.task(task.id)
-        self.assertEqual(stored.outcome.reason, "approval_expired")
-        self.assertEqual(stored.outcome.display, "unable_to_continue")
-        self.assertIn("expired after two minutes", speech.result(stored))
-        with self.assertRaises(LedgerError):
+        self.assertEqual((await tasks.ledger.approval("pay")).state, "cancelled")
+        with (
+            self.assertLogs("slate.tasks", "WARNING"),
+            self.assertRaises(MootError),
+        ):
             await tasks.decide("pay", agents[0].run_id, "once", "device")
+        self.assertEqual(agents[0].approvals, [])
+        (moot,) = await tasks.ledger.moots()
+        self.assertEqual(
+            (moot.request_id, moot.choice, moot.by, moot.state, moot.task_id),
+            ("pay", "once", "device", "cancelled", task.id),
+        )
+        listener = Listener()
+        tasks.connect(listener)
+        await tasks.deliver_all()
+        notes = [item for item in listener.heard if item.delivery_id == moot.id]
+        self.assertEqual(len(notes), 1)
+        self.assertIn("no longer applies", notes[0].text)
+        await tasks.deliver_all()
+        self.assertEqual(
+            len([item for item in listener.heard if item.delivery_id == moot.id]), 1
+        )
+
+    async def test_a_pending_approval_never_expires_on_its_own(self):
+        clock = Clock()
+        release = asyncio.Event()
+
+        async def script(agent, progress):
+            await progress(
+                {"type": "approval.request", "run_id": agent.run_id, "request_id": "w"}
+            )
+            await release.wait()
+            return "Sent."
+
+        tasks, agents = self.service(script, clock=clock)
+        token, _ = turn_scope(tasks)
+        await tasks.accept(token, "Wait", "r", False)
+        while "w" not in tasks.live:
+            await asyncio.sleep(0.01)
+        clock.now += 5 * 86400
+        await tasks.tick()
+        self.assertEqual((await tasks.ledger.approval("w")).state, "pending")
+        approval = await tasks.decide("w", agents[0].run_id, "once", "device")
+        self.assertEqual(approval.state, "approved")
+        release.set()
+        await settle(tasks)
 
     async def test_background_approval_question_is_delivered_while_pending(self):
         async def script(agent, progress):
@@ -894,7 +985,8 @@ class TaskServiceTests(unittest.IsolatedAsyncioTestCase):
         tasks.connect(listener)
         await tasks.deliver_all()
         self.assertEqual(listener.heard[0].delivery_id, "aq")
-        self.assertIn("Approve it on Slate", listener.heard[0].text)
+        self.assertIn("Press approve on Slate", listener.heard[0].text)
+        self.assertNotIn("expires_in", listener.heard[0].approval)
         await tasks.decide("q", agents[0].run_id, "deny", "device")
         await settle(tasks)
 
