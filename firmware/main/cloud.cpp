@@ -719,10 +719,12 @@ static void receive_text(uint8_t* payload, size_t length) {
   bool announcement = (document["announcement"] | false) || (document["replay"] | false);
   bool global_error = !strcmp(type, "error") && !incoming_turn[0];
   SlateState now = slate_get_state();
+  bool adopted = false;
   if (announcement && !active_turn && !live.load() &&
       (now == IDLE || now == SLATE_MUTE || now == SLATE_FOLLOW) &&
       incoming_turn[0]) {
     active_turn = true;
+    adopted = true;
     turn_id = incoming_turn;
     know_turn(turn_id, false);
     text_shown = false;
@@ -752,7 +754,7 @@ static void receive_text(uint8_t* payload, size_t length) {
     active_turn = true;
     if (!repeating) {
       replying = true;
-      slate_event(TurnEvent::REPLY_AUDIO);
+      slate_event(adopted ? TurnEvent::ANNOUNCEMENT : TurnEvent::REPLY_AUDIO);
     }
     if (document["final"] | false) {
       console_printf("slate.reply: %s\n", document["text"] | "");
@@ -820,6 +822,7 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     bool interrupted = active_turn || live.load();
     if (live.exchange(false)) console_line("slate.live: ended disconnected");
     connected = false;
+    close_approval("link lost; the server keeps it and asks again");
     interrupt_turn("cloud link lost");
     flush_speech();
     drop_turn();
@@ -1564,7 +1567,7 @@ static void cloud_task(void* starter) {
       if (event.answer) {
         answer_approval(event.answer == 1);
       } else if (event.stop_speech) {
-        if (active_turn) {
+        if (active_turn && !recording) {
           send_turn("cancel");
           drop_turn();
         }
@@ -1616,8 +1619,7 @@ static void cloud_task(void* starter) {
       } else if (event.state == SLATE_TRANSCRIBE && !active_turn) {
         console_line("slate.cloud: no recording to send");
         slate_event(TurnEvent::CANCELLED);
-      } else if ((event.state == IDLE || (event.state == SLATE_MUTE && recording)) &&
-                 active_turn) {
+      } else if ((event.state == IDLE || event.state == SLATE_MUTE) && active_turn) {
         send_turn("cancel");
         drop_turn();
       }

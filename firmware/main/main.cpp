@@ -171,7 +171,14 @@ static void read_buttons() {
     console_printf("slate.button: boot %s\n", turn_event_name(event));
     if (!(setup_fired && event == TurnEvent::RELEASE)) slate_event(event);
   }
-  if (!boot.down()) setup_fired = false;
+  static bool setup_warned = false;
+  if (!boot.down()) setup_fired = setup_warned = false;
+  if (boot.down() && !setup_warned && boot.held_ms(now) >= SETUP_HOLD_MS - 2000 &&
+      !slate_turn_heard() && !cloud_approval_pending()) {
+    setup_warned = true;
+    display_set_hint(DisplayHint::SETUP);
+    console_line("slate.button: keep holding BOOT 2 more seconds to reopen setup");
+  }
   if (boot.down() && !setup_fired && boot.held_ms(now) >= SETUP_HOLD_MS && !slate_turn_heard() &&
       !cloud_approval_pending()) {
     setup_fired = true;
@@ -193,6 +200,7 @@ static void read_buttons() {
   if (!counting) {
     countdown_second = 0;
   } else if (held / 1000 != countdown_second) {
+    if (!countdown_second) slate_event(TurnEvent::RELEASE);
     countdown_second = held / 1000;
     console_printf("slate.power: turning off in %lu s unless released\n",
                    static_cast<unsigned long>((POWER_OFF_HOLD_MS - held + 999) / 1000));

@@ -19,7 +19,7 @@ constexpr unsigned DISPLAY_ORB_PIXELS = DISPLAY_ORB_SPAN * DISPLAY_ORB_SPAN;
 
 enum class LinkStatus : uint8_t { ONLINE, NO_WIFI, NO_CLOUD };
 enum class TurnOutcome : uint8_t { NONE, COMPLETED, UNSUCCESSFUL, UNABLE_TO_CONTINUE, INTERRUPTED };
-enum class DisplayHint : uint8_t { NONE, HOLD_TO_TALK, DOUBLE_TO_UNMUTE, OFFLINE, POWER_OFF, NOT_APPROVED };
+enum class DisplayHint : uint8_t { NONE, HOLD_TO_TALK, DOUBLE_TO_UNMUTE, OFFLINE, POWER_OFF, NOT_APPROVED, RELEASE_TO_APPROVE, SETUP };
 
 struct DisplayConfig {
   bool custom;

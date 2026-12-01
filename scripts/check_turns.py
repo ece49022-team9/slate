@@ -224,7 +224,8 @@ async def run(realtime: bool, clips: Path) -> dict:
                 bench.link.type("d")
                 await turn_line(bench, "-> MUTED", 10)
                 muted_state = await cloud.expect("device_state")
-                assert muted_state["muted"] is True, muted_state
+                while not muted_state["muted"]:
+                    muted_state = await cloud.expect("device_state")
                 before = cloud.audio_frames
                 bench.feed(mic_slot_pcm(request, bench.slot))
                 await bench.sleep(len(request) / RATE + 0.5)

@@ -10,6 +10,9 @@
 #include "mic.h"
 #include "perf.h"
 #include "cloud.h"
+#ifdef SLATE_WAKE
+#include "wake.h"
+#endif
 
 enum class Input : uint8_t { EVENT, LEVEL, FORCE };
 
@@ -105,7 +108,7 @@ static void apply_state(SlateState state) {
 }
 
 static void act(const TurnOutput& out, uint32_t listen_at) {
-  if (out.actions & ACT_SEND_PREROLL) preroll.store(true);
+  if (out.actions & ACT_STOP_SPEECH) cloud_stop_speech();
   if (out.actions & ACT_RELEASE_TAIL) release_tail.store(true);
   turn_state.store(machine.state());
   turn_origin.store(machine.origin());
@@ -120,13 +123,22 @@ static void act(const TurnOutput& out, uint32_t listen_at) {
       console_printf("slate.wake: request ended after %.1f s\n",
                      float(now_ms() - listen_at) / 1000.0f);
     }
+#ifdef SLATE_WAKE
+    if (out.to == TurnState::LISTENING || out.to == TurnState::FOLLOW_UP) {
+      machine.seed_floor(wake_noise_floor_db());
+    }
+#endif
     if (out.to == TurnState::FOLLOW_UP) {
       display_set_follow(machine.window_ends_ms() - now_ms() - TURN_DEFAULTS.guard_ms);
     }
   }
   SlateState next = shown(machine.state());
   if (next != current_state.load()) apply_state(next);
-  if (out.actions & ACT_STOP_SPEECH) cloud_stop_speech();
+  if (out.actions & ACT_SEND_PREROLL) preroll.store(true);
+  if (out.actions & ACT_APPROVE_READY) {
+    display_set_hint(DisplayHint::RELEASE_TO_APPROVE);
+    console_line("slate.approval: ring full; release now to approve");
+  }
   if (out.actions & ACT_APPROVE) cloud_answer_approval(true);
   if (out.actions & ACT_DECLINE) {
     cloud_answer_approval(false);
