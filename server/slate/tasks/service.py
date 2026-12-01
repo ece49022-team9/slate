@@ -119,6 +119,8 @@ class Connection:
         times = self.talked_over.get(item.key, 0)
         if not times:
             return 0.0
+        if item.approval is not None and getattr(self.listener, "call", None):
+            return 0.0
         needed = min(QUIET_SECONDS * 2 ** (times - 1), LONGEST_QUIET_SECONDS)
         return max(0.0, needed - self.listener.quiet_seconds())
 

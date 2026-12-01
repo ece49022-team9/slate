@@ -1442,6 +1442,26 @@ class TaskServiceTests(unittest.IsolatedAsyncioTestCase):
         await tasks.deliver_all()
         self.assertNotIn(note, tasks.notes)
 
+    async def test_a_talked_over_approval_is_said_in_a_live_call_at_once(self):
+        tasks, _ = self.service(answer("Ok."))
+        approval = Delivery(
+            delivery_id="aq2",
+            text="Slate needs your OK.",
+            screen="OK needed",
+            kind=None,
+            approval={"run_id": "r", "request_id": "q2", "command": "c"},
+        )
+        listener = Listener(["cancelled", "said in call"])
+        listener.quiet = 0.0
+        with patch.object(
+            tasks, "pending_deliveries", AsyncMock(return_value=[approval])
+        ):
+            tasks.connect(listener)
+            await tasks.deliver_all()
+            listener.call = object()
+            await tasks.deliver_all()
+        self.assertEqual([item.delivery_id for item in listener.heard], ["aq2", "aq2"])
+
     async def test_quiet_timers_stop_with_their_connection(self):
         tasks, _ = self.service(answer("Ok."))
         token, _ = turn_scope(tasks)
