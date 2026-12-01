@@ -1,0 +1,57 @@
+{
+ "app": "slate-guard-exp",
+ "turns": [
+  {
+   "kind": "chart",
+   "said": "Use the browser to open the Yahoo Finance chart page for Apple stock, click the one day range button on the chart, and tell me the latest price it shows.",
+   "seconds": 86.5,
+   "transcript": "Use the browser to open the Yahoo Finance chart page for Apple Stock. Click the one-day range button on the chart, and tell me the latest price it shows.",
+   "tools": [
+    "browser_navigate",
+    "browser_click",
+    "browser_console"
+   ],
+   "approvals": [],
+   "outcome": "completed",
+   "reply": "I clicked the one-day range. Yahoo Finance shows Apple\u2019s latest price as $351.33 after hours, at 5:03 PM Eastern; the regular-session closing price was $351.19.\nAAPL after hours: $351.33, 5:03 PM EST | 1D"
+  }
+ ],
+ "audit": [
+  {
+   "session_id": "api_1796162604_5c60f8d1",
+   "at": 1796162608.4982703,
+   "tool": "browser_navigate",
+   "label": "",
+   "url": "finance.yahoo.com/quote/AAPL/chart/",
+   "decision": "passed",
+   "reason": "",
+   "checked": true,
+   "task_id": null,
+   "turn_id": "ddfbeefa58c6482c"
+  },
+  {
+   "session_id": "api_1796162604_5c60f8d1",
+   "at": 1796162650.698464,
+   "tool": "browser_click",
+   "label": "1D",
+   "url": "finance.yahoo.com/quote/AAPL/chart/",
+   "decision": "passed",
+   "reason": "",
+   "checked": true,
+   "task_id": null,
+   "turn_id": "ddfbeefa58c6482c"
+  },
+  {
+   "session_id": "api_1796162604_5c60f8d1",
+   "at": 1796162654.9776955,
+   "tool": "browser_console",
+   "label": "",
+   "url": "",
+   "decision": "passed",
+   "reason": "",
+   "checked": true,
+   "task_id": null,
+   "turn_id": "ddfbeefa58c6482c"
+  }
+ ]
+}
