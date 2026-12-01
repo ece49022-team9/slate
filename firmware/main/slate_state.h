@@ -7,7 +7,8 @@ enum SlateState : uint8_t {
   SLATE_MUTE,
   SLATE_TRANSCRIBE,
   SLATE_RESPOND,
-  SLATE_ERROR
+  SLATE_ERROR,
+  SLATE_FOLLOW
 };
 
 void slate_start();

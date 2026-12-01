@@ -19,6 +19,7 @@ constexpr unsigned DISPLAY_ORB_PIXELS = DISPLAY_ORB_SPAN * DISPLAY_ORB_SPAN;
 
 enum class LinkStatus : uint8_t { ONLINE, NO_WIFI, NO_CLOUD };
 enum class TurnOutcome : uint8_t { NONE, COMPLETED, UNSUCCESSFUL, UNABLE_TO_CONTINUE, INTERRUPTED };
+enum class DisplayHint : uint8_t { NONE, HOLD_TO_TALK, DOUBLE_TO_UNMUTE, OFFLINE };
 
 struct DisplayConfig {
   bool custom;
@@ -70,6 +71,8 @@ void display_set_outcome(TurnOutcome outcome);
 void display_set_mic_live(bool live);
 void display_set_approval(bool pending);
 void display_clear();
+void display_set_follow(uint32_t window_ms);
+void display_set_hint(DisplayHint hint);
 void display_snapshot(DisplayConfig& config);
 DisplayStatus display_status(SlateState state, const DisplayConfig& config);
 void display_set_device(DisplayDevice device);
