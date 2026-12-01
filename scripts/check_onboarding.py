@@ -135,7 +135,11 @@ async def run(mtu: int, final: bytes, idle_close: bool) -> dict:
         try:
             async with breadboard(provision_cloud=False) as bench:
                 await line(bench.link, "slate.ble: advertising")
-                bench.link.send(b"!" + b"x" * 768 + b"\n")
+                bench.link.send(b"!")
+                for _ in range(12):
+                    bench.link.send(b"x" * 64)
+                    await bench.sleep(0.025)
+                bench.link.send(b"\n")
                 await bench.link.wait_for("slate.setup: error length")
                 bench.link.send(b"!hello\n")
                 await bench.link.wait_for("slate.setup: hello v=2")
