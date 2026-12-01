@@ -114,6 +114,16 @@ def play(clip: Path) -> float:
     return started
 
 
+def held_play(board: Board, clip: Path, speech_end_s: float) -> tuple[float, float]:
+    player = subprocess.Popen(["afplay", str(clip)])
+    started = time.monotonic()
+    time.sleep(max(0.0, started + speech_end_s + 0.15 - time.monotonic()))
+    board.send("j")
+    released = time.monotonic()
+    player.wait()
+    return started + speech_end_s, released
+
+
 class Run:
     def __init__(self, board: Board, clips: Path) -> None:
         self.board = board
@@ -133,6 +143,10 @@ class Run:
         path, meta = self.clip(kind, voice)
         started = play(path)
         return started + meta["speech_end_s"]
+
+    def state(self) -> str:
+        states = [line for _, line in self.board.since(0) if "slate.state: " in line]
+        return states[-1].rsplit(" ", 1)[-1] if states else ""
 
     def wait_turn(
         self, start: float, after: str, seconds: float, before=None, origin=None
@@ -185,10 +199,10 @@ class Run:
             start = time.monotonic()
             self.board.send("h")
             time.sleep(0.4)
-            end = self.say("wake_request", voice)
-            time.sleep(0.3)
-            self.board.send("j")
-            self.measure(held, start, end)
+            path, meta = self.clip("wake_request", voice)
+            end, released = held_play(self.board, path, meta["speech_end_s"])
+            self.measure(held, start, released)
+            held.notes.append(f"released {released - end:.2f} s after speech ended")
             turns.append(held)
         follow = Turn("follow-up without the wake word", voice)
         start = time.monotonic()
@@ -211,21 +225,19 @@ class Run:
         return None if closed is None else closed[0] - opened[0]
 
     def mid_sentence(self, voice: str) -> dict:
-        start = time.monotonic()
-        self.say("wake_request", voice)
-        self.wait_turn(start, "FOLLOW_UP", 60.0)
-        self.wait_turn(start, "IDLE", 12.0, before="FOLLOW_UP")
+        settle = time.monotonic() + 15
+        while time.monotonic() < settle and self.state() != "0":
+            time.sleep(0.2)
         self.board.send("h")
         hold = time.monotonic()
         first_half, _ = self.clip("first_half", voice)
         second_half, meta = self.clip("second_half", voice)
         play(first_half)
         time.sleep(1.2)
-        began = play(second_half)
+        began = time.monotonic()
+        _, released = held_play(self.board, second_half, meta["speech_end_s"])
         early = first(self.board.since(hold), hold, "LISTENING", "THINKING")
-        time.sleep(0.2)
-        self.board.send("j")
-        released = time.monotonic()
+        early = early if early is not None and early[0] < released else None
         thinking = self.wait_turn(hold, "THINKING", 3.0, before="LISTENING")
         return {
             "held_turn_split_by_the_pause": early is not None and early[0] < began,
@@ -278,7 +290,12 @@ def verdict(report: dict) -> dict:
     ends = [
         t.speech_end_to_thinking_s
         for t in turns
-        if t.speech_end_to_thinking_s is not None
+        if t.speech_end_to_thinking_s is not None and not t.name.startswith("held")
+    ]
+    releases = [
+        t.speech_end_to_thinking_s
+        for t in turns
+        if t.speech_end_to_thinking_s is not None and t.name.startswith("held")
     ]
     closes = [c for c in report["window_close_s"] if c is not None]
     low, high = PASS["follow_up_window_closes_between_s"]
@@ -292,6 +309,7 @@ def verdict(report: dict) -> dict:
         "end of turn fast": bool(ends)
         and statistics.median(ends) <= PASS["speech_end_to_thinking_median_s"]
         and max(ends) <= PASS["speech_end_to_thinking_max_s"],
+        "held turn ends on release": all(r <= 0.5 for r in releases),
         "follow-up window closes": bool(closes)
         and all(low <= c <= high for c in closes),
         "button stops speech": report["button"].get("stop_s") is not None
