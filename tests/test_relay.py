@@ -51,6 +51,17 @@ async def listen(socket: WebSocket, run: str) -> None:
         record["code"] = error.code
 
 
+@upstream.websocket("/remove-while-streaming")
+async def remove_while_streaming(socket: WebSocket) -> None:
+    await socket.accept()
+    await socket.receive_text()
+    await asyncio.sleep(0.3)
+    for _ in range(5):
+        await socket.send_bytes(b"\x01" * 640)
+    await socket.send_text('{"type": "revoked"}')
+    await socket.close(4401, "Device removed")
+
+
 @upstream.websocket("/refuse")
 async def refuse(socket: WebSocket) -> None:
     await socket.close(4401, "Unauthorized device")
@@ -156,6 +167,47 @@ class Edge:
         return outbox
 
 
+async def streaming_call(edge: Edge, consumer_delay: float) -> list[dict]:
+    inbox: asyncio.Queue = asyncio.Queue()
+    outbox: asyncio.Queue = asyncio.Queue(1)
+    received: list[dict] = []
+    closed = asyncio.Event()
+    scope = {
+        "type": "websocket",
+        "path": "/remove-while-streaming",
+        "query_string": b"",
+        "headers": [(b"host", f"127.0.0.1:{edge.port}".encode())],
+        "subprotocols": [],
+        "state": dict(edge.state),
+    }
+
+    async def consume() -> None:
+        while True:
+            message = await outbox.get()
+            received.append(message)
+            if message["type"] == "websocket.close":
+                closed.set()
+                await inbox.put({"type": "websocket.disconnect", "code": 1006})
+                return
+            await asyncio.sleep(consumer_delay)
+
+    async def microphone() -> None:
+        while not closed.is_set():
+            await inbox.put({"type": "websocket.receive", "bytes": b"\x00" * 640})
+            await asyncio.sleep(0.02)
+
+    await inbox.put({"type": "websocket.connect"})
+    await inbox.put({"type": "websocket.receive", "text": "hello"})
+    consumer = asyncio.create_task(consume())
+    call = asyncio.create_task(edge.app(scope, inbox.get, outbox.put))
+    mic = asyncio.create_task(microphone())
+    await asyncio.wait_for(call, 15)
+    await asyncio.wait([consumer], timeout=2)
+    mic.cancel()
+    consumer.cancel()
+    return received
+
+
 def plan(send: list[dict], code: int, reason: str) -> dict:
     return {"text": json.dumps({"send": send, "code": code, "reason": reason})}
 
@@ -225,6 +277,25 @@ class RelayTests(unittest.TestCase):
                         "reason": "Device removed",
                     },
                 )
+
+    def test_close_code_survives_a_device_streaming_audio_into_the_close(self):
+        relay.install()
+
+        async def run() -> list[list[dict]]:
+            async with Edge(self.upstream.port) as edge:
+                return [
+                    await streaming_call(edge, delay)
+                    for delay in (0.0, 0.01, 0.05)
+                    for _ in range(8)
+                ]
+
+        for received in asyncio.run(run()):
+            texts = [m.get("text") for m in received if m["type"] == "websocket.send"]
+            self.assertIn('{"type": "revoked"}', texts)
+            self.assertEqual(
+                received[-1],
+                {"type": "websocket.close", "code": 4401, "reason": "Device removed"},
+            )
 
     def test_refused_upgrade_closes_before_accept_without_raising(self):
         relay.install()

@@ -86,10 +86,15 @@ async def client_to_upstream(
             return
         if message["type"] != "websocket.receive":
             raise RuntimeError(f"slate.relay: unexpected message {message['type']}")
-        if message.get("text") is not None:
-            await upstream.send_str(message["text"])
-        elif message.get("bytes") is not None:
-            await upstream.send_bytes(message["bytes"])
+        if upstream.closed:
+            continue
+        try:
+            if message.get("text") is not None:
+                await upstream.send_str(message["text"])
+            elif message.get("bytes") is not None:
+                await upstream.send_bytes(message["bytes"])
+        except aiohttp.ClientConnectionResetError:
+            continue
 
 
 async def upstream_to_client(upstream: aiohttp.ClientWebSocketResponse, send) -> None:
