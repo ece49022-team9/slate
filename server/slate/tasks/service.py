@@ -462,6 +462,19 @@ class Tasks:
         self, token: str, title: str, request: str, read_only: bool
     ) -> Task:
         entry = self.require_turn(token)
+        if entry.task_id is not None:
+            logger.warning(
+                "slate.tasks: turn %s already moved to the background as %s; "
+                "refused a second task %r",
+                entry.turn_id,
+                entry.task_id,
+                title[:80],
+            )
+            raise LedgerError(
+                "This request already moved to the background and this run is that "
+                "task, so do the work here and finish with the full answer. Slate "
+                "announces it when you are done."
+            )
         task = await self.ledger.accept(
             title=title,
             request=request,
@@ -558,14 +571,23 @@ class Tasks:
         run: "asyncio.Task[str]",
     ) -> Task:
         key = f"handoff:{scope}"
+        task_id = "t" + digest(key)
         saved: asyncio.Future[Task] = asyncio.get_running_loop().create_future()
+        entry = self.scopes.get(scope)
+        if entry is not None:
+            entry.task_id = task_id
         self.track(
-            "t" + digest(key),
+            task_id,
             asyncio.create_task(
                 self.carry(key, request, turn_id, scope, trace, agent, run, saved)
             ),
         )
-        return await saved
+        try:
+            return await saved
+        except BaseException:
+            if entry is not None and entry.task_id == task_id:
+                entry.task_id = None
+            raise
 
     async def carry(
         self,
