@@ -29,10 +29,10 @@ async def modal(*arguments: str) -> str:
     return await asyncio.to_thread(run_modal, *arguments)
 
 
-def containers() -> list[str]:
+async def containers() -> list[str]:
     return [
         entry["container_id"]
-        for entry in json.loads(run_modal("container", "list", "--json"))
+        for entry in json.loads(await modal("container", "list", "--json"))
         if entry["app_name"] == APP
     ]
 
@@ -64,34 +64,36 @@ async def connected(url: str, token: str, started: float, limit: float):
 async def probe(mode: str, url: str, token: str) -> dict:
     started = time.monotonic()
     device, _ = await connected(url, token, started, 60)
-    (container,) = containers()
+    (container,) = await containers()
     say(started, f"connected to container {container}; keepalives arriving")
     await asyncio.sleep(12)
     say(started, f"still connected after 12 s; lost={device.lost}")
     cut_at = time.monotonic()
-    if mode == "freeze":
-        await modal("container", "exec", container, "--", "python", "-c", FREEZE)
-        say(started, "froze uvicorn with SIGSTOP inside the container")
-    else:
-        await modal("container", "stop", "-y", container)
-        say(started, "modal container stop returned")
     try:
-        await device.wait(lambda: device.receiver.done(), 120)
-        outcome = "silent" if device.lost else "closed"
-    except LinkSilent as error:
-        outcome = "silent"
-        say(started, str(error))
-    except TimeoutError:
-        outcome = "hung"
-    noticed_at = time.monotonic()
-    last_frame = device.silence.heard_at
-    say(started, f"client saw the link end: {outcome}")
-    if mode == "freeze":
-        await modal("container", "stop", "-y", container)
-        say(started, "stopped the frozen container")
+        if mode == "freeze":
+            await modal("container", "exec", container, "--", "python", "-c", FREEZE)
+            say(started, "froze uvicorn with SIGSTOP inside the container")
+        else:
+            await modal("container", "stop", "-y", container)
+            say(started, "modal container stop returned")
+        try:
+            await device.wait(lambda: device.receiver.done(), 120)
+            outcome = "silent" if device.lost else "closed"
+        except LinkSilent as error:
+            outcome = "silent"
+            say(started, str(error))
+        except TimeoutError:
+            outcome = "hung"
+        noticed_at = time.monotonic()
+        last_frame = device.silence.heard_at
+        say(started, f"client saw the link end: {outcome}")
+    finally:
+        if mode == "freeze":
+            await modal("container", "stop", "-y", container)
+            say(started, "stopped the frozen container")
     replacement, attempts = await connected(url, token, started, 300)
     back_at = time.monotonic()
-    after = containers()
+    after = await containers()
     say(started, f"reconnected after {attempts} attempts; containers now {after}")
     await replacement.close()
     await device.close()
