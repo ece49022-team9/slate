@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, NetworkError, type SoundSettings } from '../api.ts'
+import { call, NetworkError } from '../api.ts'
 import { events } from '../events.ts'
+
+type SoundSettings = { online: boolean; supported: boolean; volume?: number | null; muted?: boolean | null }
 
 export function SoundTiles({ id, liveOnline, onError }: { id: string; liveOnline: boolean; onError: (message: string) => void }) {
   const [sound, setSound] = useState<SoundSettings>()
@@ -9,7 +11,7 @@ export function SoundTiles({ id, liveOnline, onError }: { id: string; liveOnline
 
   useEffect(() => {
     let live = true
-    const load = () => api.settings(id)
+    const load = () => call<SoundSettings>('GET', `/devices/${id}/settings`)
       .then(found => {
         if (!live) return
         setSound(found)
@@ -32,7 +34,7 @@ export function SoundTiles({ id, liveOnline, onError }: { id: string; liveOnline
 
   const change = async (body: { volume?: number; mute?: true }) => {
     try {
-      setSound(await api.changeSettings(id, body))
+      setSound(await call<SoundSettings>('POST', `/devices/${id}/settings`, body))
       onError('')
     } catch (failure) {
       onError((failure as Error).message)
@@ -45,8 +47,9 @@ export function SoundTiles({ id, liveOnline, onError }: { id: string; liveOnline
     pending.current = setTimeout(() => void change({ volume: value }), 250)
   }
 
-  const ready = liveOnline && sound?.online === true && sound.supported
-  const note = !liveOnline || !sound?.online ? 'Slate is offline' : sound.supported ? '' : 'Needs a firmware update'
+  if (!sound || (sound.online && !sound.supported)) return null
+  const ready = liveOnline && sound.online === true
+  const note = 'Slate is offline'
 
   return (
     <>
@@ -56,7 +59,7 @@ export function SoundTiles({ id, liveOnline, onError }: { id: string; liveOnline
           <input
             id="volume"
             type="range"
-            min={0}
+            min={10}
             max={100}
             step={5}
             value={volume ?? 100}

@@ -107,6 +107,37 @@ class DeviceStateTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNotNone(stored.spoken_at)
         self.assertEqual(stored.delivery_attempts, 1)
 
+    async def test_an_announcement_stopped_on_the_device_is_not_replayed_at_once(self):
+        self.tasks.connect(self.session)
+        await self.state(True)
+        task = await self.finished_task()
+        delivery = asyncio.create_task(self.tasks.deliver_all())
+        await until(lambda: any(f["type"] == "reply" for f in frames(self.session)))
+        await self.session.control({"type": "cancel"})
+        await self.state(False)
+        await self.state(True)
+        await delivery
+        for _ in range(3):
+            await self.tasks.deliver_all()
+        replies = {
+            f["delivery_id"]
+            for f in frames(self.session)
+            if f["type"] == "reply" and f.get("delivery_id")
+        }
+        self.assertEqual(replies, {task.delivery_id + "-1"})
+        stored = await self.tasks.ledger.task(task.id)
+        self.assertIsNotNone(stored.spoken_at)
+
+    async def test_the_device_volume_is_learned_on_every_state(self):
+        await self.session.control(
+            {"type": "device_state", "resting": True, "muted": False, "volume": 30}
+        )
+        self.assertEqual(self.session.volume, 30)
+        await self.session.control(
+            {"type": "device_state", "resting": True, "muted": False, "volume": 300}
+        )
+        self.assertEqual(self.session.volume, 30)
+
     async def test_busy_never_spends_a_try_however_often_it_is_asked(self):
         self.tasks.connect(self.session)
         await self.state(False)

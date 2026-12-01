@@ -124,7 +124,13 @@ class PowerFirmwareTests(unittest.TestCase):
         self.run_scenario("enabled-s3", "release")
 
     def test_application_cleanup(self):
-        for scenario in ("success", "timeout", "producer", "speaker-failure"):
+        for scenario in (
+            "success",
+            "timeout",
+            "producer",
+            "speaker-failure",
+            "spoken-hold",
+        ):
             with self.subTest(scenario=scenario):
                 self.run_scenario("app-enabled", scenario)
 

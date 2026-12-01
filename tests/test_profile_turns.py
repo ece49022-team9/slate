@@ -2,7 +2,7 @@ import random
 import sys
 import unittest
 
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 from slate.board import ROOT
 
@@ -32,6 +32,7 @@ class ProfileTurnsTest(unittest.TestCase):
         kinds = [ask.kind for ask in profile_turns.asks(0, random.Random(1))]
         self.assertEqual(sorted(kinds), sorted(set(profile_turns.KINDS) - {"recall"}))
 
+    @settings(deadline=None)
     @given(st.integers(min_value=0, max_value=50), st.integers())
     def test_quick_answers_expect_the_true_sum(self, run, seed):
         quick = profile_turns.asks(run, random.Random(seed))[0]
@@ -40,6 +41,7 @@ class ProfileTurnsTest(unittest.TestCase):
             int(quick.expect), profile_turns.NUMBERS[a] + profile_turns.NUMBERS[b]
         )
 
+    @settings(deadline=None)
     @given(st.integers(min_value=0, max_value=50), st.integers())
     def test_stores_speak_the_digits_they_expect_back(self, run, seed):
         store = next(

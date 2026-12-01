@@ -180,14 +180,14 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  border: 1px solid rgba(0, 0, 0, 0.15);
+  border: 1px solid var(--line);
   flex: none;
 }
 
 .bench-meter {
   height: 4px;
   border-radius: 9999px;
-  background: rgba(0, 0, 0, 0.1);
+  background: var(--line);
   overflow: hidden;
   margin-top: 6px;
 }
@@ -267,12 +267,12 @@
 
 .bench-badge.pass {
   border-color: var(--good);
-  color: var(--good);
+  color: var(--good-ink);
 }
 
 .bench-badge.fail {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--danger-ink);
 }
 
 .bench-badge.running {
@@ -315,11 +315,11 @@
 }
 
 .bench-result-summary.pass {
-  color: var(--good);
+  color: var(--good-ink);
 }
 
 .bench-result-summary.fail {
-  color: var(--accent);
+  color: var(--danger-ink);
 }
 
 .bench-evidence {
@@ -411,11 +411,11 @@
 }
 
 .bench-log-line.error {
-  color: var(--accent);
+  color: var(--danger-ink);
 }
 
 .bench-log-line.bench {
-  color: var(--good);
+  color: var(--good-ink);
 }
 
 .bench-log-ts {
@@ -502,5 +502,28 @@
   }
   .bench-pcb-row {
     grid-template-columns: 54px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px), (pointer: coarse) {
+  .pill.sm {
+    min-height: 44px;
+    padding: 8px 14px;
+    font-size: 14px;
+  }
+  .bench-log-controls input {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .bench-cmd-form input,
+  .bench-settings input {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .bench-toggle {
+    min-height: 44px;
+    font-size: 14px;
   }
 }

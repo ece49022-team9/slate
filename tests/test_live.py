@@ -13,6 +13,8 @@ from slate.voice.live import (
     BACK_ON_THE_LINE,
     BACKEND_CONTEXT,
     FAILED,
+    INSTRUCTIONS,
+    MOVED,
     ON_THE_LINE,
     UNSAID,
     WITHDRAWN,
@@ -151,6 +153,41 @@ class LiveCallTests(unittest.IsolatedAsyncioTestCase):
         )
         call.connection = live
         return call
+
+    async def test_a_new_home_reaches_a_running_call_and_its_reconnects(self):
+        live = FakeLive()
+        call = LiveCall(
+            delegate=AsyncMock(),
+            approve=AsyncMock(),
+            speak=Mock(),
+            send=AsyncMock(),
+            client=live.client(),
+            situation="Today is Tuesday at this Slate's home, Chicago.",
+        )
+        self.assertTrue(call.config()["instructions"].startswith(INSTRUCTIONS.rstrip()))
+        self.assertIn("Chicago", call.config()["instructions"])
+        self.assertIn("Chicago", call.media()["instructions"])
+        call.resituate("Today is Tuesday at this Slate's home, Phoenix.")
+        self.assertEqual(live.thinking, [])
+        call.connection = live
+        call.resituate("Today is Tuesday at this Slate's home, Denver.")
+        await self.settle(call)
+        self.assertEqual(
+            live.thinking,
+            [
+                {
+                    "delegation_id": None,
+                    "content": MOVED
+                    + "\nToday is Tuesday at this Slate's home, Denver.",
+                }
+            ],
+        )
+        self.assertIn("Denver", call.config()["instructions"])
+        self.assertNotIn("Chicago", call.config()["instructions"])
+        plain = LiveCall(
+            delegate=AsyncMock(), approve=AsyncMock(), speak=Mock(), send=AsyncMock()
+        )
+        self.assertEqual(plain.config()["instructions"], INSTRUCTIONS)
 
     async def settle(self, call: LiveCall) -> None:
         async with asyncio.timeout(5):

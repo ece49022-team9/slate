@@ -37,10 +37,11 @@ enum class TurnEvent : uint8_t {
   REMOTE_MUTE,
   DOWN,
   ANNOUNCEMENT,
+  ANSWER_EXPECTED,
   COUNT
 };
 
-enum class TurnOrigin : uint8_t { NONE, WAKE, BUTTON, FOLLOW_UP };
+enum class TurnOrigin : uint8_t { NONE, WAKE, BUTTON, FOLLOW_UP, APPROVAL };
 
 enum class EndHint : uint8_t { NONE, DONE, PENDING };
 
@@ -97,6 +98,7 @@ struct TurnSettings {
   uint16_t approve_longest_ms;
   uint16_t follow_ms;
   uint16_t question_follow_ms;
+  uint16_t answer_ms;
   uint16_t guard_ms;
   uint16_t error_ms;
   uint32_t thinking_ms;
@@ -127,6 +129,7 @@ constexpr TurnSettings TURN_DEFAULTS = {20,
                                         APPROVE_HOLD_MS,
                                         APPROVE_LONGEST_MS,
                                         5000,
+                                        8000,
                                         8000,
                                         300,
                                         1500,
@@ -165,6 +168,8 @@ class TurnMachine {
   bool approval_pending() const { return approval_; }
   bool heard_speech() const { return heard_; }
   bool held() const { return held_; }
+  bool answer_window() const { return answer_window_; }
+  bool hearing_locally() const;
   float floor_db() const { return floor_; }
   bool wake_armed() const;
   bool uploading() const;
@@ -195,6 +200,8 @@ class TurnMachine {
   bool announcement_;
   bool held_;
   bool ready_;
+  bool answer_expected_;
+  bool answer_window_;
   bool has_user_level_;
   uint32_t now_ms_;
   uint32_t quiet_until_ms_;

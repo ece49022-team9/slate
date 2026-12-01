@@ -125,6 +125,7 @@ void display_fixture(JsonDocument& doc) {
   display_set_link(link_of(doc["link"] | "online"));
   display_set_mic_live(doc["mic_live"] | false);
   display_set_approval(doc["approval"] | false);
+  display_set_approval_voice(doc["approval_voice"] | false);
   if (doc["color"].is<uint32_t>()) display_set_orb(doc["color"].as<uint32_t>(), doc["radius"] | 27.0f);
 
   display_set_pairing(doc["pairing"].is<int>() ? doc["pairing"].as<int>() : -1);

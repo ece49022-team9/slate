@@ -88,6 +88,10 @@ class SpeechToText:
     def warm(self) -> float:
         return self.model_load_ms
 
+    @modal.method()
+    def features(self) -> list[str]:
+        return ["pauses", "flush_seconds"]
+
     def tail_samples(self, flush_seconds: float) -> int:
         if not 0 <= flush_seconds <= FLUSH_SECONDS:
             raise ValueError(

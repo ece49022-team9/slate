@@ -167,7 +167,12 @@ def spoken(answer: str) -> str:
 def carried(trace: RunTrace, answer: str, status: str, error: str) -> Outcome:
     prose = spoken(answer)
     outcome = judge(trace, status=status, answer=prose, error=error)
-    if outcome is not None and (status != "completed" or trace.sensitive or not prose):
+    if outcome is not None and (
+        outcome.kind != "finished"
+        or status != "completed"
+        or trace.sensitive
+        or not prose
+    ):
         return outcome
     return Outcome(kind="finished", summary=clipped(prose))
 
@@ -443,6 +448,17 @@ class Tasks:
             raise LedgerError("Background tasks cannot start or schedule other tasks")
         return entry
 
+    def require_home_turn(self, token: str) -> Scope:
+        entry = self.scopes.get(token)
+        if entry is None:
+            raise LedgerError("This turn has ended, so Slate's home was not changed")
+        if entry.kind != "turn":
+            raise LedgerError(
+                "Background tasks cannot change where Slate lives; only the user "
+                "can, in a voice turn or on the device page"
+            )
+        return entry
+
     def launch(self, task: Task) -> None:
         if task.id in self.running:
             return
@@ -595,7 +611,10 @@ class Tasks:
         try:
             try:
                 answer = await agent.run(
-                    self.message(task, token), progress, place=await self.home()
+                    self.message(task, token),
+                    progress,
+                    place=await self.home(),
+                    audience="task",
                 )
                 status, error = "completed", ""
             except asyncio.CancelledError:
@@ -1057,8 +1076,20 @@ class Tasks:
                     item.task_id,
                     task.unconfirmed,
                 )
-            if result == "cancelled":
+            if (
+                result == "cancelled"
+                and getattr(connection.listener, "resting", None) is None
+            ):
                 connection.tries.pop(item.key, None)
+                return
+            if result == "cancelled":
+                logger.info(
+                    "slate.tasks: %s was stopped on the device; the user dismissed "
+                    "it, so it is not replayed",
+                    item.delivery_id,
+                )
+                if item.task_id is not None:
+                    await self.ledger.mark_spoken(item.task_id, item.delivery_id)
                 return
 
     async def played(self, delivery_id: str) -> None:

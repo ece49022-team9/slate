@@ -141,6 +141,7 @@ class Scene:
     asked: str = ""
     pairing: int | None = None
     approval: bool = False
+    approval_voice: bool = False
     eye_from: str = ""
     eye_since: int = 100
     expression: str = ""
@@ -611,7 +612,12 @@ def approval_card(cv, scene: Scene, height: int):
     lines = max(1, (fy - 6 - (y + 2)) // line_step(fs["title"], 4))
     body = scene.note or "Waiting for your OK"
     paragraph(cv, fs["title"], x, y + 2, body, w, C["text"], lines, gap=4)
-    cv.text(fs["small"], x, fy, "Hold to approve, tap to decline", C["text3"])
+    footer = (
+        "Say yes or hold the button"
+        if scene.approval_voice
+        else "Hold to approve, tap to decline"
+    )
+    cv.text(fs["small"], x, fy, footer, C["text3"])
 
 
 def outcome_card(cv, scene: Scene, height: int):

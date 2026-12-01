@@ -25,7 +25,7 @@ BROWSER_PROTOCOL = "slate"
 
 class Settings(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    volume: int | None = Field(default=None, ge=0, le=100)
+    volume: int | None = Field(default=None, ge=10, le=100)
     mute: Literal[True] | None = None
 
     @model_validator(mode="after")

@@ -95,7 +95,14 @@ class Cloud:
                 if document["type"] == kind:
                     return document
 
-    async def answer(self, turn: str, text: str, expects_reply: bool = False) -> None:
+    async def answer(
+        self,
+        turn: str,
+        text: str,
+        expects_reply: bool = False,
+        answer_for: str | None = None,
+        before_final=None,
+    ) -> None:
         await self.socket.send(
             json.dumps(
                 {"type": "transcript", "turn_id": turn, "text": "ok", "final": True}
@@ -107,9 +114,13 @@ class Cloud:
         pcm = b"".join(int(s).to_bytes(2, "little", signed=True) for s in REPLY)
         for offset in range(0, len(pcm), 640):
             await self.socket.send(pcm[offset : offset + 640])
+        if before_final is not None:
+            await before_final()
         final = {"type": "reply", "turn_id": turn, "text": text, "final": True}
         if expects_reply:
             final["expects_reply"] = True
+        if answer_for is not None:
+            final["answer_for"] = answer_for
         await self.socket.send(json.dumps(final))
 
 
@@ -212,6 +223,85 @@ async def loud_room(bench, cloud: Cloud, clips: Path) -> dict:
 
 
 LINES: list[list[str]] = []
+
+
+async def held_turn(bench, cloud: Cloud, voice: list[int]) -> str:
+    bench.link.type("h")
+    start = await cloud.expect("start")
+    turn = start["turn_id"]
+    await cloud.socket.send(json.dumps({"type": "turn", "turn_id": turn}))
+    bench.feed(mic_slot_pcm(voice, bench.slot))
+    await bench.sleep(len(voice) / RATE + 0.3)
+    bench.link.type("j")
+    await cloud.expect("end")
+    return turn
+
+
+async def ask(cloud: Cloud, turn: str, request: str, voice: bool) -> None:
+    approval = {
+        "type": "approval",
+        "turn_id": turn,
+        "run_id": "run-1",
+        "request_id": request,
+        "command": "Send Mom: Running late",
+        "voice": voice,
+    }
+    await cloud.answer(
+        turn,
+        "Slate wants to send a text to Mom. Yes or no?",
+        answer_for=request,
+        before_final=lambda: cloud.socket.send(json.dumps(approval)),
+    )
+
+
+async def voice_approval(bench, cloud: Cloud, clips: Path) -> dict:
+    request = speech(clips, "wake_request-river.mp3", 1.0)
+    answer = speech(clips, "question_answer-river.mp3", 1.0)
+    result: dict = {}
+    await bench.sleep(8.0)
+    turn = await held_turn(bench, cloud, request)
+    await ask(cloud, turn, "req-voice", True)
+    await turn_line(bench, "SPEAKING -> APPROVAL", 30)
+    asked = bench.now / 1e9
+    await bench.sleep(0.6)
+    mark = len(bench.link.lines)
+    bench.feed(mic_slot_pcm(answer, bench.slot))
+    fed = bench.now / 1e9
+    start = await cloud.expect("start", 60)
+    assert start.get("origin") == "approval", start
+    result["voice_answer_started_s_after_speech"] = round(bench.now / 1e9 - fed, 3)
+    await bench.link.wait_for("listening for a spoken answer to req-voice", 10)
+    lines = "\n".join(bench.link.lines[mark:])
+    assert "superseded by a new turn" not in lines, (
+        "the answer turn closed the approval"
+    )
+    answer_turn = start["turn_id"]
+    await cloud.socket.send(json.dumps({"type": "turn", "turn_id": answer_turn}))
+    await cloud.expect("end", 30)
+    await cloud.socket.send(
+        json.dumps({"type": "approval_cleared", "request_id": "req-voice"})
+    )
+    await cloud.answer(answer_turn, "Sent.")
+    await turn_line(bench, "-> FOLLOW_UP", 30)
+    result["voice_answer_window_opened_after_question_s"] = round(fed - asked, 3)
+    await turn_line(bench, "FOLLOW_UP -> IDLE", 15)
+    await bench.sleep(1.0)
+    turn = await held_turn(bench, cloud, request)
+    await ask(cloud, turn, "req-button", False)
+    await turn_line(bench, "SPEAKING -> APPROVAL", 30)
+    before = cloud.audio_frames
+    await bench.sleep(0.6)
+    bench.feed(mic_slot_pcm(answer, bench.slot))
+    await bench.sleep(len(answer) / RATE + 1.5)
+    assert cloud.audio_frames == before, (
+        "speech opened the mic without a voice approval"
+    )
+    result["no_window_without_voice_approval"] = True
+    bench.link.type("p")
+    approve = await cloud.expect("approve", 15)
+    assert approve["choice"] == "deny", approve
+    result["button_still_answers"] = True
+    return result
 
 
 async def run(realtime: bool, clips: Path) -> dict:
@@ -340,6 +430,7 @@ async def run(realtime: bool, clips: Path) -> dict:
                 await turn_line(bench, "MUTED -> IDLE", 10)
                 report["double_press_unmutes"] = True
                 report.update(await loud_room(bench, cloud, clips))
+                report.update(await voice_approval(bench, cloud, clips))
     return report
 
 

@@ -31,6 +31,7 @@ struct DisplayConfig {
   TurnOutcome outcome;
   bool mic_live;
   bool approval;
+  bool approval_voice;
   unsigned text_revision;
   DisplayHint hint;
   uint64_t hint_ms;
@@ -74,6 +75,7 @@ void display_set_link(LinkStatus link);
 void display_set_outcome(TurnOutcome outcome);
 void display_set_mic_live(bool live);
 void display_set_approval(bool pending);
+void display_set_approval_voice(bool listening);
 void display_clear();
 void display_set_follow(uint32_t window_ms);
 void display_set_hint(DisplayHint hint);

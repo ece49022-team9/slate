@@ -26,6 +26,7 @@
 
 static constexpr size_t BUFFER_SAMPLES = MIC_SAMPLE_HZ;
 static constexpr size_t ARENA_BYTES = 32 * 1024;
+static constexpr size_t INTERNAL_FLOOR = 120 * 1024;
 static constexpr size_t VARIABLE_ARENA_BYTES = 1024;
 static constexpr uint32_t REPORT_US = 10000000;
 static constexpr uint32_t SCORE_US = 500000;
@@ -99,8 +100,16 @@ static bool start_model() {
   }
   const uint8_t* model_bytes = wake_model_data;
   bool internal_model = false;
-  uint8_t* copy = static_cast<uint8_t*>(
-      heap_caps_aligned_alloc(16, wake_model_size, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+  bool room = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) >=
+                  wake_model_size + INTERNAL_FLOOR;
+  uint8_t* copy = room ? static_cast<uint8_t*>(heap_caps_aligned_alloc(
+                             16, wake_model_size, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT))
+                       : nullptr;
+  if (!room) {
+    console_printf("slate.wake: model stays in flash to keep %u bytes of internal RAM for "
+                   "Wi-Fi, Bluetooth and TLS\n",
+                   unsigned(INTERNAL_FLOOR));
+  }
   if (copy) {
     memcpy(copy, wake_model_data, wake_model_size);
     model_bytes = copy;

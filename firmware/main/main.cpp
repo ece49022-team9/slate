@@ -175,6 +175,8 @@ static bool status_led(TurnState state, uint32_t now) {
 }
 #endif
 
+static bool power_spoke = false;
+
 static void read_buttons() {
   uint32_t now = millis();
   TurnEvent event;
@@ -206,12 +208,14 @@ static void read_buttons() {
 #if POWER_ENABLED
   static ButtonGesture power;
   static uint32_t countdown_second = 0;
+  if (!power.down()) power_spoke = false;
+  else if (slate_turn_heard() && slate_turn_state() == TurnState::LISTENING) power_spoke = true;
   if (power.step(power_button_down(), now, event)) {
     console_printf("slate.button: power %s\n", turn_event_name(event));
     slate_event(event);
   }
   uint32_t held = power.held_ms(now);
-  bool counting = power.down() && held >= POWER_COUNTDOWN_MS && !slate_turn_heard() &&
+  bool counting = power.down() && held >= POWER_COUNTDOWN_MS && !power_spoke &&
                   !cloud_approval_pending();
   if (!counting) {
     countdown_second = 0;
@@ -276,7 +280,7 @@ static void send_audio(const int16_t* samples, size_t count) {
 
 void loop() {
   power_set_approval(cloud_approval_pending());
-  power_set_talking(slate_turn_state() == TurnState::LISTENING && slate_turn_heard());
+  power_set_talking(power_spoke);
   bool shutting_down = power_update();
   static SlateState reported_state = IDLE;
   static bool streaming = false;

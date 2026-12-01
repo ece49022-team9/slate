@@ -27,7 +27,8 @@ static std::atomic<int> pinned_link{-1};
 static std::atomic<int64_t> pinned_device{-1};
 static portMUX_TYPE config_lock = portMUX_INITIALIZER_UNLOCKED;
 static constexpr DisplayConfig resting{false, 0xffffff, 27.0f, "", 0, LinkStatus::NO_WIFI,
-                                       TurnOutcome::NONE, false, false, 0, DisplayHint::NONE,
+                                       TurnOutcome::NONE, false, false, false, 0,
+                                       DisplayHint::NONE,
                                        0, 0, 0};
 static constexpr uint32_t FOLLOW_GUARD_MS = 300;
 static constexpr uint32_t HINT_MS = 2000;
@@ -96,6 +97,15 @@ void display_set_approval(bool pending) {
   portENTER_CRITICAL(&config_lock);
   if (config.approval != pending) {
     config.approval = pending;
+    revision.fetch_add(1);
+  }
+  portEXIT_CRITICAL(&config_lock);
+}
+
+void display_set_approval_voice(bool listening) {
+  portENTER_CRITICAL(&config_lock);
+  if (config.approval_voice != listening) {
+    config.approval_voice = listening;
     revision.fetch_add(1);
   }
   portEXIT_CRITICAL(&config_lock);

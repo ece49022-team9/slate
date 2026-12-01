@@ -20,10 +20,17 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 from slate import stopping
 from slate.access.events import EventBus, ObservableLatest
 from slate.agent import create_agent, create_task_agent
-from slate.device import DeviceCommand, DeviceSDK, agent_context
+from slate.device import (
+    DeviceCommand,
+    DeviceRejected,
+    DeviceSDK,
+    TextRequest,
+    agent_context,
+)
 from slate.home import Homes, Place, situation
 from slate.plain_text import PlainStream, for_display, for_speech
 from slate.screen.cards import verdict
+from slate.screen.compose import compose, schedule_card, task_card
 from slate.tasks import answers, speech
 from slate.tasks.judge import RunTrace, judge
 from slate.tasks.ledger import LedgerError, MootError
@@ -38,6 +45,7 @@ from slate.voice.client import (
     keep_warm,
     speak_stream,
     speech_backends,
+    stt_pauses,
     transcribe_stream,
 )
 from slate.voice.controls import DEFAULT_VOLUME, Control, control
@@ -119,6 +127,23 @@ READ_TOOLS = (
     "device_reset_orb",
     "report_outcome",
 )
+TOOL_LABELS = (
+    ("get_weather", "Checking the forecast"),
+    ("web_search", "Searching the web"),
+    ("web_extract", "Reading a page"),
+    ("browser_", "Looking at a page"),
+    ("vision_analyze", "Looking at the picture"),
+    ("session_search", "Checking past chats"),
+    ("memory", "Using my memory"),
+    ("run_python", "Working it out"),
+    ("execute_code", "Working it out"),
+    ("terminal", "Running a command"),
+    ("start_background_task", "Starting it in the background"),
+    ("schedule_task", "Scheduling it"),
+    ("report_outcome", "Checking it worked"),
+    ("send_message", "Getting a message ready"),
+    ("skill_view", "Reading my notes"),
+)
 PROFILE = os.getenv("SLATE_PROFILE") == "1"
 
 
@@ -160,6 +185,14 @@ def changes_nothing(tool: str) -> bool:
 
 def asks(said: str) -> bool:
     return said.rstrip(" \t\n\"'`)]}*_\u201d\u2019").endswith("?")
+
+
+def tool_fields(tool: str) -> dict:
+    name = tool.rsplit("__", 1)[-1].rsplit(".", 1)[-1]
+    for prefix, label in TOOL_LABELS:
+        if name.startswith(prefix) or name.endswith(prefix):
+            return {"label": label}
+    return {}
 
 
 def pieces(text: str) -> list[str]:
@@ -353,6 +386,15 @@ class VoiceSession:
         first = self.resting is None
         changed = resting != self.resting or muted != self.muted
         self.resting, self.muted = resting, muted
+        volume = message.get("volume")
+        if (
+            isinstance(volume, int)
+            and not isinstance(volume, bool)
+            and 0 <= volume <= 100
+        ):
+            if volume != self.volume:
+                self.volume = volume
+                self.share_settings()
         if changed:
             logger.info(
                 "Device %s is %s%s",
@@ -519,6 +561,13 @@ class VoiceSession:
                 }
             )
 
+    async def home_changed(self) -> None:
+        if self.board:
+            await self.send_time_zone()
+        if self.call is not None:
+            place = await self.place()
+            self.call.resituate(situation(place, datetime.now(UTC), "live"))
+
     async def send_time_zone(self) -> None:
         place = await self.place()
         zone = device_time_zone(place.time_zone if place else None)
@@ -562,6 +611,7 @@ class VoiceSession:
             if self.turn is not turn:
                 return
             if kind in ("accepted", "scheduled"):
+                await self.show_card(turn, self.planned_card(turn, kind, detail))
                 await say(detail["text"])
             elif kind == "approval":
                 approval = detail["approval"]
@@ -829,6 +879,56 @@ class VoiceSession:
         if record is not None and record.state == "running":
             await self.tasks.report_turn(record, "Slate lost its connection")
 
+    def planned_card(self, turn: Turn, kind: str, detail: dict) -> dict | None:
+        scope = self.tasks.scope(turn.scope)
+        where = scope.place.time_zone if scope and scope.place else None
+        if kind == "accepted":
+            task = detail["task"]
+            return task_card(
+                turn.screen_id, task.id, task.title, task.created_at, where
+            )
+        job = detail["job"]
+        return schedule_card(
+            turn.screen_id,
+            job.title,
+            job.next_at,
+            self.tasks.clock(),
+            job.every_seconds,
+            where,
+        )
+
+    async def show_card(self, turn: Turn, card: dict | None) -> None:
+        if card is None or self.closed or self.turn is not turn:
+            return
+        turn.card = card
+        await self.send(card)
+        logger.info(
+            "Sent device %s a %s card for %s", self.id, card["kind"], card["turn_id"]
+        )
+
+    async def show_screen(self, turn: Turn, answer: str) -> str:
+        _, marker, block = answer.partition(SPOKEN_END)
+        if not marker or turn.card is not None or turn.trace.sensitive:
+            return answer
+        shown = compose(turn.screen_id, block)
+        if shown.card is not None:
+            await self.show_card(turn, shown.card)
+        elif shown.detail:
+            turn.detail = shown.detail
+            if self.board and turn.screen_id == turn.id:
+                self.spawn(self.show_note(turn, shown.detail))
+        if not shown.structured:
+            return answer
+        return "\n".join(filter(None, [answer.partition(SPOKEN_END)[0], shown.text]))
+
+    async def show_note(self, turn: Turn, text: str) -> None:
+        try:
+            await self.device_sdk(turn).show_text(TextRequest(text=text))
+        except (DeviceRejected, ValueError, RuntimeError, TimeoutError) as error:
+            logger.warning(
+                "Turn %s note waits for the final reply instead: %s", turn.id, error
+            )
+
     async def publish(self, turn: Turn, event_type: str, /, **fields: Any) -> None:
         if self.closed or self.turn is not turn:
             return
@@ -1049,7 +1149,7 @@ class VoiceSession:
             turn.timing.mark("reply_text_published")
             turn.timing.mark("preamble_spoken")
             for piece in pieces(sentence):
-                await utter(piece)
+                await queue.put(piece)
 
         async def progress(event: dict) -> None:
             async with gate:
@@ -1061,7 +1161,7 @@ class VoiceSession:
                 await follow(event)
 
         async def follow(event: dict) -> None:
-            nonlocal streamed, held, shown, preamble, preambled
+            nonlocal streamed, held, shown, preamble, preambled, spoke
             if self.turn is not turn:
                 return
             await self.tasks.observe(event, agent, trace, notice, None, turn.id)
@@ -1075,7 +1175,7 @@ class VoiceSession:
                 tool = str(event.get("tool") or "tool")
                 if tool.endswith(CARD_TOOLS):
                     drawing.add(tool)
-                await self.publish(turn, "tool", tool=tool)
+                await self.publish(turn, "tool", tool=tool, **tool_fields(tool))
                 if not reads_only(tool):
                     if not held:
                         logger.info(
@@ -1120,6 +1220,7 @@ class VoiceSession:
                         kind,
                     )
                 restart()
+                spoke = False
             elif kind in ("message.delta", "reply.delta") and not held:
                 delta = event.get("delta")
                 if not isinstance(delta, str) or not delta:
@@ -1194,7 +1295,7 @@ class VoiceSession:
                 runs.append(run)
                 try:
                     if self.resting is not None and await wait_or_hand_off(run):
-                        return speech.HANDOFF, "completed"
+                        return speech.HANDOFF, "handed_off"
                     if not parked.is_set():
                         waiter = asyncio.ensure_future(parked.wait())
                         try:
@@ -1207,7 +1308,7 @@ class VoiceSession:
                         async with gate:
                             return await ask_parked()
                     if not run.done():
-                        return speech.HANDOFF, "completed"
+                        return speech.HANDOFF, "handed_off"
                     answer = run.result()
                 except BaseException:
                     if turn.background_task is None and not run.done():
@@ -1218,6 +1319,8 @@ class VoiceSession:
                 if held:
                     said, display, kind = self.settle(trace, answer, told)
                     turn.said = " ".join([*told, said]).strip()
+                    if display == answer and kind == "completed":
+                        display = await self.show_screen(turn, answer)
                     if said:
                         await self.publish(
                             turn, "reply", text=for_display(display), final=False
@@ -1243,7 +1346,7 @@ class VoiceSession:
                     )
                     turn.timing.mark("reply_text_published")
                 await stream(streamed, final=True)
-                return answer, "completed"
+                return await self.show_screen(turn, answer), "completed"
             finally:
                 await queue.put(None)
 
@@ -1322,6 +1425,10 @@ class VoiceSession:
         agent: Any,
         why: str = "",
     ) -> str | None:
+        entry = self.tasks.scope(turn.scope)
+        notice = entry.notice if entry is not None else None
+        if entry is not None:
+            entry.notice = None
         try:
             task = await self.tasks.adopt(
                 request=text,
@@ -1335,6 +1442,8 @@ class VoiceSession:
             logger.exception(
                 "Turn %s could not move to the background; it keeps waiting", turn.id
             )
+            if entry is not None:
+                entry.notice = notice
             return None
         if self.agent is agent:
             try:
@@ -1358,6 +1467,7 @@ class VoiceSession:
         stt_timing = {} if self.profile else None
         tts_timing = []
         endpoint = Endpoint()
+        hinted = self.resting is not None and await stt_pauses()
         try:
             logger.info("Transcription started for turn %s", turn.id)
             turn.timing.mark("stt_requested")
@@ -1366,8 +1476,11 @@ class VoiceSession:
                     transcribe_stream(
                         turn.chunks(),
                         timings=stt_timing,
-                        pauses=True,
-                        flush_seconds=STT_FLUSH_SECONDS,
+                        **(
+                            {"pauses": True, "flush_seconds": STT_FLUSH_SECONDS}
+                            if hinted
+                            else {}
+                        ),
                     )
                 ) as stream:
                     async for piece in stream:
@@ -1455,6 +1568,8 @@ class VoiceSession:
                     report["control"] = setting.kind
                 if voiced is not None:
                     report["approval_answer"] = True
+                if turn.card is not None:
+                    report["card"] = turn.card
                 self.remember(turn.id, report)
                 fields = {"timing": timing} if self.send_timing else {}
                 if setting is not None:
@@ -1463,15 +1578,18 @@ class VoiceSession:
                     fields["answer_for"] = turn.answer_for
                     fields["delivery_id"] = turn.delivery_id
                 elif asks(turn.said):
-                    fields["expects_reply"] = True
                     self.asked = True
+                    if self.resting is not None:
+                        fields["expects_reply"] = True
                 logger.info(
                     "Turn %s from %s answered%s",
                     turn.id,
                     turn.origin or "an unnamed origin",
                     " with a question" if "expects_reply" in fields else "",
                 )
-                if kind is not None:
+                if turn.detail:
+                    fields["detail"] = turn.detail
+                if kind is not None and kind != "handed_off":
                     await self.publish(turn, "outcome", kind=kind)
                 await self.publish(
                     turn, "reply", text=for_display(reply), final=True, **fields
@@ -1524,7 +1642,7 @@ class VoiceSession:
             voice: asyncio.Queue[bytes] = asyncio.Queue()
             place = await self.place()
             call = LiveCall(
-                situation=situation(place, datetime.now(UTC)),
+                situation=situation(place, datetime.now(UTC), "live"),
                 delegate=self.handoff,
                 approve=self.live_approve,
                 speak=voice.put_nowait,
@@ -1666,6 +1784,8 @@ class VoiceSession:
     async def handoff(self, request: str, progress: Progress) -> tuple[str, dict]:
         turn = Turn()
         turn.finish()
+        if self.call is not None:
+            turn.screen_id = self.call.id
         self.turn = turn
         trace = turn.trace
         told: list[str] = []
@@ -1696,7 +1816,8 @@ class VoiceSession:
                     event, self.agent, trace, notice, None, turn.id
                 )
                 if event["type"] == "tool.started":
-                    await self.publish(turn, "tool", tool=event.get("tool", "tool"))
+                    tool = str(event.get("tool") or "tool")
+                    await self.publish(turn, "tool", tool=tool, **tool_fields(tool))
             await progress(event)
 
         place = await self.place()
@@ -1719,6 +1840,7 @@ class VoiceSession:
                 device_context=agent_context(turn.scope),
                 place=place,
             )
+            await self.show_screen(turn, reply)
         finally:
             self.tasks.close_scope(turn.scope)
             await self.tasks.release(trace)

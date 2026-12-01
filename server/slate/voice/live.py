@@ -64,8 +64,15 @@ OK_WAITING = (
 YES = re.compile(r"\b(yes|yeah|yep|sure|okay|ok|go ahead|do it|allow|fine)\b", re.I)
 NO = re.compile(r"\b(no|nope|don't|do not|stop|cancel|deny|decline)\b", re.I)
 ENDED = {"close_requested", "remote_hangup"}
+MOVED = "Where and when changed during this call. From now on:"
 Progress = Callable[[dict], Awaitable[None]]
 Delegate = Callable[[str, Progress], Awaitable[tuple[str, dict]]]
+
+
+def placed(situation: str) -> str:
+    if not situation:
+        return INSTRUCTIONS
+    return INSTRUCTIONS.rstrip() + "\n\nWhere and when:\n" + situation
 
 
 @dataclass
@@ -224,11 +231,7 @@ class LiveCall:
         situation: str = "",
     ) -> None:
         self.id = uuid4().hex
-        self.instructions = (
-            INSTRUCTIONS.rstrip() + "\n\nWhere and when:\n" + situation
-            if situation
-            else INSTRUCTIONS
-        )
+        self.instructions = placed(situation)
         self.delegate = delegate
         self.approve = approve
         self.speak = speak
@@ -398,6 +401,13 @@ class LiveCall:
             event.attempt,
             event.max_attempts,
         )
+
+    def resituate(self, situation: str) -> None:
+        self.instructions = placed(situation)
+        if self.connection is None:
+            return
+        logger.info("Call %s now has a new home in its instructions", self.id)
+        self.think(MOVED + "\n" + situation, None)
 
     def spawn(self, work: Awaitable[None]) -> None:
         task = asyncio.ensure_future(work)

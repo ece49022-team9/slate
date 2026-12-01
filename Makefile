@@ -57,7 +57,7 @@ setup-link:
 	$(MODAL) uv run python -m slate.cloud setup-link
 
 home:
-	@test -n "$(PLACE)" || (printf 'Pass PLACE="West Lafayette, Indiana" and optionally DEVICE=<id or name>\n' >&2; exit 1)
+	@test -n "$(PLACE)" || (printf 'Pass PLACE="West Lafayette, Indiana"; it sets the operator Slate, or pass DEVICE=<id or name> for one linked Slate or DEVICE=all for every one\n' >&2; exit 1)
 	$(MODAL) uv run python -m slate.cloud home --place "$(PLACE)" $(if $(DEVICE),--device "$(DEVICE)")
 
 cloud-logs:
@@ -101,7 +101,7 @@ board:
 	uv run python -m slate.board
 
 firmware: board
-	$(PIO) run -d firmware -e $(FIRMWARE_ENV)
+	uv run python -m slate.pio -- $(PIO) run -d firmware -e $(FIRMWARE_ENV)
 
 flash: firmware
 	$(NEED_PORT)

@@ -9,7 +9,7 @@ static const char* EVENT_NAMES[] = {
     "REPLY_AUDIO", "REPLY_DONE",     "APPROVAL_OPENED", "APPROVAL_CLOSED", "CANCELLED",
     "FAILED",     "LINK_DOWN",       "LINK_UP",       "LIVE_STARTED",  "LIVE_ENDED",
     "HINT_DONE",  "HINT_PENDING",    "EXPECTS_REPLY", "REMOTE_MUTE",   "DOWN",
-    "ANNOUNCEMENT"};
+    "ANNOUNCEMENT", "ANSWER_EXPECTED"};
 
 float turn_level_db(const int16_t* samples, size_t count) {
   if (!samples || !count) return -120.0f;
@@ -41,6 +41,8 @@ TurnMachine::TurnMachine(TurnSettings settings)
       announcement_(false),
       held_(false),
       ready_(false),
+      answer_expected_(false),
+      answer_window_(false),
       has_user_level_(false),
       now_ms_(0),
       quiet_until_ms_(0),
@@ -73,6 +75,10 @@ bool TurnMachine::wake_armed() const {
     default:
       return false;
   }
+}
+
+bool TurnMachine::hearing_locally() const {
+  return state_ == TurnState::FOLLOW_UP || (state_ == TurnState::APPROVAL && answer_window_);
 }
 
 bool TurnMachine::uploading() const {
@@ -144,6 +150,8 @@ TurnOutput TurnMachine::go(TurnState to, uint16_t actions, uint32_t now_ms) {
   burst_ms_ = 0;
   held_ = false;
   ready_ = false;
+  answer_window_ = false;
+  if (to != TurnState::SPEAKING) answer_expected_ = false;
   switch (to) {
     case TurnState::FOLLOW_UP:
       deadline_ = now_ms + settings_.guard_ms +
@@ -188,12 +196,12 @@ TurnOutput TurnMachine::open_turn(TurnOrigin origin, uint16_t actions, uint32_t 
   if (!online_) return go(TurnState::ERROR, actions | ACT_OFFLINE, now_ms);
   origin_ = origin;
   hint_ = EndHint::NONE;
-  heard_ = origin == TurnOrigin::FOLLOW_UP;
+  heard_ = origin == TurnOrigin::FOLLOW_UP || origin == TurnOrigin::APPROVAL;
   speech_run_ms_ = heard_ ? settings_.speech_ms : 0;
   quiet_ms_ = 0;
   expects_reply_ = false;
   announcement_ = false;
-  approval_ = false;
+  if (origin != TurnOrigin::APPROVAL) approval_ = false;
   return go(TurnState::LISTENING, actions | ACT_OPEN_TURN, now_ms);
 }
 
@@ -317,7 +325,17 @@ TurnOutput TurnMachine::event(TurnEvent event, uint32_t now_ms) {
     case TurnEvent::REPLY_DONE:
       if (state_ != TurnState::SPEAKING && state_ != TurnState::THINKING) return stay();
       quiet_until_ms_ = now_ms + settings_.guard_ms + SPEAKER_DRAIN_MS;
-      if (approval_ && !muted_) return go(TurnState::APPROVAL, ACT_NONE, now_ms);
+      if (approval_ && !muted_) {
+        bool answer = answer_expected_ && online_ &&
+                      (!has_user_level_ || user_level_ - floor_ >= settings_.follow_snr_db);
+        TurnOutput out = go(TurnState::APPROVAL, ACT_NONE, now_ms);
+        if (answer) {
+          answer_window_ = true;
+          deadline_ = now_ms + settings_.guard_ms + settings_.answer_ms;
+          has_deadline_ = true;
+        }
+        return out;
+      }
       if (!announcement_ && !muted_ && online_ && origin_ != TurnOrigin::NONE &&
           has_user_level_ && user_level_ - floor_ >= settings_.follow_snr_db) {
         return go(TurnState::FOLLOW_UP, ACT_NONE, now_ms);
@@ -394,6 +412,12 @@ TurnOutput TurnMachine::event(TurnEvent event, uint32_t now_ms) {
       expects_reply_ = true;
       return stay();
 
+    case TurnEvent::ANSWER_EXPECTED:
+      if (approval_ && (state_ == TurnState::SPEAKING || state_ == TurnState::THINKING)) {
+        answer_expected_ = true;
+      }
+      return stay();
+
     case TurnEvent::REMOTE_MUTE:
       if (muted_) return stay();
       muted_ = true;
@@ -451,12 +475,15 @@ TurnOutput TurnMachine::audio(float level_db, uint32_t now_ms) {
     if (quiet_ms_ >= settings_.live_quiet_ms) return rest(ACT_HANG_UP, now_ms);
     return stay();
   }
-  if (state_ == TurnState::FOLLOW_UP) {
+  if (state_ == TurnState::FOLLOW_UP || (state_ == TurnState::APPROVAL && answer_window_)) {
     if (int32_t(now_ms - entered_ms_) < int32_t(settings_.guard_ms)) return stay();
+    if (held_) return stay();
     if (level_db >= onset_threshold()) {
       onset_run_ms_ += settings_.frame_ms;
       if (onset_run_ms_ >= settings_.onset_ms) {
-        return open_turn(TurnOrigin::FOLLOW_UP, ACT_SEND_PREROLL, now_ms);
+        TurnOrigin origin =
+            state_ == TurnState::APPROVAL ? TurnOrigin::APPROVAL : TurnOrigin::FOLLOW_UP;
+        return open_turn(origin, ACT_SEND_PREROLL, now_ms);
       }
     } else {
       onset_run_ms_ = onset_run_ms_ > settings_.frame_ms ? onset_run_ms_ - settings_.frame_ms : 0;
@@ -495,6 +522,10 @@ TurnOutput TurnMachine::tick(uint32_t now_ms) {
       if (due(now_ms)) return rest(ACT_HANG_UP, now_ms);
       return stay();
     case TurnState::APPROVAL:
+      if (answer_window_ && due(now_ms)) {
+        answer_window_ = false;
+        has_deadline_ = false;
+      }
       if (held_ && !ready_ &&
           int32_t(now_ms - held_since_ms_) >= int32_t(settings_.approve_hold_ms)) {
         ready_ = true;

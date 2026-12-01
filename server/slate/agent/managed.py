@@ -8,7 +8,7 @@ from openai import AsyncOpenAI, NotFoundError
 
 from slate.agent.agent import INSTRUCTIONS, Progress
 from slate.agent.runtime import settings
-from slate.home import Place, situation
+from slate.home import Audience, Place, situation
 
 logger = logging.getLogger("slate.agent.managed")
 
@@ -53,6 +53,7 @@ class ManagedAgent:
         *,
         device_context: str | None = None,
         place: Place | None = None,
+        audience: Audience = "turn",
     ) -> str:
         requested = monotonic_ns()
         async with self.lock:
@@ -65,7 +66,7 @@ class ManagedAgent:
             if not message.strip():
                 raise ValueError("Agent input must not be empty")
             if device_context or place is not None:
-                context = situation(place, datetime.now(UTC))
+                context = situation(place, datetime.now(UTC), audience)
                 if device_context:
                     context += "\n\n" + device_context
                 message = context + "\n\nUser request: " + message
