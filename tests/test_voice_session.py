@@ -510,7 +510,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         spoken: list[str] = []
         order: list[str] = []
 
-        async def generate(message, progress, *, device_context):
+        async def generate(message, progress, **_):
             for step in steps:
                 await progress(step)
                 order.append(step["type"])
@@ -587,6 +587,22 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         spoken, _ = await self.preamble_turn(steps, "It opened in 1937.")
         self.assertEqual(spoken, ["Let me look that up.", "It opened in 1937."])
 
+    async def test_says_only_one_preamble_when_the_first_one_streamed_as_text(self):
+        steps = [
+            {"type": "message.delta", "delta": "Let me look that up."},
+            {
+                "type": "message.interim",
+                "text": "Let me look that up.",
+                "already_streamed": True,
+            },
+            {"type": "tool.started", "tool": "web_search"},
+            {"type": "message.interim", "text": "Now reading the article."},
+            {"type": "tool.started", "tool": "web_extract"},
+            {"type": "message.delta", "delta": "It opened in 1937."},
+        ]
+        spoken, _ = await self.preamble_turn(steps, "It opened in 1937.")
+        self.assertEqual(spoken, ["Let me look that up.", "It opened in 1937."])
+
     async def test_drops_commentary_when_the_answer_arrives_before_any_tool(self):
         steps = [
             {"type": "message.interim", "text": "Let me check the weather in Boston."},
@@ -618,7 +634,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
     async def test_shows_the_commentary_on_screen_while_it_is_spoken(self):
         session = self.session()
 
-        async def generate(message, progress, *, device_context):
+        async def generate(message, progress, **_):
             await progress({"type": "message.interim", "text": "Turning the orb blue."})
             await progress({"type": "tool.started", "tool": "execute_device_code"})
             return "The orb is blue."
