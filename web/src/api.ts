@@ -38,6 +38,12 @@ export type Eduroam = {
 
 export type Institution = { id: string; name: string; country: string }
 
+export type Bootstrap = {
+  signed_in: boolean
+  origin?: string
+  devices?: Device[]
+}
+
 export class ApiError extends Error {
   readonly status: number
   constructor(status: number, message: string) {
@@ -93,6 +99,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 
 export const api = {
   owner: () => call<{ signed_in: boolean }>('GET', '/owner'),
+  bootstrap: () => call<Bootstrap>('GET', '/bootstrap'),
   signIn: (invite: string) => call<void>('POST', '/owner/session', { invite }),
   signOut: () => call<void>('DELETE', '/owner/session'),
   service: () => call<{ origin: string }>('GET', '/service'),

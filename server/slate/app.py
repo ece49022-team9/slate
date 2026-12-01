@@ -7,7 +7,6 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from slate.access.devices import Devices
@@ -24,7 +23,8 @@ from slate.voice.session import VoiceSessions
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
-IMMUTABLE_DIRS = {"assets", "fonts", "icons"}
+IMMUTABLE_DIRS = {"assets"}
+STATIC_CACHE_DIRS = {"fonts", "icons"}
 MIME_OVERRIDES = {
     ".woff2": "font/woff2",
     ".webmanifest": "application/manifest+json; charset=utf-8",
@@ -64,18 +64,50 @@ app.include_router(tasks_router, prefix="/api")
 app.include_router(access_router, prefix="/api")
 
 
-def accepted_encoding(scope: dict) -> str:
+def preferred_encoding(scope: dict, available: tuple[str, ...]) -> str | None:
+    raw = ""
     for name, value in scope.get("headers", ()):
         if name.lower() == b"accept-encoding":
-            return value.decode("latin-1").lower()
-    return ""
+            raw = value.decode("latin-1").lower()
+            break
+    if not raw:
+        return None
+    weights: dict[str, float] = {}
+    for item in raw.split(","):
+        parts = [part.strip() for part in item.split(";") if part.strip()]
+        if not parts:
+            continue
+        coding = parts[0]
+        q = 1.0
+        for param in parts[1:]:
+            if param.startswith("q="):
+                try:
+                    q = float(param[2:])
+                except ValueError:
+                    q = 0.0
+        weights[coding] = q
+    wildcard = weights.get("*", 0.0)
+    best_coding = None
+    best_q = 0.0
+    for coding in available:
+        q = weights.get(coding, wildcard)
+        if q > best_q:
+            best_q = q
+            best_coding = coding
+    return best_coding
+
+
+PRELOAD_FONTS = (
+    "/fonts/InterTight-500.woff2",
+    "/fonts/InterTight-400.woff2",
+    "/fonts/FragmentMono-400.woff2",
+)
 
 
 def parse_preload_links(html_path: Path) -> str:
     links = [
-        "</fonts/InterTight-500.woff2>; rel=preload; as=font; type=font/woff2; crossorigin",
-        "</fonts/InterTight-400.woff2>; rel=preload; as=font; type=font/woff2; crossorigin",
-        "</fonts/FragmentMono-400.woff2>; rel=preload; as=font; type=font/woff2; crossorigin",
+        f"<{font}>; rel=preload; as=font; type=font/woff2; crossorigin"
+        for font in PRELOAD_FONTS
     ]
     if html_path.is_file():
         html = html_path.read_text(encoding="utf-8", errors="ignore")
@@ -97,24 +129,27 @@ class WebApp(StaticFiles):
         encoding = None
         serving = path
         if status_code == 200:
-            accepted = accepted_encoding(scope)
-            if "br" in accepted and Path(f"{full_path}.br").is_file():
+            available = tuple(
+                coding
+                for coding, suffix in (("br", ".br"), ("gzip", ".gz"))
+                if Path(f"{full_path}{suffix}").is_file()
+            )
+            chosen = preferred_encoding(scope, available) if available else None
+            if chosen == "br":
                 encoding = "br"
                 serving = Path(f"{full_path}.br")
-            elif "gzip" in accepted and Path(f"{full_path}.gz").is_file():
+            elif chosen == "gzip":
                 encoding = "gzip"
                 serving = Path(f"{full_path}.gz")
         media_type = (
             MIME_OVERRIDES.get(path.suffix) or mimetypes.guess_type(str(path))[0]
         )
         if encoding is not None:
-            response = FileResponse(
-                serving,
-                status_code=status_code,
-                stat_result=serving.stat(),
-                method=scope["method"],
-                media_type=media_type,
+            response = super().file_response(
+                str(serving), serving.stat(), scope, status_code
             )
+            if media_type:
+                response.headers["Content-Type"] = media_type
             response.headers["Content-Encoding"] = encoding
             response.headers["Vary"] = "Accept-Encoding"
         else:
@@ -125,6 +160,10 @@ class WebApp(StaticFiles):
                 response.headers["Vary"] = "Accept-Encoding"
         if path.parent.name in IMMUTABLE_DIRS:
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        elif path.parent.name in STATIC_CACHE_DIRS:
+            response.headers["Cache-Control"] = (
+                "public, max-age=86400, stale-while-revalidate=604800"
+            )
         elif path.name == "sw.js":
             response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
             response.headers["Service-Worker-Allowed"] = "/"

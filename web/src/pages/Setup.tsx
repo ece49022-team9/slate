@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError, NetworkError, api, type Claim, type Device } from '../api.ts'
+import { readCachedOrigin, writeCachedOrigin } from '../pwa.ts'
 import { SlateLink, SetupError, type JoinStep } from '../setup/link.ts'
 import type { Hello } from '../setup/protocol.ts'
 import { openBluetooth, openBridge, openSerial, support, type Support, type Transport } from '../setup/transports.ts'
@@ -262,7 +263,11 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
     setHello(info)
     if (!wifiOnly) {
       setPhase({ name: 'linking' })
-      const { origin } = await api.service()
+      let origin = readCachedOrigin()
+      if (!origin) {
+        origin = (await api.service()).origin
+        writeCachedOrigin(origin)
+      }
       const linked = await current.link(origin)
       try {
         setDevice(await api.register(linked.verifier, linked.hardwareId, info.name))

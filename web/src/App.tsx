@@ -1,8 +1,17 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
-import { api, NetworkError } from './api.ts'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { ApiError, api, NetworkError, type Bootstrap, type Device } from './api.ts'
 import { Home } from './pages/Home.tsx'
 import { SignIn } from './pages/SignIn.tsx'
-import { pwa, readCachedSignedIn, writeCachedSignedIn, type PwaState } from './pwa.ts'
+import {
+  pwa,
+  readCachedAuthState,
+  readCachedSignedIn,
+  takeEarlyBootstrap,
+  writeCachedDevices,
+  writeCachedOrigin,
+  writeCachedSignedIn,
+  type PwaState,
+} from './pwa.ts'
 import { StatusBanners } from './ui/PwaBar.tsx'
 
 const loadSetup = () => import('./pages/Setup.tsx')
@@ -36,11 +45,24 @@ const titles: Record<Route['page'], string> = {
   wifi: 'Change Wi-Fi',
 }
 
+function applyBootstrap(boot: Bootstrap): void {
+  writeCachedSignedIn(boot.signed_in)
+  if (boot.signed_in) {
+    if (boot.origin) writeCachedOrigin(boot.origin)
+    if (Array.isArray(boot.devices)) writeCachedDevices(boot.devices)
+  }
+}
+
 export default function App() {
-  const [signedIn, setSignedIn] = useState<boolean>()
+  const [signedIn, setSignedIn] = useState<boolean | undefined>(() =>
+    location.hash.includes('invite=') ? undefined : readCachedAuthState(),
+  )
+  const [bootDevices, setBootDevices] = useState<Device[] | undefined>(undefined)
+  const [bootReady, setBootReady] = useState(false)
   const [error, setError] = useState('')
   const [where, setWhere] = useState(() => route(location.hash))
   const [pwaState, setPwaState] = useState<PwaState>(pwa.state)
+  const sessionGen = useRef(0)
 
   useEffect(() => {
     pwa.start()
@@ -53,8 +75,11 @@ export default function App() {
 
   useEffect(() => {
     const signedOut = () => {
+      sessionGen.current += 1
       writeCachedSignedIn(false)
       setSignedIn(false)
+      setBootDevices(undefined)
+      setBootReady(true)
     }
     window.addEventListener('slate-signed-out', signedOut)
     return () => window.removeEventListener('slate-signed-out', signedOut)
@@ -67,17 +92,22 @@ export default function App() {
   }, [])
 
   const checkSession = useCallback(async () => {
+    const gen = ++sessionGen.current
     const invite = new URLSearchParams(location.hash.replace(/^#/, '')).get('invite')
     if (invite) {
+      takeEarlyBootstrap()
       try {
         await api.signIn(invite)
+        if (gen !== sessionGen.current) return
         history.replaceState(null, '', `${location.pathname}${location.search}#/`)
         setWhere({ page: 'home' })
         setError('')
       } catch (failure) {
+        if (gen !== sessionGen.current) return
         if (failure instanceof NetworkError) {
           setError('No internet connection. Your setup link is still ready; tap Retry once back online.')
           setSignedIn(readCachedSignedIn())
+          setBootReady(true)
           return
         }
         history.replaceState(null, '', `${location.pathname}${location.search}#/`)
@@ -86,12 +116,34 @@ export default function App() {
       }
     }
     try {
-      const owner = (await api.owner()).signed_in
-      writeCachedSignedIn(owner)
-      setSignedIn(owner)
-      if (owner && !invite) setError('')
-      if (owner && hasStoredDemo()) void loadDemo().then(({ demoSlate }) => demoSlate.goOnline())
+      const early = !invite ? takeEarlyBootstrap() : null
+      let boot: Bootstrap
+      if (early) {
+        const result = await early
+        if (gen !== sessionGen.current) return
+        if (!result.ok) {
+          if ('network' in result) {
+            pwa.setReachable(false)
+            throw new NetworkError(result.message)
+          }
+          pwa.setReachable(true)
+          throw new ApiError(result.status, result.message)
+        }
+        pwa.setReachable(true)
+        boot = result.data
+      } else {
+        boot = await api.bootstrap()
+        if (gen !== sessionGen.current) return
+      }
+      applyBootstrap(boot)
+      if (boot.devices) setBootDevices(boot.devices)
+      setSignedIn(boot.signed_in)
+      setBootReady(true)
+      if (boot.signed_in && !invite) setError('')
+      if (boot.signed_in && hasStoredDemo()) void loadDemo().then(({ demoSlate }) => demoSlate.goOnline())
     } catch (failure) {
+      if (gen !== sessionGen.current) return
+      setBootReady(true)
       if (failure instanceof NetworkError && readCachedSignedIn()) {
         setSignedIn(true)
         return
@@ -139,7 +191,7 @@ export default function App() {
       <div className="column">
         <StatusBanners state={pwaState} onRetry={() => void checkSession()} />
         {signedIn === false && <SignIn error={error} offline={offline} onSignedIn={() => void checkSession()} />}
-        {signedIn && where.page === 'home' && <Home offline={offline} pwaState={pwaState} />}
+        {signedIn && where.page === 'home' && <Home offline={offline} pwaState={pwaState} initialDevices={bootDevices} bootReady={bootReady} />}
         <Suspense fallback={null}>
           {signedIn && where.page === 'setup' && <Setup key="setup" offline={offline} />}
           {signedIn && where.page === 'wifi' && <Setup key={`wifi-${where.id}`} deviceId={where.id} offline={offline} />}

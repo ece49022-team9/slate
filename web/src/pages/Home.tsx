@@ -5,18 +5,20 @@ import { Label } from '../ui/Label.tsx'
 import { InstallPrompt } from '../ui/PwaBar.tsx'
 import { seen } from '../seen.ts'
 
-export function Home({ offline, pwaState }: { offline: boolean; pwaState: PwaState }) {
-  const [cached] = useState(() => readCachedDevices())
-  const [devices, setDevices] = useState<Device[] | undefined>(cached?.devices)
+export function Home({ offline, pwaState, initialDevices, bootReady = true }: { offline: boolean; pwaState: PwaState; initialDevices?: Device[]; bootReady?: boolean }) {
+  const [liveDevices, setLiveDevices] = useState<Device[] | undefined>(undefined)
+  const [cached] = useState(() => readCachedDevices()?.devices)
   const [error, setError] = useState('')
+  const devices = liveDevices ?? initialDevices ?? cached
 
   useEffect(() => {
+    if (!bootReady) return
     let live = true
     const load = () => api.devices()
       .then(found => {
         if (!live) return
         writeCachedDevices(found)
-        setDevices(found)
+        setLiveDevices(found)
         setError('')
       })
       .catch(failure => {
@@ -24,10 +26,10 @@ export function Home({ offline, pwaState }: { offline: boolean; pwaState: PwaSta
         if (failure instanceof NetworkError) return
         setError(String(failure.message ?? failure))
       })
-    load()
+    if (!initialDevices) load()
     const timer = setInterval(load, 5000)
     return () => { live = false; clearInterval(timer) }
-  }, [offline])
+  }, [offline, initialDevices, bootReady])
 
   if (!devices) {
     if (error) return <p className="error" role="alert">{error}</p>

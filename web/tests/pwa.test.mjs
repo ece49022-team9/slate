@@ -17,28 +17,39 @@ test('extractInvite handles full URLs, query params, hash fragments, and raw cod
   assert.equal(extractInvite('   '), '')
 })
 
-test('generated service worker purges stale caches, skips /api, and falls back offline on navigate', async () => {
-  const source = renderServiceWorker('v2hash123456', ['/', '/index.html', '/assets/app-v2.js'])
+test('generated service worker purges stale caches, skips /api, serves shell cache-first, and precaches clean shell', async () => {
+  const source = renderServiceWorker('v2hash123456', ['/index.html', '/assets/app-v2.js', '/fonts/InterTight-500.woff2'])
   const listeners = new Map()
   const stores = new Map([
     ['slate-shell-old000000000', new Map()],
   ])
   let skipped = false
   let claimed = false
-  let networkOnline = true
+  let networkCalls = 0
+  let shellRequest = null
+  const precachedRequests = []
 
   const makeCache = map => ({
-    async addAll(urls) {
-      for (const u of urls) map.set(u, { ok: true, status: 200, type: 'basic', url: u, clone() { return this } })
-    },
     async put(req, res) {
       const key = typeof req === 'string' ? req : new URL(req.url).pathname
       map.set(key, res)
     },
+    async match(req) {
+      const key = typeof req === 'string' ? req : new URL(req.url).pathname
+      return map.get(key)
+    },
   })
+
+  class FakeRequest {
+    constructor(url, init = {}) {
+      this.url = url
+      this.cache = init.cache
+    }
+  }
 
   const context = {
     URL,
+    Request: FakeRequest,
     self: {
       location: { origin: 'https://slate.test' },
       addEventListener(name, fn) { listeners.set(name, fn) },
@@ -60,9 +71,11 @@ test('generated service worker purges stale caches, skips /api, and falls back o
         return undefined
       },
     },
-    async fetch(req) {
-      if (!networkOnline) throw new Error('offline')
+    async fetch(req, init) {
+      networkCalls += 1
       const url = typeof req === 'string' ? req : req.url
+      if (url === '/index.html') shellRequest = init
+      else precachedRequests.push({ url, cache: typeof req === 'string' ? undefined : req.cache })
       return { ok: true, status: 200, type: 'basic', url, fromNetwork: true, clone() { return this } }
     },
   }
@@ -72,6 +85,9 @@ test('generated service worker purges stale caches, skips /api, and falls back o
   listeners.get('install')({ waitUntil(p) { pending = p } })
   await pending
   assert.equal(stores.has('slate-shell-v2hash123456'), true)
+  assert.equal(shellRequest?.credentials, 'omit')
+  const fontReq = precachedRequests.find(r => r.url === '/fonts/InterTight-500.woff2')
+  assert.equal(fontReq?.cache, 'no-cache')
 
   listeners.get('activate')({ waitUntil(p) { pending = p } })
   await pending
@@ -88,22 +104,15 @@ test('generated service worker purges stale caches, skips /api, and falls back o
   })
   assert.equal(responded, null)
 
+  const callsBeforeNav = networkCalls
   responded = null
   listeners.get('fetch')({
     request: { method: 'GET', url: 'https://slate.test/', mode: 'navigate' },
     respondWith(p) { responded = p },
   })
-  const freshHtml = await responded
-  assert.equal(freshHtml.fromNetwork, true)
-
-  networkOnline = false
-  responded = null
-  listeners.get('fetch')({
-    request: { method: 'GET', url: 'https://slate.test/', mode: 'navigate' },
-    respondWith(p) { responded = p },
-  })
-  const offlineHtml = await responded
-  assert.equal(offlineHtml.ok, true)
+  const cachedHtml = await responded
+  assert.equal(cachedHtml.ok, true)
+  assert.equal(networkCalls, callsBeforeNav)
 
   responded = null
   listeners.get('fetch')({
@@ -112,6 +121,7 @@ test('generated service worker purges stale caches, skips /api, and falls back o
   })
   const cachedAsset = await responded
   assert.equal(cachedAsset.ok, true)
+  assert.equal(networkCalls, callsBeforeNav)
 })
 
 test('built PWA artifacts include valid manifest, icons, viewport-fit, and precached assets', () => {

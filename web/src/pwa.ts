@@ -1,4 +1,4 @@
-import type { Device } from './api.ts'
+import type { Bootstrap, Device } from './api.ts'
 
 export interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>
@@ -17,6 +17,7 @@ export type PwaState = {
 
 const SIGNED_IN_KEY = 'slate.owner.signedIn'
 const DEVICES_KEY = 'slate.cache.devices'
+const ORIGIN_KEY = 'slate.cache.origin'
 const INSTALL_DISMISSED_KEY = 'slate.pwa.installDismissed'
 
 export function isStandalone(): boolean {
@@ -30,24 +31,60 @@ export function isIosDevice(): boolean {
   return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 }
 
-export function readCachedSignedIn(): boolean {
+export function readCachedAuthState(): boolean | undefined {
   try {
-    return localStorage.getItem(SIGNED_IN_KEY) === '1'
+    const raw = localStorage.getItem(SIGNED_IN_KEY)
+    if (raw === '1') return true
+    if (raw === '0') return false
+    return undefined
   } catch {
-    return false
+    return undefined
   }
+}
+
+export function readCachedSignedIn(): boolean {
+  return readCachedAuthState() === true
 }
 
 export function writeCachedSignedIn(signedIn: boolean): void {
   try {
-    if (signedIn) localStorage.setItem(SIGNED_IN_KEY, '1')
-    else {
-      localStorage.removeItem(SIGNED_IN_KEY)
+    localStorage.setItem(SIGNED_IN_KEY, signedIn ? '1' : '0')
+    if (!signedIn) {
       localStorage.removeItem(DEVICES_KEY)
+      localStorage.removeItem(ORIGIN_KEY)
     }
   } catch {
     return
   }
+}
+
+export function readCachedOrigin(): string {
+  try {
+    return localStorage.getItem(ORIGIN_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+export function writeCachedOrigin(origin: string): void {
+  try {
+    if (origin) localStorage.setItem(ORIGIN_KEY, origin)
+  } catch {
+    return
+  }
+}
+
+export type EarlyBootstrap =
+  | { ok: true; data: Bootstrap }
+  | { ok: false; network: true; message: string }
+  | { ok: false; status: number; message: string }
+
+export function takeEarlyBootstrap(): Promise<EarlyBootstrap> | null {
+  if (typeof window === 'undefined') return null
+  const win = window as Window & { __sb?: Promise<EarlyBootstrap> }
+  const pending = win.__sb ?? null
+  delete win.__sb
+  return pending
 }
 
 export function readCachedDevices(): { devices: Device[]; savedAt: number } | null {
@@ -152,7 +189,7 @@ class PwaController {
   }
 
   applyUpdate(): void {
-    if (!this.waitingWorker) {
+    if (!this.waitingWorker || this.waitingWorker.state !== 'installed') {
       location.reload()
       return
     }
@@ -198,38 +235,56 @@ class PwaController {
     })
 
     if ('serviceWorker' in navigator && !import.meta.env.DEV) {
-      void this.registerServiceWorker()
+      const registerLater = () => { void this.registerServiceWorker() }
+      if (document.readyState === 'complete') setTimeout(registerLater, 0)
+      else window.addEventListener('load', () => setTimeout(registerLater, 0), { once: true })
     }
   }
 
   private async registerServiceWorker(): Promise<void> {
     try {
+      let hadController = Boolean(navigator.serviceWorker.controller)
+      const watched = new WeakSet<ServiceWorker>()
       const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
       const watch = (worker: ServiceWorker | null) => {
-        if (!worker) return
+        if (!worker || watched.has(worker)) return
+        watched.add(worker)
         if (worker.state === 'installed' && navigator.serviceWorker.controller) {
           this.waitingWorker = worker
           this.update({ updateReady: true })
-          return
         }
         worker.addEventListener('statechange', () => {
           if (worker.state === 'installed' && navigator.serviceWorker.controller) {
             this.waitingWorker = worker
             this.update({ updateReady: true })
+          } else if (this.waitingWorker === worker && worker.state !== 'installed') {
+            this.waitingWorker = null
           }
         })
       }
-      watch(registration.waiting)
+      const inspect = () => {
+        watch(registration.waiting)
+        watch(registration.installing)
+      }
+      inspect()
       registration.addEventListener('updatefound', () => watch(registration.installing))
       navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadController) {
+          hadController = true
+          return
+        }
         if (this.reloading) return
         this.reloading = true
         location.reload()
       })
+      const checkUpdate = () => {
+        void registration.update().then(inspect).catch(() => {})
+      }
+      if (hadController) checkUpdate()
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') void registration.update().catch(() => {})
+        if (document.visibilityState === 'visible') checkUpdate()
       })
-      setInterval(() => { void registration.update().catch(() => {}) }, 60 * 60 * 1000)
+      setInterval(checkUpdate, 60 * 60 * 1000)
     } catch (error) {
       console.warn('slate.pwa: service worker registration failed', error)
     }

@@ -124,6 +124,26 @@ async def whoami(request: Request, registry: Registry) -> dict:
     return {"signed_in": await registry.owner(request.cookies.get(OWNER_COOKIE))}
 
 
+async def build_bootstrap(request: Request, registry: Devices) -> dict:
+    signed_in = await registry.owner(request.cookies.get(OWNER_COOKIE))
+    if not signed_in:
+        return {"signed_in": False}
+    found = await registry.list()
+    for device in found:
+        device["online"] = session_of(request, device["id"]) is not None
+    return {
+        "signed_in": True,
+        "origin": service_url(request),
+        "devices": found,
+    }
+
+
+@router.get("/bootstrap")
+async def bootstrap(request: Request, response: Response, registry: Registry) -> dict:
+    response.headers["Cache-Control"] = "private, no-store"
+    return await build_bootstrap(request, registry)
+
+
 @router.delete("/owner/session", status_code=204, response_class=Response)
 async def sign_out(request: Request, registry: Registry) -> Response:
     session = request.cookies.get(OWNER_COOKIE)

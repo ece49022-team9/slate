@@ -65,15 +65,37 @@ function precompress(): Plugin {
   }
 }
 
+const PRECACHE_SKIP = new Set([
+  '/fonts/InterTight-600.woff2',
+  '/icons/apple-touch-icon.png',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/icon-maskable-512.png',
+])
+
 export function renderServiceWorker(version: string, urls: string[]): string {
   const cacheName = `slate-shell-${version}`
-  const list = JSON.stringify(urls)
+  const assets = urls.filter(url => url !== '/' && url !== '/index.html')
+  const list = JSON.stringify(assets)
   return `const CACHE_NAME = ${JSON.stringify(cacheName)};
+const SHELL_URL = '/index.html';
 const PRECACHE = ${list};
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(PRECACHE))
+    caches.open(CACHE_NAME).then(async cache => {
+      const shell = await fetch(SHELL_URL, { credentials: 'omit', cache: 'no-cache' });
+      if (!shell.ok) throw new Error('Shell precache failed: ' + shell.status);
+      await cache.put(SHELL_URL, shell);
+      await Promise.all(
+        PRECACHE.map(async url => {
+          const req = url.startsWith('/assets/') ? url : new Request(url, { cache: 'no-cache' });
+          const res = await fetch(req);
+          if (!res.ok) throw new Error('Precache failed: ' + url + ' ' + res.status);
+          await cache.put(url, res);
+        })
+      );
+    })
   );
 });
 
@@ -99,30 +121,25 @@ self.addEventListener('fetch', event => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request, { cache: 'no-cache' })
-        .then(response => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put('/index.html', copy));
-          }
-          return response;
-        })
-        .catch(() => caches.match('/index.html').then(hit => hit || caches.match('/')))
+      caches.open(CACHE_NAME).then(cache =>
+        cache.match(SHELL_URL).then(hit => hit || fetch(request))
+      )
     );
     return;
   }
 
   event.respondWith(
-    caches.match(request).then(cached => {
-      if (cached) return cached;
-      return fetch(request).then(response => {
-        if (response.ok && response.type === 'basic') {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
-        }
-        return response;
-      });
-    })
+    caches.open(CACHE_NAME).then(cache =>
+      cache.match(request).then(cached => {
+        if (cached) return cached;
+        return fetch(request).then(response => {
+          if (response.ok && response.type === 'basic') {
+            cache.put(request, response.clone());
+          }
+          return response;
+        });
+      })
+    )
   );
 });
 `
@@ -136,7 +153,7 @@ function slatePwa(): Plugin {
     enforce: 'post',
     generateBundle(_, bundle) {
       const hash = createHash('sha256')
-      const urls = new Set<string>(['/', '/index.html'])
+      const urls = new Set<string>(['/index.html'])
       for (const fileName of Object.keys(bundle).sort()) {
         if (fileName === 'sw.js') continue
         const item = bundle[fileName]
@@ -149,7 +166,7 @@ function slatePwa(): Plugin {
         if (pub.endsWith('.txt') || pub === '/sw.js') continue
         hash.update(pub)
         hash.update(readFileSync(join(publicDir, pub.slice(1))))
-        urls.add(pub)
+        if (!PRECACHE_SKIP.has(pub)) urls.add(pub)
       }
       const version = hash.digest('hex').slice(0, 12)
       this.emitFile({
