@@ -244,7 +244,7 @@ test('any sequence keeps one live socket at most, opens only when wanted, and de
         else if (kind === 'online') { w.state.online = true; w.fire('window:online') }
         else if (kind === 'event' && socket?.opened) {
           send(socket, { type: 'devices', sequence: value })
-          if (leaves.length) expected.push(value)
+          for (let listener = 0; listener < leaves.length; listener++) expected.push(value)
         } else if (kind === 'wait') w.advance(value)
         const now = w.current()
         if (now) {
@@ -259,6 +259,6 @@ test('any sequence keeps one live socket at most, opens only when wanted, and de
       assert.deepEqual(seen, expected)
       assert.ok(opened <= w.sockets.length)
     }),
-    { numRuns: 400 },
+    { numRuns: 2000 },
   )
 })
