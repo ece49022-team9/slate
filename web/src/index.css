@@ -123,3 +123,5 @@ ol.howto li { margin-bottom: 0.5rem; line-height: 22px; }
   .dot.working, .steps li[data-state='now'] .dot { animation: none; }
 }
 p + .tiles, h1 + .tiles { margin-top: 2rem; }
+.tile.danger { color: var(--accent); }
+form + .tiles { margin-top: 2rem; }

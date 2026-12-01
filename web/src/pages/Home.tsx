@@ -29,7 +29,7 @@ export function Home() {
   }
   return (
     <>
-      <Label tone={online ? 'good' : 'off'}>{online ? 'Online' : 'Offline'}</Label>
+      <Label tone={online ? 'good' : 'off'}>{devices.length} {devices.length === 1 ? 'Slate' : 'Slates'} <span className="dim">{devices.filter(device => device.online).length} online</span></Label>
       <h1>Your Slates</h1>
       <ul className="tiles">
         {devices.map(device => (

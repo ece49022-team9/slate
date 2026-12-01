@@ -246,7 +246,7 @@ export function Setup({ deviceId }: { deviceId?: string }) {
           <p className="quiet">Link it again only if you meant to, such as after a reset. The old link stops working.</p>
           <div className="actions">
             <button className="pill solid" onClick={() => void relink(phase.verifier, phase.hardwareId)}>Link it again</button>
-            <button className="text" onClick={() => { void link.current?.close(); location.hash = '#/' }}>Cancel</button>
+            <button className="pill" onClick={() => { void link.current?.close(); location.hash = '#/' }}>Cancel</button>
           </div>
         </>
       )}
