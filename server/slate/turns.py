@@ -147,6 +147,10 @@ class Machine:
     def wake_armed(self) -> bool:
         return not self.muted and self.state in WAKE_ARMED
 
+    def seed_floor(self, floor_db: float) -> None:
+        if np.isfinite(floor_db):
+            self.floor = F(floor_db)
+
     def window_ends_ms(self) -> int:
         return self.deadline
 
