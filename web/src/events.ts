@@ -7,13 +7,7 @@ export type SlateEvent =
 
 type Listener = (event: SlateEvent) => void
 
-export type EventSocket = {
-  onopen: (() => void) | null
-  onmessage: ((message: { data: unknown }) => void) | null
-  onclose: (() => void) | null
-  onerror: (() => void) | null
-  close(code?: number): void
-}
+export type EventSocket = Pick<WebSocket, 'onopen' | 'onmessage' | 'onclose' | 'onerror' | 'close'>
 
 export type EventEnvironment = {
   connect(url: string): EventSocket | null
