@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from slate.access.devices import DeviceError
 from slate.access.routes import Owner, save_home
 from slate.home import QUERY_LIMIT, PlaceError
-from slate.tasks.ledger import LedgerError, MootError
+from slate.tasks.ledger import Ledger, LedgerError, MootError
 from slate.tasks.records import REQUEST_LIMIT, SUMMARY_LIMIT, TITLE_LIMIT, Approval
 from slate.tasks.service import Tasks
 from slate.voice.routes import require_current
@@ -58,11 +58,22 @@ class ApprovalChoice(Body):
     choice: Literal["once", "deny"]
 
 
-def waiting(approval: Approval) -> dict:
-    return approval.model_dump(
-        mode="json",
-        include={"request_id", "run_id", "command", "created_at", "task_id", "turn_id"},
-    )
+async def waiting(ledger: Ledger, approval: Approval) -> dict:
+    task = await ledger.task(approval.task_id) if approval.task_id else None
+    return {
+        **approval.model_dump(
+            mode="json",
+            include={
+                "request_id",
+                "run_id",
+                "command",
+                "created_at",
+                "task_id",
+                "turn_id",
+            },
+        ),
+        "title": task.title if task else None,
+    }
 
 
 def tasks(request: Request) -> Tasks:
@@ -197,7 +208,9 @@ async def decide(
 async def owner_approvals(service: Service) -> dict:
     found = await service.ledger.pending_approvals()
     found.sort(key=lambda approval: (approval.created_at, approval.request_id))
-    return {"approvals": [waiting(approval) for approval in found]}
+    return {
+        "approvals": [await waiting(service.ledger, approval) for approval in found]
+    }
 
 
 @router.post("/owner/approvals/{request_id}", dependencies=[Owner])

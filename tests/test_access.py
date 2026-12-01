@@ -7,6 +7,7 @@ import tempfile
 import time
 import unittest
 from contextlib import contextmanager
+from functools import partial
 from pathlib import Path
 from unittest.mock import patch
 
@@ -463,6 +464,32 @@ class OwnerApprovalTests(unittest.TestCase):
             self.assertEqual(again.status_code, 409)
             self.assertIn("already declined", again.json()["detail"])
             self.assertEqual(agent.approvals, [("run-web", "q2", "deny")])
+
+    def test_a_background_task_approval_carries_the_task_title(self):
+        with service() as client:
+            signed_in(client)
+            tasks = client.app.state.tasks
+            task = client.portal.call(
+                partial(
+                    tasks.ledger.accept,
+                    title="Email Maria the notes",
+                    request="send it",
+                    read_only=False,
+                )
+            )
+            agent = ApprovingAgent()
+            event = {
+                "type": "approval.request",
+                "run_id": agent.run_id,
+                "request_id": "q5",
+                "command": "Send an email to Maria",
+            }
+            client.portal.call(
+                tasks.requested, event, agent, RunTrace(), None, task.id, None
+            )
+            listed = client.get("/api/owner/approvals").json()["approvals"]
+            self.assertEqual(listed[0]["title"], "Email Maria the notes")
+            self.assertEqual(listed[0]["task_id"], task.id)
 
     def test_a_wrong_run_or_unknown_request_is_moot_and_never_acts(self):
         with service() as client:
