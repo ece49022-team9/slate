@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from slate.breadboard import stale_qemu
+from slate.breadboard import PATCH, qemu_build, stale_qemu
 
 
 def git(checkout: Path, *args: str) -> str:
@@ -64,3 +64,25 @@ class StaleQemuTests(unittest.TestCase):
     def test_a_binary_outside_a_git_checkout_is_left_alone(self):
         (self.checkout / ".git").rename(self.checkout / "git")
         self.assertIsNone(stale_qemu(self.binary, self.patch))
+
+    def test_each_patch_gets_its_own_qemu_build_folder(self):
+        other = Path(self.directory.name) / "other.patch"
+        other.write_text(self.patch.read_text() + "\n")
+        self.assertEqual(qemu_build(self.patch), qemu_build(self.patch))
+        self.assertNotEqual(qemu_build(self.patch), qemu_build(other))
+        self.assertEqual(qemu_build(self.patch).name, "qemu-system-xtensa")
+        self.assertTrue(qemu_build(PATCH).parent.parent.name.startswith("qemu-slate-"))
+
+    def test_qemu_sh_and_the_harness_agree_on_the_folder(self):
+        script = (PATCH.parent.parent / "scripts/qemu.sh").read_text()
+        line = next(
+            entry for entry in script.splitlines() if entry.startswith("PATCH_ID=")
+        )
+        command = line.split('"$(', 1)[1].rsplit(')"', 1)[0]
+        digest = subprocess.run(
+            ["bash", "-c", command.replace('"$ROOT/sim/qemu.patch"', str(PATCH))],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+        self.assertEqual(qemu_build(PATCH).parent.parent.name, f"qemu-slate-{digest}")

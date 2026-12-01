@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import math
 import os
 import signal
@@ -20,12 +21,15 @@ from slate.link import BAUD, Link
 from slate.st7789 import Faults, St7789
 from slate.voice.device import CLOUD, cloud, socket_url
 
-QEMU = Path(
-    os.environ.get(
-        "SLATE_QEMU", Path.home() / "esp/qemu-slate/build/qemu-system-xtensa"
-    )
-)
 PATCH = ROOT / "sim/qemu.patch"
+
+
+def qemu_build(patch: Path = PATCH) -> Path:
+    digest = hashlib.sha256(patch.read_bytes()).hexdigest()[:12]
+    return Path.home() / f"esp/qemu-slate-{digest}/build/qemu-system-xtensa"
+
+
+QEMU = Path(os.environ.get("SLATE_QEMU", qemu_build()))
 BUILD = ROOT / "firmware/.pio/build/sim"
 BOOT_APP = (
     Path(os.environ.get("PLATFORMIO_CORE_DIR", Path.home() / ".platformio"))
@@ -52,9 +56,8 @@ def stale_qemu(qemu: Path = QEMU, patch: Path = PATCH) -> str | None:
     if applied.returncode:
         return (
             f"slate.breadboard: {checkout} does not carry the current "
-            "sim/qemu.patch; build a fresh checkout with "
-            'SLATE_QEMU_DIR="$HOME/esp/qemu-slate-<name>" make sim-setup and set '
-            "SLATE_QEMU to its build/qemu-system-xtensa"
+            "sim/qemu.patch; run make sim-setup and unset SLATE_QEMU, which "
+            f"builds and uses {qemu_build(patch)}"
         )
     sources = [
         checkout / line.removeprefix("+++ b/")
