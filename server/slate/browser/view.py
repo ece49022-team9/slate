@@ -52,6 +52,8 @@ class Machine:
 class Wifi(BaseModel):
     ssid: str
     password: str
+    identity: str = ""
+    anonymous_identity: str = ""
 
 
 def span(marks: dict, start: str, end: str) -> int | None:
@@ -409,7 +411,12 @@ def create(viewer: Viewer) -> FastAPI:
     async def wifi(settings: Wifi) -> dict:
         try:
             return board_action(
-                lambda: viewer.board.join_wifi(settings.ssid, settings.password)
+                lambda: viewer.board.join_wifi(
+                    settings.ssid,
+                    settings.password,
+                    settings.identity,
+                    settings.anonymous_identity,
+                )
             )
         except ValueError as error:
             raise HTTPException(400, str(error)) from error
