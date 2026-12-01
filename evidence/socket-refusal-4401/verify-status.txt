@@ -1,0 +1,4 @@
+onboarding exit 0
+sim-check exit 2
+sim-tft-check exit 2
+make check exit 2

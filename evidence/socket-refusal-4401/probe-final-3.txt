@@ -1,0 +1,30 @@
+PASS device: missing token: status=101 code=4403 reason='Missing device token' frames=[] error=None 362 ms
+PASS device: wrong token: status=101 code=4403 reason='Unknown device token' frames=[] error=None 344 ms
+PASS device: oversized token: status=101 code=4403 reason='Unknown device token' frames=[] error=None 401 ms
+PASS device: browser subprotocol with a wrong token: status=101 code=4403 reason='Unknown device token' frames=[] error=None 347 ms
+PASS device: browser from a foreign origin: status=101 code=4403 reason='Missing device token' frames=[] error=None 368 ms
+PASS device: removed device: status=101 code=4401 reason='Device removed' frames=[{'type': 'revoked'}] error=None 449 ms
+PASS device: token replaced by a relink: status=101 code=4401 reason='Device removed' frames=[{'type': 'revoked'}] error=None 472 ms
+PASS device: browser subprotocol for a removed device: status=101 code=4401 reason='Device removed' frames=[{'type': 'revoked'}] error=None 396 ms
+PASS device: hello of the wrong type: status=101 code=4400 reason='Send hello first' frames=[] error=None 422 ms
+PASS device: hello that is not JSON: status=101 code=4400 reason='Send hello first' frames=[] error=None 447 ms
+PASS device: binary frame before hello: status=101 code=4400 reason='Send hello first' frames=[] error=None 434 ms
+PASS device: linked device with a good hello: status=101 code=1000 reason='probe done' frames=[{'type': 'glance', 'tz': 'EST5EDT,M3.2.0,M11.1.0', 'ttl_s': 60}] error=None 3451 ms
+PASS device: browser subprotocol for a linked device: status=101 code=1000 reason='probe done' frames=[{'type': 'glance', 'tz': 'EST5EDT,M3.2.0,M11.1.0', 'ttl_s': 60}] error=None 3432 ms
+PASS device: repeated relink keeps the new token's session: status=101 code=1000 reason=None frames=[{'type': 'glance', 'tz': 'EST5EDT,M3.2.0,M11.1.0', 'ttl_s': 60}, {'type': 'error', 'turn_
+PASS device: device removed while streaming audio: status=101 code=4401 reason='Device removed' frames=[{'type': 'glance', 'tz': 'EST5EDT,M3.2.0,M11.1.0', 'ttl_s': 60}, {'type': 'revoked'}] 
+PASS browser: missing token: status=101 code=4403 reason='Missing device token' frames=[] error=None 340 ms
+PASS browser: wrong token: status=101 code=4403 reason='Unknown device token' frames=[] error=None 361 ms
+PASS browser: oversized token: status=101 code=4403 reason='Unknown device token' frames=[] error=None 344 ms
+PASS browser: browser subprotocol with a wrong token: status=101 code=4403 reason='Unknown device token' frames=[] error=None 408 ms
+PASS browser: browser from a foreign origin: status=101 code=4403 reason='Missing device token' frames=[] error=None 363 ms
+PASS browser: removed device: status=101 code=4401 reason='Device removed' frames=[{'type': 'revoked'}] error=None 410 ms
+PASS browser: token replaced by a relink: status=101 code=4401 reason='Device removed' frames=[{'type': 'revoked'}] error=None 474 ms
+PASS browser: browser subprotocol for a removed device: status=101 code=4401 reason='Device removed' frames=[{'type': 'revoked'}] error=None 414 ms
+PASS browser: hello of the wrong type: status=101 code=4400 reason='Send hello first' frames=[] error=None 441 ms
+PASS browser: hello that is not JSON: status=101 code=4400 reason='Send hello first' frames=[] error=None 429 ms
+PASS browser: binary frame before hello: status=101 code=4400 reason='Send hello first' frames=[] error=None 452 ms
+PASS browser: linked device with a good hello: status=101 code=1000 reason='probe done' frames=[{'type': 'glance', 'tz': 'EST5EDT,M3.2.0,M11.1.0', 'ttl_s': 60}] error=None 3468 ms
+PASS browser: browser subprotocol for a linked device: status=101 code=1000 reason='probe done' frames=[{'type': 'glance', 'tz': 'EST5EDT,M3.2.0,M11.1.0', 'ttl_s': 60}] error=None 3432 ms
+PASS browser: device removed while streaming audio: status=101 code=4401 reason='Device removed' frames=[{'type': 'glance', 'tz': 'EST5EDT,M3.2.0,M11.1.0', 'ttl_s': 60}, {'type': 'revoked'}]
+round trips through the relay: {'count': 200, 'asked': 200, 'seconds': 22.5, 'audio_frames_sent': 1000, 'p50_ms': 100.6, 'p95_ms': 165.5, 'max_ms': 177.6, 'close_code': 1000}

@@ -1,0 +1,1 @@
+round trips through the relay: {'count': 800, 'asked': 800, 'seconds': 106.1, 'audio_frames_sent': 4000, 'p50_ms': 122.9, 'p95_ms': 208.9, 'max_ms': 234.2, 'close_code': 1000}

@@ -1,0 +1,25 @@
+Using CPython 3.12.11
+Creating virtual environment at: .venv
+   Building slate-server @ file:///private/tmp/socket-refusal-4401/base
+      Built slate-server @ file:///private/tmp/socket-refusal-4401/base
+Installed 87 packages in 1.17s
+uv run python -m slate.board
+slate.board: warning: oled: SPI at 16 MHz is above the datasheet limit of 4.5 MHz; confirm on the bench
+slate.board: warning: console: boot on GPIO0: boot pin; download boot
+slate.board: warning: oled: cs on GPIO5: boot pin; sets flash timing at boot; keep it high during reset
+slate.board: warning: oled: SPI at 8 MHz is above the datasheet limit of 4.5 MHz; confirm on the bench
+slate.board: warning: tft: cs on GPIO5: boot pin; sets flash timing at boot; keep it high during reset
+slate.board: warning: power: sense on GPIO15: boot pin; silences boot messages when low
+slate.board: esp32-s3-wroom-1-n16r8 wiring ok, 6 warnings
+uv tool run --from pioarduino==6.2.0 pio run -d firmware -e sim
+Processing sim (platform: https://github.com/pioarduino/platform-espressif32/releases/download/55.03.312-1/platform-espressif32.zip; board: esp32dev; framework: arduino)
+--------------------------------------------------------------------------------
+Library Manager: Installing adafruit/Adafruit SSD1351 library @ 1.3.3
+Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Library Manager: Adafruit SSD1351 library@1.3.3 has been installed!
+Library Manager: Resolving dependencies...
+Library Manager: Installing Adafruit ILI9341
+Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Library Manager: Adafruit ILI9341@1.7.1 has been installed!
+Library Manager: Resolving dependencies...
+Library Manager: Installing Adafruit GFX Library
