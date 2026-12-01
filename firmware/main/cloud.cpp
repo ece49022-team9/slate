@@ -1564,10 +1564,10 @@ static void cloud_task(void* starter) {
         Serial.printf("slate.net: up %s rssi=%d dBm ssid=%s\n", address, radio_rssi(), ssid);
       }
       String status = "net up " + String(address);
-      ble_setup_status(status.c_str());
+      if (!(join_deadline && join_v2)) ble_setup_status(status.c_str());
     } else if (!up && was_up) {
       Serial.println("slate.net: down");
-      ble_setup_status("net down");
+      if (!(join_deadline && join_v2)) ble_setup_status("net down");
     }
     was_up = up;
     bool rejected = eap_rejected.exchange(false);
