@@ -20,7 +20,7 @@ from slate.access.events import EventBus, ObservableLatest
 from slate.agent import create_agent, create_task_agent
 from slate.device import DeviceCommand, DeviceSDK, agent_context
 from slate.plain_text import PlainStream, for_display, for_speech
-from slate.screen.cards import verdict
+from slate.screen.cards import frame_limit, verdict
 from slate.tasks import speech
 from slate.tasks.judge import RunTrace, judge
 from slate.tasks.ledger import LedgerError, MootError
@@ -507,7 +507,11 @@ class VoiceSession:
             name = f"p{self.pictures}"
             message["data"]["bitmap"] = bitmap.meta(name)
             chunks = bitmap.chunks(name, turn_id)
-        refused = [part for part in [*chunks, message] if verdict(part) != "show"]
+        refused = [
+            part
+            for part in [*chunks, message]
+            if verdict(part) != "show" or len(json.dumps(part)) > frame_limit(part)
+        ]
         if refused:
             logger.error(
                 "Turn %s built a %s card the board would refuse", turn.id, card["kind"]
