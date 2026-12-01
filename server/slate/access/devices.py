@@ -22,6 +22,7 @@ HARDWARE_ID = re.compile(r"[0-9a-f]{12}")
 DEVICE_ID = re.compile(r"[0-9a-f]{16}")
 CLAIM_ID = re.compile(r"[0-9a-f]{16}")
 NAME = re.compile(r"[ -~]{1,32}")
+BENCH_HOME = "bench:home"
 OWNER_COOKIE = "slate_owner"
 
 
@@ -206,9 +207,24 @@ class Devices:
         )
         return public(device_id, record)
 
+    async def set_bench_home(self, place: Place) -> dict:
+        await self.store.put(
+            BENCH_HOME, {"home": place.model_dump(), "home_at": self.clock()}
+        )
+        logger.info(
+            "slate.devices: operator Slate home set to %s (%s)",
+            place.label,
+            place.time_zone,
+        )
+        return {"home": place.model_dump()}
+
+    async def bench_home(self) -> Place | None:
+        record = await self.store.get(BENCH_HOME)
+        return stored(record.get("home")) if record else None
+
     async def home(self, device_id: str | None) -> Place | None:
         if device_id is None:
-            return await self.latest_home()
+            return await self.bench_home() or await self.latest_home()
         if not DEVICE_ID.fullmatch(device_id):
             return None
         record = await self.store.get(f"device:{device_id}")

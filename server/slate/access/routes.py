@@ -88,8 +88,11 @@ def session_of(request: Request, device_id: str):
     return None
 
 
-async def save_home(state, device_id: str, place: Place) -> dict:
-    device = await state.devices.set_home(device_id, place)
+async def save_home(state, device_id: str | None, place: Place) -> dict:
+    if device_id is None:
+        device = await state.devices.set_bench_home(place)
+    else:
+        device = await state.devices.set_home(device_id, place)
     session = state.voice.current
     online = (
         session is not None
@@ -365,6 +368,21 @@ async def set_home(
     except ValueError as error:
         raise HTTPException(400, str(error)) from error
     return await save_home(request.app.state, device_id, place)
+
+
+@router.get("/bench/home", dependencies=[Owner])
+async def bench_home(registry: Registry) -> dict:
+    found = await registry.bench_home()
+    return {"home": found.model_dump() if found else None}
+
+
+@router.put("/bench/home", dependencies=[Owner])
+async def set_bench_home(body: Spot, request: Request) -> dict:
+    try:
+        place = body.place()
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    return await save_home(request.app.state, None, place)
 
 
 @router.get("/places", dependencies=[Owner])

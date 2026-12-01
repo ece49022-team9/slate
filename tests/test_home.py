@@ -25,7 +25,7 @@ from slate.tasks.service import Scope, Tasks, when_text
 from slate.tasks.store import MemoryStore
 from slate.time_zone import device_time_zone
 from slate.voice.session import Hello, VoiceSession
-from test_access import CHANGE, link, service, signed_in
+from test_access import BENCH, CHANGE, link, service, signed_in
 
 LAFAYETTE = Place(
     city="West Lafayette",
@@ -324,6 +324,10 @@ class StorageTests(unittest.IsolatedAsyncioTestCase):
             await devices.set_home(second, LAFAYETTE)
         self.assertEqual(caught.exception.status, 404)
         self.assertIsNone(await devices.home("not-a-device"))
+        await devices.set_bench_home(chicago)
+        self.assertEqual(await devices.bench_home(), chicago)
+        self.assertEqual(await devices.home(None), chicago)
+        self.assertEqual(await devices.home(first), LAFAYETTE)
 
 
 class FakePlaces:
@@ -366,6 +370,33 @@ def glance(socket) -> dict:
 
 
 class RouteTests(unittest.TestCase):
+    def test_the_operator_slate_has_its_own_home_and_its_clock_follows(self):
+        with service() as client:
+            client.app.state.places = FakePlaces()
+            signed_in(client)
+            with client.websocket_connect(
+                "/api/device/socket", headers={"Authorization": f"Bearer {BENCH}"}
+            ) as socket:
+                socket.send_text(BOARD_HELLO)
+                self.assertEqual(glance(socket)["tz"], "EST5EDT,M3.2.0,M11.1.0")
+                saved = client.put(
+                    "/api/bench/home",
+                    json={
+                        "city": "Phoenix",
+                        "country": "United States",
+                        "latitude": 33.4484,
+                        "longitude": -112.074,
+                    },
+                    headers=CHANGE,
+                )
+                self.assertEqual(saved.status_code, 200, saved.text)
+                self.assertTrue(saved.json()["online"])
+                self.assertEqual(glance(socket)["tz"], "MST7")
+            self.assertEqual(
+                client.get("/api/bench/home").json()["home"]["time_zone"],
+                "America/Phoenix",
+            )
+
     def test_owner_finds_and_saves_a_home_and_the_online_slate_clock_follows(self):
         with service() as client:
             client.app.state.places = FakePlaces()
@@ -455,9 +486,18 @@ class RouteTests(unittest.TestCase):
             }
             self.assertEqual(homes[device["id"]]["city"], "Chicago")
             self.assertIsNone(homes[other["id"]])
+            self.assertIsNone(client.get("/api/bench/home").json()["home"])
+            bench = client.post(
+                "/api/home",
+                json={"place": "Chicago"},
+                headers={"Authorization": "Bearer bench-scope"},
+            )
+            self.assertEqual(bench.status_code, 200, bench.text)
+            self.assertEqual(
+                client.get("/api/bench/home").json()["home"]["city"], "Chicago"
+            )
             for scope, status in (
                 ("task-scope", 409),
-                ("bench-scope", 409),
                 ("ended-scope", 409),
             ):
                 refused = client.post(

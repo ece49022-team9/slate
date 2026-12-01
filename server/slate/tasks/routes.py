@@ -125,10 +125,6 @@ async def set_home(
         entry = service.require_turn(token)
     except LedgerError as error:
         raise HTTPException(409, str(error)) from error
-    if entry.device_id is None:
-        raise HTTPException(
-            409, "This Slate is not linked to an account, so its home can't be saved"
-        )
     try:
         place = await request.app.state.places.best(body.place)
     except PlaceError as error:
