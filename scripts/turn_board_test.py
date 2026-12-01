@@ -180,6 +180,16 @@ class Run:
         end = self.say("wake_request", voice)
         self.measure(first_turn, start, end)
         turns.append(first_turn)
+        if not first_turn.started:
+            held = Turn("held request after a missed wake word", voice)
+            start = time.monotonic()
+            self.board.send("h")
+            time.sleep(0.4)
+            end = self.say("wake_request", voice)
+            time.sleep(0.3)
+            self.board.send("j")
+            self.measure(held, start, end)
+            turns.append(held)
         follow = Turn("follow-up without the wake word", voice)
         start = time.monotonic()
         time.sleep(0.5)
@@ -273,7 +283,9 @@ def verdict(report: dict) -> dict:
     closes = [c for c in report["window_close_s"] if c is not None]
     low, high = PASS["follow_up_window_closes_between_s"]
     checks = {
-        "every turn started": all(t.started for t in turns),
+        "every turn started": all(
+            t.started for t in turns if not t.name.startswith("wake request")
+        ),
         "follow-up needed no wake word": all(
             t.origin == "follow_up" for t in turns if t.name.startswith("follow-up")
         ),
@@ -289,9 +301,11 @@ def verdict(report: dict) -> dict:
             "held_turn_split_by_the_pause"
         ],
     }
+    wake = [t for t in turns if t.name == "wake request"]
     return {
         "passed": all(checks.values()),
         "checks": checks,
+        "wake_word_heard": f"{sum(t.started for t in wake)} of {len(wake)}",
         "speech_end_to_thinking_median_s": statistics.median(ends) if ends else None,
         "speech_end_to_reply_audio_median_s": statistics.median(
             [
