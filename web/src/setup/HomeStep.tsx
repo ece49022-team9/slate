@@ -41,7 +41,7 @@ export function HomeStep({ title, intro, current, offline = false, saveLabel, on
   }, [])
 
   useEffect(() => {
-    if (current) return
+    if (current || offline) return
     const city = zoneCity(browserZone())
     if (!city) return
     let live = true
@@ -52,7 +52,7 @@ export function HomeStep({ title, intro, current, offline = false, saveLabel, on
       })
       .catch(failure => console.warn('slate.home: zone suggestion failed', failure))
     return () => { live = false }
-  }, [current])
+  }, [current, offline])
 
   const typed = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   useEffect(() => () => clearTimeout(typed.current), [])
@@ -178,7 +178,7 @@ export function HomeStep({ title, intro, current, offline = false, saveLabel, on
         {onCancel && <button type="button" className="pill" onClick={onCancel}>Cancel</button>}
         {onSkip && <button type="button" className="text" onClick={onSkip}>Skip for now</button>}
       </div>
-      {offline && <p className="hint">Needs internet</p>}
+      {offline && <p className="hint">Needs a connection</p>}
       {error && <p className="error" role="alert">{error}</p>}
     </>
   )

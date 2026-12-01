@@ -178,6 +178,8 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
   }, [phase, device, wifiOnly, offline])
 
   const startHotspot = useCallback(async (alreadyReopened = false) => {
+    void loadHomeStep()
+    void loadFirstTurn()
     setError('')
     setCopied(false)
     if (wifiOnly) {
