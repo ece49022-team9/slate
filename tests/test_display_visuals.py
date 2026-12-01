@@ -311,6 +311,18 @@ class BitmapDeliveryTests(unittest.TestCase):
         self.assertEqual(got, "show")
         self.assertIn("checksum", why)
 
+    def test_a_refused_picture_is_used_up_so_a_repeat_card_finds_nothing(self):
+        card, chunks = self.cat()
+        broken = dict(card, bitmap=dict(card["bitmap"], crc=card["bitmap"]["crc"] ^ 1))
+        got, why = self.send(broken, chunks)
+        self.assertIn("checksum", why)
+        got, why = self.send(card, [])
+        self.assertIn("never arrived", why)
+        got, why = self.send(card, chunks)
+        self.assertEqual((got, why), ("show", ""))
+        got, why = self.send(card, [])
+        self.assertIn("never arrived", why)
+
     def test_a_card_whose_chunks_never_came_is_dropped(self):
         card, _ = self.cat()
         got, why = self.send(card, [])
