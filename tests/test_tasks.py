@@ -547,6 +547,49 @@ class ClipProperties(unittest.TestCase):
         self.assertEqual(clipped("x" * 700), "x" * (SUMMARY_LIMIT - 3) + "...")
 
 
+class DelegationJudgeTests(unittest.TestCase):
+    def test_a_read_only_fan_out_is_judged_on_the_joined_results(self):
+        trace = RunTrace(read_only=True)
+        trace.tool_started("delegate_task")
+        self.assertEqual(trace.running, 1)
+        trace.tool_completed(
+            "delegate_task",
+            '{"results": [{"summary": "python.org title: Welcome to Python.org"}, '
+            '{"summary": "nonexistent-slate-helper-check.invalid did not resolve"}]}',
+            False,
+        )
+        trace.claim(
+            "finished",
+            "Python.org is up. The .invalid site could not be reached.",
+            "Welcome to Python.org",
+        )
+        self.assertEqual(trace.decisions, [])
+        outcome = judge(trace, status="completed", answer="Python.org is up.")
+        self.assertEqual((outcome.kind, outcome.reason), ("finished", None))
+
+    def test_two_fan_outs_at_once_crowd_nothing_without_approvals(self):
+        trace = RunTrace(read_only=True)
+        trace.tool_started("delegate_task")
+        trace.tool_started("delegate_task")
+        trace.tool_completed("delegate_task", "first batch: 3 prices found", False)
+        trace.tool_completed("delegate_task", "second batch: 2 shops found", False)
+        trace.claim("finished", "Found 3 prices.", "3 prices found")
+        self.assertEqual(judge(trace, status="completed").kind, "finished")
+
+    def test_an_action_a_subagent_took_is_never_reported_as_confirmed(self):
+        trace = RunTrace(read_only=False)
+        trace.tool_started("delegate_task")
+        trace.approval_opened("req-1", "Send a message to Sam", "send_message")
+        self.assertFalse(trace.decisions[0].crowded)
+        trace.approval_closed("req-1", "approved")
+        trace.tool_completed("delegate_task", "child: message sent, id 4471", False)
+        trace.claim("finished", "Sent it.", "message sent, id 4471")
+        outcome = judge(trace, status="completed")
+        self.assertEqual(
+            (outcome.kind, outcome.reason), ("unverified", "action_unpaired")
+        )
+
+
 class JudgeProperties(unittest.TestCase):
     @settings(max_examples=400, deadline=None)
     @given(
