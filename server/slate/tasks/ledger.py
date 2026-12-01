@@ -5,14 +5,17 @@ import time
 from collections.abc import Callable
 from uuid import uuid4
 
+from slate.tasks import speech
 from slate.tasks.records import (
     TERMINAL,
     Approval,
+    ApprovalAnswer,
     Event,
     Job,
     Moot,
     Outcome,
     Task,
+    TurnRecord,
     delivery_id,
     occurrence_id,
 )
@@ -242,8 +245,37 @@ class Ledger:
                     await self.halt(task, "The server restarted")
         return rerun
 
+    async def waiting_on(self, task_id: str) -> Approval | None:
+        found = [
+            approval
+            for approval in await self.approvals()
+            if approval.task_id == task_id
+        ]
+        if not found:
+            return None
+        last = max(found, key=lambda approval: approval.created_at)
+        return last if last.state in ("pending", "deciding", "cancelled") else None
+
+    async def attach_approval(self, request_id: str, task_id: str) -> None:
+        async with self.lock:
+            approval = await self.approval(request_id)
+            if approval is None or approval.task_id == task_id:
+                return
+            approval.task_id = task_id
+            await self.store.put(
+                f"approval/{request_id}", approval.model_dump(mode="json")
+            )
+        logger.info(
+            "slate.tasks.ledger: approval %s belongs to %s", request_id, task_id
+        )
+
     async def halt(self, task: Task, cause: str) -> Task:
         partly = await self.acted(task.id)
+        waiting = None if partly else await self.waiting_on(task.id)
+        if waiting is not None:
+            task.state = "interrupted"
+            task.outcome = speech.interrupted(cause, waiting.command, False)
+            return await self.save(task, "interrupted", cause)
         task.state = "interrupted"
         task.outcome = Outcome(
             kind="interrupted",
@@ -453,6 +485,11 @@ class Ledger:
             for key, value in await self.store.fresh("approval/")
             if value.get("state") in ("pending", "deciding")
         ]
+        keys += [
+            key
+            for key, value in await self.store.fresh("turn/")
+            if value.get("state") == "running"
+        ]
         for key in keys:
             await self.store.get(key)
         return len(keys)
@@ -530,6 +567,56 @@ class Ledger:
             for approval in await self.approvals()
             if approval.state == "pending"
         ]
+
+    async def open_turn(self, record: TurnRecord) -> TurnRecord:
+        record.boot = self.boot
+        await self.store.put(f"turn/{record.id}", record.model_dump(mode="json"))
+        logger.info(
+            "slate.tasks.ledger: turn %s running: %s", record.id, record.title[:80]
+        )
+        return record
+
+    async def turn(self, record_id: str) -> TurnRecord | None:
+        value = await self.store.get(f"turn/{record_id}")
+        return TurnRecord.model_validate(value) if value is not None else None
+
+    async def turns(self) -> list[TurnRecord]:
+        found = [
+            TurnRecord.model_validate(value)
+            for _, value in await self.store.items("turn/")
+        ]
+        return sorted(found, key=lambda record: (record.started_at, record.id))
+
+    async def note_turn(self, record_id: str, **changes) -> TurnRecord | None:
+        async with self.lock:
+            record = await self.turn(record_id)
+            if record is None or record.state != "running":
+                return record
+            record = record.model_copy(update=changes)
+            if record.state != "running":
+                record.ended_at = self.clock()
+            await self.store.put(f"turn/{record.id}", record.model_dump(mode="json"))
+        if record.state != "running":
+            logger.info("slate.tasks.ledger: turn %s %s", record.id, record.state)
+        return record
+
+    async def record_answer(self, answer: ApprovalAnswer) -> None:
+        await self.store.put(
+            f"answer/{answer.request_id}", answer.model_dump(mode="json")
+        )
+        logger.info(
+            "slate.tasks.ledger: approval %s answered %s by %s (%s, %s): %r",
+            answer.request_id,
+            answer.choice,
+            answer.via,
+            answer.judged_by,
+            answer.confidence,
+            answer.words[:80],
+        )
+
+    async def answer(self, request_id: str) -> ApprovalAnswer | None:
+        value = await self.store.get(f"answer/{request_id}")
+        return ApprovalAnswer.model_validate(value) if value is not None else None
 
 
 def digest(key: str) -> str:

@@ -11,6 +11,8 @@ ApprovalState = Literal[
     "pending", "deciding", "approved", "denied", "expired", "cancelled"
 ]
 DisplayKind = Literal["completed", "unsuccessful", "unable_to_continue", "interrupted"]
+TurnRecordState = Literal["running", "answered", "cancelled", "handed_off", "reported"]
+AnswerVia = Literal["voice", "button", "console"]
 TERMINAL: tuple[str, ...] = ("finished", "failed", "interrupted", "unverified")
 UNABLE = ("approval_denied", "approval_expired", "needs_input")
 TITLE_LIMIT = 80
@@ -122,3 +124,30 @@ class Moot(Record):
     command: str = ""
     task_id: str | None = None
     turn_id: str | None = None
+
+
+class TurnRecord(Record):
+    id: str
+    turn_id: str | None = None
+    device_id: str | None = None
+    title: str = Field(max_length=TITLE_LIMIT)
+    request: str = Field(max_length=REQUEST_LIMIT)
+    boot: str
+    started_at: float
+    state: TurnRecordState = "running"
+    ended_at: float | None = None
+    approval: str | None = None
+    command: str = ""
+    acted: bool = False
+    task_id: str | None = None
+
+
+class ApprovalAnswer(Record):
+    request_id: str
+    run_id: str
+    choice: Literal["once", "deny"]
+    via: AnswerVia
+    at: float
+    words: str = Field(default="", max_length=400)
+    judged_by: Literal["phrase", "model"] | None = None
+    confidence: float | None = None
