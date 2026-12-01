@@ -193,7 +193,7 @@ def events(steps: list[tuple]) -> list[Event]:
     found = []
     for _, pressed, now in steps:
         event = gesture.step(pressed, now)
-        if event is not None:
+        if event is not None and event != Event.DOWN:
             found.append(event)
     return found
 
@@ -359,8 +359,9 @@ class Scenarios(unittest.TestCase):
     def test_second_hey_slate_right_after_an_answer_starts_a_turn(self):
         machine, now = answered()
         self.assertEqual(machine.state, State.FOLLOW_UP)
-        self.assertTrue(machine.wake_armed)
-        out = machine.event(Event.WAKE, now + 1)
+        self.assertFalse(machine.wake_armed)
+        self.assertFalse(machine.event(Event.WAKE, now + 300).changed)
+        out = machine.event(Event.WAKE, now + 360)
         self.assertEqual(out.after, State.LISTENING)
         self.assertEqual(out.origin, Origin.WAKE)
 
@@ -442,7 +443,7 @@ class Scenarios(unittest.TestCase):
 
     def test_quick_press_while_speaking_dismisses(self):
         machine, now = answered()
-        machine.event(Event.WAKE, now)
+        machine.event(Event.WAKE, now + 400)
         now = speak(machine, now, 600)
         now = speak(machine, now, 800, ROOM)
         machine.event(Event.REPLY_AUDIO, now + 500)
@@ -452,7 +453,7 @@ class Scenarios(unittest.TestCase):
 
     def test_hold_while_speaking_stops_and_talks_until_release(self):
         machine, now = answered()
-        machine.event(Event.WAKE, now)
+        machine.event(Event.WAKE, now + 400)
         now = speak(machine, now, 600)
         now = speak(machine, now, 800, ROOM)
         machine.event(Event.REPLY_AUDIO, now + 500)
@@ -507,10 +508,24 @@ class Scenarios(unittest.TestCase):
         now = speak(machine, now + 1000, 3000, SPEECH)
         self.assertEqual(machine.state, State.APPROVAL)
         machine.event(Event.HOLD, now)
-        self.assertEqual(machine.tick(now + 980).after, State.APPROVAL)
-        out = machine.tick(now + 1000)
+        self.assertEqual(machine.tick(now + 980).actions, Action.NONE)
+        ready = machine.tick(now + 1000)
+        self.assertEqual(
+            (ready.after, ready.actions), (State.APPROVAL, Action.APPROVE_READY)
+        )
+        out = machine.event(Event.RELEASE, now + 1200)
         self.assertIn(Action.APPROVE, out.actions)
         self.assertEqual(out.after, State.IDLE)
+
+    def test_holding_through_an_approval_to_power_off_never_approves(self):
+        machine = Machine()
+        machine.event(Event.APPROVAL_OPENED, 0)
+        machine.event(Event.HOLD, 100)
+        for now in range(120, 6200, 20):
+            self.assertNotIn(Action.APPROVE, machine.tick(now).actions)
+        out = machine.event(Event.RELEASE, 6200)
+        self.assertEqual(out.after, State.APPROVAL)
+        self.assertTrue(machine.approval)
 
     def test_short_hold_on_an_approval_declines(self):
         machine = Machine()
@@ -535,7 +550,7 @@ class Scenarios(unittest.TestCase):
 
     def test_requirement_6_physical_mute_unmute_and_stop(self):
         machine, now = answered()
-        machine.event(Event.WAKE, now)
+        machine.event(Event.WAKE, now + 400)
         now = speak(machine, now, 600)
         now = speak(machine, now, 800, ROOM)
         machine.event(Event.REPLY_AUDIO, now)
@@ -572,7 +587,7 @@ class Scenarios(unittest.TestCase):
 
     def test_stop_listening_by_voice_mutes_after_the_reply(self):
         machine, now = answered()
-        machine.event(Event.WAKE, now)
+        machine.event(Event.WAKE, now + 400)
         now = speak(machine, now, 600)
         now = speak(machine, now, 800, ROOM)
         machine.event(Event.REPLY_AUDIO, now)
@@ -591,9 +606,84 @@ class Scenarios(unittest.TestCase):
         self.assertEqual(out.after, State.IDLE)
         self.assertIn(Action.HANG_UP, out.actions)
 
+    def test_late_reply_after_a_press_does_not_fake_speaking(self):
+        machine, now = answered()
+        machine.event(Event.WAKE, now + 400)
+        now = speak(machine, now + 400, 600)
+        now = speak(machine, now, 800, ROOM)
+        machine.event(Event.REPLY_AUDIO, now)
+        machine.event(Event.PRESS, now + 100)
+        out = machine.event(Event.REPLY_AUDIO, now + 120)
+        self.assertEqual(out.after, State.IDLE)
+
+    def test_button_down_stops_speech_before_the_hold_opens_the_mic(self):
+        machine, now = answered()
+        machine.event(Event.WAKE, now + 400)
+        now = speak(machine, now + 400, 600)
+        now = speak(machine, now, 800, ROOM)
+        machine.event(Event.REPLY_AUDIO, now)
+        down = machine.event(Event.DOWN, now + 100)
+        self.assertEqual(down.actions, Action.STOP_SPEECH)
+        self.assertFalse(machine.uploading)
+        hold = machine.event(Event.HOLD, now + 400)
+        self.assertEqual(hold.after, State.LISTENING)
+
+    def test_held_turn_ignores_a_done_hint_and_short_pauses(self):
+        machine = Machine()
+        machine.event(Event.HOLD, 0)
+        now = speak(machine, 0, 800)
+        machine.event(Event.HINT_DONE, now)
+        now = speak(machine, now, 1900, ROOM)
+        self.assertEqual(machine.state, State.LISTENING)
+        now = speak(machine, now, 120, ROOM)
+        self.assertEqual(machine.state, State.THINKING)
+
+    def test_done_hint_is_dropped_when_speech_resumes(self):
+        machine = Machine()
+        machine.event(Event.WAKE, 0)
+        now = speak(machine, 0, 800)
+        machine.event(Event.HINT_DONE, now)
+        now = speak(machine, now, 200)
+        now = speak(machine, now, 400, ROOM)
+        self.assertEqual(machine.state, State.LISTENING)
+
+    def test_a_noisy_room_still_ends_the_turn(self):
+        machine = Machine()
+        machine.event(Event.WAKE, 0)
+        now = speak(machine, 0, 1500, -48.0)
+        now = speak(machine, now, 800, -20.0)
+        now = speak(machine, now, 3000, -48.0)
+        self.assertEqual(machine.state, State.THINKING)
+
+    def test_noisy_room_skips_the_follow_up_window(self):
+        machine = Machine()
+        machine.event(Event.WAKE, 0)
+        now = speak(machine, 0, 3000, -45.0)
+        now = speak(machine, now, 800, -15.0)
+        now = speak(machine, now, 3000, -45.0)
+        self.assertEqual(machine.state, State.THINKING)
+        machine.event(Event.REPLY_AUDIO, now)
+        out = machine.event(Event.REPLY_DONE, now + 1000)
+        self.assertEqual(out.after, State.IDLE)
+
+    def test_tv_quieter_than_the_user_does_not_open_a_follow_up(self):
+        machine, now = answered()
+        now = speak(machine, now, 300, ROOM)
+        for _ in range(100):
+            now += FRAME
+            machine.audio(-39.0 if (now // 200) % 2 else -50.0, now)
+        self.assertEqual(machine.state, State.FOLLOW_UP)
+
+    def test_offline_hold_clears_heard_so_setup_can_fire(self):
+        machine, now = answered()
+        machine.event(Event.LINK_DOWN, now + 10)
+        machine.event(Event.HOLD, now + 500)
+        self.assertFalse(machine.heard)
+
     def test_announcement_gets_no_follow_up(self):
         machine = Machine()
-        machine.event(Event.REPLY_AUDIO, 0)
+        self.assertFalse(machine.event(Event.REPLY_AUDIO, 0).changed)
+        machine.event(Event.ANNOUNCEMENT, 0)
         self.assertEqual(machine.state, State.SPEAKING)
         out = machine.event(Event.REPLY_DONE, 2000)
         self.assertEqual(out.after, State.IDLE)

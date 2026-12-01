@@ -1,14 +1,15 @@
 #include "turn_machine.h"
+#include <algorithm>
 #include <math.h>
 
-static const char* STATE_NAMES[] = {"IDLE",     "LISTENING", "MUTED",    "THINKING", "SPEAKING",
-                                    "ERROR",    "FOLLOW_UP", "APPROVAL", "LIVE"};
-static const char* EVENT_NAMES[] = {"WAKE",          "PRESS",          "HOLD",         "RELEASE",
-                                    "DOUBLE",        "REPLY_AUDIO",
-                                    "REPLY_DONE",    "APPROVAL_OPENED", "APPROVAL_CLOSED",
-                                    "CANCELLED",     "FAILED",         "LINK_DOWN",    "LINK_UP",
-                                    "LIVE_STARTED",  "LIVE_ENDED",     "HINT_DONE",    "HINT_PENDING",
-                                    "EXPECTS_REPLY", "REMOTE_MUTE"};
+static const char* STATE_NAMES[] = {"IDLE",  "LISTENING", "MUTED",    "THINKING", "SPEAKING",
+                                    "ERROR", "FOLLOW_UP", "APPROVAL", "LIVE"};
+static const char* EVENT_NAMES[] = {
+    "WAKE",       "PRESS",           "HOLD",          "RELEASE",       "DOUBLE",
+    "REPLY_AUDIO", "REPLY_DONE",     "APPROVAL_OPENED", "APPROVAL_CLOSED", "CANCELLED",
+    "FAILED",     "LINK_DOWN",       "LINK_UP",       "LIVE_STARTED",  "LIVE_ENDED",
+    "HINT_DONE",  "HINT_PENDING",    "EXPECTS_REPLY", "REMOTE_MUTE",   "DOWN",
+    "ANNOUNCEMENT"};
 
 float turn_level_db(const int16_t* samples, size_t count) {
   if (!samples || !count) return -120.0f;
@@ -39,6 +40,10 @@ TurnMachine::TurnMachine(TurnSettings settings)
       expects_reply_(false),
       announcement_(false),
       held_(false),
+      ready_(false),
+      has_user_level_(false),
+      now_ms_(0),
+      quiet_until_ms_(0),
       held_since_ms_(0),
       burst_ms_(0),
       entered_ms_(0),
@@ -48,10 +53,16 @@ TurnMachine::TurnMachine(TurnSettings settings)
       quiet_ms_(0),
       onset_run_ms_(0),
       last_audio_ms_(0),
-      floor_(settings.floor_seed_db) {}
+      floor_(settings.floor_seed_db),
+      user_level_(0.0f),
+      levels_{},
+      level_count_(TURN_FLOOR_FRAMES),
+      level_next_(0) {
+  std::fill(levels_, levels_ + TURN_FLOOR_FRAMES, settings.floor_seed_db);
+}
 
 bool TurnMachine::wake_armed() const {
-  if (muted_) return false;
+  if (muted_ || int32_t(now_ms_ - quiet_until_ms_) < 0) return false;
   switch (state_) {
     case TurnState::IDLE:
     case TurnState::FOLLOW_UP:
@@ -68,12 +79,8 @@ bool TurnMachine::uploading() const {
   return state_ == TurnState::LISTENING || state_ == TurnState::LIVE;
 }
 
-bool TurnMachine::hearing_locally() const {
-  return state_ == TurnState::FOLLOW_UP || state_ == TurnState::LISTENING;
-}
-
 uint32_t TurnMachine::silence_needed_ms() const {
-  if (held_) return hint_ == EndHint::DONE ? settings_.fast_silence_ms : settings_.slow_silence_ms;
+  if (held_) return settings_.slow_silence_ms;
   switch (hint_) {
     case EndHint::DONE:
       return settings_.fast_silence_ms;
@@ -85,7 +92,10 @@ uint32_t TurnMachine::silence_needed_ms() const {
 }
 
 void TurnMachine::seed_floor(float floor_db) {
-  if (isfinite(floor_db)) floor_ = floor_db;
+  if (!isfinite(floor_db)) return;
+  floor_ = floor_db;
+  std::fill(levels_, levels_ + TURN_FLOOR_FRAMES, floor_db);
+  level_next_ = 0;
 }
 
 TurnState TurnMachine::resting() const {
@@ -103,19 +113,27 @@ float TurnMachine::threshold(float margin) const {
   return relative > settings_.floor_db ? relative : settings_.floor_db;
 }
 
-void TurnMachine::track_floor(float level_db) {
-  if (!isfinite(level_db)) return;
-  if (level_db < -100.0f) level_db = -100.0f;
-  if (level_db < floor_) {
-    floor_ += 0.05f * (level_db - floor_);
-  } else {
-    floor_ += 0.0002f * float(settings_.frame_ms) * (level_db - floor_);
+float TurnMachine::onset_threshold() const {
+  float onset = threshold(settings_.onset_margin_db);
+  if (onset < settings_.onset_floor_db) onset = settings_.onset_floor_db;
+  if (has_user_level_) {
+    float near = user_level_ - settings_.onset_below_user_db;
+    if (onset < near) onset = near;
   }
+  return onset;
 }
 
-TurnOutput TurnMachine::stay(uint16_t actions) const {
-  return {state_, state_, actions, origin_};
+void TurnMachine::track_floor(float level_db) {
+  if (level_db < -100.0f) level_db = -100.0f;
+  levels_[level_next_] = level_db;
+  level_next_ = (level_next_ + 1) % TURN_FLOOR_FRAMES;
+  float sorted[TURN_FLOOR_FRAMES];
+  std::copy(levels_, levels_ + level_count_, sorted);
+  std::sort(sorted, sorted + level_count_);
+  floor_ = sorted[level_count_ / 10];
 }
+
+TurnOutput TurnMachine::stay(uint16_t actions) const { return {state_, state_, actions, origin_}; }
 
 TurnOutput TurnMachine::go(TurnState to, uint16_t actions, uint32_t now_ms) {
   TurnState from = state_;
@@ -124,7 +142,8 @@ TurnOutput TurnMachine::go(TurnState to, uint16_t actions, uint32_t now_ms) {
   has_deadline_ = false;
   onset_run_ms_ = 0;
   burst_ms_ = 0;
-  if (to != TurnState::LISTENING && to != TurnState::APPROVAL) held_ = false;
+  held_ = false;
+  ready_ = false;
   switch (to) {
     case TurnState::FOLLOW_UP:
       deadline_ = now_ms + settings_.guard_ms +
@@ -142,11 +161,17 @@ TurnOutput TurnMachine::go(TurnState to, uint16_t actions, uint32_t now_ms) {
     case TurnState::SPEAKING:
       last_audio_ms_ = now_ms;
       break;
+    case TurnState::LIVE:
+      quiet_ms_ = 0;
+      deadline_ = now_ms + settings_.live_max_ms;
+      has_deadline_ = true;
+      break;
     case TurnState::IDLE:
     case TurnState::MUTED:
     case TurnState::APPROVAL:
       origin_ = TurnOrigin::NONE;
       announcement_ = false;
+      heard_ = false;
       break;
     default:
       break;
@@ -159,6 +184,7 @@ TurnOutput TurnMachine::rest(uint16_t actions, uint32_t now_ms) {
 }
 
 TurnOutput TurnMachine::open_turn(TurnOrigin origin, uint16_t actions, uint32_t now_ms) {
+  heard_ = false;
   if (!online_) return go(TurnState::ERROR, actions | ACT_OFFLINE, now_ms);
   origin_ = origin;
   hint_ = EndHint::NONE;
@@ -172,11 +198,16 @@ TurnOutput TurnMachine::open_turn(TurnOrigin origin, uint16_t actions, uint32_t 
 }
 
 TurnOutput TurnMachine::event(TurnEvent event, uint32_t now_ms) {
+  now_ms_ = now_ms;
   switch (event) {
     case TurnEvent::WAKE:
       if (!wake_armed()) return stay();
       return open_turn(TurnOrigin::WAKE,
                        state_ == TurnState::FOLLOW_UP ? ACT_SEND_PREROLL : ACT_NONE, now_ms);
+
+    case TurnEvent::DOWN:
+      if (state_ == TurnState::SPEAKING) return stay(ACT_STOP_SPEECH);
+      return stay();
 
     case TurnEvent::PRESS:
       switch (state_) {
@@ -201,8 +232,8 @@ TurnOutput TurnMachine::event(TurnEvent event, uint32_t now_ms) {
       }
 
     case TurnEvent::HOLD: {
+      if (muted_ && !settings_.muted_hold_turn) return stay(ACT_HINT);
       TurnOutput out = stay();
-      if (state_ == TurnState::MUTED && !settings_.muted_hold_turn) return stay(ACT_HINT);
       switch (state_) {
         case TurnState::IDLE:
         case TurnState::ERROR:
@@ -228,7 +259,7 @@ TurnOutput TurnMachine::event(TurnEvent event, uint32_t now_ms) {
       return out;
     }
 
-    case TurnEvent::RELEASE:
+    case TurnEvent::RELEASE: {
       if (!held_) return stay();
       held_ = false;
       if (state_ == TurnState::LISTENING) {
@@ -236,10 +267,18 @@ TurnOutput TurnMachine::event(TurnEvent event, uint32_t now_ms) {
         return rest(ACT_CANCEL_TURN, now_ms);
       }
       if (state_ == TurnState::APPROVAL) {
-        approval_ = false;
-        return rest(ACT_DECLINE, now_ms);
+        int32_t held_for = int32_t(now_ms - held_since_ms_);
+        if (held_for < int32_t(settings_.approve_hold_ms)) {
+          approval_ = false;
+          return rest(ACT_DECLINE, now_ms);
+        }
+        if (held_for <= int32_t(settings_.approve_longest_ms)) {
+          approval_ = false;
+          return rest(ACT_APPROVE, now_ms);
+        }
       }
       return stay();
+    }
 
     case TurnEvent::DOUBLE: {
       uint16_t actions = ACT_NONE;
@@ -247,16 +286,19 @@ TurnOutput TurnMachine::event(TurnEvent event, uint32_t now_ms) {
       if (state_ == TurnState::SPEAKING) actions |= ACT_STOP_SPEECH;
       if (state_ == TurnState::LIVE) actions |= ACT_HANG_UP;
       muted_ = !muted_;
-      held_ = false;
       return rest(actions | (muted_ ? ACT_MUTE : ACT_UNMUTE), now_ms);
     }
 
     case TurnEvent::REPLY_AUDIO:
-      last_audio_ms_ = now_ms;
+      if (state_ == TurnState::THINKING) {
+        last_audio_ms_ = now_ms;
+        return go(TurnState::SPEAKING, ACT_NONE, now_ms);
+      }
+      if (state_ == TurnState::SPEAKING) last_audio_ms_ = now_ms;
+      return stay();
+
+    case TurnEvent::ANNOUNCEMENT:
       switch (state_) {
-        case TurnState::THINKING:
-        case TurnState::LISTENING:
-          return go(TurnState::SPEAKING, ACT_NONE, now_ms);
         case TurnState::IDLE:
         case TurnState::MUTED:
         case TurnState::APPROVAL:
@@ -265,14 +307,19 @@ TurnOutput TurnMachine::event(TurnEvent event, uint32_t now_ms) {
           origin_ = TurnOrigin::NONE;
           announcement_ = true;
           return go(TurnState::SPEAKING, ACT_NONE, now_ms);
+        case TurnState::SPEAKING:
+          last_audio_ms_ = now_ms;
+          return stay();
         default:
           return stay();
       }
 
     case TurnEvent::REPLY_DONE:
       if (state_ != TurnState::SPEAKING && state_ != TurnState::THINKING) return stay();
+      quiet_until_ms_ = now_ms + settings_.guard_ms + SPEAKER_DRAIN_MS;
       if (approval_ && !muted_) return go(TurnState::APPROVAL, ACT_NONE, now_ms);
-      if (!announcement_ && !muted_ && online_ && origin_ != TurnOrigin::NONE) {
+      if (!announcement_ && !muted_ && online_ && origin_ != TurnOrigin::NONE &&
+          floor_ <= settings_.follow_noise_db) {
         return go(TurnState::FOLLOW_UP, ACT_NONE, now_ms);
       }
       return rest(ACT_NONE, now_ms);
@@ -327,7 +374,6 @@ TurnOutput TurnMachine::event(TurnEvent event, uint32_t now_ms) {
 
     case TurnEvent::LIVE_STARTED:
       if (muted_ || !online_ || state_ == TurnState::LIVE) return stay();
-      quiet_ms_ = 0;
       return go(TurnState::LIVE, state_ == TurnState::SPEAKING ? ACT_STOP_SPEECH : ACT_NONE, now_ms);
 
     case TurnEvent::LIVE_ENDED:
@@ -359,7 +405,6 @@ TurnOutput TurnMachine::event(TurnEvent event, uint32_t now_ms) {
         case TurnState::LIVE:
           return rest(ACT_MUTE | ACT_HANG_UP, now_ms);
         default:
-          held_ = false;
           return rest(ACT_MUTE, now_ms);
       }
 
@@ -369,6 +414,7 @@ TurnOutput TurnMachine::event(TurnEvent event, uint32_t now_ms) {
 }
 
 TurnOutput TurnMachine::audio(float level_db, uint32_t now_ms) {
+  now_ms_ = now_ms;
   if (!isfinite(level_db)) return stay();
   if (state_ == TurnState::LISTENING) {
     bool loud = level_db >= threshold(settings_.margin_db);
@@ -377,11 +423,18 @@ TurnOutput TurnMachine::audio(float level_db, uint32_t now_ms) {
       speech_run_ms_ += settings_.frame_ms;
       if (burst_ms_ >= settings_.burst_ms) quiet_ms_ = 0;
       if (speech_run_ms_ >= settings_.speech_ms) heard_ = true;
+      if (hint_ == EndHint::DONE && burst_ms_ >= settings_.speech_ms) hint_ = EndHint::NONE;
+      if (!has_user_level_) {
+        user_level_ = level_db;
+        has_user_level_ = true;
+      } else {
+        user_level_ += 0.1f * (level_db - user_level_);
+      }
     } else {
       burst_ms_ = 0;
       quiet_ms_ += settings_.frame_ms;
-      track_floor(level_db);
     }
+    track_floor(level_db);
     if (heard_ && quiet_ms_ >= silence_needed_ms()) {
       return go(TurnState::THINKING, ACT_END_TURN, now_ms);
     }
@@ -392,29 +445,28 @@ TurnOutput TurnMachine::audio(float level_db, uint32_t now_ms) {
       quiet_ms_ = 0;
     } else {
       quiet_ms_ += settings_.frame_ms;
-      track_floor(level_db);
     }
+    track_floor(level_db);
     if (quiet_ms_ >= settings_.live_quiet_ms) return rest(ACT_HANG_UP, now_ms);
     return stay();
   }
   if (state_ == TurnState::FOLLOW_UP) {
     if (int32_t(now_ms - entered_ms_) < int32_t(settings_.guard_ms)) return stay();
-    float onset = threshold(settings_.onset_margin_db);
-    if (onset < settings_.onset_floor_db) onset = settings_.onset_floor_db;
-    if (level_db >= onset) {
+    if (level_db >= onset_threshold()) {
       onset_run_ms_ += settings_.frame_ms;
       if (onset_run_ms_ >= settings_.onset_ms) {
         return open_turn(TurnOrigin::FOLLOW_UP, ACT_SEND_PREROLL, now_ms);
       }
     } else {
       onset_run_ms_ = 0;
-      track_floor(level_db);
     }
+    track_floor(level_db);
   }
   return stay();
 }
 
 TurnOutput TurnMachine::tick(uint32_t now_ms) {
+  now_ms_ = now_ms;
   int32_t elapsed = int32_t(now_ms - entered_ms_);
   switch (state_) {
     case TurnState::LISTENING:
@@ -438,11 +490,14 @@ TurnOutput TurnMachine::tick(uint32_t now_ms) {
     case TurnState::ERROR:
       if (due(now_ms)) return rest(ACT_NONE, now_ms);
       return stay();
+    case TurnState::LIVE:
+      if (due(now_ms)) return rest(ACT_HANG_UP, now_ms);
+      return stay();
     case TurnState::APPROVAL:
-      if (held_ && int32_t(now_ms - held_since_ms_) >= int32_t(settings_.approve_hold_ms)) {
-        approval_ = false;
-        held_ = false;
-        return rest(ACT_APPROVE, now_ms);
+      if (held_ && !ready_ &&
+          int32_t(now_ms - held_since_ms_) >= int32_t(settings_.approve_hold_ms)) {
+        ready_ = true;
+        return stay(ACT_APPROVE_READY);
       }
       return stay();
     default:
@@ -451,6 +506,7 @@ TurnOutput TurnMachine::tick(uint32_t now_ms) {
 }
 
 TurnOutput TurnMachine::force(TurnState state, uint32_t now_ms) {
+  now_ms_ = now_ms;
   switch (state) {
     case TurnState::MUTED:
       muted_ = true;
@@ -466,8 +522,8 @@ TurnOutput TurnMachine::force(TurnState state, uint32_t now_ms) {
     }
     case TurnState::LISTENING:
       if (state_ == TurnState::LISTENING) return stay();
-      return open_turn(TurnOrigin::BUTTON, state_ == TurnState::SPEAKING ? ACT_STOP_SPEECH : ACT_NONE,
-                       now_ms);
+      return open_turn(TurnOrigin::BUTTON,
+                       state_ == TurnState::SPEAKING ? ACT_STOP_SPEECH : ACT_NONE, now_ms);
     case TurnState::THINKING:
       if (state_ == TurnState::LISTENING) return go(TurnState::THINKING, ACT_END_TURN, now_ms);
       return go(TurnState::THINKING, ACT_NONE, now_ms);
@@ -490,11 +546,15 @@ ButtonGesture::ButtonGesture(uint16_t debounce_ms, uint16_t hold_ms, uint16_t do
       started_(false),
       holding_(false),
       quick_pending_(false),
+      doubling_(false),
+      swallow_(false),
       changed_ms_(0),
       down_ms_(0),
       quick_ms_(0) {}
 
-uint32_t ButtonGesture::held_ms(uint32_t now_ms) const { return stable_ ? now_ms - down_ms_ : 0; }
+uint32_t ButtonGesture::held_ms(uint32_t now_ms) const {
+  return stable_ && armed_ ? now_ms - down_ms_ : 0;
+}
 
 bool ButtonGesture::step(bool pressed, uint32_t now_ms, TurnEvent& event) {
   if (!started_) {
@@ -518,15 +578,23 @@ bool ButtonGesture::step(bool pressed, uint32_t now_ms, TurnEvent& event) {
     if (stable_) {
       down_ms_ = now_ms;
       holding_ = false;
-      return false;
+      swallow_ = false;
+      doubling_ = quick_pending_;
+      quick_pending_ = false;
+      event = TurnEvent::DOWN;
+      return true;
     }
     if (holding_) {
       holding_ = false;
+      if (swallow_) {
+        swallow_ = false;
+        return false;
+      }
       event = TurnEvent::RELEASE;
       return true;
     }
-    if (quick_pending_) {
-      quick_pending_ = false;
+    if (doubling_) {
+      doubling_ = false;
       event = TurnEvent::DOUBLE;
       return true;
     }
@@ -537,7 +605,12 @@ bool ButtonGesture::step(bool pressed, uint32_t now_ms, TurnEvent& event) {
   }
   if (armed_ && stable_ && !holding_ && int32_t(now_ms - down_ms_) >= int32_t(hold_ms_)) {
     holding_ = true;
-    quick_pending_ = false;
+    if (doubling_) {
+      doubling_ = false;
+      swallow_ = true;
+      event = TurnEvent::DOUBLE;
+      return true;
+    }
     event = TurnEvent::HOLD;
     return true;
   }

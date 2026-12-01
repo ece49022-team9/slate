@@ -35,6 +35,8 @@ enum class TurnEvent : uint8_t {
   HINT_PENDING,
   EXPECTS_REPLY,
   REMOTE_MUTE,
+  DOWN,
+  ANNOUNCEMENT,
   COUNT
 };
 
@@ -47,9 +49,12 @@ constexpr uint16_t BUTTON_DEBOUNCE_MS = 30;
 constexpr uint16_t BUTTON_HOLD_MS = 300;
 constexpr uint16_t BUTTON_DOUBLE_MS = 400;
 constexpr uint16_t APPROVE_HOLD_MS = 1000;
+constexpr uint16_t APPROVE_LONGEST_MS = 3000;
 constexpr uint16_t SETUP_HOLD_MS = 5000;
 constexpr uint16_t POWER_COUNTDOWN_MS = 4000;
 constexpr uint16_t POWER_OFF_HOLD_MS = 6000;
+constexpr uint16_t SPEAKER_DRAIN_MS = 60;
+constexpr size_t TURN_FLOOR_FRAMES = 150;
 
 enum TurnAction : uint16_t {
   ACT_NONE = 0,
@@ -65,7 +70,8 @@ enum TurnAction : uint16_t {
   ACT_UNMUTE = 1 << 9,
   ACT_OFFLINE = 1 << 10,
   ACT_HINT = 1 << 11,
-  ACT_RELEASE_TAIL = 1 << 12
+  ACT_RELEASE_TAIL = 1 << 12,
+  ACT_APPROVE_READY = 1 << 13
 };
 
 struct TurnSettings {
@@ -73,6 +79,8 @@ struct TurnSettings {
   float margin_db;
   float onset_margin_db;
   float onset_floor_db;
+  float onset_below_user_db;
+  float follow_noise_db;
   float floor_db;
   float floor_seed_db;
   uint16_t speech_ms;
@@ -85,6 +93,7 @@ struct TurnSettings {
   uint16_t max_turn_ms;
   uint16_t held_max_ms;
   uint16_t approve_hold_ms;
+  uint16_t approve_longest_ms;
   uint16_t follow_ms;
   uint16_t question_follow_ms;
   uint16_t guard_ms;
@@ -92,14 +101,38 @@ struct TurnSettings {
   uint32_t thinking_ms;
   uint32_t speaking_quiet_ms;
   uint32_t live_quiet_ms;
+  uint32_t live_max_ms;
   bool muted_hold_turn;
 };
 
-constexpr TurnSettings TURN_DEFAULTS = {20,    10.0f, 12.0f, -42.0f, -58.0f,
-                                        -60.0f, 120,  40,   160,  300,
-                                        800,   2000,  5000, 30000, 60000,
-                                        APPROVE_HOLD_MS, 5000, 8000, 300, 1500,
-                                        130000, 120000, 60000, MUTED_HOLD_OPENS_ONE_TURN};
+constexpr TurnSettings TURN_DEFAULTS = {20,
+                                        10.0f,
+                                        12.0f,
+                                        -42.0f,
+                                        8.0f,
+                                        -50.0f,
+                                        -58.0f,
+                                        -60.0f,
+                                        120,
+                                        40,
+                                        160,
+                                        300,
+                                        800,
+                                        2000,
+                                        5000,
+                                        30000,
+                                        60000,
+                                        APPROVE_HOLD_MS,
+                                        APPROVE_LONGEST_MS,
+                                        5000,
+                                        8000,
+                                        300,
+                                        1500,
+                                        130000,
+                                        120000,
+                                        60000,
+                                        1800000,
+                                        MUTED_HOLD_OPENS_ONE_TURN};
 
 struct TurnOutput {
   TurnState from;
@@ -133,7 +166,6 @@ class TurnMachine {
   float floor_db() const { return floor_; }
   bool wake_armed() const;
   bool uploading() const;
-  bool hearing_locally() const;
   uint32_t window_ends_ms() const { return deadline_; }
   uint32_t held_since_ms() const { return held_since_ms_; }
   uint32_t silence_needed_ms() const;
@@ -146,6 +178,7 @@ class TurnMachine {
   TurnState resting() const;
   bool due(uint32_t now_ms) const;
   float threshold(float margin) const;
+  float onset_threshold() const;
   void track_floor(float level_db);
 
   TurnSettings settings_;
@@ -159,6 +192,10 @@ class TurnMachine {
   bool expects_reply_;
   bool announcement_;
   bool held_;
+  bool ready_;
+  bool has_user_level_;
+  uint32_t now_ms_;
+  uint32_t quiet_until_ms_;
   uint32_t held_since_ms_;
   uint32_t burst_ms_;
   uint32_t entered_ms_;
@@ -169,6 +206,10 @@ class TurnMachine {
   uint32_t onset_run_ms_;
   uint32_t last_audio_ms_;
   float floor_;
+  float user_level_;
+  float levels_[TURN_FLOOR_FRAMES];
+  size_t level_count_;
+  size_t level_next_;
 };
 
 class ButtonGesture {
@@ -176,7 +217,7 @@ class ButtonGesture {
   ButtonGesture(uint16_t debounce_ms = BUTTON_DEBOUNCE_MS, uint16_t hold_ms = BUTTON_HOLD_MS,
                 uint16_t double_ms = BUTTON_DOUBLE_MS);
   bool step(bool pressed, uint32_t now_ms, TurnEvent& event);
-  bool down() const { return stable_; }
+  bool down() const { return stable_ && armed_; }
   uint32_t held_ms(uint32_t now_ms) const;
 
  private:
@@ -189,6 +230,8 @@ class ButtonGesture {
   bool started_;
   bool holding_;
   bool quick_pending_;
+  bool doubling_;
+  bool swallow_;
   uint32_t changed_ms_;
   uint32_t down_ms_;
   uint32_t quick_ms_;
