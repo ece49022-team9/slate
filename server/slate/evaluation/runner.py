@@ -22,9 +22,12 @@ from uuid import uuid4
 import httpx
 
 from slate.agent.agent import Agent
-from slate.agent.runtime import PROFILE, SOURCE, command
+from slate.agent.runtime import PROFILE, SOURCE, command, install_memory_provider
 from slate.board import ROOT
 from slate.evaluation.tau_runner import tau_pilot
+from slate.memory.dream import run_dream
+from slate.memory.drive import MemoryDrive
+from slate.memory.extract import extract_deterministic, extract_with_llm
 
 LOG = logging.getLogger("slate.eval")
 CACHE = ROOT / ".local/benchmarks"
@@ -188,8 +191,10 @@ def hermes_environment(profile: Path, provider: str = "openai-codex") -> dict[st
         "BROWSER_CDP_URL",
         "HERMES_MEMORY_PROVIDER",
         "HERMES_PROFILE",
+        "SLATE_MEMORY_DRIVE",
     ):
         env.pop(name, None)
+    env["SLATE_SESSION_DREAM"] = "0"
     if provider == "openai-codex":
         env.pop("OPENAI_API_KEY", None)
         env.pop("OPENROUTER_API_KEY", None)
@@ -202,19 +207,32 @@ def profile_config(
     profile.mkdir(mode=0o700)
     shutil.copy2(PROFILE / "auth.json", profile / "auth.json")
     key = secrets.token_urlsafe(32)
+    if arm == "slate-memory":
+        install_memory_provider(profile)
+        toolsets = ["memory"]
+        memory_cfg: dict = {
+            "provider": "slate-memory",
+            "memory_enabled": True,
+            "user_profile_enabled": True,
+        }
+    elif arm == "session-search":
+        toolsets = ["memory", "session_search"]
+        memory_cfg = {
+            "memory_enabled": True,
+            "user_profile_enabled": True,
+        }
+    else:
+        toolsets = []
+        memory_cfg = {
+            "memory_enabled": False,
+            "user_profile_enabled": False,
+        }
     config = {
         "model": {"default": model, "provider": provider},
-        "platform_toolsets": {
-            "api_server": ["memory", "session_search"]
-            if arm == "session-search"
-            else []
-        },
+        "platform_toolsets": {"api_server": toolsets},
         "agent": {"max_turns": "unlimited"},
         "sessions": {"auto_prune": False, "auto_archive": False},
-        "memory": {
-            "memory_enabled": arm == "session-search",
-            "user_profile_enabled": arm == "session-search",
-        },
+        "memory": memory_cfg,
         "browser": {"backend": "off"},
         "auth": {"adopt_external_logins": False},
         "gateway": {
@@ -228,6 +246,126 @@ def profile_config(
     }
     (profile / "config.yaml").write_text(json.dumps(config, indent=2))
     return key
+
+
+def ingest_slate_memory(
+    profile: Path,
+    clean_history: dict,
+    *,
+    api_key: str | None = None,
+    use_llm: bool = True,
+) -> dict:
+    started = time.monotonic()
+    drive = MemoryDrive(profile / "slate-memory")
+    turns: list[dict] = []
+    for index, (date, messages) in enumerate(
+        zip(
+            clean_history["haystack_dates"],
+            clean_history["haystack_sessions"],
+            strict=True,
+        )
+    ):
+        dt = datetime.strptime(date, "%Y/%m/%d (%a) %H:%M").replace(tzinfo=UTC)
+        iso = dt.isoformat()
+        sid = f"history_{index:04}"
+        pending_user = ""
+        for message in messages:
+            role = message.get("role")
+            content = str(message.get("content") or "").strip()
+            if not content:
+                continue
+            if role == "user":
+                if pending_user:
+                    drive.record_conversation(sid, pending_user, "", at=iso)
+                    turns.append(
+                        {
+                            "at": iso,
+                            "session_id": sid,
+                            "user": pending_user,
+                            "assistant": "",
+                        }
+                    )
+                pending_user = content
+            elif role == "assistant" and pending_user:
+                drive.record_conversation(sid, pending_user, content, at=iso)
+                turns.append(
+                    {
+                        "at": iso,
+                        "session_id": sid,
+                        "user": pending_user,
+                        "assistant": content,
+                    }
+                )
+                pending_user = ""
+        if pending_user:
+            drive.record_conversation(sid, pending_user, "", at=iso)
+            turns.append(
+                {"at": iso, "session_id": sid, "user": pending_user, "assistant": ""}
+            )
+
+    resolved_key = (
+        api_key if api_key is not None else os.environ.get("OPENAI_API_KEY", "").strip()
+    )
+    extracted = []
+    if use_llm and resolved_key:
+        batch_size = 16
+        for offset in range(0, len(turns), batch_size):
+            batch = turns[offset : offset + batch_size]
+            try:
+                extracted.extend(extract_with_llm(batch, api_key=resolved_key))
+            except Exception:
+                LOG.warning(
+                    "slate.eval: LLM extraction batch %d failed; using deterministic",
+                    offset,
+                    exc_info=True,
+                )
+                for turn in batch:
+                    extracted.extend(
+                        extract_deterministic(
+                            turn["user"],
+                            turn["assistant"],
+                            session_id=turn["session_id"],
+                            added=turn["at"][:10],
+                        )
+                    )
+    else:
+        for turn in turns:
+            extracted.extend(
+                extract_deterministic(
+                    turn["user"],
+                    turn["assistant"],
+                    session_id=turn["session_id"],
+                    added=turn["at"][:10],
+                )
+            )
+
+    for fact in extracted:
+        drive.save_entry(
+            fact.topic,
+            fact.text,
+            source=fact.source,
+            added=fact.added,
+            explicit=fact.explicit,
+            pin_to_index=fact.pin_to_index,
+        )
+    dream_run = run_dream(
+        drive,
+        since_iso="1970-01-01T00:00:00+00:00",
+        stale_days=3650,
+        api_key=resolved_key if use_llm else "",
+        use_llm=use_llm and bool(resolved_key),
+    )
+    notes = drive.list_notes()
+    return {
+        "ingestion_seconds": time.monotonic() - started,
+        "turns_ingested": len(turns),
+        "facts_extracted": len(extracted),
+        "note_count": sum(1 for n in notes if not n["is_index"]),
+        "entry_count": sum(int(n["entry_count"]) for n in notes),
+        "dream_id": dream_run["id"],
+        "dream_summary": dream_run["summary"],
+        "revision": drive.revision(),
+    }
 
 
 def history_only(row: dict) -> dict:
@@ -313,7 +451,9 @@ async def evaluate_question(row: dict, arm: str, run: Path, args) -> dict:
     key = profile_config(profile, arm, args.model, args.provider, args.port)
     env = hermes_environment(profile, args.provider)
     history = directory / "history.json"
-    history.write_text(json.dumps(history_only(row)))
+    clean_history = history_only(row)
+    history.write_text(json.dumps(clean_history))
+    slate_ingestion = None
     if arm == "session-search":
         subprocess.run(
             [
@@ -329,6 +469,11 @@ async def evaluate_question(row: dict, arm: str, run: Path, args) -> dict:
             env=env,
             check=True,
         )
+    elif arm == "slate-memory":
+        slate_ingestion = await asyncio.to_thread(
+            ingest_slate_memory, profile, clean_history
+        )
+        (directory / "ingestion.json").write_text(json.dumps(slate_ingestion, indent=2))
     process = None
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", args.port))
@@ -386,6 +531,7 @@ async def evaluate_question(row: dict, arm: str, run: Path, args) -> dict:
                     "history_messages": sum(len(s) for s in row["haystack_sessions"]),
                     "archive_before": archive_before,
                     "archive_after": archive_after,
+                    "slate_memory_ingestion": slate_ingestion,
                 }
                 (directory / "answer.json").write_text(json.dumps(receipt, indent=2))
                 return receipt
@@ -643,8 +789,8 @@ def main() -> None:
     run.add_argument(
         "--arms",
         nargs="+",
-        choices=["session-search", "full-context", "no-memory"],
-        default=["session-search", "full-context", "no-memory"],
+        choices=["slate-memory", "session-search", "full-context", "no-memory"],
+        default=["slate-memory", "session-search", "full-context", "no-memory"],
     )
     run.add_argument("--model", default=manifest()["hermes"]["model"])
     run.add_argument("--provider", default=manifest()["hermes"]["provider"])
