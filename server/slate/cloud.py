@@ -73,6 +73,8 @@ image = (
             "PYTHONPATH": "/opt/slate/server",
             "SLATE_APP": APP,
             "SLATE_LEDGER": f"modal:{LEDGER}",
+            "SLATE_DEVICES": f"file:{DATA}/slate/devices.json",
+            "SLATE_WEB": "/opt/slate/web",
             "SLATE_HERMES_HOME": HOME,
             "HERMES_ALLOW_ROOT_GATEWAY": "1",
             "SLATE_DEVICE_URL": "http://127.0.0.1:8000",
@@ -83,6 +85,7 @@ image = (
     )
     .add_local_dir(runtime.SOURCE / "hermes_cli/web_dist", WEB_DIST)
     .add_local_dir(ROOT / "server/slate", "/opt/slate/server/slate")
+    .add_local_dir(ROOT / "web/dist", "/opt/slate/web")
     .add_local_dir(ROOT / "hermes", "/opt/slate/hermes")
     .add_local_file(
         ROOT / "experiments/agent.toml", "/opt/slate/experiments/agent.toml"
@@ -314,6 +317,7 @@ def setup() -> None:
 
 
 def deploy() -> None:
+    subprocess.run(["npm", "--prefix", str(ROOT / "web"), "run", "build"], check=True)
     command = [shutil.which("modal") or "modal", "deploy", "-m", "slate.cloud"]
     subprocess.run(command, check=True)
     settings = local_settings()
@@ -343,12 +347,30 @@ def dashboard() -> None:
     )
 
 
+def setup_link() -> None:
+    settings = local_settings()
+    if "url" not in settings:
+        raise RuntimeError("slate.cloud: no service URL; run make cloud-deploy")
+    request = urllib.request.Request(
+        settings["url"].rstrip("/") + "/api/owner/invites",
+        method="POST",
+        headers={"Authorization": f"Bearer {settings['agent_key']}"},
+    )
+    with urllib.request.urlopen(request, timeout=60) as response:
+        link = json.loads(response.read())["link"]
+    print(f"slate.cloud: open this once within an hour to sign in: {link}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["setup", "deploy", "dashboard"])
-    {"setup": setup, "deploy": deploy, "dashboard": dashboard}[
-        parser.parse_args().command
-    ]()
+    commands = {
+        "setup": setup,
+        "deploy": deploy,
+        "dashboard": dashboard,
+        "setup-link": setup_link,
+    }
+    parser.add_argument("command", choices=list(commands))
+    commands[parser.parse_args().command]()
 
 
 if __name__ == "__main__":
