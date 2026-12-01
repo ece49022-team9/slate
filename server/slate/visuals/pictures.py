@@ -25,6 +25,8 @@ PICTURE_BYTES = 8 * 1024 * 1024
 REDIRECTS = 3
 TILE = 256
 MAP_ZOOM = 14
+NOMINATIM = "https://nominatim.openstreetmap.org/search"
+ZOOMS = ((4, 4), (8, 6), (12, 8), (16, 12), (20, 14), (25, 15))
 TAGS = re.compile(r"<[^>]+>")
 
 
@@ -62,6 +64,13 @@ def tile_of(lat: float, lon: float, zoom: int) -> tuple[float, float]:
     x = (lon + 180.0) / 360.0 * n
     y = (1.0 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2.0 * n
     return x, y
+
+
+def zoom_for(rank: int) -> int:
+    for limit, zoom in ZOOMS:
+        if rank <= limit:
+            return zoom
+    return 16
 
 
 def night(image: Image.Image) -> Image.Image:
@@ -192,7 +201,35 @@ class Pictures:
             return Picture(bitmap, title, artist, "Apple Music")
         raise PictureError(f"I couldn't find album art for {query}")
 
-    async def map(self, place: str, zoom: int = MAP_ZOOM) -> Picture:
+    async def locate(self, place: str) -> tuple[float, float, int, str, str]:
+        try:
+            found = await self.json(
+                NOMINATIM,
+                {"q": place, "format": "jsonv2", "limit": 1, "addressdetails": 1},
+            )
+        except PictureError:
+            found = []
+        if isinstance(found, list) and found:
+            spot = found[0]
+            address = spot.get("address") or {}
+            region = (
+                address.get("city")
+                or address.get("town")
+                or address.get("state")
+                or address.get("country")
+                or ""
+            )
+            name = spot.get("name") or region or place
+            if plain(region) == plain(name):
+                region = address.get("state") or address.get("country") or ""
+            return (
+                float(spot["lat"]),
+                float(spot["lon"]),
+                zoom_for(int(spot.get("place_rank") or 16)),
+                plain(name),
+                plain(region),
+            )
+        logger.warning("slate.visuals.pictures: Nominatim found nothing for %r", place)
         try:
             found = await self.json(
                 GEOCODE, {"name": place.split(",")[0], "count": 10, "format": "json"}
@@ -200,7 +237,17 @@ class Pictures:
             spot = choose_place(place, found.get("results") or [])
         except WeatherError as error:
             raise PictureError(str(error)) from error
-        lat, lon = spot["latitude"], spot["longitude"]
+        region = spot.get("admin1") or spot.get("country") or ""
+        return (
+            spot["latitude"],
+            spot["longitude"],
+            MAP_ZOOM,
+            plain(spot.get("name", place)),
+            plain(region),
+        )
+
+    async def map(self, place: str) -> Picture:
+        lat, lon, zoom, name, region = await self.locate(place)
         fx, fy = tile_of(lat, lon, zoom)
         left = int(fx * TILE) - IMAGE_W // 2
         top = int(fy * TILE) - IMAGE_H // 2
@@ -221,6 +268,4 @@ class Pictures:
         buffer = io.BytesIO()
         canvas.save(buffer, "PNG")
         bitmap = await asyncio.to_thread(self.encode, buffer.getvalue())
-        name = plain(spot.get("name", place))
-        region = plain(spot.get("admin1") or spot.get("country") or "")
         return Picture(bitmap, name, region, "OpenStreetMap contributors")
