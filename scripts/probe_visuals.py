@@ -56,6 +56,7 @@ async def turn(url: str, token: str, text: str, pcm: bytes, index: int) -> dict:
         additional_headers={"Authorization": f"Bearer {token}"},
         compression=None,
         max_size=None,
+        open_timeout=90,
     ) as socket:
         await socket.send(json.dumps({"type": "hello", "rate": RATE, "cards": 2}))
         await socket.send(
