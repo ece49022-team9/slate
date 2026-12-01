@@ -174,6 +174,57 @@ def socket_address(base: str) -> str:
     return f"{scheme}://{parts.netloc}/api/device/socket"
 
 
+async def removed_while_streaming(
+    case: str, address: str, owner: Owner, compression: str | None
+) -> Outcome:
+    outcome = Outcome(case)
+    token, device_id = await owner.link(hardware_id())
+    started = time.monotonic()
+    try:
+        async with connect(
+            address,
+            additional_headers={"Authorization": f"Bearer {token}"},
+            compression=compression,
+            proxy=None,
+            open_timeout=20,
+        ) as socket:
+            outcome.status = socket.response.status_code
+            await socket.send(HELLO)
+
+            async def microphone() -> None:
+                while True:
+                    await socket.send(b"\x00" * 640)
+                    await asyncio.sleep(0.02)
+
+            streaming = asyncio.create_task(microphone())
+            await asyncio.sleep(1)
+            removal = asyncio.create_task(owner.forget(device_id))
+            try:
+                while True:
+                    message = await asyncio.wait_for(socket.recv(), 15)
+                    if isinstance(message, str):
+                        outcome.frames.append(json.loads(message))
+            finally:
+                streaming.cancel()
+                await removal
+    except ConnectionClosed as error:
+        if error.rcvd is not None:
+            outcome.code = error.rcvd.code
+            outcome.reason = error.rcvd.reason
+        else:
+            outcome.error = "closed without a close frame"
+    except Exception as error:
+        outcome.error = f"{type(error).__name__}: {error}"
+    outcome.elapsed_ms = round((time.monotonic() - started) * 1000)
+    texts = [frame for frame in outcome.frames if frame.get("type") != "glance"]
+    outcome.passed = (
+        outcome.status == 101
+        and texts == [{"type": "revoked"}]
+        and (outcome.code, outcome.reason) == (4401, "Device removed")
+    )
+    return outcome
+
+
 def refusal(reason: str) -> Expect:
     return Expect(code=4403, reason=reason)
 
@@ -264,6 +315,14 @@ async def suite(
         stay_s=3,
     )
     await owner.forget(relinked_id)
+    outcomes.append(
+        await removed_while_streaming(
+            f"{label}: device removed while streaming audio",
+            address,
+            owner,
+            compression,
+        )
+    )
     return outcomes
 
 
