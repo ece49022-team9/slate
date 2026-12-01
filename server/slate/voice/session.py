@@ -1639,8 +1639,14 @@ class VoiceSession:
         while len(self.reports) > KEPT_REPORTS:
             self.reports.pop(next(iter(self.reports)))
 
-    async def live_approve(self, run_id: str, request_id: str, choice: str) -> None:
-        await self.tasks.decide(request_id, run_id, choice, "live call")
+    async def live_approve(
+        self,
+        run_id: str,
+        request_id: str,
+        choice: str,
+        verdict: answers.Verdict | None = None,
+    ) -> None:
+        await self.tasks.decide(request_id, run_id, choice, "voice", verdict=verdict)
 
     async def handoff(self, request: str, progress: Progress) -> tuple[str, dict]:
         turn = Turn()

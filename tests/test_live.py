@@ -12,7 +12,8 @@ from slate.voice.live import (
     BACK_ON_THE_LINE,
     BACKEND_CONTEXT,
     FAILED,
-    NEEDS_PRESS,
+    APPROVED,
+    NOT_HEARD_YET,
     ON_THE_LINE,
     UNSAID,
     WITHDRAWN,
@@ -292,9 +293,10 @@ class LiveCallTests(unittest.IsolatedAsyncioTestCase):
         await receiving
         return approve, live.commentary
 
-    async def test_a_spoken_yes_never_approves(self):
+    async def test_a_clear_spoken_yes_approves_once_the_question_was_said(self):
         approve, commentary = await self.spoken_answer_to_ok(" Yes, go ahead.")
-        approve.assert_not_awaited()
+        self.assertEqual(approve.await_args.args[:3], ("run", "ask", "once"))
+        self.assertEqual(approve.await_args.args[3].judged_by, "phrase")
         self.assertEqual(
             commentary[:2],
             [
@@ -302,13 +304,57 @@ class LiveCallTests(unittest.IsolatedAsyncioTestCase):
                     "delegation_id": "first",
                     "content": ok_question("send an email to Sam"),
                 },
-                {"delegation_id": "second", "content": NEEDS_PRESS},
+                {"delegation_id": "second", "content": APPROVED},
             ],
         )
+        self.assertEqual(
+            ok_question("send an email to Sam"),
+            "Update, ask this as is: Slate wants to send an email to Sam. This "
+            "sends it as you. Yes or no?",
+        )
+
+    async def test_a_yes_before_the_question_was_voiced_asks_again(self):
+        async def delegate(request, progress):
+            await progress(
+                {
+                    "type": "approval.request",
+                    "run_id": "run",
+                    "request_id": "ask",
+                    "command": "send an email to Sam",
+                }
+            )
+            await asyncio.Event().wait()
+
+        approve = AsyncMock()
+        live = FakeLive(
+            [words("input", 1000, " Email Sam hello"), handoff("first", 1400)],
+            voiced=False,
+        )
+        call = self.call(live, delegate, approve)
+        receiving = asyncio.create_task(call.receive())
+        async with asyncio.timeout(5):
+            while call.ok is None:
+                await asyncio.sleep(0.02)
+        live.events.put_nowait(words("input", 6000, " Yes, go ahead."))
+        live.events.put_nowait(handoff("second", 6400))
+        async with asyncio.timeout(5):
+            while not any(
+                entry.get("approval") == "spoken yes before the question"
+                for entry in call.delegations
+            ):
+                await asyncio.sleep(0.02)
+        approve.assert_not_awaited()
+        self.assertIsNotNone(call.ok)
+        self.assertTrue(call.ok_update.text.startswith(NOT_HEARD_YET))
+        await live.close()
+        await receiving
+        for task in list(call.tasks):
+            task.cancel()
+        await asyncio.gather(*call.tasks, return_exceptions=True)
 
     async def test_a_spoken_no_declines(self):
         approve, commentary = await self.spoken_answer_to_ok(" No, don't.")
-        approve.assert_awaited_once_with("run", "ask", "deny")
+        self.assertEqual(approve.await_args.args[:3], ("run", "ask", "deny"))
 
     async def test_updates_wait_for_a_free_line_and_unheard_ones_are_owed_again(self):
         live = FakeLive(voiced=False)

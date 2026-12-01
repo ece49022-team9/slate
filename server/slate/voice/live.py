@@ -13,6 +13,7 @@ from uuid import uuid4
 import numpy as np
 from openai import AsyncOpenAI
 
+from slate.tasks import answers, speech
 from slate.voice.audio import SAMPLE_RATE
 from slate.voice.timing import Timeline
 
@@ -54,11 +55,12 @@ QUEUED = "Update: that's queued behind the work that's running, and starts after
 NOT_HEARD = "Update: nothing was sent, since none of their words came through."
 FAILED = "Update: the work failed before it finished."
 DECLINED = "Update: declined, so it won't do that."
-NEEDS_PRESS = (
-    "Update: a spoken yes can't approve it. Press approve on Slate within two "
-    "minutes, or it won't happen."
+APPROVED = "Update: allowed, so it carries on."
+NOT_HEARD_YET = "Update: that yes came before the question was asked, so ask it again: "
+OK_WAITING = (
+    "The OK is still waiting for a clear yes or no, or a press on Slate; nothing "
+    "was approved."
 )
-OK_WAITING = "The OK is still waiting for a press on Slate; nothing was approved."
 YES = re.compile(r"\b(yes|yeah|yep|sure|okay|ok|go ahead|do it|allow|fine)\b", re.I)
 NO = re.compile(r"\b(no|nope|don't|do not|stop|cancel|deny|decline)\b", re.I)
 ENDED = {"close_requested", "remote_hangup"}
@@ -143,10 +145,7 @@ def outcome(reply: str) -> str:
 
 
 def ok_question(command: str) -> str:
-    return (
-        f"Update, it needs your OK to run: {command}. Press approve on Slate "
-        "within two minutes, or say no."
-    )
+    return f"Update, ask this as is: {speech.question_for(command)}"
 
 
 def choice(words: str) -> str | None:
@@ -216,7 +215,7 @@ class LiveCall:
         self,
         *,
         delegate: Delegate,
-        approve: Callable[[str, str, str], Awaitable[None]],
+        approve: Callable[..., Awaitable[None]],
         speak: Callable[[bytes], None],
         send: Callable[[dict], Awaitable[None]],
         background: Callable[[], int] = lambda: 0,
@@ -264,6 +263,8 @@ class LiveCall:
         self.working: str | None = None
         self.queued: list[str] = []
         self.ok: tuple[str, str] | None = None
+        self.ok_command = ""
+        self.ok_update: Update | None = None
         self.delegations: list[dict] = []
         self.updates: list[dict] = []
         self.notes: list[dict] = []
@@ -589,22 +590,35 @@ class LiveCall:
             self.say(NOT_HEARD, delegation_id, record)
             return
         if self.ok is not None:
-            answer = choice(words)
-            if answer == "deny":
+            question = speech.question_for(self.ok_command)
+            verdict = await answers.judge(question, words)
+            if verdict.choice is None and choice(words) == "deny":
+                verdict = answers.Verdict("deny", "phrase", 1.0, words)
+            asked = self.ok_update
+            heard = (
+                asked is not None
+                and asked.given_ns > 0
+                and self.voice_ns > asked.given_ns
+                and since >= asked.given_ns
+            )
+            if verdict.choice == "once" and not heard:
+                record["approval"] = "spoken yes before the question"
+                self.ok_update = self.say(
+                    NOT_HEARD_YET + question, delegation_id, record
+                )
+                return
+            if verdict.choice is not None:
                 run_id, request_id = self.ok
                 self.ok = None
-                record["approval"] = "deny"
+                record["approval"] = verdict.choice
                 try:
-                    await self.approve(run_id, request_id, "deny")
+                    await self.approve(run_id, request_id, verdict.choice, verdict)
                 except ValueError as error:
                     logger.warning(
                         "Approval in call %s went nowhere: %s", self.id, error
                     )
-                self.say(DECLINED, delegation_id, record)
-                return
-            if answer == "once":
-                record["approval"] = "spoken yes ignored"
-                self.say(NEEDS_PRESS, delegation_id, record)
+                done = APPROVED if verdict.choice == "once" else DECLINED
+                self.say(done, delegation_id, record)
                 return
             self.think(OK_WAITING, None)
         if self.order.locked():
@@ -641,7 +655,8 @@ class LiveCall:
             self.kept["progress"] = (f"{PROGRESS} using {tool}.", delegation_id)
         elif event["type"] == "approval.request":
             self.ok = (event["run_id"], event["request_id"])
-            self.say(ok_question(event.get("command") or "a tool"), delegation_id)
+            self.ok_command = event.get("command") or "use a tool"
+            self.ok_update = self.say(ok_question(self.ok_command), delegation_id)
 
     def refresh(self) -> None:
         found = []
@@ -675,9 +690,11 @@ class LiveCall:
 
     def say(
         self, text: str, delegation_id: str | None = None, record: dict | None = None
-    ) -> None:
-        self.owed.append(Update(text, delegation_id, self.generation, record=record))
+    ) -> Update:
+        update = Update(text, delegation_id, self.generation, record=record)
+        self.owed.append(update)
         self.pace()
+        return update
 
     def interrupted(self) -> None:
         last = self.given

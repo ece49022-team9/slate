@@ -170,10 +170,14 @@ def approval_parts(command: str) -> tuple[str, str, str]:
     return action, "", stakes(command)
 
 
-def approval_question(approval: Approval, title: str | None = None) -> str:
-    action, where, risk = approval_parts(approval.command)
+def question_for(command: str) -> str:
+    action, where, risk = approval_parts(command)
     on = f" on {where}" if where else ""
     return for_speech(f"Slate wants to {action}{on}. {risk} Yes or no?")
+
+
+def approval_question(approval: Approval, title: str | None = None) -> str:
+    return question_for(approval.command)
 
 
 def approval_screen(approval: Approval) -> str:
