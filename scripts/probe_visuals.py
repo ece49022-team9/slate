@@ -136,9 +136,9 @@ def summarize(text: str, result: dict, folder: Path, index: int) -> dict:
         mine = [
             c for c in chunks if c["id"] == card["data"].get("bitmap", {}).get("id")
         ]
-        scene = replace(
-            BASE, epoch=int(time.time()), state=4, level=300, content="card"
-        )
+        local = datetime.now().astimezone()
+        epoch = int(local.timestamp() + local.utcoffset().total_seconds())
+        scene = replace(BASE, epoch=epoch, state=4, level=300, content="card")
         pixels = render(replace(scene, card=scene_card(card, mine))).pixels()
         path = folder / f"screen-{index:02d}.png"
         Image.fromarray(rgb888(pixels)).save(path)
