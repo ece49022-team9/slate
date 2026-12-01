@@ -13,8 +13,6 @@ export type Device = {
   home?: Place | null
 }
 
-export type SoundSettings = { online: boolean; supported: boolean; volume?: number | null; muted?: boolean | null }
-
 export type Turn = { online: boolean; turn_id?: string; transcript?: string; reply?: string }
 
 export type Claim = {
@@ -128,7 +126,7 @@ export async function interpret<T>(method: string, path: string, response: Respo
   throw new ApiError(response.status, typeof detail === 'string' ? detail : response.statusText)
 }
 
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response
   try {
     response = await fetch(`/api${path}`, {
@@ -186,9 +184,6 @@ export const api = {
   forget: (id: string) => call<void>('DELETE', `/devices/${id}`),
   reopenSetup: (id: string) => call<{ state: string }>('POST', `/devices/${id}/setup`),
   turn: (id: string) => call<Turn>('GET', `/devices/${id}/turn`),
-  settings: (id: string) => call<SoundSettings>('GET', `/devices/${id}/settings`),
-  changeSettings: (id: string, change: { volume?: number; mute?: true }) =>
-    call<SoundSettings>('POST', `/devices/${id}/settings`, change),
   eduroam: (realm: string) => call<Eduroam>('GET', `/wifi/eduroam?realm=${encodeURIComponent(realm)}`),
   institutions: (search: string) => call<{ institutions: Institution[] }>('GET', `/wifi/eduroam?search=${encodeURIComponent(search)}`),
   places: (query: string) => call<{ places: Place[] }>('GET', `/places?q=${encodeURIComponent(query)}`),
