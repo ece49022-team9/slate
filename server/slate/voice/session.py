@@ -2004,6 +2004,8 @@ class VoiceSession:
             work = self.turn_task = self.spawn(self.announce(turn, item))
         await asyncio.wait({work})
         if work.cancelled():
+            if self.closed:
+                return "closed"
             return "dismissed" if self.dismissed else "cancelled"
         if work.exception() is not None:
             return "failed"
@@ -2044,7 +2046,7 @@ class VoiceSession:
                 **ending,
             )
             if self.turn is not turn:
-                return "cancelled"
+                return "closed" if self.closed else "cancelled"
             wait = PLAYED_GRACE_SECONDS + max(
                 0, self.playhead - asyncio.get_running_loop().time()
             )
