@@ -1,7 +1,7 @@
-import type { ReactElement } from 'react'
+import { useId, type ReactElement } from 'react'
 import type { TurnCard as Card } from '../api.ts'
 
-const STYLE = `.turn-card { margin: 1.5rem 0 0; padding: 20px 24px 22px; border-radius: 24px; background: var(--tile); max-width: 26rem; } .turn-card .card-label { margin-bottom: 0.75rem; } .turn-card.screen { padding: 12px; width: fit-content; } .turn-card.screen img { display: block; width: 240px; height: 320px; image-rendering: pixelated; border-radius: 14px; } .turn-card .dim { color: var(--muted); } .turn-card .sky { flex: none; display: block; } .weather-now { display: flex; align-items: center; gap: 14px; } .weather-temp { font-size: 56px; line-height: 56px; font-weight: 500; letter-spacing: -0.04em; } .weather-range { margin-left: auto; display: grid; gap: 2px; text-align: right; font-size: 15px; } .weather-text { margin: 0.6rem 0 0; color: var(--ink-soft); } .weather-hours { display: grid; grid-template-columns: repeat(4, 1fr); margin: 1rem 0 0; padding: 0.9rem 0 0; border-top: 1px solid var(--line); list-style: none; } .weather-hours li { display: grid; justify-items: center; gap: 4px; font-size: 15px; } .card-source { margin-top: 0.9rem; font-size: 13px; color: var(--muted); } .turn-card.list ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; } .turn-card.list li { display: grid; gap: 2px; padding-left: 12px; border-left: 3px solid var(--good); } .turn-card.list .lead { font-size: 13px; color: var(--good); }`
+const STYLE = `.turn-card { --sky-sun: #f59e0b; --sky-cloud: #8c96a6; --sky-rain: #2563eb; --sky-snow: #64748b; --sky-bolt: #d97706; --sky-fog: #788294; --sky-moon: #c98a00; margin: 1.5rem 0 0; padding: 20px 24px 22px; border-radius: 24px; background: var(--tile); max-width: 26rem; } @media (prefers-color-scheme: dark) { .turn-card { --sky-sun: #FFC13B; --sky-cloud: #D7DCE4; --sky-rain: #4FA3FF; --sky-snow: #E9EDF3; --sky-bolt: #FFC13B; --sky-fog: #A3ACBA; --sky-moon: #F4E3A1; } } .turn-card .card-label { margin-bottom: 0.75rem; } .turn-card.screen { padding: 12px; width: fit-content; max-width: 100%; } .turn-card.screen img { display: block; width: 240px; max-width: 100%; height: auto; aspect-ratio: 3 / 4; image-rendering: pixelated; border-radius: 14px; } .turn-card .dim { color: var(--muted); overflow-wrap: anywhere; } .turn-card .sky { flex: none; display: block; } .weather-now { display: flex; align-items: center; gap: 14px; } .weather-temp { font-size: 56px; line-height: 56px; font-weight: 500; letter-spacing: -0.04em; } .weather-range { margin-left: auto; display: grid; gap: 2px; text-align: right; font-size: 15px; } .weather-text { margin: 0.6rem 0 0; color: var(--ink-soft); overflow-wrap: anywhere; } .weather-hours { display: grid; grid-template-columns: repeat(4, 1fr); margin: 1rem 0 0; padding: 0.9rem 0 0; border-top: 1px solid var(--line); list-style: none; } .weather-hours li { display: grid; justify-items: center; gap: 4px; font-size: 15px; } .card-source { margin-top: 0.9rem; font-size: 13px; color: var(--muted); } .turn-card.list ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; } .turn-card.list li { display: grid; gap: 2px; padding-left: 12px; border-left: 3px solid var(--good); } .turn-card.list .title { overflow-wrap: anywhere; } .turn-card.list .lead { font-size: 13px; color: var(--good-ink); }`
 
 if (typeof document !== 'undefined' && !document.getElementById('slate-turn-card')) {
   const style = document.createElement('style')
@@ -14,13 +14,13 @@ const SKIES = ['clear', 'partly_cloudy', 'cloudy', 'rain', 'snow', 'storm', 'fog
 type Sky = (typeof SKIES)[number]
 
 const COLORS = {
-  sun: '#FFC13B',
-  cloud: '#D7DCE4',
-  rain: '#4FA3FF',
-  snow: '#E9EDF3',
-  bolt: '#FFC13B',
-  fog: '#A3ACBA',
-  moon: '#F4E3A1',
+  sun: 'var(--sky-sun)',
+  cloud: 'var(--sky-cloud)',
+  rain: 'var(--sky-rain)',
+  snow: 'var(--sky-snow)',
+  bolt: 'var(--sky-bolt)',
+  fog: 'var(--sky-fog)',
+  moon: 'var(--sky-moon)',
 }
 
 function Sun({ cx, cy, r }: { cx: number; cy: number; r: number }) {
@@ -65,6 +65,7 @@ function Drops({ kind }: { kind: 'rain' | 'snow' }) {
 }
 
 export function SkyIcon({ sky, size = 32, label }: { sky: Sky; size?: number; label?: string }) {
+  const moonId = useId()
   const parts: Record<Sky, ReactElement> = {
     clear: <Sun cx={16} cy={16} r={6.5} />,
     partly_cloudy: (
@@ -92,11 +93,11 @@ export function SkyIcon({ sky, size = 32, label }: { sky: Sky; size?: number; la
     ),
     night: (
       <>
-        <mask id="slate-moon">
+        <mask id={moonId}>
           <rect width={32} height={32} fill="white" />
           <circle cx={22} cy={11} r={9} fill="black" />
         </mask>
-        <circle cx={17} cy={16} r={10} fill={COLORS.moon} mask="url(#slate-moon)" />
+        <circle cx={17} cy={16} r={10} fill={COLORS.moon} mask={`url(#${moonId})`} />
       </>
     ),
   }
