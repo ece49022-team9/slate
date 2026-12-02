@@ -876,6 +876,7 @@ class Simulation:
         self.played: list[tuple[str | None, str]] = []
         self.results: dict[str, int] = {}
         self.steps = 0
+        self.talk_overs = 0
         self.approvals: dict[str, str | None] = {}
         self.asked: list[tuple[str | None, str]] = []
         self.cleared: list[tuple[str | None, str]] = []
@@ -969,7 +970,28 @@ class Simulation:
         socket.say({"type": "end", "turn_id": turn_id})
         socket.heard = f"{self.name(device)} {action} {turn_id}"
 
+    async def talk_over(self, device: str | None) -> None:
+        if not self.up(device):
+            return
+        socket = self.sockets[device]
+        await self.turn(device, "task")
+        mark = len(socket.frames)
+        for _ in range(400):
+            await asyncio.sleep(0.005)
+            if not self.up(device) or self.sockets[device] is not socket:
+                return
+            if any(
+                frame.get("type") == "reply"
+                and frame.get("delivery_id")
+                and not frame.get("final")
+                for frame in socket.frames[mark:]
+            ):
+                await self.turn(device, "chat")
+                self.talk_overs += 1
+                return
+
     async def quiet(self) -> None:
+        loop = asyncio.get_running_loop()
         for _ in range(400):
             await asyncio.sleep(0.005)
             busy = any(
@@ -985,7 +1007,11 @@ class Simulation:
                 for socket in self.sockets.values()
                 if not socket.gone
             )
-            if not busy and not working and not waiting:
+            timing = any(
+                connection.waking is not None and connection.waking.when() > loop.time()
+                for connection in self.tasks.connections.values()
+            )
+            if not busy and not working and not waiting and not timing:
                 return
         self.violations.append("the simulation did not settle")
 
@@ -1013,6 +1039,7 @@ class Simulation:
                     "task",
                     "task",
                     "approval",
+                    "talk over",
                 ]
             )
             moves.append((move, device))
@@ -1022,6 +1049,8 @@ class Simulation:
                 work.append(self.connect(device))
             elif move == "drop":
                 work.append(self.drop(device))
+            elif move == "talk over":
+                work.append(self.talk_over(device))
             else:
                 work.append(self.turn(device, move))
         await asyncio.gather(*work)
@@ -1064,7 +1093,9 @@ class Simulation:
         await self.http.aclose()
 
 
-async def simulate(seed: int, steps: int = 25) -> Simulation:
+async def simulate(
+    seed: int, steps: int = 25, opening: list[tuple[str, str | None]] = ()
+) -> Simulation:
     sim = Simulation(seed)
 
     async def transcribe(audio, *, timings):
@@ -1084,6 +1115,8 @@ async def simulate(seed: int, steps: int = 25) -> Simulation:
 
     with (
         patch.object(VoiceSession, "deliver", counted),
+        patch("slate.tasks.service.QUIET_SECONDS", 0.05),
+        patch("slate.tasks.service.LONGEST_QUIET_SECONDS", 0.2),
         patch("slate.voice.session.speech_backends", return_value={}),
         patch("slate.voice.session.create_agent", side_effect=lambda: TurnAgent(sim)),
         patch("slate.voice.session.transcribe_stream", transcribe),
@@ -1092,6 +1125,14 @@ async def simulate(seed: int, steps: int = 25) -> Simulation:
     ):
         await sim.tasks.start()
         try:
+            for move, device in opening:
+                if move == "connect":
+                    await sim.connect(device)
+                else:
+                    await sim.connect(device)
+                    await sim.quiet()
+                    await sim.talk_over(device)
+                await sim.quiet()
             await sim.run(steps)
         finally:
             await sim.close()
@@ -1118,6 +1159,7 @@ class MultiDeviceSimulation(unittest.IsolatedAsyncioTestCase):
             "approvals": 0,
             "clears": 0,
             "task places": 0,
+            "talked over": 0,
         }
         for seed in range(seeds):
             with self.subTest(seed=seed):
@@ -1132,12 +1174,28 @@ class MultiDeviceSimulation(unittest.IsolatedAsyncioTestCase):
                 reached["approvals"] += len(sim.asked)
                 reached["clears"] += len(sim.cleared)
                 reached["task places"] += sim.places_checked
+                reached["talked over"] += sim.results.get("cancelled", 0)
                 for _, task_id in sim.played:
                     if sim.homes.get(task_id) is None:
                         reached["legacy plays"] += 1
                     else:
                         reached["linked plays"] += 1
         self.assertTrue(all(reached.values()), reached)
+
+
+class TalkOverTests(unittest.IsolatedAsyncioTestCase):
+    async def test_a_result_talked_over_is_spoken_on_its_own_slate_once_quiet(self):
+        for device in (A, None):
+            with self.subTest(device=device):
+                sim = await simulate(
+                    0, steps=0, opening=[("connect", B), ("talk", device)]
+                )
+                self.assertEqual(sim.violations, [])
+                self.assertEqual(sim.talk_overs, 1)
+                self.assertGreaterEqual(sim.results.get("cancelled", 0), 1)
+                spoken = [task for owner, task in sim.played if owner == device]
+                self.assertEqual(len(spoken), 1)
+                self.assertTrue(all(owner == device for owner, _ in sim.played))
 
 
 class SessionTests(unittest.IsolatedAsyncioTestCase):
