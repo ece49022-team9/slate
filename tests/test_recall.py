@@ -48,8 +48,10 @@ class RecentTurnLedgerTests(unittest.IsolatedAsyncioTestCase):
         ledger = Ledger(MemoryStore(), clock=clock)
         for index in range(6):
             clock.now += 10
-            await ledger.note_turn("dev-1", f"ask {index} " + "x" * 400, f"say {index}")
-        await ledger.note_turn("dev-2", "other device", "other answer")
+            await ledger.keep_recent_turn(
+                "dev-1", f"ask {index} " + "x" * 400, f"say {index}"
+            )
+        await ledger.keep_recent_turn("dev-2", "other device", "other answer")
         turns = await ledger.recent_turns("dev-1", 0)
         self.assertEqual([t["said"] for t in turns], [f"say {i}" for i in range(2, 6)])
         self.assertEqual(len(turns[0]["asked"]), 300)
@@ -156,7 +158,7 @@ class ReconnectTests(unittest.IsolatedAsyncioTestCase):
         old = self.connect(reports_state=False)
         await self.finished_turn(old, ASKED, SAID)
         self.assertEqual(await self.ledger.recent_turns("dev-1", 0), [])
-        await self.ledger.note_turn("dev-1", ASKED, SAID)
+        await self.ledger.keep_recent_turn("dev-1", ASKED, SAID)
         context = await self.ask(self.connect(reports_state=False), "What time?")
         self.assertNotIn(ASKED, context)
 
@@ -196,7 +198,7 @@ class ReconnectTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_a_ledger_that_cannot_save_never_fails_the_turn(self):
         session = self.connect()
-        self.ledger.note_turn = AsyncMock(side_effect=OSError("dict down"))
+        self.ledger.keep_recent_turn = AsyncMock(side_effect=OSError("dict down"))
         with self.assertLogs("slate.voice.session", "ERROR"):
             await self.finished_turn(session, ASKED, SAID)
         final = [

@@ -200,7 +200,7 @@ class Ledger:
             if task.terminal and task.spoken_at is None and task.given_up_at is None
         ]
 
-    async def note_turn(self, device_id: str, asked: str, said: str) -> None:
+    async def keep_recent_turn(self, device_id: str, asked: str, said: str) -> None:
         key = f"recent/{device_id}"
         async with self.lock:
             kept = (await self.store.get(key) or {}).get("turns", [])

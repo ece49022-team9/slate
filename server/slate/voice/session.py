@@ -1700,7 +1700,7 @@ class VoiceSession:
                     turn, "reply", text=for_display(reply), final=True, **fields
                 )
                 if setting is None:
-                    self.spawn(self.note_turn(text, turn.said or reply))
+                    self.spawn(self.keep_recent_turn(text, turn.said or reply))
         except asyncio.CancelledError:
             raise
         except Exception:
@@ -1719,11 +1719,11 @@ class VoiceSession:
             self.last_turn = time.monotonic()
             self.tasks.kick()
 
-    async def note_turn(self, asked: str, said: str) -> None:
+    async def keep_recent_turn(self, asked: str, said: str) -> None:
         if self.resting is None or self.device_id is None:
             return
         try:
-            await self.tasks.ledger.note_turn(self.device_id, asked, said)
+            await self.tasks.ledger.keep_recent_turn(self.device_id, asked, said)
         except Exception:
             logger.exception(
                 "Could not record a turn of device %s for the next conversation",
