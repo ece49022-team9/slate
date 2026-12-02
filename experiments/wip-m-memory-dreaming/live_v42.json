@@ -1,0 +1,49 @@
+{
+  "head": "b17d70c",
+  "scratch_exp_commit": "0572824",
+  "warmup": {
+    "label": "warmup",
+    "phrase": "What is four plus nine?",
+    "transcript": "What is 4 plus 9?",
+    "reply": "4 plus 9 is 13.\n13",
+    "end_to_first_audio_ms": 26339.5,
+    "stt_ms": 23135.3,
+    "agent_ms": 2740.1,
+    "tts_first_audio_ms": 421.6,
+    "preamble_spoken": false
+  },
+  "store": {
+    "label": "store",
+    "phrase": "Please remember that my favorite board game is Catan and my dog is named Milo.",
+    "transcript": "Please remember that my favorite board game is Catten, and my dog is named Milo.",
+    "reply": "I’ve saved both.\nFavorite Catten, Board game\nDog, Milo",
+    "end_to_first_audio_ms": 8498.6,
+    "stt_ms": 694.2,
+    "agent_ms": 9869.6,
+    "tts_first_audio_ms": 436.1,
+    "preamble_spoken": true
+  },
+  "recall": {
+    "label": "recall_after_reconnect",
+    "phrase": "What is my favorite board game and what is my dog's name?",
+    "transcript": "What is my favorite board game, and what is my dog's name?",
+    "reply": "Your favorite board game is Catten, and your dog’s name is Milo.\nGame, Catten\nDog, Milo",
+    "end_to_first_audio_ms": 3625.6,
+    "stt_ms": 642.4,
+    "agent_ms": 2868.6,
+    "tts_first_audio_ms": 417.4,
+    "preamble_spoken": false
+  },
+  "approvals_endpoint": {
+    "approvals": []
+  },
+  "device_id": "bc440eb49c4a2f81",
+  "device_home": {
+    "city": "Lafayette",
+    "region": "Indiana",
+    "country": "United States",
+    "latitude": 40.42,
+    "longitude": -86.89,
+    "time_zone": "America/Indiana/Indianapolis"
+  }
+}
