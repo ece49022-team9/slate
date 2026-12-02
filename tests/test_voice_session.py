@@ -9,15 +9,26 @@ from unittest.mock import AsyncMock, Mock, patch
 import httpx
 import numpy as np
 from fastapi.testclient import TestClient
+from hypothesis import HealthCheck, given, settings
+from hypothesis import strategies as st
 from opuslib_next import APPLICATION_VOIP, Encoder
 from pydantic import ValidationError
 from slate.agent.guard import review
 from slate.app import app
 from slate.device import DeviceRejected, OrbRequest
 from slate.screen.cards import verdict
+from slate.tasks.judge import RunTrace
 from slate.tasks.service import Delivery
 from slate.voice.audio import MAX_AUDIO_SECONDS, SAMPLE_BYTES, SAMPLE_RATE
-from slate.voice.session import Hello, VoiceSession, VoiceSessions
+from slate.voice.session import (
+    READ_TOOLS,
+    TOOL_LABELS,
+    Hello,
+    VoiceSession,
+    VoiceSessions,
+    reads_only,
+    tool_fields,
+)
 from slate.voice.turn import Turn
 from starlette.websockets import WebSocketDisconnect
 
@@ -160,24 +171,130 @@ def receive_until_final(socket, receipt=None):
             return events, audio
 
 
-class DeviceSocketTests(unittest.TestCase):
-    def test_rejects_missing_or_wrong_device_token(self):
-        for headers in ({}, {"Authorization": "Bearer wrong"}):
-            with self.subTest(headers=headers), cloud(FakeAgent()) as client:
-                with self.assertRaises(WebSocketDisconnect) as caught:
-                    with client.websocket_connect(
-                        "/api/device/socket", headers=headers
-                    ):
-                        pass
-                self.assertEqual(caught.exception.code, 4401)
+HEADER_TEXT = st.text(st.characters(min_codepoint=33, max_codepoint=126), max_size=80)
 
-    def test_requires_hello_before_anything_else(self):
+
+class DeviceSocketRefusalProperties(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.context = cloud(FakeAgent())
+        cls.client = cls.context.__enter__()
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.context.__exit__(None, None, None)
+
+    def ending(self, **options) -> tuple[str | None, int, str]:
+        with self.client.websocket_connect("/api/device/socket", **options) as socket:
+            accepted = socket.accepted_subprotocol
+            with self.assertRaises(WebSocketDisconnect) as caught:
+                socket.receive_text()
+        return accepted, caught.exception.code, caught.exception.reason
+
+    @settings(
+        max_examples=150, deadline=None, suppress_health_check=[HealthCheck.too_slow]
+    )
+    @given(
+        scheme=st.sampled_from(["Bearer", "bearer", "Basic", "Token", ""]),
+        token=HEADER_TEXT.filter(lambda text: text != TOKEN),
+        protocols=st.lists(
+            HEADER_TEXT.filter(lambda text: "," not in text), max_size=3
+        ),
+        browser=st.booleans(),
+        origin=st.sampled_from([None, "https://evil.test", "http://testserver"]),
+    )
+    def test_every_unknown_credential_completes_the_handshake_then_ends_4403(
+        self, scheme, token, protocols, browser, origin
+    ):
+        headers = {"Authorization": f"{scheme} {token}".strip()} if scheme else {}
+        if origin is not None:
+            headers["Origin"] = origin
+        offered = (["slate", token] if browser else protocols) or None
+        accepted, code, reason = self.ending(headers=headers, subprotocols=offered)
+        self.assertEqual(code, 4403)
+        self.assertIn(reason, ("Missing device token", "Unknown device token"))
+        if offered and "slate" in offered:
+            self.assertEqual(accepted, "slate")
+
+    @settings(
+        max_examples=150, deadline=None, suppress_health_check=[HealthCheck.too_slow]
+    )
+    @given(
+        first=st.one_of(
+            st.binary(max_size=400),
+            st.text(max_size=200),
+            st.dictionaries(
+                st.sampled_from(["type", "rate", "codec", "speaker_rate", "mcu"]),
+                st.one_of(st.integers(), st.text(max_size=10), st.none()),
+            ).map(json.dumps),
+        )
+    )
+    def test_any_first_frame_that_is_not_a_hello_ends_4400(self, first):
+        try:
+            Hello.model_validate_json(first)
+        except ValueError:
+            pass
+        else:
+            return
+        with self.client.websocket_connect(
+            "/api/device/socket", headers=AUTH
+        ) as socket:
+            if isinstance(first, bytes):
+                socket.send_bytes(first)
+            else:
+                socket.send_text(first)
+            with self.assertRaises(WebSocketDisconnect) as caught:
+                socket.receive_text()
+        self.assertEqual(
+            (caught.exception.code, caught.exception.reason), (4400, "Send hello first")
+        )
+
+
+class DeviceSocketTests(unittest.TestCase):
+    def test_refuses_missing_or_wrong_device_token_after_the_handshake(self):
+        for headers, reason in (
+            ({}, "Missing device token"),
+            ({"Authorization": "Bearer wrong"}, "Unknown device token"),
+            ({"Authorization": "Bearer " + "x" * 300}, "Unknown device token"),
+        ):
+            with self.subTest(headers=headers), cloud(FakeAgent()) as client:
+                with client.websocket_connect(
+                    "/api/device/socket", headers=headers
+                ) as socket:
+                    with self.assertRaises(WebSocketDisconnect) as caught:
+                        socket.receive_text()
+                self.assertEqual(caught.exception.code, 4403)
+                self.assertEqual(caught.exception.reason, reason)
+
+    def test_refusing_a_browser_still_selects_its_subprotocol(self):
         with cloud(FakeAgent()) as client:
-            with client.websocket_connect("/api/device/socket", headers=AUTH) as socket:
-                socket.send_text(json.dumps({"type": "start"}))
+            with client.websocket_connect(
+                "/api/device/socket", subprotocols=["slate", "wrong"]
+            ) as socket:
+                self.assertEqual(socket.accepted_subprotocol, "slate")
                 with self.assertRaises(WebSocketDisconnect) as caught:
                     socket.receive_text()
-        self.assertEqual(caught.exception.code, 4400)
+        self.assertEqual(caught.exception.code, 4403)
+
+    def test_requires_hello_before_anything_else(self):
+        for first in (
+            json.dumps({"type": "start"}),
+            "hello",
+            json.dumps({"type": "hello", "codec": "opus", "rate": 11025}),
+            b"\x00" * 320,
+        ):
+            with self.subTest(first=first[:20]), cloud(FakeAgent()) as client:
+                with client.websocket_connect(
+                    "/api/device/socket", headers=AUTH
+                ) as socket:
+                    if isinstance(first, bytes):
+                        socket.send_bytes(first)
+                    else:
+                        socket.send_text(first)
+                    with self.assertRaises(WebSocketDisconnect) as caught:
+                        socket.receive_text()
+                self.assertEqual(caught.exception.code, 4400)
+                self.assertEqual(caught.exception.reason, "Send hello first")
 
     def test_browser_can_authenticate_with_a_subprotocol(self):
         with cloud(FakeAgent()) as client:
@@ -237,6 +354,8 @@ class DeviceSocketTests(unittest.TestCase):
                 events, _ = receive_until_final(socket)
                 replies = [e["text"] for e in events if e["type"] == "reply"]
                 self.assertTrue(replies[0].startswith("Started in the background"))
+                self.assertTrue(replies[-1].endswith("I'll tell you when it's done."))
+                self.assertNotIn("OK", replies[-1])
                 outcome = [e for e in events if e["type"] == "outcome"]
                 self.assertEqual(outcome[0]["kind"], "completed")
                 client.portal.call(release.set)
@@ -387,6 +506,55 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
             json.loads(call.args[0])
             for call in session.socket.send_text.await_args_list
         ]
+
+    async def test_quiet_seconds_count_from_the_last_turn_and_stop_during_one(self):
+        session = self.session()
+        self.assertEqual(session.quiet_seconds(), 0.0)
+        session.turn = None
+        session.last_turn = time.monotonic() - 12
+        self.assertGreaterEqual(session.quiet_seconds(), 12)
+        session.call = Mock()
+        self.assertEqual(session.quiet_seconds(), 0.0)
+
+    async def test_dismissing_an_announcement_restarts_the_quiet_clock(self):
+        session = self.session()
+        session.turn = None
+        session.last_turn = time.monotonic() - 60
+        await session.control({"type": "cancel"})
+        self.assertLess(session.quiet_seconds(), 1)
+
+    async def test_a_cancel_during_an_announcement_marks_it_dismissed(self):
+        session = self.session()
+        session.turn = Turn(announcement=True)
+        await session.control({"type": "cancel"})
+        self.assertTrue(session.dismissed)
+        session.turn = Turn()
+        await session.control({"type": "cancel"})
+        self.assertFalse(session.dismissed)
+
+    async def test_starting_a_live_call_restarts_the_quiet_clock(self):
+        session = self.session()
+        session.turn = None
+        session.last_turn = time.monotonic() - 60
+        with patch.object(session, "_abort", AsyncMock(side_effect=RuntimeError)):
+            with self.assertRaises(RuntimeError):
+                await session.start_call("offer")
+        self.assertLess(time.monotonic() - session.last_turn, 1)
+
+    async def test_a_finished_turn_restarts_the_quiet_clock(self):
+        session = self.session()
+        session.last_turn = time.monotonic() - 60
+
+        async def no_speech(chunks, *, timings):
+            async for _ in chunks:
+                pass
+            return
+            yield
+
+        session.turn.finish()
+        with patch("slate.voice.session.transcribe_stream", no_speech):
+            await session.transcribe(session.turn)
+        self.assertLess(session.quiet_seconds(), 1)
 
     async def test_streams_speech_before_generation_completes_without_duplicates(
         self,
@@ -546,6 +714,22 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
             ["Let me check the weather in Denver.", "It is sunny and 50 degrees."],
         )
         self.assertLess(order.index("spoke"), order.index("answer"))
+
+    async def test_speaks_its_preamble_before_fanning_out_or_checking_on_tasks(self):
+        for tool, answer in (
+            ("delegate_task", "Sony lasts longest and Bose is lightest."),
+            ("mcp_slate_device_list_tasks", "Still working on it, not done yet."),
+        ):
+            with self.subTest(tool=tool):
+                steps = [
+                    {"type": "message.interim", "text": "Let me check on that."},
+                    {"type": "tool.started", "tool": tool},
+                    {"type": "tool.completed", "tool": tool},
+                    {"type": "message.delta", "delta": answer},
+                ]
+                spoken, order = await self.preamble_turn(steps, answer)
+                self.assertEqual(spoken, ["Let me check on that.", answer])
+                self.assertLess(order.index("spoke"), order.index("answer"))
 
     async def test_speaks_a_preamble_cut_by_a_tool_without_commentary(self):
         steps = [
@@ -1198,6 +1382,243 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("I sent it to Sam.", " ".join(spoken))
         self.assertIn("I couldn't confirm that worked", " ".join(spoken))
         self.assertEqual(kind, "unsuccessful")
+
+    async def test_declining_the_second_approval_cannot_continue_and_says_so_once(
+        self,
+    ):
+        session = self.session()
+        spoken = []
+
+        async def click(progress, request_id, label, choice, preview, error):
+            await progress({"type": "tool.started", "tool": "browser_click"})
+            await progress(
+                {
+                    "type": "approval.request",
+                    "run_id": "run-1",
+                    "request_id": request_id,
+                    "command": "<browser_click> (plugin approval rule)",
+                    "description": f'Click "{label}" on httpbin.org/forms/post',
+                }
+            )
+            await session.tasks.decide(request_id, "run-1", choice, "device")
+            await progress(
+                {
+                    "type": "tool.completed",
+                    "tool": "browser_click",
+                    "preview": preview,
+                    "error": error,
+                }
+            )
+
+        async def generate(message, progress, *, device_context, place=None):
+            await click(progress, "ask-1", "medium", "once", "clicked medium", False)
+            await click(
+                progress, "ask-2", "submit order", "deny", "BLOCKED: declined", True
+            )
+            await progress({"type": "message.delta", "delta": "It was blocked. "})
+            return "The form was filled, but submitting it was blocked."
+
+        async def speak(text, *, timings):
+            spoken.append(text)
+            yield b"\x01\x00"
+
+        session.agent.run = generate
+        session.agent.approve = AsyncMock()
+        with patch("slate.voice.session.speak_stream", speak):
+            reply, kind = await session.respond(session.turn, "request", [])
+        self.assertEqual(kind, "unable_to_continue")
+        self.assertNotIn("Slate needs your OK", reply)
+        self.assertIn("declined the next OK", reply)
+        self.assertNotIn("nothing was done", reply)
+        replies = [e["text"] for e in self.events(session) if e["type"] == "reply"]
+        self.assertNotIn("Slate needs your OK", replies[-1])
+        self.assertTrue(all(text.count("Slate needs your OK") <= 1 for text in replies))
+        asked = [text for text in spoken if "Slate needs your OK" in text]
+        self.assertEqual(len(asked), 2, spoken)
+        self.assertIn("declined the next OK", " ".join(spoken))
+
+    async def browse(self, steps, answer, report=None):
+        session = self.session()
+        spoken = []
+
+        async def generate(message, progress, *, device_context, place=None):
+            for tool, preview, error in steps:
+                await progress({"type": "tool.started", "tool": tool})
+                await progress(
+                    {
+                        "type": "tool.completed",
+                        "tool": tool,
+                        "preview": preview,
+                        "error": error,
+                    }
+                )
+            if report is not None:
+                session.tasks.report(session.turn.scope, report, "Summary.", "")
+            await progress({"type": "message.delta", "delta": answer})
+            return answer
+
+        async def speak(text, *, timings):
+            spoken.append(text)
+            yield b"\x01\x00"
+
+        session.agent.run = generate
+        with patch("slate.voice.session.speak_stream", speak):
+            reply, kind = await session.respond(session.turn, "request", [])
+        return reply, kind, spoken
+
+    async def test_a_page_that_never_opens_ends_unsuccessful_with_the_honest_answer(
+        self,
+    ):
+        dead = '{"success": false, "error": "net::ERR_NAME_NOT_RESOLVED"}'
+        answer = "I couldn't open that page, so I can't tell you what is on it."
+        reply, kind, spoken = await self.browse(
+            [("browser_navigate", dead, True), ("browser_snapshot", "blank", False)],
+            answer,
+        )
+        self.assertEqual((reply, kind), (answer, "unsuccessful"))
+        self.assertEqual(" ".join(spoken), answer)
+
+    async def test_a_retried_page_and_plain_answers_stay_done(self):
+        dead = '{"success": false, "error": "timeout"}'
+        for steps in (
+            [],
+            [("browser_navigate", dead, True), ("browser_navigate", "Hi", False)],
+            [("browser_navigate", dead, True), ("web_search", "open 6 to 12", False)],
+            [("memory", "store full", True)],
+        ):
+            _, kind, _ = await self.browse(steps, "It opens at six.")
+            self.assertEqual(kind, "completed", steps)
+
+    async def test_a_reported_failure_on_a_read_only_turn_is_unsuccessful(self):
+        _, kind, _ = await self.browse(
+            [("browser_navigate", "Example Domain", False)],
+            "That page had no hours on it.",
+            report="failed",
+        )
+        self.assertEqual(kind, "unsuccessful")
+
+    def test_a_bare_ok_after_a_task_starts_leaves_the_acknowledgment_on_screen(self):
+        session = self.session()
+        ack = (
+            "Started in the background: Compare laptops. I'll tell you when it's done."
+        )
+        for answer in ("OK.", "OK", "Okay.", "Done.", " ok! ", "", "Got it."):
+            trace = RunTrace()
+            trace.accepted.append("task-1")
+            said, shown, kind = session.settle(trace, answer, [ack])
+            self.assertEqual((said, shown, kind), ("", ack, "completed"), answer)
+        trace = RunTrace()
+        trace.scheduled.append("job-1")
+        said, shown, _ = session.settle(trace, "It is 4 PM now.", [ack])
+        self.assertEqual((said, shown), ("It is 4 PM now.", ack + " It is 4 PM now."))
+
+
+def screen_label(label: object) -> bool:
+    return (
+        isinstance(label, str)
+        and 0 < len(label) <= 32
+        and all(32 <= ord(ch) <= 126 for ch in label)
+    )
+
+
+TOOL_NAMES = st.one_of(
+    st.sampled_from(
+        [
+            *READ_TOOLS,
+            *(prefix for prefix, _ in TOOL_LABELS),
+            "browser_click",
+            "browser_type",
+            "browser_press",
+            "browser_vault_list",
+            "browser_wait",
+            "mcp__slate_device__start_background_task",
+            "mcp__slate_device__schedule_task",
+            "mcp__slate_device__get_weather",
+            "mcp_slate_device_run_python",
+            "terminal",
+            "write_file",
+            "send_message",
+            "tool",
+        ]
+    ),
+    st.text(max_size=80),
+)
+
+
+class ToolLabelTests(unittest.IsolatedAsyncioTestCase):
+    @settings(max_examples=500, deadline=None)
+    @given(tool=TOOL_NAMES, prefix=st.sampled_from(["", "mcp__slate_device__", "x."]))
+    def test_every_tool_frame_label_fits_the_thinking_line(self, tool, prefix):
+        self.assertTrue(screen_label(tool_fields(prefix + tool)["label"]))
+
+    def test_every_listed_label_fits_the_thinking_line(self):
+        for _, label in TOOL_LABELS:
+            self.assertTrue(screen_label(label), label)
+
+    def test_browser_tools_say_what_they_do_on_the_page(self):
+        self.assertEqual(
+            [
+                tool_fields(tool)["label"]
+                for tool in (
+                    "browser_navigate",
+                    "browser_snapshot",
+                    "browser_click",
+                    "browser_type",
+                    "browser_vault_list",
+                    "browser_wait",
+                    "browser_something_new",
+                )
+            ],
+            [
+                "Opening a webpage",
+                "Reading the page",
+                "Clicking on the page",
+                "Typing on the page",
+                "Checking saved logins",
+                "Waiting for the page",
+                "Browsing a webpage",
+            ],
+        )
+        self.assertEqual(
+            tool_fields("mcp__slate_device__start_background_task"),
+            {"label": "Starting it in the background"},
+        )
+        self.assertEqual(tool_fields("unknown_tool"), {"label": "Working on it"})
+
+    def test_waiting_on_a_page_is_a_read_like_the_guard_says(self):
+        self.assertTrue(reads_only("browser_wait"))
+        self.assertIsNone(review("browser_wait", {}, lambda _: ("", "")))
+
+    async def test_a_browser_turn_sends_labelled_tool_frames(self):
+        session = VoiceStreamingTests.session(self)
+
+        async def generate(message, progress, *, device_context, place=None):
+            await progress({"type": "tool.started", "tool": "browser_navigate"})
+            await progress(
+                {"type": "tool.completed", "tool": "browser_navigate", "preview": "ok"}
+            )
+            await progress({"type": "tool.started", "tool": "browser_wait"})
+            await progress({"type": "reply.delta", "delta": "It says hello."})
+            return "It says hello."
+
+        async def speak(text, *, timings):
+            yield b"\x01\x00"
+
+        session.agent.run = generate
+        with patch("slate.voice.session.speak_stream", speak):
+            await session.respond(session.turn, "request", [])
+        frames = [
+            event
+            for event in VoiceStreamingTests.events(self, session)
+            if event["type"] == "tool"
+        ]
+        self.assertEqual(
+            [(frame["tool"], frame["label"]) for frame in frames],
+            [
+                ("browser_navigate", "Opening a webpage"),
+                ("browser_wait", "Waiting for the page"),
+            ],
+        )
 
 
 if __name__ == "__main__":

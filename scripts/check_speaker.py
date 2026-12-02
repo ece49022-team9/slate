@@ -2,12 +2,25 @@
 
 import asyncio
 import math
+import re
 import struct
 import wave
+from pathlib import Path
 
-RATE = 16_000
-FREQUENCY = 440
-AMPLITUDE = 20_000
+SPEAKER_H = Path(__file__).resolve().parents[1] / "firmware/main/speaker.h"
+
+
+def firmware_constant(name: str) -> int:
+    match = re.search(rf"constexpr \w+ {name} = (\d+);", SPEAKER_H.read_text())
+    if not match:
+        raise ValueError(f"slate.speaker: {name} is missing from {SPEAKER_H}")
+    return int(match.group(1))
+
+
+RATE = firmware_constant("SPEAKER_RATE")
+FREQUENCY = firmware_constant("SPEAKER_TEST_HZ")
+AMPLITUDE = firmware_constant("SPEAKER_TEST_AMPLITUDE")
+TONE_FRAMES = RATE * firmware_constant("SPEAKER_TEST_MS") // 1000
 
 
 def check_tone(pcm: bytes) -> tuple[int, float]:
@@ -21,9 +34,9 @@ def check_tone(pcm: bytes) -> tuple[int, float]:
         raise ValueError("Speaker output is entirely silent")
     # First sine sample is zero. Start at sample 1 and check the full tone,
     # spanning many DMA descriptors, against an independent waveform reference.
-    frames = samples[start : start + RATE - 1]
-    if len(frames) < RATE - 1:
-        raise ValueError("Speaker output stopped before one second of tone")
+    frames = samples[start : start + TONE_FRAMES - 1]
+    if len(frames) < TONE_FRAMES - 1:
+        raise ValueError(f"Speaker output stopped before {TONE_FRAMES} frames of tone")
     for i, (left, right) in enumerate(frames, 1):
         expected = int(AMPLITUDE * math.sin(2 * math.pi * FREQUENCY * i / RATE))
         if left != right:
@@ -40,7 +53,7 @@ def check_silence(pcm: bytes) -> None:
     check_tone(pcm)
     frames = list(struct.iter_unpack("<hh", pcm))
     start = next(i for i, pair in enumerate(frames) if pair != (0, 0))
-    tail = frames[start + RATE - 1 :]
+    tail = frames[start + TONE_FRAMES - 1 :]
     if len(tail) < RATE // 4:
         raise ValueError("Need at least 250 ms of silence after speaker playback")
     if any(pair != (0, 0) for pair in tail):

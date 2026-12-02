@@ -134,7 +134,7 @@ input[type='file'] { padding: 11px 18px; }
 
 .note { margin: 0 0 1.25rem; padding: 18px 24px; border-radius: 24px; background: var(--tile); }
 .open .note { background: var(--page); }
-.note p { font-size: 16px; line-height: 22px; letter-spacing: -0.015em; margin: 0; }
+.note p:not(.mono):not(.hint) { font-size: 16px; line-height: 22px; letter-spacing: -0.015em; margin: 0; }
 .note.bad strong { color: var(--danger-ink); }
 .note strong { font-weight: 500; }
 
@@ -209,6 +209,14 @@ p + .tiles, h1 + .tiles { margin-top: 2rem; }
 .tile.danger { color: var(--danger-ink); }
 form + .tiles { margin-top: 2rem; }
 .home-results { margin-top: 1rem; }
+.asks { margin: 0 0 2rem; display: grid; gap: 6px; }
+.ask .status { margin-bottom: 0.75rem; }
+.ask p + p { margin-top: 0.4rem; }
+.ask .what { color: var(--ink-soft); overflow-wrap: anywhere; }
+.ask .actions { margin-top: 1rem; }
+.ask .hint { margin-top: 0.75rem; }
+.ask-note { font-size: 16px; line-height: 22px; }
+.nowrap { white-space: nowrap; }
 textarea { font: inherit; font-family: 'Fragment Mono', ui-monospace, monospace; font-size: 13px; line-height: 1.5; width: 100%; min-height: 160px; padding: 14px 16px; color: var(--ink); background: var(--page); border: 1px solid var(--line); border-radius: 18px; resize: vertical; }
 textarea:focus { outline: none; border-color: var(--ink); }
 .mem-entries { margin: 0 0 1rem; padding: 0; list-style: none; display: grid; gap: 10px; }

@@ -10,6 +10,7 @@ import urllib.request
 from unittest.mock import patch
 
 import uvicorn
+from check_cloud_link import line
 from slate.app import app
 from slate.breadboard import breadboard, build_image
 
@@ -138,15 +139,17 @@ async def run() -> None:
             cookie = headers["set-cookie"].split(";", 1)[0]
             owner_headers = {"Cookie": cookie, "X-Slate-Request": "1"}
 
-            status, _, raw = await request_async(
-                f"{server_url}/api/devices/claims",
-                method="POST",
-                headers=owner_headers,
-            )
-            assert status == 200, (status, raw)
-            claim = json.loads(raw.decode())
-            claim_id = claim["id"]
-            claim_code = claim["code"]
+            async def new_claim() -> dict:
+                status, _, raw = await request_async(
+                    f"{server_url}/api/devices/claims",
+                    method="POST",
+                    headers=owner_headers,
+                )
+                assert status == 200, (status, raw)
+                return json.loads(raw)
+
+            claim = await new_claim()
+            claim_id, claim_code = claim["id"], claim["code"]
             bundle = f"{qemu_origin}#{claim_code}"
 
             async with breadboard(
@@ -216,8 +219,18 @@ async def run() -> None:
                     },
                 )
                 assert code == 202, (code, raw)
-                done = await wait_for_status(portal_url, {"done"})
-                assert done["state"] == "done", done
+
+                async def delayed_status(expected: str, claim_status: int) -> None:
+                    await line(bench.link, f"(status {claim_status})", 30)
+                    await bench.sleep(1.25)
+                    code, _, raw = await request_async(f"{portal_url}/api/status")
+                    assert code == 200 and json.loads(raw)["state"] == expected, (
+                        code,
+                        raw,
+                    )
+                    await bench.link.wait_for("slate.setup: done", 6)
+
+                await delayed_status("done", 200)
 
                 deadline = time.monotonic() + 30
                 claimed = None
@@ -250,12 +263,29 @@ async def run() -> None:
                 )
                 assert replay_code == 410, replay_code
 
+                replacement = await new_claim()
+                bench.link.send(b"!portal\n")
+                await bench.link.wait_for("slate.portal: setup portal listening", 30)
+                code, _, raw = await request_async(
+                    f"{portal_url}/api/join",
+                    method="POST",
+                    body={
+                        "ssid": "Home",
+                        "password": "correct horse",
+                        "bundle": f"{qemu_origin}#{replacement['code']}",
+                    },
+                )
+                assert code == 202, (code, raw)
+                await delayed_status("needs_replace", 202)
+
                 serial_text = "\n".join(bench.link.lines)
                 assert "correct horse" not in serial_text
+                assert replacement["code"] not in serial_text
                 assert claim_code not in serial_text
                 print(
                     f"portal check ok: device={claimed['device']['id']} "
-                    f"hardware={info['hardware_id']} networks={len(names)}"
+                    f"hardware={info['hardware_id']} networks={len(names)} "
+                    "done and needs_replace visible after 1.25 s"
                 )
         finally:
             server.should_exit = True

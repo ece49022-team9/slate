@@ -145,7 +145,7 @@ static bool setup_linked_now;
 static bool revoked_heard, revoke_requested, setup_requested;
 static unsigned long setup_heard_at;
 static unsigned long portal_finish_at;
-static std::atomic<bool> portal_done_acked{false};
+static constexpr unsigned long PORTAL_FINAL_STATUS_MS = 3000;
 static portMUX_TYPE portal_lock = portMUX_INITIALIZER_UNLOCKED;
 static PortalStatus portal_state;
 static SemaphoreHandle_t portal_scan_mutex;
@@ -168,6 +168,14 @@ static String turn_id;
 static std::atomic<bool> live{false};
 static std::atomic<bool> provisioned{false};
 static unsigned long retry_ms = 1000;
+static unsigned long refused_retry_ms = 1000;
+static unsigned long connected_at;
+static bool link_unproven;
+static LinkStatus shown_link = LinkStatus::NO_CLOUD;
+static constexpr unsigned long LINK_CONFIRM_MS = 1500;
+static constexpr int CLOSE_BAD_HELLO = 4400;
+static constexpr int CLOSE_REMOVED = 4401;
+static constexpr int CLOSE_REFUSED = 4403;
 static unsigned long finish_at, error_at, turn_heard_at, end_at;
 static size_t reply_bytes;
 static constexpr unsigned long TURN_SILENCE_MS = 120000;
@@ -789,7 +797,9 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     ready.store(true);
     close_code.store(0);
     revoked_heard = false;
+    refused_retry_ms = retry_ms;
     retry_ms = 1000;
+    connected_at = millis();
     socket.setReconnectInterval(retry_ms);
     console_line("slate.cloud: connected");
     JsonDocument hello;
@@ -805,8 +815,14 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     if (slate_get_state() == SLATE_LISTEN) begin_turn();
   } else if (type == WStype_DISCONNECTED) {
     int code = close_code.exchange(0);
-    if (code == 4401 && (revoked_heard || socket.verified())) revoke_requested = true;
+    if (code == CLOSE_REMOVED && (revoked_heard || socket.verified())) revoke_requested = true;
     else if (revoked_heard) console_printf("slate.cloud: kept the token; the revoke ended with close %d\n", code);
+    if (code == CLOSE_REFUSED || code == CLOSE_BAD_HELLO) {
+      link_unproven = true;
+      retry_ms = max(retry_ms, refused_retry_ms);
+      console_printf("slate.cloud: the service refused this device with close %d; keeping the token, next try in %lu ms\n",
+                     code, retry_ms);
+    }
     revoked_heard = false;
     ready.store(false);
     bool interrupted = active_turn || live.load();
@@ -822,6 +838,7 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     if (interrupted) slate_request_remote_state(IDLE);
   } else if (type == WStype_TEXT) {
     receive_text(payload, length);
+    if (!revoked_heard) link_unproven = false;
   } else if (type == WStype_BIN) {
     if (live.load()) {
       note_reply_audio();
@@ -1241,9 +1258,6 @@ static void portal_status_cb(PortalStatus& out) {
   portENTER_CRITICAL(&portal_lock);
   out = portal_state;
   portEXIT_CRITICAL(&portal_lock);
-  if (!strcmp(out.state, "done") || !strcmp(out.state, "needs_replace")) {
-    portal_done_acked.store(true);
-  }
 }
 
 static void start_portal() {
@@ -1265,7 +1279,6 @@ static void start_portal() {
 
 static void finish_setup() {
   portal_finish_at = 0;
-  portal_done_acked.store(false);
   clear_pending_claim();
   portal_setup_stop();
   if (ble_setup_active()) ble_setup_finish();
@@ -1279,7 +1292,6 @@ static void finish_setup() {
 static void open_setup() {
   if (!ble_setup_active()) net_saved = cloud_saved = false;
   portal_finish_at = 0;
-  portal_done_acked.store(false);
   clear_pending_claim();
   socket.disconnect();
   ready.store(false);
@@ -1377,8 +1389,10 @@ static void link_service(const char* origin) {
   }
   url = next;
   token = minted;
+  link_unproven = true;
   memset(minted, 0, sizeof(minted));
   socket.disconnect();
+  revoke_requested = false;
   ready.store(false);
   configured = false;
   retry_ms = 1000;
@@ -1562,8 +1576,10 @@ static bool redeem_pending_claim(const char* address) {
   }
   url = next_ws;
   token = minted;
+  link_unproven = true;
   memset(minted, 0, sizeof(minted));
   socket.disconnect();
+  revoke_requested = false;
   ready.store(false);
   configured = false;
   retry_ms = 1000;
@@ -1572,8 +1588,7 @@ static bool redeem_pending_claim(const char* address) {
   console_printf("slate.cloud: claimed link to %s (status %d)\n", url.c_str(), status);
   set_portal_status(status == 202 ? "needs_replace" : "done", "", address);
   setup_screen("Online");
-  portal_done_acked.store(false);
-  portal_finish_at = (millis() + 600) | 1;
+  portal_finish_at = (millis() + PORTAL_FINAL_STATUS_MS) | 1;
   return true;
 }
 
@@ -1608,8 +1623,7 @@ static void join_succeeded() {
     if (url.length() && token.length()) {
       if (portal_setup_active()) {
         set_portal_status("done", "", address);
-        portal_done_acked.store(false);
-        portal_finish_at = (millis() + 600) | 1;
+        portal_finish_at = (millis() + PORTAL_FINAL_STATUS_MS) | 1;
       } else {
         finish_setup();
       }
@@ -1702,9 +1716,22 @@ static void forget_network(const char* text) {
   ble_setup_status(reply.c_str());
 }
 
+static bool erase_driver_credentials() {
+  nvs_iterator_t entry = nullptr;
+  esp_err_t result = nvs_entry_find(NVS_DEFAULT_PART_NAME, "nvs.net80211", NVS_TYPE_ANY, &entry);
+  nvs_release_iterator(entry);
+  if (result == ESP_ERR_NVS_NOT_FOUND) return true;
+  if (result == ESP_OK) {
+    Preferences driver;
+    if (driver.begin("nvs.net80211", false) && driver.clear()) return true;
+  }
+  console_line("slate.net: could not erase saved Wi-Fi driver configuration");
+  return false;
+}
+
 static void erase_everything() {
   if (!preferences_open) preferences_open = preferences.begin("slate-cloud", false);
-  if (!preferences_open || !preferences.clear()) {
+  if (!preferences_open || !erase_driver_credentials() || !preferences.clear()) {
     console_line("slate.net: erase failed");
     ble_setup_status("error storage");
     return;
@@ -1833,6 +1860,7 @@ static void provision(char* line) {
     if (!save_preference("url", url)) return;
     if (!save_preference("token", token)) return;
     socket.disconnect();
+    revoke_requested = false;
     ready.store(false);
     configured = false;
     retry_ms = 1000;
@@ -1880,12 +1908,12 @@ static void cloud_task(void* starter) {
   portal_join_done = xSemaphoreCreateBinary();
   bool need_setup = !url.length() || !token.length();
   ble_setup_boot(need_setup);
-  if (need_setup && !RADIO_SIMULATED) start_portal();
   radio_notes = xQueueCreate(16, sizeof(RadioNote));
   configASSERT(radio_notes);
   ESP_ERROR_CHECK(esp_event_handler_register(ETH_EVENT, ESP_EVENT_ANY_ID, ethernet_event, nullptr));
   ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_ETH_GOT_IP, ethernet_event, nullptr));
   radio_listen(radio_event);
+  if (need_setup && !RADIO_SIMULATED) start_portal();
   socket.onEvent(socket_event);
   connect_network();
   xTaskNotifyGive(static_cast<TaskHandle_t>(starter));
@@ -1945,10 +1973,6 @@ static void cloud_task(void* starter) {
       }
       if (!portal_join_ok && problem) strlcpy(portal_join_error, problem, sizeof(portal_join_error));
       xSemaphoreGive(portal_join_done);
-    }
-    if (portal_finish_at && portal_done_acked.exchange(false)) {
-      unsigned long soon = (millis() + 50) | 1;
-      if (int32_t(soon - portal_finish_at) < 0) portal_finish_at = soon;
     }
     if (portal_finish_at && int32_t(millis() - portal_finish_at) >= 0) {
       finish_setup();
@@ -2146,9 +2170,16 @@ static void cloud_task(void* starter) {
       mic_sent_at = 0;
       display_set_mic_live(false);
     }
-    display_set_link(!network_up.load() ? LinkStatus::NO_WIFI
-                     : ready.load()     ? LinkStatus::ONLINE
-                                        : LinkStatus::NO_CLOUD);
+    if (link_unproven && connected && millis() - connected_at >= LINK_CONFIRM_MS) link_unproven = false;
+    bool online = ready.load() && !link_unproven;
+    LinkStatus link = !network_up.load() ? LinkStatus::NO_WIFI : online ? LinkStatus::ONLINE : LinkStatus::NO_CLOUD;
+    if (link != shown_link) {
+      shown_link = link;
+      console_printf("slate.cloud.link: %s\n", link == LinkStatus::ONLINE    ? "online"
+                                               : link == LinkStatus::NO_WIFI ? "no wifi"
+                                                                             : "no cloud");
+    }
+    display_set_link(link);
     if (error_at && int32_t(millis() - error_at) >= 0) {
       error_at = 0;
       slate_request_state_from(SLATE_ERROR, IDLE);

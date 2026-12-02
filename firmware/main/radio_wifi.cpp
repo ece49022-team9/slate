@@ -9,7 +9,7 @@
 const bool RADIO_SIMULATED = false;
 
 static RadioListener listener;
-static bool eap_enabled;
+static bool eap_configured;
 static bool ap_active;
 static char* active_ca;
 
@@ -34,6 +34,7 @@ static SetupSecurity security(wifi_auth_mode_t mode) {
 }
 
 void radio_listen(RadioListener callback) {
+  WiFi.persistent(false);
   listener = callback;
   WiFi.onEvent([](arduino_event_id_t event, arduino_event_info_t info) {
     if (!listener) return;
@@ -86,6 +87,7 @@ int radio_scan(SetupNetwork* networks, int capacity) {
 
 static esp_err_t sign_in_enterprise(const RadioLogin& login) {
   if (login.ca_length > WIFI_CA_MAX) return ESP_ERR_INVALID_SIZE;
+  eap_configured = true;
   const char* outer = *login.anonymous ? login.anonymous : login.identity;
   esp_err_t result = esp_eap_client_set_identity(reinterpret_cast<const unsigned char*>(outer),
                                                  strlen(outer));
@@ -99,7 +101,7 @@ static esp_err_t sign_in_enterprise(const RadioLogin& login) {
   }
   if (result == ESP_OK) result = esp_eap_client_set_eap_methods(ESP_EAP_TYPE_PEAP);
   if (result == ESP_OK && login.ca_length) {
-    if (!active_ca) active_ca = static_cast<char*>(malloc(WIFI_CA_MAX + 1));
+    active_ca = static_cast<char*>(malloc(login.ca_length + 1));
     if (!active_ca) return ESP_ERR_NO_MEM;
     memcpy(active_ca, login.ca, login.ca_length);
     active_ca[login.ca_length] = 0;
@@ -108,17 +110,19 @@ static esp_err_t sign_in_enterprise(const RadioLogin& login) {
   }
   if (result == ESP_OK && *login.domain) result = esp_eap_client_set_domain_name(login.domain);
   if (result == ESP_OK) result = esp_wifi_sta_enterprise_enable();
-  eap_enabled = true;
   return result;
 }
 
 bool radio_join(const RadioLogin& login) {
-  if (eap_enabled) {
+  if (eap_configured) {
     esp_err_t result = esp_wifi_sta_enterprise_disable();
     if (result != ESP_OK) {
       console_printf("slate.net: enterprise sign-in reset failed %s\n", esp_err_to_name(result));
+      return false;
     }
-    eap_enabled = false;
+    free(active_ca);
+    active_ca = nullptr;
+    eap_configured = false;
   }
   bool enterprise = login.identity && *login.identity;
   WiFi.setAutoReconnect(login.retry_on_its_own && !enterprise);
