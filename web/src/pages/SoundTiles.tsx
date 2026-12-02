@@ -4,7 +4,7 @@ import { events } from '../events.ts'
 
 type SoundSettings = { online: boolean; supported: boolean; volume?: number | null; muted?: boolean | null }
 
-export function SoundTiles({ id, liveOnline, onError }: { id: string; liveOnline: boolean; onError: (message: string) => void }) {
+export function SoundTiles({ id, liveOnline, offline = false, onError }: { id: string; liveOnline: boolean; offline?: boolean; onError: (message: string) => void }) {
   const [sound, setSound] = useState<SoundSettings>()
   const [volume, setVolume] = useState<number>()
   const pending = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -20,7 +20,7 @@ export function SoundTiles({ id, liveOnline, onError }: { id: string; liveOnline
       .catch(failure => {
         if (live && !(failure instanceof NetworkError)) console.warn('slate.settings: could not read', failure)
       })
-    load()
+    if (!offline) load()
     const unsubscribe = events.subscribe(event => {
       if (event.type === 'settings' && event.device_id === id) {
         setSound({ online: true, supported: true, volume: event.volume, muted: event.muted })
@@ -30,7 +30,7 @@ export function SoundTiles({ id, liveOnline, onError }: { id: string; liveOnline
       }
     })
     return () => { live = false; unsubscribe(); clearTimeout(pending.current) }
-  }, [id])
+  }, [id, offline])
 
   const change = async (body: { volume?: number; mute?: true }) => {
     try {
@@ -49,7 +49,7 @@ export function SoundTiles({ id, liveOnline, onError }: { id: string; liveOnline
 
   if (!sound || (sound.online && !sound.supported)) return null
   const ready = liveOnline && sound.online === true
-  const note = 'Slate is offline'
+  const note = offline ? 'Needs a connection' : 'Slate is offline'
 
   return (
     <>
