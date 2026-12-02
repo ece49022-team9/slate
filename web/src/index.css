@@ -175,7 +175,7 @@ ol.howto li { margin-bottom: 0.55rem; line-height: 22px; font-size: 16px; }
   h1 { font-size: 32px; line-height: 35px; }
   p { font-size: 18px; line-height: 23px; }
   .tile { padding: 10px 18px; gap: 0.65rem; }
-  .tile .meta { font-size: 14px; white-space: normal; text-align: right; max-width: 52%; }
+  .tile > .meta { font-size: 14px; white-space: normal; text-align: right; max-width: 52%; }
   .open .body { padding: 0 18px 20px; }
   .note, .install-card, .bundle-box { padding: 16px 18px; }
   .steps li { padding: 10px 18px; }
@@ -219,6 +219,7 @@ form + .tiles { margin-top: 2rem; }
 .nowrap { white-space: nowrap; }
 textarea { font: inherit; font-family: 'Fragment Mono', ui-monospace, monospace; font-size: 13px; line-height: 1.5; width: 100%; min-height: 160px; padding: 14px 16px; color: var(--ink); background: var(--page); border: 1px solid var(--line); border-radius: 18px; resize: vertical; }
 textarea:focus { outline: none; border-color: var(--ink); }
+@media (max-width: 640px), (pointer: coarse) { textarea { font-size: 16px; } }
 .mem-entries { margin: 0 0 1rem; padding: 0; list-style: none; display: grid; gap: 10px; }
 .mem-entries li { padding: 12px 16px; border-radius: 16px; background: var(--page); }
 .mem-entry-text { font-size: 15px; line-height: 21px; color: var(--ink); overflow-wrap: anywhere; }

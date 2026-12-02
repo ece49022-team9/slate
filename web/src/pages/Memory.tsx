@@ -66,16 +66,18 @@ export function Memory({ offline }: { offline: boolean }) {
 
   useEffect(() => {
     let active = true
-    memoryApi.overview()
-      .then(data => {
-        if (!active) return
-        setOverview(data)
-        setError('')
-      })
-      .catch(failure => {
-        if (!active || failure instanceof NetworkError) return
-        setError(String((failure as Error).message ?? failure))
-      })
+    if (!offline) {
+      memoryApi.overview()
+        .then(data => {
+          if (!active) return
+          setOverview(data)
+          setError('')
+        })
+        .catch(failure => {
+          if (!active || failure instanceof NetworkError) return
+          setError(String((failure as Error).message ?? failure))
+        })
+    }
     const unsubscribe = events.subscribe(event => {
       if (event.type === 'memory' || event.type === 'reconnect') {
         void loadOverview()
@@ -86,7 +88,7 @@ export function Memory({ offline }: { offline: boolean }) {
       active = false
       unsubscribe()
     }
-  }, [loadOverview, loadNote, openTopic, editing])
+  }, [offline, loadOverview, loadNote, openTopic, editing])
 
   useOfflineHint(
     offline ? 'Memory notes and dream runs need a connection to load or change.' : '',
@@ -339,6 +341,7 @@ export function Memory({ offline }: { offline: boolean }) {
                 <button
                   type="button"
                   className="tile"
+                  aria-expanded={openTopic === indexNote.topic}
                   onClick={() => toggleNote(indexNote.topic)}
                 >
                   <span aria-hidden="true" className="dot good" />
@@ -405,6 +408,7 @@ export function Memory({ offline }: { offline: boolean }) {
                   <button
                     type="button"
                     className="tile"
+                    aria-expanded={isOpen}
                     onClick={() => toggleNote(note.topic)}
                   >
                     <span className="grow">
@@ -565,6 +569,7 @@ export function Memory({ offline }: { offline: boolean }) {
                     <button
                       type="button"
                       className="tile"
+                      aria-expanded={isOpen}
                       onClick={() => {
                         setOpenDream(isOpen ? null : run.id)
                         setConfirmRevert(null)
@@ -581,7 +586,7 @@ export function Memory({ offline }: { offline: boolean }) {
                     </button>
                     {isOpen && (
                       <div className="body">
-                        <p style={{ fontSize: '15px', lineHeight: '21px', marginBottom: '0.5rem' }}>
+                        <p style={{ fontSize: '15px', lineHeight: '21px', marginBottom: '0.5rem', overflowWrap: 'anywhere' }}>
                           {run.summary}
                         </p>
                         <p className="hint" style={{ marginTop: 0 }}>
