@@ -39,3 +39,9 @@ Head dd1ae48 on fix/multi-device-sessions, on top of the merge owner's b3ddec6.
 - make check: 723 tests pass (1 skipped), no hang. The multi-device simulation failed once at seed 20 in 12 runs and passed the other 11; the message was not captured.
 - Live probes on slate-mdev-exp (v42-merge-no-approval, -2, -3, v42-merge): four tries never got the agent to ask for an approval (it ran read-only, the guard passed the terminal and the browser click, and the last time it asked which folder). Every run: zero evictions, results only on their own Slate, A's disconnects only at boot.
 - Web-answer clears are covered in process instead: test_access (real app, linked token, real device socket) and test_multi_device (owner known clears only its Slate, unknown clears every open Slate; fails on b3ddec6).
+
+## Simulation flake chase, Dec 1 2026 8 PM ET (fix 8b2b3fd)
+- Seed 20 alone passed 40 times; the full seed set failed once in 12 runs, at seed 15: "t3e9ba... was never spoken" (seed-chase/all.log), then 0 in 500 more.
+- Cause: a Slate starting a turn while one of its results is announced (a talk-over) happened only by scheduling chance. Delivery-quiet then holds the result for 10 s of quiet, which the simulation's final check never waited for. force.py reproduces it every time: results {busy: 1, cancelled: 1}, "was never spoken".
+- Fix in the test harness: delivery-quiet runs on 0.05 s / 0.2 s timers in the simulation, the settle step waits for pending quiet timers, a deliberate talk-over move runs in the seeded mix (with a "talked over" reachability witness), and TalkOverTests is a deterministic regression test that fails without the fix ("did not settle", "never spoken").
+- After: 0 failures in 500 simulations (seed-chase/after.log); the module passed 3 of 3.
