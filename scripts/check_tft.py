@@ -707,8 +707,12 @@ async def normal_run(report: "Report", font: np.ndarray, mockups: Path) -> list[
             f"{sorted(rects)[:4]}",
         )
         report.check(
-            all(write.complete for write in model.writes if write.ns >= since),
-            "every push fills its whole window",
+            all(
+                write.complete
+                for write in model.writes
+                if write.ns >= since and write is not model.write
+            ),
+            "every finished push fills its whole window",
         )
 
         bench.link.type("b")
