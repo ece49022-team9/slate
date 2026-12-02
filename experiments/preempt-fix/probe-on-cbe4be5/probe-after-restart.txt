@@ -1,0 +1,2 @@
+{"type": "outcome", "kind": "interrupted", "text": null, "delivery_id": "dte487db32ea309b59baddba3970ed94cd-2"}
+{"type": "reply", "kind": null, "text": "Your request was interrupted: Open the demo blaze demo store cart page at demo blaze comm and click place... Slate restarted while it waited for your OK to click Place Order on demoblaze.com, so nothing was sent or paid. Ask me again if you still want it.", "delivery_id": "dte487db32ea309
