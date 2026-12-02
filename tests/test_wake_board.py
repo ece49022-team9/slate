@@ -147,18 +147,125 @@ class VerdictTest(unittest.TestCase):
         self.assertFalse(
             self.passing(perf=[(2.0, 3)])["checks"]["wake task cpu and audio"]
         )
+        self.assertTrue(
+            self.passing(perf=[(14.5, 0)])["checks"]["wake task cpu and audio"]
+        )
+        self.assertFalse(
+            self.passing(perf=[(20.5, 0)])["checks"]["wake task cpu and audio"]
+        )
+
+    def test_does_no_harm_screen_frame_rate_and_wifi_checks(self) -> None:
+        ok = board_test.verdict(
+            wake_trials(22, 24) + decoy_trials([], 40),
+            0,
+            [good_turn() for _ in range(3)],
+            0,
+            [(13.5, 0)],
+            screen_frames=[4800, 5100, 5200],
+            wake_off_frames=[4700, 4900],
+            turn_frames=[52205],
+            link_faults=0,
+        )
+        self.assertTrue(ok["passed"], ok["checks"])
+        self.assertEqual(ok["turn_frame_avg_us_max"], 52205)
+        wake_slowdown = board_test.verdict(
+            wake_trials(22, 24) + decoy_trials([], 40),
+            0,
+            [good_turn() for _ in range(3)],
+            0,
+            [(13.5, 0)],
+            screen_frames=[16500, 17000, 17200],
+            wake_off_frames=[4800, 4900],
+            link_faults=0,
+        )
+        self.assertFalse(wake_slowdown["checks"]["screen and wifi unaffected"])
+        missing_baseline = board_test.verdict(
+            wake_trials(22, 24) + decoy_trials([], 40),
+            0,
+            [good_turn() for _ in range(3)],
+            0,
+            [(13.5, 0)],
+            screen_frames=[4800, 5100],
+            wake_off_frames=[],
+            link_faults=0,
+        )
+        self.assertFalse(missing_baseline["checks"]["screen and wifi unaffected"])
+        slow_screen = board_test.verdict(
+            wake_trials(22, 24) + decoy_trials([], 40),
+            0,
+            [good_turn() for _ in range(3)],
+            0,
+            [(13.5, 0)],
+            screen_frames=[35000, 36000],
+            link_faults=0,
+        )
+        self.assertFalse(slow_screen["checks"]["screen and wifi unaffected"])
+        faulty_link = board_test.verdict(
+            wake_trials(22, 24) + decoy_trials([], 40),
+            0,
+            [good_turn() for _ in range(3)],
+            0,
+            [(13.5, 0)],
+            screen_frames=[4800],
+            link_faults=1,
+        )
+        self.assertFalse(faulty_link["checks"]["screen and wifi unaffected"])
+        low_internal = board_test.verdict(
+            wake_trials(22, 24) + decoy_trials([], 40),
+            0,
+            [good_turn() for _ in range(3)],
+            0,
+            [(13.5, 0)],
+            screen_frames=[4800],
+            link_faults=0,
+            internal_free_min=20000,
+        )
+        self.assertFalse(low_internal["checks"]["screen and wifi unaffected"])
 
     def test_the_plan_covers_every_voice_rate_and_decoy(self) -> None:
         trials = board_test.plan(4)
         wake = [t for t in trials if t.kind == "wake"]
         decoys = [t for t in trials if t.kind == "decoy"]
         self.assertEqual(
-            len(wake), len(board_test.WAKE_VOICES) * len(board_test.WAKE_RATES)
+            len(wake), len(board_test.WAKE_VOICES) * len(board_test.WAKE_VARIANTS)
         )
+        self.assertEqual({t.voice for t in wake}, set(board_test.WAKE_VOICES))
         self.assertEqual({t.text for t in decoys}, set(board_test.DECOYS))
         self.assertTrue(
             set(board_test.PASS["never_accepted"]) <= set(board_test.DECOYS)
         )
+        say_trials = board_test.plan(4, use_say=True)
+        say_wake = [t for t in say_trials if t.kind == "wake"]
+        self.assertEqual(
+            len(say_wake),
+            len(board_test.SAY_WAKE_VOICES) * len(board_test.WAKE_RATES),
+        )
+
+    def test_pinned_voice_split_and_natural_clips_are_disjoint_and_valid(self) -> None:
+        import json
+        import wave
+
+        voices = json.loads((ROOT / "firmware/wake/voices.json").read_text())
+        held_out = {v["name"] for v in voices["held_out_voices"]}
+        train = {v["name"] for v in voices["train_voices"]}
+        self.assertEqual(len(held_out), 8)
+        self.assertEqual(len(train), 13)
+        self.assertEqual(held_out & train, set())
+
+        manifest_path = ROOT / "tests/wake_clips/manifest.json"
+        manifest = json.loads(manifest_path.read_text())
+        self.assertEqual(set(manifest["held_out_voices"]), held_out)
+        for group in ("wake", "decoys", "talk", "turn_queries"):
+            for item in manifest[group]:
+                self.assertIn(item["voice"], held_out)
+                self.assertNotIn(item["voice"], train)
+                wav_path = manifest_path.parent / item["file"]
+                self.assertTrue(wav_path.exists(), wav_path)
+                with wave.open(str(wav_path), "rb") as w:
+                    self.assertEqual(w.getnchannels(), 1)
+                    self.assertEqual(w.getsampwidth(), 2)
+                    self.assertEqual(w.getframerate(), 16000)
+                    self.assertGreater(w.getnframes(), 4000)
 
 
 if __name__ == "__main__":

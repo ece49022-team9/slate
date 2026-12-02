@@ -24,6 +24,42 @@ static void detector() {
   }
 }
 
+static void trace_hop() {
+  unsigned long epoch, seq;
+  unsigned flags, step, prob, avg;
+  if (scanf("%lu %lu %u %u %u %u", &epoch, &seq, &flags, &step, &prob, &avg) != 6) exit(2);
+  int8_t feat[WAKE_FEATURES] = {};
+  if (flags & WAKE_TRACE_VALID) {
+    for (size_t i = 0; i < WAKE_FEATURES; ++i) {
+      int v;
+      if (scanf("%d", &v) != 1) exit(2);
+      feat[i] = int8_t(v);
+    }
+  }
+  int16_t pcm[WAKE_HOP_SAMPLES] = {};
+  if (flags & WAKE_TRACE_PCM) {
+    for (size_t i = 0; i < WAKE_HOP_SAMPLES; ++i) {
+      int v;
+      if (scanf("%d", &v) != 1) exit(2);
+      pcm[i] = int16_t(v);
+    }
+  }
+  WakeTraceHop hop = {
+      uint32_t(epoch),
+      uint32_t(seq),
+      uint8_t(flags),
+      uint8_t(step),
+      uint8_t(prob),
+      uint8_t(avg),
+      (flags & WAKE_TRACE_VALID) ? feat : nullptr,
+      (flags & WAKE_TRACE_PCM) ? pcm : nullptr,
+  };
+  char line[WAKE_TRACE_LINE_MAX];
+  size_t len = wake_format_trace_hop(hop, line, sizeof(line));
+  if (!len) exit(3);
+  fwrite(line, 1, len, stdout);
+}
+
 static void endpoint() {
   EndpointSettings settings;
   float noise;
@@ -157,6 +193,7 @@ int main() {
     else if (name == "energy") energy();
     else if (name == "level") level();
     else if (name == "features") features();
+    else if (name == "trace_hop") trace_hop();
     else return 2;
     printf("end\n");
     fflush(stdout);

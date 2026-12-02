@@ -1,0 +1,811 @@
+{
+  "voices_file": "firmware/wake/voices.json",
+  "held_out_voices": [
+    "Alice",
+    "Bill",
+    "Charlie",
+    "Daniel",
+    "Eric",
+    "Jessica",
+    "River",
+    "Sarah"
+  ],
+  "wake": [
+    {
+      "file": "wake_00.wav",
+      "kind": "wake",
+      "text": "hey slate",
+      "prompt": "Hey Slate.",
+      "voice": "Alice",
+      "variant": "plain",
+      "prompt_used": "Hey Slate.",
+      "transcript": "Hey, Slate."
+    },
+    {
+      "file": "wake_01.wav",
+      "kind": "wake",
+      "text": "hey slate",
+      "prompt": "[whispers] Hey Slate.",
+      "voice": "Alice",
+      "variant": "delivery",
+      "prompt_used": "[whispers] Hey Slate.",
+      "transcript": "Hey, Slate."
+    },
+    {
+      "file": "wake_02.wav",
+      "kind": "wake",
+      "text": "Hey Slate, what time is it?",
+      "prompt": "Hey Slate, what time is it?",
+      "voice": "Alice",
+      "variant": "command",
+      "prompt_used": "Hey Slate, what time is it?",
+      "transcript": "Hey, Slate. What time is it?"
+    },
+    {
+      "file": "wake_03.wav",
+      "kind": "wake",
+      "text": "hey slate",
+      "prompt": "Hey Slate.",
+      "voice": "Bill",
+      "variant": "plain",
+      "prompt_used": "Hey Slate.",
+      "transcript": "Hey, Slate."
+    },
+    {
+      "file": "wake_04.wav",
+      "kind": "wake",
+      "text": "hey slate",
+      "prompt": "[tired] Hey, Slate.",
+      "voice": "Bill",
+      "variant": "delivery",
+      "prompt_used": "[tired] Hey, Slate.",
+      "transcript": "Hey, Slate."
+    },
+    {
+      "file": "wake_05.wav",
+      "kind": "wake",
+      "text": "Hey Slate, check the weather today.",
+      "prompt": "Hey Slate, check the weather today.",
+      "voice": "Bill",
+      "variant": "command",
+      "prompt_used": "Hey Slate, check the weather today.",
+      "transcript": "Hey, Slate. Check the weather today."
+    },
+    {
+      "file": "wake_06.wav",
+      "kind": "wake",
+      "text": "hey slate",
+      "prompt": "Hey Slate.",
+      "voice": "Charlie",
+      "variant": "plain",
+      "prompt_used": "Hey Slate.",
+      "transcript": "Hey, Slate."
+    },
+    {
+      "file": "wake_07.wav",
+      "kind": "wake",
+      "text": "hey slate",
+      "prompt": "[excited] Hey Slate!",
+      "voice": "Charlie",
+      "variant": "delivery",
+      "prompt_used": "[excited] Hey Slate!",
+      "transcript": "Hey, Slate."
+    },
+    {
+      "file": "wake_08.wav",
+      "kind": "wake",
+      "text": "Hey Slate, set a timer for five minutes.",
+      "prompt": "Hey Slate, set a timer for five minutes.",
+      "voice": "Charlie",
+      "variant": "command",
+      "prompt_used": "Hey Slate, set a timer for five minutes.",
+      "transcript": "Hey, Slate. Set a timer for five minutes."
+    },
+    {
+      "file": "wake_09.wav",
+      "kind": "wake",
+      "text": "hey slate",
+      "prompt": "Hey Slate.",
+      "voice": "Daniel",
+      "variant": "plain",
+      "prompt_used": "Hey Slate.",
+      "transcript": "Hey, Slate."
+    },
+    {
+      "file": "wake_10.wav",
+      "kind": "wake",
+      "text": "hey slate",
+      "prompt": "Hey, Slate,",
+      "voice": "Daniel",
+      "variant": "delivery",
+      "prompt_used": "Hey, Slate,",
+      "transcript": "Hey, Slate."
+    },
+    {
+      "file": "wake_11.wav",
+      "kind": "wake",
+      "text": "Hey Slate, what is on my calendar?",
+      "prompt": "Hey Slate, what is on my calendar?",
+      "voice": "Daniel",
+      "variant": "command",
+      "prompt_used": "Hey Slate, what is on my calendar?",
+      "transcript": "Hey, Slate. What is on my calendar?"
+    },
+    {
+      "file": "wake_12.wav",
+      "kind": "wake",
+      "text": "hey slate",
+      "prompt": "Hey Slate.",
+      "voice": "Eric",
+      "variant": "plain",
+      "prompt_used": "Hey Slate.",
+      "transcript": "Hey, Slate."
+    },
+    {
+      "file": "wake_13.wav",
+      "kind": "wake",
+      "text": "hey slate",
+      "prompt": "[sighs] Hey Slate.",
+      "voice": "Eric",
+      "variant": "delivery",
+      "prompt_used": "[sighs] Hey Slate.",
+      "transcript": "[sighing] Hey, Slate."
+    },
+    {
+      "file": "wake_14.wav",
+      "kind": "wake",
+      "text": "Hey Slate, remind me to call home.",
+      "prompt": "Hey Slate, remind me to call home.",
+      "voice": "Eric",
+      "variant": "command",
+      "prompt_used": "Hey Slate, remind me to call home.",
+      "transcript": "Hey, Slate. Remind me to call home."
+    },
+    {
+      "file": "wake_15.wav",
+      "kind": "wake",
+      "text": "hey slate",
+      "prompt": "Hey Slate.",
+      "voice": "Jessica",
+      "variant": "plain",
+      "prompt_used": "Hey Slate.",
+      "transcript": "Hey, Slate."
+    },
+    {
+      "file": "wake_16.wav",
+      "kind": "wake",
+      "text": "hey slate",
+      "prompt": "[excited] Hey, Slate!",
+      "voice": "Jessica",
+      "variant": "delivery",
+      "prompt_used": "[excited] Hey, Slate!",
+      "transcript": "Hey, Slate."
+    },
+    {
+      "file": "wake_17.wav",
+      "kind": "wake",
+      "text": "Hey Slate, how does tomorrow look?",
+      "prompt": "Hey Slate, how does tomorrow look?",
+      "voice": "Jessica",
+      "variant": "command",
+      "prompt_used": "Hey Slate, how does tomorrow look?",
+      "transcript": "Hey, Slate. How does tomorrow look?"
+    },
+    {
+      "file": "wake_18.wav",
+      "kind": "wake",
+      "text": "hey slate",
+      "prompt": "Hey Slate.",
+      "voice": "River",
+      "variant": "plain",
+      "prompt_used": "Hey Slate.",
+      "transcript": "Hey, Slate."
+    },
+    {
+      "file": "wake_19.wav",
+      "kind": "wake",
+      "text": "hey slate",
+      "prompt": "Hey... Slate.",
+      "voice": "River",
+      "variant": "delivery",
+      "prompt_used": "Hey... Slate.",
+      "transcript": "Hey, Slate."
+    },
+    {
+      "file": "wake_20.wav",
+      "kind": "wake",
+      "text": "Hey Slate, read my latest message.",
+      "prompt": "Hey Slate, read my latest message.",
+      "voice": "River",
+      "variant": "command",
+      "prompt_used": "Hey Slate, read my latest message.",
+      "transcript": "Hey, Slate. Read my latest message."
+    },
+    {
+      "file": "wake_21.wav",
+      "kind": "wake",
+      "text": "hey slate",
+      "prompt": "Hey Slate.",
+      "voice": "Sarah",
+      "variant": "plain",
+      "prompt_used": "Hey Slate.",
+      "transcript": "Hey, Slate."
+    },
+    {
+      "file": "wake_22.wav",
+      "kind": "wake",
+      "text": "hey slate",
+      "prompt": "[whispers] Hey, Slate.",
+      "voice": "Sarah",
+      "variant": "delivery",
+      "prompt_used": "[whispers] Hey, Slate.",
+      "transcript": "Hey, Slate."
+    },
+    {
+      "file": "wake_23.wav",
+      "kind": "wake",
+      "text": "Hey Slate, turn on the desk light.",
+      "prompt": "Hey Slate, turn on the desk light.",
+      "voice": "Sarah",
+      "variant": "command",
+      "prompt_used": "Hey Slate, turn on the desk light.",
+      "transcript": "Hey, Slate. Turn on the desk light."
+    }
+  ],
+  "decoys": [
+    {
+      "file": "decoy_00.wav",
+      "kind": "decoy",
+      "text": "hey slay",
+      "prompt": "hey slay",
+      "voice": "Alice",
+      "variant": "plain",
+      "prompt_used": "hey slay",
+      "transcript": "Hey, slay."
+    },
+    {
+      "file": "decoy_01.wav",
+      "kind": "decoy",
+      "text": "hey slay",
+      "prompt": "hey slay",
+      "voice": "Bill",
+      "variant": "plain",
+      "prompt_used": "hey slay",
+      "transcript": "Hey, Sleigh."
+    },
+    {
+      "file": "decoy_02.wav",
+      "kind": "decoy",
+      "text": "hey Kate",
+      "prompt": "hey Kate",
+      "voice": "Charlie",
+      "variant": "plain",
+      "prompt_used": "hey Kate",
+      "transcript": "Hey, Kate."
+    },
+    {
+      "file": "decoy_03.wav",
+      "kind": "decoy",
+      "text": "hey Kate",
+      "prompt": "hey Kate",
+      "voice": "Daniel",
+      "variant": "plain",
+      "prompt_used": "hey Kate",
+      "transcript": "Hey, Kate."
+    },
+    {
+      "file": "decoy_04.wav",
+      "kind": "decoy",
+      "text": "hey state",
+      "prompt": "hey state",
+      "voice": "Eric",
+      "variant": "plain",
+      "prompt_used": "hey state",
+      "transcript": "Hey, State."
+    },
+    {
+      "file": "decoy_05.wav",
+      "kind": "decoy",
+      "text": "hey state",
+      "prompt": "hey state",
+      "voice": "Jessica",
+      "variant": "plain",
+      "prompt_used": "hey state",
+      "transcript": "Hey, State."
+    },
+    {
+      "file": "decoy_06.wav",
+      "kind": "decoy",
+      "text": "hey plate",
+      "prompt": "hey plate",
+      "voice": "River",
+      "variant": "plain",
+      "prompt_used": "hey plate",
+      "transcript": "Hey, plate."
+    },
+    {
+      "file": "decoy_07.wav",
+      "kind": "decoy",
+      "text": "hey plate",
+      "prompt": "hey plate",
+      "voice": "Sarah",
+      "variant": "plain",
+      "prompt_used": "hey plate",
+      "transcript": "Hey, plate."
+    },
+    {
+      "file": "decoy_08.wav",
+      "kind": "decoy",
+      "text": "hey late",
+      "prompt": "hey late",
+      "voice": "Alice",
+      "variant": "plain",
+      "prompt_used": "hey late",
+      "transcript": "Hey, late."
+    },
+    {
+      "file": "decoy_09.wav",
+      "kind": "decoy",
+      "text": "hey late",
+      "prompt": "hey late",
+      "voice": "Bill",
+      "variant": "plain",
+      "prompt_used": "hey late",
+      "transcript": "Hey, late."
+    },
+    {
+      "file": "decoy_10.wav",
+      "kind": "decoy",
+      "text": "hey Nate",
+      "prompt": "hey Nate",
+      "voice": "Charlie",
+      "variant": "plain",
+      "prompt_used": "hey Nate",
+      "transcript": "Hey, Nate."
+    },
+    {
+      "file": "decoy_11.wav",
+      "kind": "decoy",
+      "text": "hey Nate",
+      "prompt": "hey Nate",
+      "voice": "Daniel",
+      "variant": "plain",
+      "prompt_used": "hey Nate",
+      "transcript": "Hey, Nate."
+    },
+    {
+      "file": "decoy_12.wav",
+      "kind": "decoy",
+      "text": "hey sleigh",
+      "prompt": "hey sleigh",
+      "voice": "Eric",
+      "variant": "plain",
+      "prompt_used": "hey sleigh",
+      "transcript": "Hey, Slay."
+    },
+    {
+      "file": "decoy_13.wav",
+      "kind": "decoy",
+      "text": "hey sleigh",
+      "prompt": "hey sleigh",
+      "voice": "Jessica",
+      "variant": "plain",
+      "prompt_used": "hey sleigh",
+      "transcript": "Hey, Slay."
+    },
+    {
+      "file": "decoy_14.wav",
+      "kind": "decoy",
+      "text": "hey Siri",
+      "prompt": "hey Siri",
+      "voice": "River",
+      "variant": "plain",
+      "prompt_used": "hey Siri",
+      "transcript": "Hey, Siri."
+    },
+    {
+      "file": "decoy_15.wav",
+      "kind": "decoy",
+      "text": "hey Siri",
+      "prompt": "hey Siri",
+      "voice": "Sarah",
+      "variant": "plain",
+      "prompt_used": "hey Siri",
+      "transcript": "Hey, Siri."
+    },
+    {
+      "file": "decoy_16.wav",
+      "kind": "decoy",
+      "text": "hey Google",
+      "prompt": "hey Google",
+      "voice": "Alice",
+      "variant": "plain",
+      "prompt_used": "hey Google",
+      "transcript": "Hey, Google."
+    },
+    {
+      "file": "decoy_17.wav",
+      "kind": "decoy",
+      "text": "hey Google",
+      "prompt": "hey Google",
+      "voice": "Bill",
+      "variant": "plain",
+      "prompt_used": "hey Google",
+      "transcript": "Hey, Google."
+    },
+    {
+      "file": "decoy_18.wav",
+      "kind": "decoy",
+      "text": "Alexa",
+      "prompt": "Alexa",
+      "voice": "Charlie",
+      "variant": "plain",
+      "prompt_used": "Alexa",
+      "transcript": "Alexa."
+    },
+    {
+      "file": "decoy_19.wav",
+      "kind": "decoy",
+      "text": "Alexa",
+      "prompt": "Alexa",
+      "voice": "Daniel",
+      "variant": "plain",
+      "prompt_used": "Alexa",
+      "transcript": "Alexa,"
+    },
+    {
+      "file": "decoy_20.wav",
+      "kind": "decoy",
+      "text": "slate",
+      "prompt": "slate",
+      "voice": "Eric",
+      "variant": "plain",
+      "prompt_used": "slate",
+      "transcript": "slate."
+    },
+    {
+      "file": "decoy_21.wav",
+      "kind": "decoy",
+      "text": "slate",
+      "prompt": "slate",
+      "voice": "Jessica",
+      "variant": "plain",
+      "prompt_used": "slate",
+      "transcript": "slate."
+    },
+    {
+      "file": "decoy_22.wav",
+      "kind": "decoy",
+      "text": "clean slate",
+      "prompt": "clean slate",
+      "voice": "River",
+      "variant": "plain",
+      "prompt_used": "clean slate",
+      "transcript": "Clean slate."
+    },
+    {
+      "file": "decoy_23.wav",
+      "kind": "decoy",
+      "text": "clean slate",
+      "prompt": "clean slate",
+      "voice": "Sarah",
+      "variant": "plain",
+      "prompt_used": "clean slate",
+      "transcript": "Clean slate."
+    },
+    {
+      "file": "decoy_24.wav",
+      "kind": "decoy",
+      "text": "today's date",
+      "prompt": "today's date",
+      "voice": "Alice",
+      "variant": "plain",
+      "prompt_used": "today's date",
+      "transcript": "today's date."
+    },
+    {
+      "file": "decoy_25.wav",
+      "kind": "decoy",
+      "text": "today's date",
+      "prompt": "today's date",
+      "voice": "Bill",
+      "variant": "plain",
+      "prompt_used": "today's date",
+      "transcript": "Today's date."
+    },
+    {
+      "file": "decoy_26.wav",
+      "kind": "decoy",
+      "text": "what's the date",
+      "prompt": "what's the date",
+      "voice": "Charlie",
+      "variant": "plain",
+      "prompt_used": "what's the date",
+      "transcript": "What's the date?"
+    },
+    {
+      "file": "decoy_27.wav",
+      "kind": "decoy",
+      "text": "what's the date",
+      "prompt": "what's the date",
+      "voice": "Daniel",
+      "variant": "plain",
+      "prompt_used": "what's the date",
+      "transcript": "What's the date?"
+    },
+    {
+      "file": "decoy_28.wav",
+      "kind": "decoy",
+      "text": "hey there",
+      "prompt": "hey there",
+      "voice": "Eric",
+      "variant": "plain",
+      "prompt_used": "hey there",
+      "transcript": "Hey there."
+    },
+    {
+      "file": "decoy_29.wav",
+      "kind": "decoy",
+      "text": "hey there",
+      "prompt": "hey there",
+      "voice": "Jessica",
+      "variant": "plain",
+      "prompt_used": "hey there",
+      "transcript": "Hey there."
+    },
+    {
+      "file": "decoy_30.wav",
+      "kind": "decoy",
+      "text": "hey great",
+      "prompt": "hey great",
+      "voice": "River",
+      "variant": "plain",
+      "prompt_used": "hey great",
+      "transcript": "Hey, great."
+    },
+    {
+      "file": "decoy_31.wav",
+      "kind": "decoy",
+      "text": "hey great",
+      "prompt": "hey great",
+      "voice": "Sarah",
+      "variant": "plain",
+      "prompt_used": "hey great",
+      "transcript": "Hey, great."
+    },
+    {
+      "file": "decoy_32.wav",
+      "kind": "decoy",
+      "text": "hey eight",
+      "prompt": "hey eight",
+      "voice": "Alice",
+      "variant": "plain",
+      "prompt_used": "hey eight",
+      "transcript": "Hey, Eight."
+    },
+    {
+      "file": "decoy_33.wav",
+      "kind": "decoy",
+      "text": "hey eight",
+      "prompt": "hey eight",
+      "voice": "Bill",
+      "variant": "plain",
+      "prompt_used": "hey eight",
+      "transcript": "Hey, Eight."
+    },
+    {
+      "file": "decoy_34.wav",
+      "kind": "decoy",
+      "text": "stay late",
+      "prompt": "stay late",
+      "voice": "Charlie",
+      "variant": "plain",
+      "prompt_used": "stay late",
+      "transcript": "Stay late."
+    },
+    {
+      "file": "decoy_35.wav",
+      "kind": "decoy",
+      "text": "stay late",
+      "prompt": "stay late",
+      "voice": "Daniel",
+      "variant": "plain",
+      "prompt_used": "stay late",
+      "transcript": "stay late."
+    },
+    {
+      "file": "decoy_36.wav",
+      "kind": "decoy",
+      "text": "hello slate",
+      "prompt": "hello slate",
+      "voice": "Eric",
+      "variant": "plain",
+      "prompt_used": "hello slate",
+      "transcript": "Hello, Slate."
+    },
+    {
+      "file": "decoy_37.wav",
+      "kind": "decoy",
+      "text": "hello slate",
+      "prompt": "hello slate",
+      "voice": "Jessica",
+      "variant": "plain",
+      "prompt_used": "hello slate",
+      "transcript": "Hello, Slate."
+    },
+    {
+      "file": "decoy_38.wav",
+      "kind": "decoy",
+      "text": "hey skate",
+      "prompt": "hey skate",
+      "voice": "River",
+      "variant": "plain",
+      "prompt_used": "hey skate",
+      "transcript": "Hey, Skate."
+    },
+    {
+      "file": "decoy_39.wav",
+      "kind": "decoy",
+      "text": "hey skate",
+      "prompt": "hey skate",
+      "voice": "Sarah",
+      "variant": "plain",
+      "prompt_used": "hey skate",
+      "transcript": "Hey, Skate."
+    }
+  ],
+  "talk": [
+    {
+      "file": "talk_00.wav",
+      "kind": "talk",
+      "text": "The weather today looks clear with a light breeze from the west.",
+      "prompt": "The weather today looks clear with a light breeze from the west.",
+      "voice": "Alice",
+      "variant": "plain",
+      "prompt_used": "The weather today looks clear with a light breeze from the west.",
+      "transcript": "The weather today looks clear with a light breeze from the west."
+    },
+    {
+      "file": "talk_01.wav",
+      "kind": "talk",
+      "text": "Could you remind me to call my sister after dinner tonight?",
+      "prompt": "Could you remind me to call my sister after dinner tonight?",
+      "voice": "Bill",
+      "variant": "plain",
+      "prompt_used": "Could you remind me to call my sister after dinner tonight?",
+      "transcript": "Could you remind me to call my sister after dinner tonight?"
+    },
+    {
+      "file": "talk_02.wav",
+      "kind": "talk",
+      "text": "We should leave a little early because traffic gets heavy on the bridge.",
+      "prompt": "We should leave a little early because traffic gets heavy on the bridge.",
+      "voice": "Charlie",
+      "variant": "plain",
+      "prompt_used": "We should leave a little early because traffic gets heavy on the bridge.",
+      "transcript": "We should leave a little early because traffic gets heavy on the bridge."
+    },
+    {
+      "file": "talk_03.wav",
+      "kind": "talk",
+      "text": "The library closes at eight, so return the books before then.",
+      "prompt": "The library closes at eight, so return the books before then.",
+      "voice": "Daniel",
+      "variant": "plain",
+      "prompt_used": "The library closes at eight, so return the books before then.",
+      "transcript": "The library closes at 8:00, so return the books before then."
+    },
+    {
+      "file": "talk_04.wav",
+      "kind": "talk",
+      "text": "I think the meeting moved to Thursday afternoon at three.",
+      "prompt": "I think the meeting moved to Thursday afternoon at three.",
+      "voice": "Eric",
+      "variant": "plain",
+      "prompt_used": "I think the meeting moved to Thursday afternoon at three.",
+      "transcript": "I think the meeting moved to Thursday afternoon at 3:00."
+    },
+    {
+      "file": "talk_05.wav",
+      "kind": "talk",
+      "text": "Grab some milk, eggs, and bread on the way home please.",
+      "prompt": "Grab some milk, eggs, and bread on the way home please.",
+      "voice": "Jessica",
+      "variant": "plain",
+      "prompt_used": "Grab some milk, eggs, and bread on the way home please.",
+      "transcript": "Grab some milk, eggs, and bread on the way home, please."
+    },
+    {
+      "file": "talk_06.wav",
+      "kind": "talk",
+      "text": "That movie was longer than I expected but the ending was great.",
+      "prompt": "That movie was longer than I expected but the ending was great.",
+      "voice": "River",
+      "variant": "plain",
+      "prompt_used": "That movie was longer than I expected but the ending was great.",
+      "transcript": "That movie was longer than I expected, but the ending was great."
+    },
+    {
+      "file": "talk_07.wav",
+      "kind": "talk",
+      "text": "Let me know when the package arrives at the front desk.",
+      "prompt": "Let me know when the package arrives at the front desk.",
+      "voice": "Sarah",
+      "variant": "plain",
+      "prompt_used": "Let me know when the package arrives at the front desk.",
+      "transcript": "Let me know when the package arrives at the front desk."
+    },
+    {
+      "file": "talk_08.wav",
+      "kind": "talk",
+      "text": "Coffee on the porch sounds wonderful before the morning rush starts.",
+      "prompt": "Coffee on the porch sounds wonderful before the morning rush starts.",
+      "voice": "Alice",
+      "variant": "plain",
+      "prompt_used": "Coffee on the porch sounds wonderful before the morning rush starts.",
+      "transcript": "Coffee on the porch sounds wonderful before the morning rush starts."
+    },
+    {
+      "file": "talk_09.wav",
+      "kind": "talk",
+      "text": "Our train leaves from platform four in about twenty minutes.",
+      "prompt": "Our train leaves from platform four in about twenty minutes.",
+      "voice": "Bill",
+      "variant": "plain",
+      "prompt_used": "Our train leaves from platform four in about twenty minutes.",
+      "transcript": "Our train leaves from platform four in about 20 minutes."
+    },
+    {
+      "file": "talk_10.wav",
+      "kind": "talk",
+      "text": "Please double check the battery level before we pack the bag.",
+      "prompt": "Please double check the battery level before we pack the bag.",
+      "voice": "Charlie",
+      "variant": "plain",
+      "prompt_used": "Please double check the battery level before we pack the bag.",
+      "transcript": "Please double-check the battery level before we pack the bag."
+    },
+    {
+      "file": "talk_11.wav",
+      "kind": "talk",
+      "text": "She finished reading the whole chapter on the flight back home.",
+      "prompt": "She finished reading the whole chapter on the flight back home.",
+      "voice": "Daniel",
+      "variant": "plain",
+      "prompt_used": "She finished reading the whole chapter on the flight back home.",
+      "transcript": "She finished reading the whole chapter on the flight back home."
+    }
+  ],
+  "turn_queries": [
+    {
+      "file": "turn_query_00.wav",
+      "kind": "turn_query",
+      "text": "What time is it right now?",
+      "prompt": "What time is it right now?",
+      "voice": "Alice",
+      "variant": "plain",
+      "prompt_used": "What time is it right now?",
+      "transcript": "What time is it right now?"
+    },
+    {
+      "file": "turn_query_01.wav",
+      "kind": "turn_query",
+      "text": "What time is it right now?",
+      "prompt": "What time is it right now?",
+      "voice": "Daniel",
+      "variant": "plain",
+      "prompt_used": "What time is it right now?",
+      "transcript": "What time is it right now?"
+    },
+    {
+      "file": "turn_query_02.wav",
+      "kind": "turn_query",
+      "text": "What time is it right now?",
+      "prompt": "What time is it right now?",
+      "voice": "Jessica",
+      "variant": "plain",
+      "prompt_used": "What time is it right now?",
+      "transcript": "What time is it right now?"
+    }
+  ]
+}

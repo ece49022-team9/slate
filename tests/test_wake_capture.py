@@ -84,5 +84,24 @@ class SweepDeconvolutionTest(unittest.TestCase):
             self.assertLess(abs(value), 1.5, (name, value))
 
 
+class TeammateCaptureHelpersTest(unittest.TestCase):
+    def test_slugify_and_audibility_gate_and_prompt_set(self) -> None:
+        self.assertEqual(
+            capture.slugify_speaker("Sudarshan Nambiar!"), "sudarshan-nambiar"
+        )
+        self.assertEqual(capture.slugify_speaker("   "), "speaker")
+        noise = {"seconds": 2.0, "rms_dbfs": -50.0, "p95_dbfs": -46.3, "peak": 400}
+        good = {"seconds": 2.4, "rms_dbfs": -38.0, "p95_dbfs": -31.0, "peak": 2500}
+        quiet = {"seconds": 2.4, "rms_dbfs": -49.5, "p95_dbfs": -45.0, "peak": 420}
+        short = {"seconds": 0.3, "rms_dbfs": -30.0, "p95_dbfs": -25.0, "peak": 5000}
+        self.assertTrue(capture.take_is_audible(good, noise))
+        self.assertFalse(capture.take_is_audible(quiet, noise))
+        self.assertFalse(capture.take_is_audible(short, noise))
+        wakes = [p for p in capture.TEAMMATE_PROMPTS if p[0] == "wake"]
+        decoys = [p for p in capture.TEAMMATE_PROMPTS if p[0] == "decoy"]
+        self.assertGreaterEqual(len(wakes), 6)
+        self.assertGreaterEqual(len(decoys), 4)
+
+
 if __name__ == "__main__":
     unittest.main()
