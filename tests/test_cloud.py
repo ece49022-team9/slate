@@ -118,3 +118,10 @@ class CloudSearchSetupTest(unittest.TestCase):
     def test_no_key_means_no_search_secret(self):
         with tempfile.TemporaryDirectory() as name:
             self.assertNotIn("PARALLEL_API_KEY", self.setup_with(Path(name), {}))
+
+
+class CloudSchedulingTests(unittest.TestCase):
+    def test_the_live_container_runs_on_capacity_modal_never_preempts(self):
+        spec = cloud.app.registered_functions["Slate.*"].spec
+        self.assertTrue(spec.scheduler_placement.nonpreemptible)
+        self.assertIsNone(spec.gpus)
