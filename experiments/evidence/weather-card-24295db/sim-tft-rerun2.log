@@ -1,0 +1,93 @@
+slate.tft: FAIL: the main run stopped: RuntimeError: slate.breadboard: boot timed out at 30.000s emulated; see /Users/sudarshan/.blob/worktrees/slate-ba262933/.local/board-serial.log and /Users/sudarshan/.blob/worktrees/slate-ba262933/.local/qemu.log
+slate.tft: ok: the TFT image announces cards version 2 ({'type': 'hello', 'mcu': 'esp32-wroom-32', 'rate': 16000, 'speaker_rate': 16000, 'speaker_buffer_ms': 256, 'keepalive': True, 'cards': 2})
+slate.tft: ok: online and idle through F's link setter: 20 frames to compare
+slate.tft: ok: online and idle through F's link setter: all 20 frames equal the reference bit for bit (0 differ; clock shown ['no clock'])
+slate.tft: ok: online and idle through F's link setter: at most 8 pushes per frame
+slate.tft: ok: glance frame on the idle home screen: 20 frames to compare
+slate.tft: ok: glance frame on the idle home screen: all 20 frames equal the reference bit for bit (0 differ; clock shown ['no clock'])
+slate.tft: ok: glance frame on the idle home screen: at most 8 pushes per frame
+slate.tft: ok: set_orb outside a turn gets turn_expired ({'type': 'receipt', 'request_id': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 'ok': False, 'error': {'code': 'turn_expired'}})
+slate.tft: ok: a transcript partial shows on the listening screen through receive_text (mic ring on)
+slate.tft: ok: tool label on the thinking screen: 20 frames to compare
+slate.tft: ok: tool label on the thinking screen: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:41'])
+slate.tft: ok: tool label on the thinking screen: at most 8 pushes per frame
+slate.tft: ok: answer card while thinking: 20 frames to compare
+slate.tft: ok: answer card while thinking: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:41'])
+slate.tft: ok: answer card while thinking: at most 8 pushes per frame
+slate.tft: ok: a card for another turn and a card over its limit are dropped and logged
+slate.tft: ok: answer card stays with the green done orb: 20 frames to compare
+slate.tft: ok: answer card stays with the green done orb: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:41'])
+slate.tft: ok: answer card stays with the green done orb: at most 8 pushes per frame
+slate.tft: ok: unsuccessful outcome card with the server's words: 20 frames to compare
+slate.tft: ok: unsuccessful outcome card with the server's words: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:41'])
+slate.tft: ok: unsuccessful outcome card with the server's words: at most 8 pushes per frame
+slate.tft: ok: the replayed result plays as its own delivery ({'type': 'played', 'delivery_id': 'replay-1'})
+slate.tft: ok: a replayed announcement clears the unsuccessful turn and shows its own card and done: 20 frames to compare
+slate.tft: ok: a replayed announcement clears the unsuccessful turn and shows its own card and done: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:41'])
+slate.tft: ok: a replayed announcement clears the unsuccessful turn and shows its own card and done: at most 8 pushes per frame
+slate.tft: ok: interrupted with the offline strip while the cloud is gone: 20 frames to compare
+slate.tft: ok: interrupted with the offline strip while the cloud is gone: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:41'])
+slate.tft: ok: interrupted with the offline strip while the cloud is gone: at most 8 pushes per frame
+slate.tft: ok: back online the interrupted turn stays interrupted: 19 frames to compare
+slate.tft: ok: back online the interrupted turn stays interrupted: all 19 frames equal the reference bit for bit (0 differ; clock shown ['00:41'])
+slate.tft: ok: back online the interrupted turn stays interrupted: at most 8 pushes per frame
+slate.tft: ok: a late completed for the interrupted turn changes nothing: 20 frames to compare
+slate.tft: ok: a late completed for the interrupted turn changes nothing: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:41'])
+slate.tft: ok: a late completed for the interrupted turn changes nothing: at most 8 pushes per frame
+slate.tft: ok: mute while online keeps the interrupted card: 20 frames to compare
+slate.tft: ok: mute while online keeps the interrupted card: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:41'])
+slate.tft: ok: mute while online keeps the interrupted card: at most 8 pushes per frame
+slate.tft: ok: after z the stored glance shows once SNTP set the clock: 19 frames to compare
+slate.tft: ok: after z the stored glance shows once SNTP set the clock: all 19 frames equal the reference bit for bit (0 differ; clock shown ['00:41'])
+slate.tft: ok: after z the stored glance shows once SNTP set the clock: at most 8 pushes per frame
+slate.tft: ok: the server's weather card for the turn while it answers: 20 frames to compare
+slate.tft: ok: the server's weather card for the turn while it answers: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:41'])
+slate.tft: ok: the server's weather card for the turn while it answers: at most 8 pushes per frame
+slate.tft: ok: the weather card stays after the answer with the done orb: 20 frames to compare
+slate.tft: ok: the weather card stays after the answer with the done orb: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:41'])
+slate.tft: ok: the weather card stays after the answer with the done orb: at most 8 pushes per frame
+slate.tft: ok: a live call shows the weather card sent for its call id, and drops one for an earlier turn
+slate.tft: ok: after hanging up a card for the old call is dropped
+slate.tft: ok: the idle glance with the home weather the server built: 20 frames to compare
+slate.tft: ok: the idle glance with the home weather the server built: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:41'])
+slate.tft: ok: the idle glance with the home weather the server built: at most 8 pushes per frame
+slate.tft: ok: stock chart: the server's validator accepts the card and its chunks
+slate.tft: ok: stock chart drawn from a cloud card: 20 frames to compare
+slate.tft: ok: stock chart drawn from a cloud card: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:41'])
+slate.tft: ok: stock chart drawn from a cloud card: at most 8 pushes per frame
+slate.tft: ok: index day chart: the server's validator accepts the card and its chunks
+slate.tft: ok: index day chart drawn from a cloud card: 20 frames to compare
+slate.tft: ok: index day chart drawn from a cloud card: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:41'])
+slate.tft: ok: index day chart drawn from a cloud card: at most 8 pushes per frame
+slate.tft: ok: crypto tile: the server's validator accepts the card and its chunks
+slate.tft: ok: crypto tile drawn from a cloud card: 20 frames to compare
+slate.tft: ok: crypto tile drawn from a cloud card: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:41'])
+slate.tft: ok: crypto tile drawn from a cloud card: at most 8 pushes per frame
+slate.tft: ok: watchlist table: the server's validator accepts the card and its chunks
+slate.tft: ok: watchlist table drawn from a cloud card: 20 frames to compare
+slate.tft: ok: watchlist table drawn from a cloud card: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:41'])
+slate.tft: ok: watchlist table drawn from a cloud card: at most 8 pushes per frame
+slate.tft: ok: scoreboard: the server's validator accepts the card and its chunks
+slate.tft: ok: scoreboard drawn from a cloud card: 20 frames to compare
+slate.tft: ok: scoreboard drawn from a cloud card: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:41'])
+slate.tft: ok: scoreboard drawn from a cloud card: at most 8 pushes per frame
+slate.tft: ok: league table: the server's validator accepts the card and its chunks
+slate.tft: ok: league table drawn from a cloud card: 20 frames to compare
+slate.tft: ok: league table drawn from a cloud card: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:41'])
+slate.tft: ok: league table drawn from a cloud card: at most 8 pushes per frame
+slate.tft: ok: pixel art: the server's validator accepts the card and its chunks
+slate.tft: ok: pixel art drawn from a cloud card: 20 frames to compare
+slate.tft: ok: pixel art drawn from a cloud card: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:41'])
+slate.tft: ok: pixel art drawn from a cloud card: at most 8 pushes per frame
+slate.tft: ok: photo: the server's validator accepts the card and its chunks
+slate.tft: ok: photo drawn from a cloud card: 20 frames to compare
+slate.tft: ok: photo drawn from a cloud card: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:41'])
+slate.tft: ok: photo drawn from a cloud card: at most 8 pushes per frame
+slate.tft: ok: a corrupt picture, an image card without its chunks and a chunk for another turn are each logged and dropped
+slate.tft: ok: the last good picture stays after bad ones are dropped: 20 frames to compare
+slate.tft: ok: the last good picture stays after bad ones are dropped: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:41'])
+slate.tft: ok: the last good picture stays after bad ones are dropped: at most 8 pushes per frame
+slate.tft: ok: the model flagged nothing {}
+slate.tft: voice turn skipped: --skip-voice or no cloud settings
+slate.tft: 1 failures; frames and report in /Users/sudarshan/Code/slate/.local/sprint3/fixes/weather-card/v5-1315965/sim-tft-rerun2
+merge 1

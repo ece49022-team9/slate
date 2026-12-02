@@ -1,0 +1,304 @@
+[
+  {
+    "name": "03-listening",
+    "frames": 143,
+    "seconds": 4.300000628,
+    "fps_model": 33.25580909659346,
+    "fps_firmware": [
+      33.3,
+      33.3
+    ],
+    "render_us": [
+      4221.0,
+      3351.0
+    ],
+    "render_us_max": [
+      4675.0,
+      4299.0
+    ],
+    "spi_us": [
+      12059.0,
+      9551.0
+    ],
+    "spi_us_max": [
+      13360.0,
+      12130.0
+    ],
+    "bytes_mean": 29508.41958041958,
+    "bytes_max": 35912,
+    "spi_ms_mean": 10.379959601398602,
+    "spi_ms_max": 12.689561,
+    "heap_internal_block": [
+      94196.0,
+      94196.0
+    ],
+    "heap_internal_free": [
+      94620.0,
+      94620.0
+    ],
+    "stack_oled": [
+      3840.0,
+      3840.0
+    ]
+  },
+  {
+    "name": "05-thinking",
+    "frames": 144,
+    "seconds": 4.300000838,
+    "fps_model": 33.488365566685964,
+    "fps_firmware": [
+      33.4,
+      33.2
+    ],
+    "render_us": [
+      7198.0,
+      7070.0
+    ],
+    "render_us_max": [
+      10045.0,
+      9347.0
+    ],
+    "spi_us": [
+      10175.0,
+      8196.0
+    ],
+    "spi_us_max": [
+      18750.0,
+      10737.0
+    ],
+    "bytes_mean": 23905.208333333332,
+    "bytes_max": 29282,
+    "spi_ms_mean": 8.230964895833333,
+    "spi_ms_max": 10.368535,
+    "heap_internal_block": [
+      94196.0,
+      94196.0
+    ],
+    "heap_internal_free": [
+      94620.0,
+      94620.0
+    ],
+    "stack_oled": [
+      3840.0,
+      3840.0
+    ]
+  },
+  {
+    "name": "08-card-weather",
+    "frames": 143,
+    "seconds": 4.300000301,
+    "fps_model": 33.25581162558156,
+    "fps_firmware": [
+      32.9,
+      33.3
+    ],
+    "render_us": [
+      6198.0,
+      3149.0
+    ],
+    "render_us_max": [
+      26206.0,
+      3730.0
+    ],
+    "spi_us": [
+      7562.0,
+      4006.0
+    ],
+    "spi_us_max": [
+      42586.0,
+      4904.0
+    ],
+    "bytes_mean": 10057.006993006993,
+    "bytes_max": 12800,
+    "spi_ms_mean": 3.2820559370629367,
+    "spi_ms_max": 4.58199,
+    "heap_internal_block": [
+      94196.0,
+      94196.0
+    ],
+    "heap_internal_free": [
+      94620.0,
+      94620.0
+    ],
+    "stack_oled": [
+      3840.0,
+      3840.0
+    ]
+  },
+  {
+    "name": "09-card-timer",
+    "frames": 143,
+    "seconds": 4.300000385,
+    "fps_model": 33.25581097593321,
+    "fps_firmware": [
+      32.7,
+      33.3,
+      33.3
+    ],
+    "render_us": [
+      3467.0,
+      6243.0,
+      4907.0
+    ],
+    "render_us_max": [
+      23979.0,
+      6807.0,
+      6185.0
+    ],
+    "spi_us": [
+      4206.0,
+      3998.0,
+      3261.0
+    ],
+    "spi_us_max": [
+      46409.0,
+      4316.0,
+      3892.0
+    ],
+    "bytes_mean": 9802.951048951049,
+    "bytes_max": 11858,
+    "spi_ms_mean": 2.973974804195804,
+    "spi_ms_max": 3.855032,
+    "heap_internal_block": [
+      94196.0,
+      94196.0,
+      94196.0
+    ],
+    "heap_internal_free": [
+      94620.0,
+      94620.0,
+      94620.0
+    ],
+    "stack_oled": [
+      3840.0,
+      3840.0,
+      3840.0
+    ]
+  },
+  {
+    "name": "12-confirm",
+    "frames": 143,
+    "seconds": 4.300000588,
+    "fps_model": 33.25580940594978,
+    "fps_firmware": [
+      32.5,
+      33.3
+    ],
+    "render_us": [
+      2712.0,
+      1626.0
+    ],
+    "render_us_max": [
+      27155.0,
+      1955.0
+    ],
+    "spi_us": [
+      4699.0,
+      3038.0
+    ],
+    "spi_us_max": [
+      56300.0,
+      3966.0
+    ],
+    "bytes_mean": 9699.188811188811,
+    "bytes_max": 11552,
+    "spi_ms_mean": 3.0391707692307692,
+    "spi_ms_max": 4.066405,
+    "heap_internal_block": [
+      94196.0,
+      94196.0
+    ],
+    "heap_internal_free": [
+      94620.0,
+      94620.0
+    ],
+    "stack_oled": [
+      3840.0,
+      3840.0
+    ]
+  },
+  {
+    "name": "28-set-orb",
+    "frames": 144,
+    "seconds": 4.300001132,
+    "fps_model": 33.48836327701692,
+    "fps_firmware": [
+      32.7,
+      33.3
+    ],
+    "render_us": [
+      4418.0,
+      5896.0
+    ],
+    "render_us_max": [
+      7721.0,
+      6587.0
+    ],
+    "spi_us": [
+      11734.0,
+      15736.0
+    ],
+    "spi_us_max": [
+      47649.0,
+      17148.0
+    ],
+    "bytes_mean": 43456.11111111111,
+    "bytes_max": 46208,
+    "spi_ms_mean": 15.571426263888888,
+    "spi_ms_max": 16.919134,
+    "heap_internal_block": [
+      94196.0,
+      94196.0
+    ],
+    "heap_internal_free": [
+      94620.0,
+      94620.0
+    ],
+    "stack_oled": [
+      3840.0,
+      3840.0
+    ]
+  },
+  {
+    "name": "31-loudest",
+    "frames": 143,
+    "seconds": 4.300000737,
+    "fps_model": 33.255808253597515,
+    "fps_firmware": [
+      33.3,
+      33.3
+    ],
+    "render_us": [
+      6309.0,
+      6646.0
+    ],
+    "render_us_max": [
+      7088.0,
+      6860.0
+    ],
+    "spi_us": [
+      16866.0,
+      17022.0
+    ],
+    "spi_us_max": [
+      22556.0,
+      17397.0
+    ],
+    "bytes_mean": 46276.47552447552,
+    "bytes_max": 47432,
+    "spi_ms_mean": 16.50737265034965,
+    "spi_ms_max": 17.360922,
+    "heap_internal_block": [
+      94196.0,
+      94196.0
+    ],
+    "heap_internal_free": [
+      94620.0,
+      94620.0
+    ],
+    "stack_oled": [
+      3840.0,
+      3840.0
+    ]
+  }
+]

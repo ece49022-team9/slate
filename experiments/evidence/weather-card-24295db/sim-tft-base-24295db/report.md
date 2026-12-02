@@ -1,0 +1,352 @@
+# TFT simulator run
+
+## What this run proves
+
+- The firmware is the TFT image's display code, display.cpp, display_tft.cpp, tft.cpp and the Adafruit ST7789 library, built for the simulator's ESP32 with 4 MB of emulated PSRAM. It is not the S3 binary and does not run on the S3's SPI controller.
+- Each screen is set up through the simulator image's display fixture command, which sets the same display state the cloud, the controller and device commands set on the board. State keys, set_orb and show_text also run through their real paths.
+- Every complete frame on the simulated panel is compared bit for bit with the Python reference renderer in server/slate/screen at the breathing phase the emulated clock predicts. The reference is the design's renderer made integer-exact.
+- The panel link is modeled at the byte level: QEMU hands the model whole bytes together with the D/C and CS levels. Wrong SCLK or MOSI routing, timing and signal quality are not covered.
+- Frame rates, render times and SPI times are emulated time: QEMU charges 4 ns per instruction and holds VSPI busy for the bits at the programmed clock. They rank screens against each other; they are not S3 measurements.
+
+## Results
+
+- ok: boot log names the TFT pins
+- ok: boot log reports setup at 8 MHz and drawing at 26.67 MHz
+- ok: boot log has no display error
+- ok: boot: init sequence is ['0x1', '0x11', '0x3a', '0x36', '0x2a', '0x2b', '0x21', '0x13', '0x29', '0x36', '0x36']
+- ok: boot: SLPOUT 150.0 ms after SWRESET, at least 120 ms
+- ok: the first pixels arrive after DISPON
+- ok: 01-idle: 20 frames to compare
+- ok: 01-idle: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 01-idle: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 01-idle: at most 8 pushes per frame (1)
+- ok: 02-idle-glance: 20 frames to compare
+- ok: 02-idle-glance: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 02-idle-glance: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 02-idle-glance: at most 8 pushes per frame (1)
+- ok: 03-listening: 20 frames to compare
+- ok: 03-listening: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 03-listening: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 03-listening: at most 8 pushes per frame (1)
+- ok: 04-mic-off: 20 frames to compare
+- ok: 04-mic-off: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 04-mic-off: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 04-mic-off: at most 8 pushes per frame (1)
+- ok: 05-thinking: 20 frames to compare
+- ok: 05-thinking: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 05-thinking: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 05-thinking: at most 8 pushes per frame (1)
+- ok: 06-speaking: 20 frames to compare
+- ok: 06-speaking: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 06-speaking: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 06-speaking: at most 8 pushes per frame (1)
+- ok: 07-note: 20 frames to compare
+- ok: 07-note: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 07-note: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 07-note: at most 8 pushes per frame (1)
+- ok: 08-card-weather: 20 frames to compare
+- ok: 08-card-weather: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 08-card-weather: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 08-card-weather: at most 8 pushes per frame (1)
+- ok: 09-card-timer: 20 frames to compare
+- ok: 09-card-timer: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 09-card-timer: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 09-card-timer: at most 8 pushes per frame (1)
+- ok: 10-card-list: 20 frames to compare
+- ok: 10-card-list: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 10-card-list: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 10-card-list: at most 8 pushes per frame (1)
+- ok: 11-card-answer: 20 frames to compare
+- ok: 11-card-answer: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 11-card-answer: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 11-card-answer: at most 8 pushes per frame (1)
+- ok: 12-confirm: 20 frames to compare
+- ok: 12-confirm: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 12-confirm: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 12-confirm: at most 8 pushes per frame (1)
+- ok: 13-background: 20 frames to compare
+- ok: 13-background: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 13-background: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 13-background: at most 8 pushes per frame (1)
+- ok: 14-completed: 20 frames to compare
+- ok: 14-completed: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 14-completed: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 14-completed: at most 8 pushes per frame (1)
+- ok: 15-unsuccessful: 20 frames to compare
+- ok: 15-unsuccessful: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 15-unsuccessful: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 15-unsuccessful: at most 8 pushes per frame (1)
+- ok: 16-unable: 20 frames to compare
+- ok: 16-unable: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 16-unable: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 16-unable: at most 8 pushes per frame (1)
+- ok: 17-interrupted: 20 frames to compare
+- ok: 17-interrupted: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 17-interrupted: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 17-interrupted: at most 8 pushes per frame (1)
+- ok: 18-offline: 20 frames to compare
+- ok: 18-offline: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 18-offline: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 18-offline: at most 8 pushes per frame (1)
+- ok: 19-offline-strip: 21 frames to compare
+- ok: 19-offline-strip: all 21 frames equal the reference renderer bit for bit (0 differ)
+- ok: 19-offline-strip: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 19-offline-strip: at most 8 pushes per frame (1)
+- ok: 20-cloud-down: 20 frames to compare
+- ok: 20-cloud-down: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 20-cloud-down: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 20-cloud-down: at most 8 pushes per frame (1)
+- ok: 25-error: 20 frames to compare
+- ok: 25-error: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 25-error: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 25-error: at most 8 pushes per frame (1)
+- ok: 26-completed-default: 20 frames to compare
+- ok: 26-completed-default: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 26-completed-default: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 26-completed-default: at most 8 pushes per frame (1)
+- ok: 27-listening-empty: 21 frames to compare
+- ok: 27-listening-empty: all 21 frames equal the reference renderer bit for bit (0 differ)
+- ok: 27-listening-empty: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 27-listening-empty: at most 8 pushes per frame (1)
+- ok: 21-approval: 20 frames to compare
+- ok: 21-approval: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 21-approval: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 21-approval: at most 8 pushes per frame (1)
+- ok: 22-pairing: 20 frames to compare
+- ok: 22-pairing: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 22-pairing: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 22-pairing: at most 8 pushes per frame (1)
+- ok: 28-set-orb: 20 frames to compare
+- ok: 28-set-orb: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 28-set-orb: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 28-set-orb: at most 8 pushes per frame (1)
+- ok: 29-idle-no-status: 20 frames to compare
+- ok: 29-idle-no-status: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 29-idle-no-status: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 29-idle-no-status: at most 8 pushes per frame (1)
+- ok: 30-timer-pill-speaking: 20 frames to compare
+- ok: 30-timer-pill-speaking: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 30-timer-pill-speaking: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 30-timer-pill-speaking: at most 8 pushes per frame (1)
+- ok: 31-loudest: 20 frames to compare
+- ok: 31-loudest: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 31-loudest: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 31-loudest: at most 8 pushes per frame (1)
+- ok: 40-eyes-asleep: 10 frames to compare
+- ok: 40-eyes-asleep: all 10 frames equal the reference renderer bit for bit (0 differ)
+- ok: 40-eyes-asleep: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 40-eyes-asleep: at most 8 pushes per frame (1)
+- ok: 41-eyes-tween: 20 frames to compare
+- ok: 41-eyes-tween: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 41-eyes-tween: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 41-eyes-tween: at most 8 pushes per frame (1)
+- ok: 42-eyes-laughing: 20 frames to compare
+- ok: 42-eyes-laughing: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 42-eyes-laughing: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 42-eyes-laughing: at most 8 pushes per frame (1)
+- ok: 43-eyes-angry-header: 20 frames to compare
+- ok: 43-eyes-angry-header: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: 43-eyes-angry-header: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: 43-eyes-angry-header: at most 8 pushes per frame (1)
+- contact sheet of simulator frames next to the mockups: /Users/sudarshan/Code/slate/.local/sprint3/fixes/weather-card/v5-1315965/sim-tft-base-24295db/contact-sheet.png
+- ok: state key 0: 20 frames to compare
+- ok: state key 0: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: state key 0: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: state key 0: at most 8 pushes per frame (1)
+- ok: state key 1: 20 frames to compare
+- ok: state key 1: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: state key 1: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: state key 1: at most 8 pushes per frame (1)
+- ok: state key 2: 20 frames to compare
+- ok: state key 2: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: state key 2: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: state key 2: at most 8 pushes per frame (1)
+- ok: state key 3: 20 frames to compare
+- ok: state key 3: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: state key 3: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: state key 3: at most 8 pushes per frame (1)
+- ok: state key 4: 20 frames to compare
+- ok: state key 4: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: state key 4: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: state key 4: at most 8 pushes per frame (1)
+- ok: state key 5: 20 frames to compare
+- ok: state key 5: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: state key 5: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: state key 5: at most 8 pushes per frame (1)
+- ok: back to idle: 20 frames to compare
+- ok: back to idle: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: back to idle: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: back to idle: at most 8 pushes per frame (1)
+- ok: set_orb: 20 frames to compare
+- ok: set_orb: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: set_orb: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: set_orb: at most 8 pushes per frame (1)
+- ok: show_text note card: 20 frames to compare
+- ok: show_text note card: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: show_text note card: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: show_text note card: at most 8 pushes per frame (1)
+- ok: z clears text and orb: 20 frames to compare
+- ok: z clears text and orb: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: z clears text and orb: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: z clears text and orb: at most 8 pushes per frame (1)
+- 03-listening: 33.3 frames per emulated second on the panel, firmware says [33.3, 33.3] fps; render [4267.0, 3369.0] us (max [4776.0, 4138.0]); SPI [12020.0, 9457.0] us (max [13363.0, 11707.0]); 29717 bytes per frame (max 35912), 10.42 ms on the bus per frame (max 12.69); internal heap free [97552.0, 97552.0], largest block [94196.0, 94196.0]; display task stack left [3784.0, 3784.0] words
+- 05-thinking: 33.3 frames per emulated second on the panel, firmware says [33.4, 33.2] fps; render [7227.0, 6982.0] us (max [10042.0, 9108.0]); SPI [10295.0, 8003.0] us (max [18753.0, 10441.0]); 24111 bytes per frame (max 29282), 8.26 ms on the bus per frame (max 10.25); internal heap free [97552.0, 97552.0], largest block [94196.0, 94196.0]; display task stack left [3784.0, 3784.0] words
+- 08-card-weather: 33.3 frames per emulated second on the panel, firmware says [32.9, 33.3] fps; render [6494.0, 3023.0] us (max [24761.0, 3617.0]); SPI [7824.0, 3895.0] us (max [42549.0, 4870.0]); 10064 bytes per frame (max 12800), 3.26 ms on the bus per frame (max 4.59); internal heap free [97552.0, 97552.0], largest block [94196.0, 94196.0]; display task stack left [3784.0, 3784.0] words
+- 09-card-timer: 33.3 frames per emulated second on the panel, firmware says [33.3, 33.4] fps; render [6053.0, 4917.0] us (max [6682.0, 6068.0]); SPI [4071.0, 3198.0] us (max [4548.0, 4112.0]); 9803 bytes per frame (max 11858), 3.05 ms on the bus per frame (max 3.97); internal heap free [97552.0, 97552.0], largest block [94196.0, 94196.0]; display task stack left [3784.0, 3784.0] words
+- 12-confirm: 33.3 frames per emulated second on the panel, firmware says [32.5, 33.3] fps; render [2875.0, 1506.0] us (max [25600.0, 1802.0]); SPI [4761.0, 2983.0] us (max [56318.0, 3891.0]); 9699 bytes per frame (max 11552), 3.08 ms on the bus per frame (max 4.11); internal heap free [97552.0, 97552.0], largest block [94196.0, 94196.0]; display task stack left [3784.0, 3784.0] words
+- 28-set-orb: 33.3 frames per emulated second on the panel, firmware says [32.7, 33.3] fps; render [4242.0, 5696.0] us (max [7857.0, 6368.0]); SPI [11672.0, 15737.0] us (max [47585.0, 17139.0]); 43793 bytes per frame (max 46208), 15.84 ms on the bus per frame (max 17.04); internal heap free [97552.0, 97552.0], largest block [94196.0, 94196.0]; display task stack left [3784.0, 3784.0] words
+- 31-loudest: 33.5 frames per emulated second on the panel, firmware says [33.3, 33.3, 33.3] fps; render [6144.0, 6480.0, 6460.0] us (max [7080.0, 6629.0, 6626.0]); SPI [16925.0, 16997.0, 16993.0] us (max [22750.0, 17421.0, 17422.0]); 45955 bytes per frame (max 47432), 16.53 ms on the bus per frame (max 16.73); internal heap free [97552.0, 97552.0, 97552.0], largest block [94196.0, 94196.0, 94196.0]; display task stack left [3784.0, 3784.0, 3784.0] words
+- ok: steady idle pushes only the orb box below the status bar [(61, 74, 118, 118), (62, 75, 116, 116), (63, 76, 114, 114), (64, 77, 112, 112)]
+- ok: every push fills its whole window
+- ok: color bars match the reference (0 differ)
+- ok: corner labels TL TR BL BR land in their own corners {'TL': (96, 288), 'TR': (124, 260), 'BL': (124, 260), 'BR': (152, 232)}
+- ok: bars read upright
+- ok: color bars: every corner label sits 4 px from both edges {'TL': (4, 4), 'TR': (4, 4), 'BL': (4, 4), 'BR': (4, 4)}
+- ok: color bars: each text line's glyph cells are centered within 1 px, so within half a pixel when the line is an even width, (left, right) {'ST7789 240x320': (37, 37), 'SPI 26.67 MHZ ROT 0': (7, 7), 'b: back to the orb   k: next SPI clock': (6, 7)}
+- ok: color bars: each bar's name is centered in its bar, offsets [(0.0, 0.0), (-0.5, -0.5), (0.0, 0.0), (-0.5, -0.5)]
+- ok: k step 1 pulses reset once
+- ok: k step 1: init sequence is ['0x1', '0x11', '0x3a', '0x36', '0x2a', '0x2b', '0x21', '0x13', '0x29', '0x36', '0x36']
+- ok: k step 1: SLPOUT 150.0 ms after SWRESET, at least 120 ms
+- ok: k step 1 redraws the bars at 16.00 MHz (0 differ)
+- ok: k step 1: bar fills move 14.3 Mbit/s at 16.00 MHz
+- ok: k step 2 pulses reset once
+- ok: k step 2: init sequence is ['0x1', '0x11', '0x3a', '0x36', '0x2a', '0x2b', '0x21', '0x13', '0x29', '0x36', '0x36']
+- ok: k step 2: SLPOUT 150.0 ms after SWRESET, at least 120 ms
+- ok: k step 2 redraws the bars at 8.00 MHz (0 differ)
+- ok: k step 2: bar fills move 7.5 Mbit/s at 8.00 MHz
+- ok: k step 3 pulses reset once
+- ok: k step 3: init sequence is ['0x1', '0x11', '0x3a', '0x36', '0x2a', '0x2b', '0x21', '0x13', '0x29', '0x36', '0x36']
+- ok: k step 3: SLPOUT 150.0 ms after SWRESET, at least 120 ms
+- ok: k step 3 redraws the bars at 40.00 MHz (0 differ)
+- ok: k step 3: bar fills move 31.0 Mbit/s at 40.00 MHz
+- ok: k step 4 pulses reset once
+- ok: k step 4: init sequence is ['0x1', '0x11', '0x3a', '0x36', '0x2a', '0x2b', '0x21', '0x13', '0x29', '0x36', '0x36']
+- ok: k step 4: SLPOUT 150.0 ms after SWRESET, at least 120 ms
+- ok: k step 4 redraws the bars at 26.67 MHz (0 differ)
+- ok: k step 4: bar fills move 21.9 Mbit/s at 26.67 MHz
+- ok: SPI data rate rises with every faster clock [7.5, 14.3, 21.9, 31.0]
+- ok: the screen after the bars: 20 frames to compare
+- ok: the screen after the bars: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: the screen after the bars: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: the screen after the bars: at most 8 pushes per frame (1)
+- ok: u turns the panel upside down until reboot: every frame equals the reference turned 180 degrees (0 differ)
+- ok: u again turns it back: 20 frames to compare
+- ok: u again turns it back: all 20 frames equal the reference renderer bit for bit (0 differ)
+- ok: u again turns it back: each frame's breathing phase is the one the emulated clock predicts (0 off the 30 ms grid)
+- ok: u again turns it back: at most 8 pushes per frame (1)
+- ok: fault row-order shows as 'flipped top to bottom'
+- ok: fault column-order shows as 'mirrored left to right'
+- ok: fault rotation-3 shows as 'turned 180 degrees'
+- ok: fault bgr shows as 'red and blue swapped'
+- ok: fault inversion-off shows as 'colors inverted'
+- ok: the model flagged nothing on the correct wiring {}
+- ok: online and idle through F's link setter: 20 frames to compare
+- ok: online and idle through F's link setter: all 20 frames equal the reference bit for bit (0 differ; clock shown ['no clock'])
+- ok: online and idle through F's link setter: at most 8 pushes per frame
+- ok: glance frame on the idle home screen: 20 frames to compare
+- ok: glance frame on the idle home screen: all 20 frames equal the reference bit for bit (0 differ; clock shown ['no clock'])
+- ok: glance frame on the idle home screen: at most 8 pushes per frame
+- ok: set_orb outside a turn gets turn_expired ({'type': 'receipt', 'request_id': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 'ok': False, 'error': {'code': 'turn_expired'}})
+- ok: a transcript partial shows on the listening screen through receive_text (mic ring on)
+- ok: tool label on the thinking screen: 20 frames to compare
+- ok: tool label on the thinking screen: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:43'])
+- ok: tool label on the thinking screen: at most 8 pushes per frame
+- ok: answer card while thinking: 20 frames to compare
+- ok: answer card while thinking: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:43'])
+- ok: answer card while thinking: at most 8 pushes per frame
+- ok: a card for another turn and a card over its limit are dropped and logged
+- ok: answer card stays with the green done orb: 20 frames to compare
+- ok: answer card stays with the green done orb: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:43'])
+- ok: answer card stays with the green done orb: at most 8 pushes per frame
+- ok: unsuccessful outcome card with the server's words: 20 frames to compare
+- ok: unsuccessful outcome card with the server's words: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:43'])
+- ok: unsuccessful outcome card with the server's words: at most 8 pushes per frame
+- ok: the replayed result plays as its own delivery ({'type': 'played', 'delivery_id': 'replay-1'})
+- ok: a replayed announcement clears the unsuccessful turn and shows its own card and done: 20 frames to compare
+- ok: a replayed announcement clears the unsuccessful turn and shows its own card and done: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:43'])
+- ok: a replayed announcement clears the unsuccessful turn and shows its own card and done: at most 8 pushes per frame
+- ok: interrupted with the offline strip while the cloud is gone: 20 frames to compare
+- ok: interrupted with the offline strip while the cloud is gone: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:43'])
+- ok: interrupted with the offline strip while the cloud is gone: at most 8 pushes per frame
+- ok: back online the interrupted turn stays interrupted: 20 frames to compare
+- ok: back online the interrupted turn stays interrupted: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:43'])
+- ok: back online the interrupted turn stays interrupted: at most 8 pushes per frame
+- ok: a late completed for the interrupted turn changes nothing: 20 frames to compare
+- ok: a late completed for the interrupted turn changes nothing: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:43'])
+- ok: a late completed for the interrupted turn changes nothing: at most 8 pushes per frame
+- ok: mute while online keeps the interrupted card: 20 frames to compare
+- ok: mute while online keeps the interrupted card: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:43'])
+- ok: mute while online keeps the interrupted card: at most 8 pushes per frame
+- ok: after z the stored glance shows once SNTP set the clock: 20 frames to compare
+- ok: after z the stored glance shows once SNTP set the clock: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:43'])
+- ok: after z the stored glance shows once SNTP set the clock: at most 8 pushes per frame
+- ok: the model flagged nothing {}
+- voice turn skipped: --skip-voice or no cloud settings
+
+## Failures
+
+- none
+
+## Frames
+
+- 00-reference-bars.png: Reference bars
+- 01-idle.png: Simulator: 01-idle
+- 02-idle-glance.png: Simulator: 02-idle-glance
+- 03-listening.png: Simulator: 03-listening
+- 04-mic-off.png: Simulator: 04-mic-off
+- 05-thinking.png: Simulator: 05-thinking
+- 06-speaking.png: Simulator: 06-speaking
+- 07-note.png: Simulator: 07-note
+- 08-card-weather.png: Simulator: 08-card-weather
+- 09-card-timer.png: Simulator: 09-card-timer
+- 10-card-list.png: Simulator: 10-card-list
+- 11-card-answer.png: Simulator: 11-card-answer
+- 12-confirm.png: Simulator: 12-confirm
+- 13-background.png: Simulator: 13-background
+- 14-completed.png: Simulator: 14-completed
+- 15-unsuccessful.png: Simulator: 15-unsuccessful
+- 16-unable.png: Simulator: 16-unable
+- 17-interrupted.png: Simulator: 17-interrupted
+- 18-offline.png: Simulator: 18-offline
+- 19-offline-strip.png: Simulator: 19-offline-strip
+- 20-cloud-down.png: Simulator: 20-cloud-down
+- 25-error.png: Simulator: 25-error
+- 26-completed-default.png: Simulator: 26-completed-default
+- 27-listening-empty.png: Simulator: 27-listening-empty
+- 21-approval.png: Simulator: 21-approval
+- 22-pairing.png: Simulator: 22-pairing
+- 28-set-orb.png: Simulator: 28-set-orb
+- 29-idle-no-status.png: Simulator: 29-idle-no-status
+- 30-timer-pill-speaking.png: Simulator: 30-timer-pill-speaking
+- 31-loudest.png: Simulator: 31-loudest
+- 40-eyes-asleep.png: Simulator: 40-eyes-asleep
+- 41-eyes-tween.png: Simulator: 41-eyes-tween
+- 42-eyes-laughing.png: Simulator: 42-eyes-laughing
+- 43-eyes-angry-header.png: Simulator: 43-eyes-angry-header
+- 40-set-orb.png: set_orb #ff8000 radius 40 through device_command
+- 41-show-text.png: show_text 'Turn left on Oak Street then walk two blocks to the cafe' through device_command
+- 42-cleared.png: z on the board clears the note and the orb
+- 50-bars-26.67MHz.png: Color bars at 26.67 MHz
+- 51-k1-16.00MHz.png: After k step 1: 16.00 MHz
+- 51-k2-8.00MHz.png: After k step 2: 8.00 MHz
+- 51-k3-40.00MHz.png: After k step 3: 40.00 MHz
+- 51-k4-26.67MHz.png: After k step 4: 26.67 MHz
+- 53-flipped.png: After u: rotation 2
+- 52-fault-row-order.png: Fault row-order: flipped top to bottom
+- 52-fault-column-order.png: Fault column-order: mirrored left to right
+- 52-fault-rotation-3.png: Fault rotation-3: turned 180 degrees
+- 52-fault-bgr.png: Fault bgr: red and blue swapped
+- 52-fault-inversion-off.png: Fault inversion-off: colors inverted
+- 70-cloud-online.png: online and idle through F's link setter
+- 71-cloud-glance.png: glance frame on the idle home screen
+- 72-cloud-listening.png: Listening with the partial transcript
+- 73-cloud-thinking.png: tool label on the thinking screen
+- 74-cloud-card-thinking.png: answer card while thinking
+- 75-cloud-card-done.png: answer card stays with the green done orb
+- 76-cloud-unsuccessful.png: unsuccessful outcome card with the server's words
+- 77-cloud-replay.png: a replayed announcement clears the unsuccessful turn and shows its own card and done
+- 78-cloud-interrupted.png: interrupted with the offline strip while the cloud is gone
+- 79-cloud-interrupted-back.png: back online the interrupted turn stays interrupted
+- 80-cloud-late-done.png: a late completed for the interrupted turn changes nothing
+- 81-cloud-muted.png: mute while online keeps the interrupted card
+- 82-cloud-glance-clock.png: after z the stored glance shows once SNTP set the clock

@@ -1,0 +1,136 @@
+# TFT simulator run
+
+## What this run proves
+
+- The firmware is the TFT image's display code, display.cpp, display_tft.cpp, tft.cpp and the Adafruit ST7789 library, built for the simulator's ESP32 with 4 MB of emulated PSRAM. It is not the S3 binary and does not run on the S3's SPI controller.
+- Each screen is set up through the simulator image's display fixture command, which sets the same display state the cloud, the controller and device commands set on the board. State keys, set_orb and show_text also run through their real paths.
+- Every complete frame on the simulated panel is compared bit for bit with the Python reference renderer in server/slate/screen at the breathing phase the emulated clock predicts. The reference is the design's renderer made integer-exact.
+- The panel link is modeled at the byte level: QEMU hands the model whole bytes together with the D/C and CS levels. Wrong SCLK or MOSI routing, timing and signal quality are not covered.
+- Frame rates, render times and SPI times are emulated time: QEMU charges 4 ns per instruction and holds VSPI busy for the bits at the programmed clock. They rank screens against each other; they are not S3 measurements.
+
+## Results
+
+- ok: the TFT image announces cards version 2 ({'type': 'hello', 'mcu': 'esp32-wroom-32', 'rate': 16000, 'speaker_rate': 16000, 'speaker_buffer_ms': 256, 'keepalive': True, 'cards': 2})
+- ok: online and idle through F's link setter: 20 frames to compare
+- ok: online and idle through F's link setter: all 20 frames equal the reference bit for bit (0 differ; clock shown ['no clock'])
+- ok: online and idle through F's link setter: at most 8 pushes per frame
+- ok: glance frame on the idle home screen: 20 frames to compare
+- ok: glance frame on the idle home screen: all 20 frames equal the reference bit for bit (0 differ; clock shown ['no clock'])
+- ok: glance frame on the idle home screen: at most 8 pushes per frame
+- ok: set_orb outside a turn gets turn_expired ({'type': 'receipt', 'request_id': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 'ok': False, 'error': {'code': 'turn_expired'}})
+- ok: a transcript partial shows on the listening screen through receive_text (mic ring on)
+- ok: tool label on the thinking screen: 20 frames to compare
+- ok: tool label on the thinking screen: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:33'])
+- ok: tool label on the thinking screen: at most 8 pushes per frame
+- ok: answer card while thinking: 20 frames to compare
+- ok: answer card while thinking: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:33'])
+- ok: answer card while thinking: at most 8 pushes per frame
+- ok: a card for another turn and a card over its limit are dropped and logged
+- ok: answer card stays with the green done orb: 20 frames to compare
+- ok: answer card stays with the green done orb: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:33'])
+- ok: answer card stays with the green done orb: at most 8 pushes per frame
+- ok: unsuccessful outcome card with the server's words: 20 frames to compare
+- ok: unsuccessful outcome card with the server's words: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:33'])
+- ok: unsuccessful outcome card with the server's words: at most 8 pushes per frame
+- ok: the replayed result plays as its own delivery ({'type': 'played', 'delivery_id': 'replay-1'})
+- ok: a replayed announcement clears the unsuccessful turn and shows its own card and done: 20 frames to compare
+- ok: a replayed announcement clears the unsuccessful turn and shows its own card and done: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:33'])
+- ok: a replayed announcement clears the unsuccessful turn and shows its own card and done: at most 8 pushes per frame
+- ok: interrupted with the offline strip while the cloud is gone: 20 frames to compare
+- ok: interrupted with the offline strip while the cloud is gone: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:33'])
+- ok: interrupted with the offline strip while the cloud is gone: at most 8 pushes per frame
+- ok: back online the interrupted turn stays interrupted: 20 frames to compare
+- ok: back online the interrupted turn stays interrupted: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:33'])
+- ok: back online the interrupted turn stays interrupted: at most 8 pushes per frame
+- ok: a late completed for the interrupted turn changes nothing: 20 frames to compare
+- ok: a late completed for the interrupted turn changes nothing: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:33'])
+- ok: a late completed for the interrupted turn changes nothing: at most 8 pushes per frame
+- ok: mute while online keeps the interrupted card: 20 frames to compare
+- ok: mute while online keeps the interrupted card: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:33'])
+- ok: mute while online keeps the interrupted card: at most 8 pushes per frame
+- ok: after z the stored glance shows once SNTP set the clock: 20 frames to compare
+- ok: after z the stored glance shows once SNTP set the clock: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:33'])
+- ok: after z the stored glance shows once SNTP set the clock: at most 8 pushes per frame
+- ok: the server's weather card for the turn while it answers: 20 frames to compare
+- ok: the server's weather card for the turn while it answers: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:33'])
+- ok: the server's weather card for the turn while it answers: at most 8 pushes per frame
+- ok: the weather card stays after the answer with the done orb: 20 frames to compare
+- ok: the weather card stays after the answer with the done orb: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:33'])
+- ok: the weather card stays after the answer with the done orb: at most 8 pushes per frame
+- ok: a live call shows the weather card sent for its call id, and drops one for an earlier turn
+- ok: after hanging up a card for the old call is dropped
+- ok: the idle glance with the home weather the server built: 20 frames to compare
+- ok: the idle glance with the home weather the server built: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:33'])
+- ok: the idle glance with the home weather the server built: at most 8 pushes per frame
+- ok: stock chart: the server's validator accepts the card and its chunks
+- ok: stock chart drawn from a cloud card: 20 frames to compare
+- ok: stock chart drawn from a cloud card: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:33'])
+- ok: stock chart drawn from a cloud card: at most 8 pushes per frame
+- ok: index day chart: the server's validator accepts the card and its chunks
+- ok: index day chart drawn from a cloud card: 20 frames to compare
+- ok: index day chart drawn from a cloud card: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:33'])
+- ok: index day chart drawn from a cloud card: at most 8 pushes per frame
+- ok: crypto tile: the server's validator accepts the card and its chunks
+- ok: crypto tile drawn from a cloud card: 20 frames to compare
+- ok: crypto tile drawn from a cloud card: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:33'])
+- ok: crypto tile drawn from a cloud card: at most 8 pushes per frame
+- ok: watchlist table: the server's validator accepts the card and its chunks
+- ok: watchlist table drawn from a cloud card: 20 frames to compare
+- ok: watchlist table drawn from a cloud card: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:33'])
+- ok: watchlist table drawn from a cloud card: at most 8 pushes per frame
+- ok: scoreboard: the server's validator accepts the card and its chunks
+- ok: scoreboard drawn from a cloud card: 20 frames to compare
+- ok: scoreboard drawn from a cloud card: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:33'])
+- ok: scoreboard drawn from a cloud card: at most 8 pushes per frame
+- ok: league table: the server's validator accepts the card and its chunks
+- ok: league table drawn from a cloud card: 20 frames to compare
+- ok: league table drawn from a cloud card: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:33'])
+- ok: league table drawn from a cloud card: at most 8 pushes per frame
+- ok: pixel art: the server's validator accepts the card and its chunks
+- ok: pixel art drawn from a cloud card: 20 frames to compare
+- ok: pixel art drawn from a cloud card: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:33'])
+- ok: pixel art drawn from a cloud card: at most 8 pushes per frame
+- ok: photo: the server's validator accepts the card and its chunks
+- ok: photo drawn from a cloud card: 20 frames to compare
+- ok: photo drawn from a cloud card: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:33'])
+- ok: photo drawn from a cloud card: at most 8 pushes per frame
+- ok: a corrupt picture, an image card without its chunks and a chunk for another turn are each logged and dropped
+- ok: the last good picture stays after bad ones are dropped: 20 frames to compare
+- ok: the last good picture stays after bad ones are dropped: all 20 frames equal the reference bit for bit (0 differ; clock shown ['00:33'])
+- ok: the last good picture stays after bad ones are dropped: at most 8 pushes per frame
+- ok: the model flagged nothing {}
+- voice turn skipped: --skip-voice or no cloud settings
+
+## Failures
+
+- the main run stopped: RuntimeError: slate.breadboard: boot timed out at 30.000s emulated; see /Users/sudarshan/.blob/worktrees/slate-ba262933/.local/board-serial.log and /Users/sudarshan/.blob/worktrees/slate-ba262933/.local/qemu.log
+
+## Frames
+
+- 00-reference-bars.png: Reference bars
+- 70-cloud-online.png: online and idle through F's link setter
+- 71-cloud-glance.png: glance frame on the idle home screen
+- 72-cloud-listening.png: Listening with the partial transcript
+- 73-cloud-thinking.png: tool label on the thinking screen
+- 74-cloud-card-thinking.png: answer card while thinking
+- 75-cloud-card-done.png: answer card stays with the green done orb
+- 76-cloud-unsuccessful.png: unsuccessful outcome card with the server's words
+- 77-cloud-replay.png: a replayed announcement clears the unsuccessful turn and shows its own card and done
+- 78-cloud-interrupted.png: interrupted with the offline strip while the cloud is gone
+- 79-cloud-interrupted-back.png: back online the interrupted turn stays interrupted
+- 80-cloud-late-done.png: a late completed for the interrupted turn changes nothing
+- 81-cloud-muted.png: mute while online keeps the interrupted card
+- 82-cloud-glance-clock.png: after z the stored glance shows once SNTP set the clock
+- 83-cloud-weather-card.png: the server's weather card for the turn while it answers
+- 84-cloud-weather-done.png: the weather card stays after the answer with the done orb
+- 85-cloud-live-weather.png: Weather card during a live call
+- 86-cloud-glance-home-weather.png: the idle glance with the home weather the server built
+- 90-cloud-stock-week.png: stock chart drawn from a cloud card
+- 91-cloud-index-day.png: index day chart drawn from a cloud card
+- 92-cloud-crypto-tile.png: crypto tile drawn from a cloud card
+- 93-cloud-watchlist.png: watchlist table drawn from a cloud card
+- 94-cloud-score.png: scoreboard drawn from a cloud card
+- 95-cloud-standings.png: league table drawn from a cloud card
+- 96-cloud-pixel-art.png: pixel art drawn from a cloud card
+- 97-cloud-photo.png: photo drawn from a cloud card
+- 98-cloud-photo-kept.png: the last good picture stays after bad ones are dropped
