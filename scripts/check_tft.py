@@ -1,5 +1,6 @@
 import argparse
 import asyncio
+import base64
 import json
 import os
 import re
@@ -20,12 +21,19 @@ from slate.device import (
     TextRequest,
     screen_detail,
 )
+from slate.screen.bitmaps import Bitmap, photo, pixel_art
+from slate.screen.cards import verdict
 from slate.screen.fixtures import SCENES
 from slate.screen.host import scene_input
 from slate.screen.screens import Outcome, Scene, render
+from slate.screen.visual_fixtures import CAT, CAT_PALETTE
 from slate.st7789 import HEIGHT, WIDTH, Faults, St7789, png, rgb888
+from slate.visuals import cards as visual_cards
+from slate.visuals.market import Instrument, yahoo_series
+from slate.visuals.sports import BY_KEY, scoreboard_from, standings_from
 from slate.voice.device import CLOUD
 from slate.voice.firmware import speak_turn, stereo_pcm
+from slate.weather import forecast_from, glance, weather_card
 from websockets.asyncio.server import serve
 
 ENVIRONMENT = "sim-tft"
@@ -33,6 +41,8 @@ LIBS = ROOT / f"firmware/.pio/libdeps/{ENVIRONMENT}"
 FONT = LIBS / "Adafruit GFX Library@1.12.6/glcdfont.c"
 FONTS = ROOT / "firmware/fonts"
 MOCKUPS = ROOT / ".local/sprint3/design/states"
+WEATHER_RECORDS = ROOT / "tests/fixtures/weather"
+VISUAL_RECORDS = ROOT / "tests/fixtures/visuals"
 CLOCKS = [26_666_666, 16_000_000, 8_000_000, 40_000_000]
 FRAME_NS = 30_000_000
 PHASES = 240
@@ -85,7 +95,7 @@ INIT = [
     (0x36, [0xC0]),
     (0x36, [0xC0]),
 ]
-SIM_SCENES = dict(SCENES)
+SIM_SCENES = {name: scene for name, scene in SCENES.items() if name[0].isdigit()}
 SIM_SCENES["31-loudest"] = replace(
     SCENES["28-set-orb"], state=1, level=1000, mic_live=True
 )
@@ -697,8 +707,12 @@ async def normal_run(report: "Report", font: np.ndarray, mockups: Path) -> list[
             f"{sorted(rects)[:4]}",
         )
         report.check(
-            all(write.complete for write in model.writes if write.ns >= since),
-            "every push fills its whole window",
+            all(
+                write.complete
+                for write in model.writes
+                if write.ns >= since and write is not model.write
+            ),
+            "every finished push fills its whole window",
         )
 
         bench.link.type("b")
@@ -1106,7 +1120,11 @@ async def cloud_run(report: "Report") -> None:
                     model = bench.panel
                     async with asyncio.timeout(60):
                         socket = await sockets.get()
-                    await receive(socket, "hello")
+                    hello = await receive(socket, "hello")
+                    report.check(
+                        hello.get("cards") == 2,
+                        f"the TFT image announces cards version 2 ({hello})",
+                    )
                     await logged(bench, "slate.cloud: connected")
                     await verify_live(
                         report,
@@ -1468,12 +1486,317 @@ async def cloud_run(report: "Report") -> None:
                         "82-cloud-glance-clock",
                         "after z the stored glance shows once SNTP set the clock",
                     )
+                    await weather_run(report, bench, socket, clock)
+                    await visuals_run(report, bench, socket, clock)
                     report.check(
                         not model.issue_counts,
                         f"the model flagged nothing {dict(model.issue_counts)}",
                     )
                 finally:
                     release.set()
+
+
+def recorded_forecast():
+    place = json.loads((WEATHER_RECORDS / "geocode-san-francisco.json").read_text())
+    data = json.loads((WEATHER_RECORDS / "forecast-san-francisco.json").read_text())
+    return forecast_from(place["results"][0], data, "fahrenheit")
+
+
+def recorded_weather(turn_id: str) -> dict:
+    card = weather_card(turn_id, [recorded_forecast()])
+    assert card is not None, "the recorded forecast gives no card"
+    return card
+
+
+def card_scene(card: dict) -> dict:
+    return {"kind": card["kind"], **card["data"]}
+
+
+async def weather_run(report: "Report", bench: Breadboard, socket, clock: Clock):
+    bench.link.type("1")
+    turn = (await receive(socket, "start"))["turn_id"]
+    await send(socket, {"type": "turn", "turn_id": turn})
+    bench.link.type("3")
+    await receive(socket, "end")
+    await send(
+        socket,
+        {
+            "type": "transcript",
+            "turn_id": turn,
+            "text": "What's the weather in San Francisco?",
+            "final": True,
+        },
+    )
+    await send(
+        socket,
+        {
+            "type": "tool",
+            "turn_id": turn,
+            "tool": "mcp_slate_device_get_weather",
+            "label": "Checking the forecast",
+        },
+    )
+    await logged(bench, "slate.cloud.tool: mcp_slate_device_get_weather")
+    card = recorded_weather(turn)
+    await send(socket, card)
+    await logged(bench, "slate.display: card weather")
+    await verify_live(
+        report,
+        bench,
+        clock,
+        replace(LIVE, state=3, content="card", card=card_scene(card)),
+        "83-cloud-weather-card",
+        "the server's weather card for the turn while it answers",
+    )
+    await finish_reply(
+        bench,
+        socket,
+        turn,
+        "It's partly cloudy and 57 degrees in San Francisco.",
+        "weather-turn",
+    )
+    await latch(bench, socket, {"turn_id": turn, "kind": "completed"})
+    await verify_live(
+        report,
+        bench,
+        clock,
+        replace(
+            LIVE,
+            content="card",
+            card=card_scene(card),
+            outcome=Outcome("completed"),
+        ),
+        "84-cloud-weather-done",
+        "the weather card stays after the answer with the done orb",
+    )
+
+    bench.link.type("c")
+    await receive(socket, "live")
+    await logged(bench, "slate.live: requested")
+    call = "call-weather-1"
+    await send(
+        socket,
+        {"type": "live", "state": "started", "call_id": call, "transport": "websocket"},
+    )
+    await logged(bench, f"slate.live: started {call}")
+    stale = recorded_weather("turn-before-the-call")
+    await send(socket, stale)
+    await logged(
+        bench, "slate.display: dropped a card for another turn turn-before-the-call"
+    )
+    live_card = recorded_weather(call)
+    shown = asyncio.create_task(wait_line(bench, "slate.display: card weather"))
+    await asyncio.sleep(0)
+    await send(socket, live_card)
+    await shown
+    view = await settle(bench, 0.6)
+    calling = replace(LIVE, state=1, content="card", card=card_scene(live_card))
+    looks = [calling, replace(calling, mic_live=True)]
+    epochs = [clock.epoch(look, view) for look in looks]
+    report.check(
+        any(
+            epoch is not False and Expected(replace(look, epoch=epoch)).matches(view)
+            for look, epoch in zip(looks, epochs, strict=True)
+        ),
+        "a live call shows the weather card sent for its call id, and drops one "
+        "for an earlier turn",
+    )
+    report.save("85-cloud-live-weather", view, "Weather card during a live call")
+    bench.link.type("c")
+    await receive(socket, "hangup")
+    await send(
+        socket, {"type": "live", "state": "ended", "call_id": call, "seconds": 4}
+    )
+    await logged(bench, "slate.live: ended")
+    after = recorded_weather(call)
+    await send(socket, after)
+    await logged(bench, f"slate.display: dropped a card for another turn {call}")
+    report.check(True, "after hanging up a card for the old call is dropped")
+    if bench.link.state() != 0:
+        await wait_line(bench, "slate.state: 0")
+    cleared = asyncio.create_task(wait_line(bench, "slate.display: cleared"))
+    await asyncio.sleep(0)
+    bench.link.type("z")
+    await cleared
+    home = glance(recorded_forecast(), None, 1800)
+    assert home is not None and "weather" in home, home
+    shown = asyncio.create_task(wait_line(bench, "slate.display: glance"))
+    await asyncio.sleep(0)
+    await send(socket, home)
+    await shown
+    await verify_live(
+        report,
+        bench,
+        clock,
+        replace(LIVE, glance={"weather": home["weather"]}),
+        "86-cloud-glance-home-weather",
+        "the idle glance with the home weather the server built",
+    )
+
+
+def recorded_visuals() -> list[tuple[str, str, dict, Bitmap | None]]:
+    def record(*parts: str) -> object:
+        return json.loads(VISUAL_RECORDS.joinpath(*parts).read_text())
+
+    apple = Instrument("AAPL", "Apple Inc.", "stock")
+    week = yahoo_series(record("market", "yahoo-aapl-week.json"), apple, "week", 0)
+    day = yahoo_series(record("market", "yahoo-aapl-day.json"), apple, "day", 0)
+    spx = yahoo_series(
+        record("market", "yahoo-gspc-day.json"),
+        Instrument("^GSPC", "S&P 500", "index"),
+        "day",
+        0,
+    )
+    btc = yahoo_series(
+        record("market", "yahoo-btc-usd-week.json"),
+        Instrument("BTC-USD", "Bitcoin", "crypto"),
+        "week",
+        0,
+    )
+    league = BY_KEY["eng.1"]
+    matches = scoreboard_from(
+        record("sports", "espn-eng1-scoreboard-20261129.json"), league, 1796054040
+    )
+    match = max(matches, key=lambda m: len(m.events))
+    table = standings_from(record("sports", "espn-eng1-standings.json"), league, {})
+    cat = pixel_art([CAT], CAT_PALETTE)
+    sunset = photo((ROOT / "tests/fixtures/visuals/picture.png").read_bytes())
+    art = {"layout": "art", "title": "Pixel cat", "caption": "Drawn by Slate"}
+    picture = {"layout": "photo", "title": "Gradient", "caption": "Test picture"}
+    return [
+        ("90-cloud-stock-week", "stock chart", visual_cards.stock_chart(week), None),
+        ("91-cloud-index-day", "index day chart", visual_cards.stock_chart(spx), None),
+        ("92-cloud-crypto-tile", "crypto tile", visual_cards.stock_stat(btc), None),
+        (
+            "93-cloud-watchlist",
+            "watchlist table",
+            visual_cards.watchlist([day, spx, btc]),
+            None,
+        ),
+        ("94-cloud-score", "scoreboard", visual_cards.score_card(match), None),
+        (
+            "95-cloud-standings",
+            "league table",
+            visual_cards.standings_table(table, "Arsenal"),
+            None,
+        ),
+        ("96-cloud-pixel-art", "pixel art", {"kind": "image", "data": art}, cat),
+        ("97-cloud-photo", "photo", {"kind": "image", "data": picture}, sunset),
+    ]
+
+
+async def visuals_run(report: "Report", bench: Breadboard, socket, clock: Clock):
+    bench.link.type("1")
+    turn = (await receive(socket, "start"))["turn_id"]
+    await send(socket, {"type": "turn", "turn_id": turn})
+    bench.link.type("3")
+    await receive(socket, "end")
+    await send(
+        socket,
+        {
+            "type": "transcript",
+            "turn_id": turn,
+            "text": "How's Apple doing this week?",
+            "final": True,
+        },
+    )
+    for index, (name, label, card, bitmap) in enumerate(recorded_visuals()):
+        data = dict(card["data"])
+        chunks: list[dict] = []
+        if bitmap is not None:
+            picture_id = f"v{index}"
+            data["bitmap"] = bitmap.meta(picture_id)
+            chunks = bitmap.chunks(picture_id, turn)
+        frame = {
+            "type": "card",
+            "turn_id": turn,
+            "kind": card["kind"],
+            "ttl_s": 600,
+            "data": data,
+        }
+        report.check(
+            all(verdict(part) == "show" for part in [*chunks, frame]),
+            f"{label}: the server's validator accepts the card and its chunks",
+        )
+        shown = asyncio.create_task(
+            wait_line(bench, f"slate.display: card {card['kind']}")
+        )
+        await asyncio.sleep(0)
+        for chunk in chunks:
+            await send(socket, chunk)
+        await send(socket, frame)
+        await shown
+        scene_card = {"kind": card["kind"], **data}
+        if bitmap is not None:
+            scene_card["blob"] = bitmap.blob
+        await verify_live(
+            report,
+            bench,
+            clock,
+            replace(LIVE, state=3, content="card", card=scene_card),
+            name,
+            f"{label} drawn from a cloud card",
+        )
+    cat = pixel_art([CAT], CAT_PALETTE)
+    meta = cat.meta("bad")
+    broken = cat.chunks("bad", turn)
+    raw = bytearray(base64.b64decode(broken[0]["data"]))
+    raw[len(raw) // 2] ^= 0x40
+    broken[0]["data"] = base64.b64encode(bytes(raw)).decode()
+    image = {
+        "type": "card",
+        "turn_id": turn,
+        "kind": "image",
+        "data": {"layout": "art", "bitmap": meta},
+    }
+    dropped = asyncio.create_task(
+        wait_line(bench, "slate.display: dropped an image card: its picture fails")
+    )
+    await asyncio.sleep(0)
+    for chunk in broken:
+        await send(socket, chunk)
+    await send(socket, image)
+    await dropped
+    missing = asyncio.create_task(
+        wait_line(bench, "slate.display: dropped an image card: its picture never")
+    )
+    await asyncio.sleep(0)
+    await send(socket, image)
+    await missing
+    stray = asyncio.create_task(
+        wait_line(bench, "slate.display: dropped a picture chunk for another turn")
+    )
+    await asyncio.sleep(0)
+    await send(socket, dict(cat.chunks("bad", "someone-else")[0]))
+    await stray
+    report.check(
+        True,
+        "a corrupt picture, an image card without its chunks and a chunk for "
+        "another turn are each logged and dropped",
+    )
+    last_name, last_label, last_card, last_bitmap = recorded_visuals()[-1]
+    await verify_live(
+        report,
+        bench,
+        clock,
+        replace(
+            LIVE,
+            state=3,
+            content="card",
+            card={
+                "kind": "image",
+                **last_card["data"],
+                "bitmap": last_bitmap.meta(f"v{len(recorded_visuals()) - 1}"),
+                "blob": last_bitmap.blob,
+            },
+        ),
+        "98-cloud-photo-kept",
+        "the last good picture stays after bad ones are dropped",
+    )
+    await finish_reply(
+        bench, socket, turn, "Apple is down half a percent this week.", "viz-turn"
+    )
+    await latch(bench, socket, {"turn_id": turn, "kind": "completed"})
 
 
 def write_measurements(out: Path, measured: list[dict]) -> None:

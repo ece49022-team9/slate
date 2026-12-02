@@ -1,5 +1,6 @@
 from dataclasses import replace
 
+from slate.screen import visual_fixtures as visuals
 from slate.screen.screens import (
     ERROR,
     LISTEN,
@@ -172,4 +173,26 @@ SCENES = {
     "28-set-orb": replace(BASE, color=0xFF8000, radius=45.0),
     "29-idle-no-status": Scene(),
     "30-timer-pill-speaking": replace(BASE, state=RESPOND, timer=TIMER),
+    "v01-chart-week": replace(
+        BASE, state=RESPOND, level=300, content="card", card=visuals.STOCK_WEEK
+    ),
+    "v02-chart-day": replace(BASE, content="card", card=visuals.STOCK_DAY),
+    "v03-chart-bars": replace(BASE, content="card", card=visuals.BARS),
+    "v04-stat": replace(
+        BASE, state=RESPOND, level=300, content="card", card=visuals.STAT
+    ),
+    "v05-score-live": replace(
+        BASE, state=RESPOND, level=300, content="card", card=visuals.SCORE_LIVE
+    ),
+    "v06-score-pre": replace(BASE, content="card", card=visuals.SCORE_PRE),
+    "v07-table": replace(BASE, content="card", card=visuals.TABLE),
+    "v08-watchlist": replace(BASE, content="card", card=visuals.WATCHLIST),
+    "v09-photo": replace(
+        BASE, state=RESPOND, level=300, content="card", card=visuals.photo_card()
+    ),
+    "v10-pixel-art": replace(BASE, content="card", card=visuals.art_card()),
+    "v11-pixel-art-blink": replace(BASE, content="card", card=visuals.art_card(800)),
+    "v12-chart-offline": replace(
+        BASE, link="no_wifi", content="card", card=visuals.STOCK_WEEK
+    ),
 }

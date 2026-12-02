@@ -1,8 +1,23 @@
+import zlib
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
+import numpy as np
+
 from slate.screen import assets, eyes
-from slate.screen.draw import Canvas, F, H, W, from24, hex565, scale565
+from slate.screen.draw import (
+    Canvas,
+    F,
+    H,
+    W,
+    bitmap,
+    from24,
+    hex565,
+    plot,
+    plot_row,
+    scale565,
+    shade,
+)
 
 PALETTE = {
     "bg": "#000000",
@@ -436,7 +451,9 @@ def rail(cv, scene: Scene, name: str, word: str | None = None, ring=None):
         cv.text(font, RAIL_WORD_X, top + 16 * i, line, word_color)
 
 
-def card_frame(cv, label: str, height: int, accent=None, reserve: int = 0):
+def card_frame(
+    cv, label: str, height: int, accent=None, reserve: int = 0, icon: str = ""
+):
     x0, y0, w0 = CARD["x"], CARD["y"], CARD["w"]
     cv.rrect(x0, y0, w0, height, 160, C["surface_line"])
     cv.rrect(x0 + 1, y0 + 1, w0 - 2, height - 2, 144, C["surface"])
@@ -444,7 +461,10 @@ def card_frame(cv, label: str, height: int, accent=None, reserve: int = 0):
     x, y = x0 + PAD, y0 + PAD
     font = fonts()["label"]
     width = w0 - 2 * PAD
-    if accent is not None:
+    if icon:
+        cv.icon(x, y - 3, icons()[f"mi_{icon}_16"], {0: C["text2"]})
+        cv.text(font, x + 20, y, fit(font, label, width - 20 - reserve), C["text2"])
+    elif accent is not None:
         cv.rrect(x, y + 2, 7, 7, 56, accent)
         cv.text(font, x + 12, y, fit(font, label, width - 12 - reserve), C["text2"])
     else:
@@ -755,6 +775,431 @@ def confirm_card(cv, data: dict, height: int):
         cv.text(fs["small"], x, fy, "Press the button to cancel", C["text3"])
 
 
+VIZ = {
+    "up": "done",
+    "down": "fail",
+    "flat": "text2",
+    "info": "listen",
+    "accent": "speak",
+}
+TRENDS = {"up": "trending_up", "down": "trending_down", "flat": "trending_flat"}
+LINE_HALF16 = 14
+SPARK_HALF16 = 12
+AREA_TOP = 26
+AREA_BOTTOM = 2
+ROW_STEP = 19
+SPARK_W = 30
+CELL_GAP = 8
+CELL_MAX = 72
+FIRST_MIN = 48
+X_GAP = 6
+CREST = 44
+CREST_RING = 3
+EVENT_STEP = 17
+CAPTION_H = 56
+CAPTION_ALPHA = 52
+
+
+def tone_color(tone: str | None, fallback: str = "flat") -> int:
+    return C[VIZ[tone or fallback]]
+
+
+def text_on(color: int) -> int:
+    r, g, b = (color >> 11) & 31, (color >> 5) & 63, color & 31
+    light = r * 8 * 299 + g * 4 * 587 + b * 8 * 114
+    return C["bg"] if light > 140_000 else C["text"]
+
+
+def footer_line(cv, x: int, fy: int, w: int, text: str) -> None:
+    if text:
+        cv.text(fonts()["small"], x, fy, fit(fonts()["small"], text, w), C["text3"])
+
+
+def trend(cv, x: int, top: int, data: dict, font_key: str = "body") -> int:
+    tone = data.get("tone") or "flat"
+    color = tone_color(tone)
+    text = data.get("change", "")
+    if not text:
+        return x
+    icon = TRENDS.get(tone)
+    if icon:
+        cv.icon(x, top, icons()[f"mi_{icon}_16"], {0: color})
+        x += 19
+    return cv.text(fonts()[font_key], x, top, text, color)
+
+
+def chart_card(cv, data: dict, height: int):
+    fs = fonts()
+    small = fs["small"]
+    x, y, w, fy = card_frame(
+        cv, data.get("label", "").upper(), height, icon=data.get("icon", "")
+    )
+    bottom = CARD["y"] + height - PAD
+    top = y + 2
+    value = data.get("value", "")
+    change = data.get("change", "")
+    if value or change:
+        if value:
+            cv.text(
+                fs["title"], x, y - 2, fit(fs["title"], value, w // 2 + 20), C["text"]
+            )
+        if change:
+            tone = data.get("tone") or "flat"
+            color = tone_color(tone)
+            width = fs["body"].width(change)
+            icon = TRENDS.get(tone)
+            left = x + w - width - (19 if icon else 0)
+            if icon:
+                cv.icon(left, y + 3, icons()[f"mi_{icon}_16"], {0: color})
+            cv.text(fs["body"], x + w - width, y + 2, change, color)
+        top = y + 30
+    source = data.get("source", "")
+    if source:
+        footer_line(cv, x, fy, w, source)
+        bottom = fy - 6
+    xs = data.get("x", [])
+    if xs:
+        bottom -= 18
+    ys = data.get("y", [])
+    gutter = max((small.width(t["text"]) for t in ys), default=-6) + 6
+    pw = w - gutter
+    ph = bottom - top
+    if pw < 8 or ph < 8:
+        return
+    for tick in ys:
+        row = top + plot_row(tick["at"], ph)
+        cv.fill(x, row, pw, 1, C["surface_line"])
+        label_top = min(max(row - 7, top - 4), bottom - 12)
+        right(cv, small, x + w, label_top, tick["text"], C["text3"])
+    edge = x - X_GAP
+    for tick in xs:
+        width = small.width(tick["text"])
+        cx = x + (tick["at"] * (pw - 1)) // 1000
+        left = min(max(cx - width // 2, x), x + pw - width)
+        if left < edge + X_GAP:
+            continue
+        cv.text(small, left, bottom + 4, tick["text"], C["text3"])
+        edge = left + width
+    tone = data.get("tone") or "flat"
+    series = data.get("series", [])
+    style = data.get("style") or "line"
+    if style == "bar":
+        bars(cv, x, top, pw, ph, series[0], tone, data.get("highlight"))
+        return
+    base = data.get("base")
+    for i, entry in enumerate(series[:2]):
+        color = tone_color(entry.get("tone"), tone if i == 0 else "flat")
+        area = (color, AREA_TOP, AREA_BOTTOM) if style == "area" and i == 0 else None
+        plot(
+            cv,
+            x,
+            top,
+            pw,
+            ph,
+            entry["points"],
+            color,
+            LINE_HALF16,
+            area=area,
+            base=(base, C["text3"]) if base is not None and i == 0 else None,
+        )
+
+
+def bars(cv, x, top, pw, ph, entry, tone, highlight):
+    points = entry["points"]
+    color = tone_color(entry.get("tone"), tone)
+    n = len(points)
+    slot16 = pw * 16 // n
+    bw = max(2, (slot16 * 3 // 5) // 16)
+    for i, point in enumerate(points):
+        bx = x + (i * slot16 + (slot16 - bw * 16) // 2) // 16
+        bh = max(2, (point * ph + 500) // 1000)
+        shade_color = color
+        if highlight is not None and i != highlight:
+            shade_color = scale565(color, 45)
+        cv.rrect(bx, top + ph - bh, bw, bh, min(32, bw * 8), shade_color)
+
+
+def stat_card(cv, data: dict, height: int):
+    fs = fonts()
+    x, y, w, fy = card_frame(
+        cv, data.get("label", "").upper(), height, icon=data.get("icon", "")
+    )
+    bottom = CARD["y"] + height - PAD
+    value = data.get("value", "")
+    if fs["big"].width(value) <= w:
+        cv.text(fs["big"], x - 1, y + 2, value, C["text"])
+    else:
+        cv.text(fs["title"], x, y + 14, fit(fs["title"], value, w), C["text"])
+    row = y + 52
+    if data.get("change"):
+        trend(cv, x, row, data)
+        row += 22
+    if data.get("sub"):
+        cv.text(fs["body"], x, row, fit(fs["body"], data["sub"], w), C["text2"])
+        row += 22
+    source = data.get("source", "")
+    if source:
+        footer_line(cv, x, fy, w, source)
+        bottom = fy - 8
+    spark = data.get("spark")
+    if spark and bottom - (row + 4) >= 16:
+        color = tone_color(data.get("tone"))
+        plot(
+            cv,
+            x,
+            row + 4,
+            w,
+            bottom - (row + 4),
+            spark,
+            color,
+            SPARK_HALF16,
+            area=(color, AREA_TOP, AREA_BOTTOM),
+        )
+
+
+def crest(cv, cx: int, cy: int, side: dict) -> None:
+    fs = fonts()
+    color = hex565(side["color"]) if side.get("color") else C["text3"]
+    half = CREST // 2
+    cv.rrect(cx - half, cy - half, CREST, CREST, CREST * 8, C["surface_line"])
+    inner = CREST - 2 * CREST_RING
+    cv.rrect(
+        cx - half + CREST_RING, cy - half + CREST_RING, inner, inner, inner * 8, color
+    )
+    abbr = side.get("abbr", "")
+    center(cv, fs["body"], cx, cy - 9, abbr, text_on(color))
+
+
+def score_card(cv, data: dict, height: int):
+    fs = fonts()
+    small = fs["small"]
+    status = data.get("status", "")
+    live = bool(data.get("live"))
+    reserve = small.width(status) + (12 if live else 0) + 8
+    x, y, w, fy = card_frame(
+        cv,
+        data.get("league", "").upper(),
+        height,
+        reserve=reserve,
+        icon=data.get("icon", ""),
+    )
+    status_color = C["fail"] if live else C["text2"]
+    sx = x + w - small.width(status)
+    cv.text(small, sx, y - 21, status, status_color)
+    if live:
+        cv.rrect(sx - 10, y - 16, 6, 6, 48, C["fail"])
+    home, away = data["home"], data["away"]
+    cy = y + 22
+    crest(cv, x + CREST // 2, cy, home)
+    crest(cv, x + w - CREST // 2, cy, away)
+    middle = x + w // 2
+    room = w - 2 * CREST - 12
+    if home.get("score") is not None and away.get("score") is not None:
+        text = f"{home['score']} - {away['score']}"
+        if fs["big"].width(text) <= room:
+            center(cv, fs["big"], middle, y - 2, text, C["text"])
+        else:
+            center(
+                cv, fs["title"], middle, y + 12, fit(fs["title"], text, room), C["text"]
+            )
+    else:
+        center(cv, fs["title"], middle, y + 12, "vs", C["text3"])
+    names_top = y + 50
+    half = w // 2 - 6
+    cv.text(small, x, names_top, fit(small, home["name"], half), C["text2"])
+    name = fit(small, away["name"], half)
+    right(cv, small, x + w, names_top, name, C["text2"])
+    source = data.get("source", "") or data.get("note", "")
+    bottom = CARD["y"] + height - PAD
+    if source:
+        footer_line(cv, x, fy, w, source)
+        bottom = fy - 4
+    events = data.get("events", [])
+    if not events:
+        return
+    divider = y + 70
+    cv.fill(x, divider, w, 1, C["surface_line"])
+    rows = (bottom - (divider + 6)) // EVENT_STEP
+    sides = {"home": [], "away": []}
+    for event in events:
+        sides[event["side"]].append(event)
+    for i in range(min(rows, 3)):
+        top = divider + 6 + i * EVENT_STEP
+        for key in ("home", "away"):
+            if i >= len(sides[key]):
+                continue
+            event = sides[key][i]
+            card = event.get("kind") == "red_card"
+            room = half - (10 if card else 0)
+            text = fit(small, event["text"], room)
+            width = small.width(text)
+            if key == "home":
+                left = x
+                if card:
+                    cv.rrect(left, top + 2, 6, 9, 16, C["fail"])
+                    left += 10
+                cv.text(small, left, top, text, C["text"])
+            else:
+                left = x + w - width
+                if card:
+                    cv.rrect(left - 10, top + 2, 6, 9, 16, C["fail"])
+                cv.text(small, left, top, text, C["text"])
+
+
+def table_layout(data: dict, w: int) -> tuple[list[int], int, int]:
+    fs = fonts()
+    columns = data["columns"]
+    rows = data["rows"]
+    widths = []
+    for j, column in enumerate(columns):
+        natural = fs["small"].width(column.get("text", ""))
+        for row in rows:
+            natural = max(natural, fs["body"].width(row["cells"][j]))
+        widths.append(min(natural, CELL_MAX))
+    first = min(widths[0], FIRST_MIN)
+    spark = SPARK_W + CELL_GAP if any(row.get("spark") for row in rows) else 0
+    dot = 12 if any(row.get("color") for row in rows) else 0
+    rest = sum(widths[1:]) + CELL_GAP * (len(columns) - 1)
+    if w - rest - dot - spark < first:
+        spark = 0
+    widths[0] = max(0, w - rest - dot - spark)
+    return widths, spark, dot
+
+
+def table_card(cv, data: dict, height: int):
+    fs = fonts()
+    small, body = fs["small"], fs["body"]
+    x, y, w, fy = card_frame(
+        cv, data.get("label", "").upper(), height, icon=data.get("icon", "")
+    )
+    bottom = CARD["y"] + height - PAD
+    source = data.get("source", "")
+    if source:
+        footer_line(cv, x, fy, w, source)
+        bottom = fy - 2
+    widths, spark, dot = table_layout(data, w)
+    columns = data["columns"]
+    lefts = [x + dot]
+    edge = x + w
+    positions = [0] * len(columns)
+    for j in range(len(columns) - 1, 0, -1):
+        positions[j] = edge - widths[j]
+        edge = positions[j] - CELL_GAP
+    positions[0] = lefts[0]
+    spark_x = x + dot + widths[0] + CELL_GAP
+
+    def put(font, j, top, text, color):
+        width = widths[j]
+        text = fit(font, text, width) if width else ""
+        if not text:
+            return
+        if j > 0 and columns[j].get("align", "right") == "right":
+            right(cv, font, positions[j] + width, top, text, color)
+        else:
+            cv.text(font, positions[j], top, text, color)
+
+    for j, column in enumerate(columns):
+        if column.get("text"):
+            put(small, j, y - 1, column["text"], C["text3"])
+    count = (bottom - (y + 16)) // ROW_STEP
+    for i, row in enumerate(data["rows"][: max(count, 0)]):
+        top = y + 16 + i * ROW_STEP
+        if row.get("mark"):
+            cv.rrect(x - 6, top - 1, w + 12, ROW_STEP, 64, C["track"])
+        if row.get("color"):
+            cv.rrect(x, top + 5, 8, 8, 64, hex565(row["color"]))
+        last = len(columns) - 1
+        for j, cell in enumerate(row["cells"]):
+            color = C["text"]
+            if j == last and j > 0 and row.get("tone"):
+                color = tone_color(row["tone"])
+            put(body, j, top, cell, color)
+        if spark and row.get("spark"):
+            color = tone_color(row.get("tone"))
+            plot(cv, spark_x, top + 2, SPARK_W, 14, row["spark"], color, SPARK_HALF16)
+
+
+def bitmap_pixels(data: dict) -> tuple[list[int], np.ndarray]:
+    meta = data["bitmap"]
+    raw = zlib.decompress(data["blob"])
+    colors = meta["colors"]
+    frames = meta.get("frames", 1)
+    palette = list(np.frombuffer(raw[: colors * 2], "<u2").astype(int))
+    indices = np.frombuffer(raw[colors * 2 :], np.uint8).reshape(
+        frames, meta["h"], meta["w"]
+    )
+    return palette, indices
+
+
+def bitmap_frame(data: dict) -> int:
+    meta = data["bitmap"]
+    frames = meta.get("frames", 1)
+    fps = meta.get("fps", 4)
+    return (data.get("elapsed_ms", 0) * fps // 1000) % frames
+
+
+def image_card(cv, data: dict, height: int):
+    fs = fonts()
+    meta = data["bitmap"]
+    palette, indices = bitmap_pixels(data)
+    frame = indices[bitmap_frame(data)]
+    clear = meta.get("clear")
+    scale = meta.get("scale", 1)
+    iw, ih = meta["w"], meta["h"]
+    if data.get("layout") == "art":
+        x, y, w, fy = card_frame(
+            cv, data.get("title", "").upper() or "PIXEL ART", height, icon="palette"
+        )
+        bottom = CARD["y"] + height - PAD
+        line = data.get("caption", "") or data.get("source", "")
+        if line:
+            cv.text(fs["small"], x, fy, fit(fs["small"], line, w), C["text2"])
+            bottom = fy - 6
+        top = y + 2
+        room = bottom - top
+        s = max(1, min(scale, w // iw, room // ih))
+        dx = x + (w - iw * s) // 2
+        dy = top + max(0, (room - ih * s) // 2)
+        bitmap(cv, dx, dy, palette, frame, s, clear, 0, (x, top, x + w, bottom))
+        return
+    x0, y0, w0 = CARD["x"], CARD["y"], CARD["w"]
+    cv.rrect(x0, y0, w0, height, 160, C["surface_line"])
+    cv.rrect(x0 + 1, y0 + 1, w0 - 2, height - 2, 144, C["surface"])
+    cv.mark("card", x0, y0, w0, height)
+    dw, dh = iw * scale, ih * scale
+    dx = x0 + (w0 - dw) // 2
+    dy = y0 + max(0, (height - dh) // 2)
+    full = dw >= w0 and dh >= height
+    bitmap(
+        cv,
+        dx,
+        dy,
+        palette,
+        frame,
+        scale,
+        clear,
+        160 if full else 0,
+        (x0, y0, x0 + w0, y0 + height),
+    )
+    title, caption, source = (
+        data.get("title", ""),
+        data.get("caption", ""),
+        data.get("source", ""),
+    )
+    if not (title or caption or source):
+        return
+    shade(cv, x0, y0 + height - CAPTION_H, w0, CAPTION_H, 0, CAPTION_ALPHA, C["bg"])
+    x, w = x0 + PAD, w0 - 2 * PAD
+    first, second = (title, caption or source) if title else (caption, source)
+    first_font = fs["body"] if title else fs["small"]
+    if first:
+        cv.text(first_font, x, y0 + height - 42, fit(first_font, first, w), C["text"])
+    if second:
+        cv.text(
+            fs["small"], x, y0 + height - 22, fit(fs["small"], second, w), C["text2"]
+        )
+
+
 def glance_screen(cv, scene: Scene):
     fs = fonts()
     ic = icons()
@@ -890,6 +1335,16 @@ def render(scene: Scene) -> Canvas:
                 task_card(cv, scene.card, height)
             elif kind == "confirm":
                 confirm_card(cv, scene.card, height)
+            elif kind == "chart":
+                chart_card(cv, scene.card, height)
+            elif kind == "stat":
+                stat_card(cv, scene.card, height)
+            elif kind == "score":
+                score_card(cv, scene.card, height)
+            elif kind == "table":
+                table_card(cv, scene.card, height)
+            elif kind == "image":
+                image_card(cv, scene.card, height)
     elif glance:
         rail(cv, scene, "idle")
         glance_screen(cv, scene)

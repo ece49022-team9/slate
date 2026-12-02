@@ -16,6 +16,7 @@ from slate.tasks.records import REQUEST_LIMIT, SUMMARY_LIMIT, TITLE_LIMIT, Appro
 from slate.tasks.service import Tasks
 from slate.voice.routes import require_current
 from slate.voice.session import tool_fields
+from slate.weather import Weather, WeatherError, for_agent
 
 logger = logging.getLogger("slate.tasks.api")
 router = APIRouter(tags=["tasks"])
@@ -50,6 +51,17 @@ class OutcomeReport(Body):
     status: Literal["finished", "failed"]
     summary: str = Field(min_length=1, max_length=SUMMARY_LIMIT)
     evidence: str = Field(default="", max_length=1000)
+
+
+NO_HOME = (
+    "No place was named and this Slate has no home yet. Ask the user which city, "
+    "then save it with set_home_location."
+)
+
+
+class WeatherRequest(Body):
+    place: str = Field(default="", max_length=120)
+    unit: Literal["fahrenheit", "celsius"] | None = None
 
 
 class HomeRequest(Body):
@@ -93,6 +105,10 @@ async def waiting(ledger: Ledger, approval: Approval) -> dict:
 
 def tasks(request: Request) -> Tasks:
     return request.app.state.tasks
+
+
+def weather(request: Request) -> Weather:
+    return request.app.state.weather
 
 
 def scope(
@@ -163,6 +179,33 @@ async def report_outcome(body: OutcomeReport, service: Service, token: Scoped) -
         "note": "Slate checks the evidence against your tool results before "
         "telling the user.",
     }
+
+
+@router.post("/weather")
+async def look_up_weather(
+    body: WeatherRequest,
+    service: Service,
+    token: Scoped,
+    forecasts: Annotated[Weather, Depends(weather)],
+) -> dict:
+    entry = service.scope(token)
+    if entry is None:
+        raise HTTPException(409, "This turn or task has ended")
+    try:
+        if body.place.strip():
+            forecast = await forecasts.lookup(body.place, body.unit or "fahrenheit")
+        else:
+            home = entry.place or await service.home()
+            if home is None:
+                raise HTTPException(422, NO_HOME)
+            forecast = await forecasts.at_home(home, body.unit)
+    except WeatherError as error:
+        raise HTTPException(422, str(error)) from error
+    try:
+        await service.weather(token, forecast)
+    except LedgerError as error:
+        raise HTTPException(409, str(error)) from error
+    return for_agent(forecast)
 
 
 @router.post("/home")

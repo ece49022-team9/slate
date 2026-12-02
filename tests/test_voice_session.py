@@ -1259,7 +1259,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
                 Hello(type="hello", mcu="esp32s3"),
             )
             browser = VoiceSession(Mock(), Hello(type="hello"))
-        await board.send_time_zone()
+        await board.send_glance()
         (frame,) = [
             json.loads(c.args[0]) for c in board.socket.send_text.await_args_list
         ]
@@ -1270,7 +1270,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(board.board)
         self.assertFalse(browser.board)
         with patch.dict(os.environ, {"SLATE_TIME_ZONE": "America/Los_Angeles"}):
-            await board.send_time_zone()
+            await board.send_glance()
         self.assertEqual(
             json.loads(board.socket.send_text.await_args.args[0])["tz"],
             "PST8PDT,M3.2.0,M11.1.0",
@@ -1279,7 +1279,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
             patch.dict(os.environ, {"SLATE_TIME_ZONE": "Nowhere/Zone"}),
             self.assertLogs("slate.time_zone", "ERROR"),
         ):
-            await board.send_time_zone()
+            await board.send_glance()
         self.assertEqual(
             json.loads(board.socket.send_text.await_args.args[0])["tz"],
             "EST5EDT,M3.2.0,M11.1.0",
@@ -1291,7 +1291,7 @@ class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):
             ),
             self.assertLogs("slate.time_zone", "ERROR"),
         ):
-            await board.send_time_zone()
+            await board.send_glance()
         self.assertEqual(board.socket.send_text.await_count, 3)
 
     async def test_delivery_without_a_receipt_is_unconfirmed(self):

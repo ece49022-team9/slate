@@ -13,7 +13,9 @@ export type Device = {
   home?: Place | null
 }
 
-export type Turn = { online: boolean; turn_id?: string; transcript?: string; reply?: string }
+export type TurnCard = { kind: string; turn_id?: string; data: Record<string, unknown> }
+
+export type Turn = { online: boolean; turn_id?: string; transcript?: string; reply?: string; card?: TurnCard }
 
 export type Claim = {
   id: string

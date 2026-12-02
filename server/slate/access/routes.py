@@ -22,6 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from slate.access.devices import OWNER_COOKIE, DeviceError, Devices
 from slate.access.eduroam import EduroamError
 from slate.home import Place, PlaceError, Spot
+from slate.visuals.preview import PICTURES, screen_png
 
 logger = logging.getLogger("slate.access.api")
 router = APIRouter(tags=["devices"])
@@ -528,7 +529,22 @@ async def latest_turn(device_id: str, request: Request, registry: Registry) -> d
         "turn_id": turn_id,
         "transcript": report["transcript"],
         "reply": report.get("reply", ""),
+        **({"card": report["card"]} if "card" in report else {}),
     }
+
+
+@router.get("/devices/{device_id}/turn/screen.png", dependencies=[Owner])
+async def latest_screen(device_id: str, request: Request, registry: Registry):
+    if await registry.device(device_id) is None:
+        raise HTTPException(404, "No such Slate")
+    latest = request.app.state.voice.latest.get(device_id)
+    if latest is None or "card" not in latest[1]:
+        raise HTTPException(404, "The last answer had no screen")
+    turn_id, report = latest
+    png = await asyncio.to_thread(screen_png, report["card"], PICTURES.blob(turn_id))
+    if png is None:
+        raise HTTPException(404, "The last answer's screen can't be drawn here")
+    return Response(png, media_type="image/png", headers={"Cache-Control": "no-store"})
 
 
 @router.get("/wifi/eduroam", dependencies=[Owner])

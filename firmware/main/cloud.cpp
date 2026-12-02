@@ -28,6 +28,7 @@
 #include "device_command.h"
 #include "display.h"
 #ifdef SLATE_TFT
+#include "bitmap.h"
 #include "card_parse.h"
 #include "display_card.h"
 #endif
@@ -166,6 +167,7 @@ static std::atomic<bool> recording{false};
 static bool net_saved, cloud_saved;
 static String turn_id;
 static std::atomic<bool> live{false};
+static String live_call_id;
 static std::atomic<bool> provisioned{false};
 static unsigned long retry_ms = 1000;
 static unsigned long refused_retry_ms = 1000;
@@ -566,6 +568,9 @@ static void drop_turn() {
   turn_id = "";
   finish_at = end_at = 0;
   reply_bytes = 0;
+#ifdef SLATE_TFT
+  bitmap_reset();
+#endif
 }
 
 static void finish_reply() {
@@ -605,18 +610,26 @@ static void receive_glance(JsonDocument& document, size_t length) {
   console_line("slate.display: glance");
 }
 
+static bool card_turn(const char* incoming_turn) {
+  if (live.load()) return live_call_id.length() && live_call_id == incoming_turn;
+  return active_turn && turn_id.length() && turn_id == incoming_turn;
+}
+
 static void receive_card(JsonDocument& document, size_t length, const char* incoming_turn) {
-  if (!active_turn || !turn_id.length() || turn_id != incoming_turn) {
+  if (!card_turn(incoming_turn)) {
     console_printf("slate.display: dropped a card for another turn %s\n", incoming_turn);
     return;
   }
-  DisplayCard card;
-  char why[64] = "frame is over 1 KB";
-  CardVerdict verdict = length > CARD_FRAME_LIMIT
+  static DisplayCard card;
+  char why[64] = "frame is over its size limit";
+  CardVerdict verdict = length > card_frame_limit(document.as<JsonVariantConst>())
                             ? CardVerdict::REJECT
                             : card_parse(document.as<JsonVariantConst>(), card, why, sizeof(why));
   if (verdict == CardVerdict::REJECT) {
     console_printf("slate.display: dropped a %s card: %s\n", document["kind"] | "?", why);
+  } else if (verdict == CardVerdict::SHOW && card.kind == CardKind::IMAGE &&
+             !bitmap_attach(card.image, why, sizeof(why))) {
+    console_printf("slate.display: dropped an image card: %s\n", why);
   } else if (verdict == CardVerdict::CANCEL_TIMER) {
     display_cancel_timer();
     console_line("slate.display: timer cancelled");
@@ -624,6 +637,20 @@ static void receive_card(JsonDocument& document, size_t length, const char* inco
     display_set_card(card);
     text_shown = true;
     console_printf("slate.display: card %s\n", document["kind"] | "");
+  }
+}
+
+static void receive_bitmap(JsonDocument& document, size_t length, const char* incoming_turn) {
+  if (!card_turn(incoming_turn)) {
+    console_printf("slate.display: dropped a picture chunk for another turn %s\n", incoming_turn);
+    return;
+  }
+  static BitmapChunk chunk;
+  char why[64] = "frame is over 6 KB";
+  if (length > BITMAP_FRAME_LIMIT ||
+      !bitmap_chunk_parse(document.as<JsonVariantConst>(), chunk, why, sizeof(why)) ||
+      !bitmap_add(chunk, why, sizeof(why))) {
+    console_printf("slate.display: dropped a picture chunk: %s\n", why);
   }
 }
 
@@ -699,7 +726,12 @@ static void receive_text(uint8_t* payload, size_t length) {
   if (!strcmp(type, "live")) {
     const char* state = document["state"] | "";
     if (!strcmp(state, "started")) {
-      console_printf("slate.live: started %s\n", document["call_id"] | "");
+      const char* call = document["call_id"] | "";
+      size_t size = strlen(call);
+      bool fits = size && size <= 64;
+      for (size_t i = 0; fits && i < size; ++i) fits = call[i] > 32 && call[i] < 127;
+      live_call_id = live.load() && fits ? call : "";
+      console_printf("slate.live: started %s\n", call);
     } else if (!strcmp(state, "ended")) {
       String line = "slate.live: ended " + String(document["seconds"] | 0.0) + "s";
       const char* error = document["error"] | "";
@@ -746,6 +778,10 @@ static void receive_text(uint8_t* payload, size_t length) {
 #ifdef SLATE_TFT
   if (!strcmp(type, "card")) {
     receive_card(document, length, incoming_turn);
+    return;
+  }
+  if (!strcmp(type, "bitmap")) {
+    receive_bitmap(document, length, incoming_turn);
     return;
   }
 #endif
@@ -824,6 +860,9 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     hello["keepalive"] = true;
 #ifdef SLATE_BOARD_S3
     hello["codec"] = "opus";
+#endif
+#ifdef SLATE_TFT
+    hello["cards"] = 2;
 #endif
     send_json(hello);
     if (slate_get_state() == SLATE_LISTEN) begin_turn();
@@ -2139,6 +2178,7 @@ static void cloud_task(void* starter) {
         } else {
           if (active_turn) send_turn("cancel");
           drop_turn();
+          live_call_id = "";
           error_at = 0;
           slate_request_state_unless_muted(SLATE_LISTEN);
           send_type("live");
