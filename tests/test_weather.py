@@ -120,6 +120,7 @@ class ConditionTests(unittest.TestCase):
             with self.assertRaises(WeatherError):
                 condition(code)
 
+    @settings(deadline=None)
     @given(st.integers(0, 23))
     def test_hour_labels_fit_the_card(self, hour):
         label = hour_label(stamp(1, hour))

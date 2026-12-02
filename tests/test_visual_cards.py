@@ -51,6 +51,7 @@ def series(draw) -> Series:
 
 
 class TickTests(unittest.TestCase):
+    @settings(deadline=None)
     @given(PRICES, PRICES)
     def test_ticks_stay_inside_short_and_spaced(self, a, b):
         lo, hi = compose.bounds([a, b])

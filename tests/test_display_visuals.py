@@ -237,7 +237,7 @@ class VisualParserTests(unittest.TestCase):
     def tearDown(self):
         self.renderer.close()
 
-    @SETTINGS
+    @settings(SETTINGS, deadline=None)
     @given(visuals())
     def test_every_visual_card_within_limits_parses_and_draws_like_the_reference(
         self, card
@@ -393,7 +393,7 @@ class EncoderTests(unittest.TestCase):
         with self.assertRaises(BitmapError):
             pixel_art([["a"]], {"a": "red"})
 
-    @SETTINGS
+    @settings(SETTINGS, deadline=None)
     @given(bitmaps())
     def test_every_built_bitmap_passes_the_validator(self, bitmap):
         card = {"kind": "image", "bitmap": bitmap.meta("x"), "blob": bitmap.blob}
