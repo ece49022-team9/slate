@@ -207,8 +207,8 @@ ol.howto li { margin-bottom: 0.55rem; line-height: 22px; font-size: 16px; }
 
 p + .tiles, h1 + .tiles { margin-top: 2rem; }
 .tile.danger { color: var(--danger-ink); }
-.tile.sound { cursor: default; }
-.tile.sound input { flex: 1; min-width: 0; min-height: 0; margin: 0; padding: 0; accent-color: var(--ink); }
+.tile.sound { cursor: default; margin: 0; }
+.tile.sound input { flex: 1; min-width: 64px; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; accent-color: var(--ink); }
 form + .tiles { margin-top: 2rem; }
 .home-results { margin-top: 1rem; }
 .asks { margin: 0 0 2rem; display: grid; gap: 6px; }
