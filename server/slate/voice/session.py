@@ -391,7 +391,7 @@ class VoiceSession:
         except WebSocketDisconnect:
             logger.info("Device %s disconnected", self.id)
         finally:
-            await self.close()
+            await asyncio.shield(asyncio.ensure_future(self.close()))
 
     async def audio(self, pcm: bytes) -> None:
         if self.decoder is not None:

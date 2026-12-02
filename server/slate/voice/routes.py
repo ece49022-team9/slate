@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 from typing import Literal
@@ -207,9 +208,14 @@ async def device_socket(socket: WebSocket) -> None:
         hello.rate,
         hello.codec,
     )
-    try:
-        await session.serve()
-    finally:
+
+    async def gone() -> None:
+        await session.close()
         if found.device_id is not None:
             await socket.app.state.devices.seen(found.device_id)
             logger.info("Device %s went offline; last seen now", found.device_id)
+
+    try:
+        await session.serve()
+    finally:
+        await asyncio.shield(asyncio.ensure_future(gone()))

@@ -916,3 +916,57 @@ class StopSignalTests(unittest.IsolatedAsyncioTestCase):
         stopping.on_stop(hook)
         with self.assertLogs("slate.stopping", level="ERROR"):
             await stopping.stop(0.05)
+
+
+class DisconnectCleanupTests(unittest.IsolatedAsyncioTestCase):
+    async def test_keep_warm_stops_when_a_cancelled_ping_turns_into_an_error(self):
+        from slate.voice.client import keep_warm
+
+        started = asyncio.Event()
+
+        async def ping():
+            started.set()
+            try:
+                await asyncio.sleep(10)
+            except asyncio.CancelledError:
+                raise RuntimeError("the client turned the cancel into this") from None
+
+        backend = Mock()
+        backend.warm.remote.aio = ping
+        task = asyncio.create_task(keep_warm("stt", backend, lambda: True))
+        await started.wait()
+        task.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await asyncio.wait_for(task, 2)
+
+    async def test_a_session_finishes_closing_when_its_serving_task_is_cancelled(self):
+        closing = asyncio.Event()
+        release = asyncio.Event()
+        agent = Mock()
+
+        async def slow_close():
+            closing.set()
+            await release.wait()
+
+        agent.close = slow_close
+        socket = Mock(
+            send_text=AsyncMock(),
+            send_bytes=AsyncMock(),
+            close=AsyncMock(),
+            receive=AsyncMock(return_value={"type": "websocket.disconnect"}),
+        )
+        with (
+            patch("slate.voice.session.create_agent", return_value=agent),
+            patch("slate.voice.session.speech_backends", return_value={}),
+        ):
+            session = VoiceSession(
+                socket, Hello(type="hello", rate=SAMPLE_RATE), Tasks.in_memory(fresh)
+            )
+        serving = asyncio.create_task(session.serve())
+        await asyncio.wait_for(closing.wait(), 2)
+        serving.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await serving
+        self.assertFalse(session.close_done.is_set())
+        release.set()
+        await asyncio.wait_for(session.close_done.wait(), 2)
