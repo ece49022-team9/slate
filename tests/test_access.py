@@ -74,6 +74,7 @@ def service():
         patch("slate.voice.session.create_agent", return_value=FakeAgent()),
         TestClient(app, base_url="https://slate.test") as client,
     ):
+        client.app.state.voice.weather = None
         yield client
 
 

@@ -276,6 +276,15 @@ class CodeModeTests(DeviceFixture):
                         "list_tasks",
                         "set_home_location",
                         "report_outcome",
+                        "get_weather",
+                        "show_stock",
+                        "show_stocks",
+                        "show_score",
+                        "show_scores",
+                        "show_standings",
+                        "show_chart",
+                        "show_pixel_art",
+                        "show_picture",
                     },
                 )
                 for tool in tools:

@@ -28,6 +28,7 @@
 #include "device_command.h"
 #include "display.h"
 #ifdef SLATE_TFT
+#include "bitmap.h"
 #include "card_parse.h"
 #include "display_card.h"
 #endif
@@ -171,6 +172,7 @@ static std::atomic<bool> recording{false};
 static bool net_saved, cloud_saved;
 static String turn_id;
 static std::atomic<bool> live{false};
+static String live_call_id;
 static std::atomic<bool> provisioned{false};
 static unsigned long retry_ms = 1000;
 static unsigned long refused_retry_ms = 1000;
@@ -184,6 +186,11 @@ static constexpr int CLOSE_REFUSED = 4403;
 static unsigned long finish_at, turn_heard_at, end_at;
 static size_t reply_bytes;
 static constexpr unsigned long TURN_SILENCE_MS = 120000;
+static constexpr uint32_t LINK_SILENCE_MS = 15000;
+static constexpr int LINK_DRAIN_POLLS = 32;
+static constexpr uint32_t EVENT_DRAIN_MS = 250;
+static uint32_t service_heard_at;
+static bool link_keepalive_heard;
 static constexpr unsigned long END_TAIL_MS = 50;
 static constexpr unsigned long RELEASE_TAIL_MS = 250;
 static constexpr unsigned long DRAIN_LIMIT_MS = 10000;
@@ -584,6 +591,9 @@ static void drop_turn() {
   turn_id = "";
   finish_at = end_at = 0;
   reply_bytes = 0;
+#ifdef SLATE_TFT
+  bitmap_reset();
+#endif
 }
 
 static void finish_reply() {
@@ -622,18 +632,26 @@ static void receive_glance(JsonDocument& document, size_t length) {
   console_line("slate.display: glance");
 }
 
+static bool card_turn(const char* incoming_turn) {
+  if (live.load()) return live_call_id.length() && live_call_id == incoming_turn;
+  return active_turn && turn_id.length() && turn_id == incoming_turn;
+}
+
 static void receive_card(JsonDocument& document, size_t length, const char* incoming_turn) {
-  if (!active_turn || !turn_id.length() || turn_id != incoming_turn) {
+  if (!card_turn(incoming_turn)) {
     console_printf("slate.display: dropped a card for another turn %s\n", incoming_turn);
     return;
   }
-  DisplayCard card;
-  char why[64] = "frame is over 1 KB";
-  CardVerdict verdict = length > CARD_FRAME_LIMIT
+  static DisplayCard card;
+  char why[64] = "frame is over its size limit";
+  CardVerdict verdict = length > card_frame_limit(document.as<JsonVariantConst>())
                             ? CardVerdict::REJECT
                             : card_parse(document.as<JsonVariantConst>(), card, why, sizeof(why));
   if (verdict == CardVerdict::REJECT) {
     console_printf("slate.display: dropped a %s card: %s\n", document["kind"] | "?", why);
+  } else if (verdict == CardVerdict::SHOW && card.kind == CardKind::IMAGE &&
+             !bitmap_attach(card.image, why, sizeof(why))) {
+    console_printf("slate.display: dropped an image card: %s\n", why);
   } else if (verdict == CardVerdict::CANCEL_TIMER) {
     display_cancel_timer();
     console_line("slate.display: timer cancelled");
@@ -641,6 +659,20 @@ static void receive_card(JsonDocument& document, size_t length, const char* inco
     display_set_card(card);
     text_shown = true;
     console_printf("slate.display: card %s\n", document["kind"] | "");
+  }
+}
+
+static void receive_bitmap(JsonDocument& document, size_t length, const char* incoming_turn) {
+  if (!card_turn(incoming_turn)) {
+    console_printf("slate.display: dropped a picture chunk for another turn %s\n", incoming_turn);
+    return;
+  }
+  static BitmapChunk chunk;
+  char why[64] = "frame is over 6 KB";
+  if (length > BITMAP_FRAME_LIMIT ||
+      !bitmap_chunk_parse(document.as<JsonVariantConst>(), chunk, why, sizeof(why)) ||
+      !bitmap_add(chunk, why, sizeof(why))) {
+    console_printf("slate.display: dropped a picture chunk: %s\n", why);
   }
 }
 
@@ -705,6 +737,12 @@ static void receive_text(uint8_t* payload, size_t length) {
     return;
   }
   const char* type = document["type"] | "";
+  if (!strcmp(type, "keepalive")) {
+    const char* keepalive_turn = document["turn_id"] | "";
+    if (!*keepalive_turn) link_keepalive_heard = true;
+    else if (active_turn && turn_id == keepalive_turn) turn_heard_at = millis();
+    return;
+  }
   if (!strcmp(type, "setup")) {
     console_line("slate.cloud: the service asked to open setup");
     setup_requested = true;
@@ -743,7 +781,12 @@ static void receive_text(uint8_t* payload, size_t length) {
   if (!strcmp(type, "live")) {
     const char* state = document["state"] | "";
     if (!strcmp(state, "started")) {
-      console_printf("slate.live: started %s\n", document["call_id"] | "");
+      const char* call = document["call_id"] | "";
+      size_t size = strlen(call);
+      bool fits = size && size <= 64;
+      for (size_t i = 0; fits && i < size; ++i) fits = call[i] > 32 && call[i] < 127;
+      live_call_id = live.load() && fits ? call : "";
+      console_printf("slate.live: started %s\n", call);
     } else if (!strcmp(state, "ended")) {
       String line = "slate.live: ended " + String(document["seconds"] | 0.0) + "s";
       const char* error = document["error"] | "";
@@ -814,6 +857,10 @@ static void receive_text(uint8_t* payload, size_t length) {
 #ifdef SLATE_TFT
   if (!strcmp(type, "card")) {
     receive_card(document, length, incoming_turn);
+    return;
+  }
+  if (!strcmp(type, "bitmap")) {
+    receive_bitmap(document, length, incoming_turn);
     return;
   }
 #endif
@@ -890,6 +937,8 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     retry_ms = 1000;
     connected_at = millis();
     socket.setReconnectInterval(retry_ms);
+    service_heard_at = millis();
+    link_keepalive_heard = false;
     console_line("slate.cloud: connected");
     JsonDocument hello;
     hello["type"] = "hello";
@@ -897,8 +946,12 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     hello["rate"] = MIC_SAMPLE_HZ;
     hello["speaker_rate"] = SPEAKER_RATE;
     hello["speaker_buffer_ms"] = speaker_buffer_ms();
+    hello["keepalive"] = true;
 #ifdef SLATE_BOARD_S3
     hello["codec"] = "opus";
+#endif
+#ifdef SLATE_TFT
+    hello["cards"] = 2;
 #endif
     send_json(hello);
     reported_state = -1;
@@ -933,9 +986,11 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     retry_ms = min(retry_ms * 2, 30000UL);
     if (interrupted) console_line("slate.cloud: the turn was interrupted by the lost link");
   } else if (type == WStype_TEXT) {
+    service_heard_at = millis();
     receive_text(payload, length);
     if (!revoked_heard) link_unproven = false;
   } else if (type == WStype_BIN) {
+    service_heard_at = millis();
     if (live.load()) {
       note_reply_audio();
       speaker_play(payload, length);
@@ -2189,10 +2244,24 @@ static void cloud_task(void* starter) {
         if (!configured) console_line("slate.cloud: invalid URL");
       }
       if (configured) socket.poll();
+      for (int i = 0; i < LINK_DRAIN_POLLS && connected && link_keepalive_heard &&
+                      millis() - service_heard_at >= LINK_SILENCE_MS;
+           ++i) {
+        socket.poll();
+      }
+      if (connected && link_keepalive_heard && millis() - service_heard_at >= LINK_SILENCE_MS) {
+        console_printf("slate.cloud: no frame from the service for %lu s; reconnecting\n",
+                       static_cast<unsigned long>((millis() - service_heard_at) / 1000));
+        link_keepalive_heard = false;
+        socket.disconnect();
+      }
     } else if (connected) {
       socket.disconnect();
     }
-    while (xQueueReceive(events, &event, 0) == pdTRUE) {
+    uint32_t drain_started = millis();
+    bool drain_cut = false;
+    while (!(drain_cut = millis() - drain_started >= EVENT_DRAIN_MS) &&
+           xQueueReceive(events, &event, 0) == pdTRUE) {
       if (!connected) continue;
       if (!event.bytes && !event.answer && !event.toggle_live && !event.stop_speech &&
           !event.hang_up) {
@@ -2225,6 +2294,7 @@ static void cloud_task(void* starter) {
         } else {
           if (active_turn) send_turn("cancel");
           drop_turn();
+          live_call_id = "";
           slate_event(TurnEvent::LIVE_STARTED);
           send_type("live");
           console_line("slate.live: requested");
@@ -2258,7 +2328,8 @@ static void cloud_task(void* starter) {
         drop_turn();
       }
     }
-    if (end_at && int32_t(millis() - end_at) >= 0) {
+    drain_cut = drain_cut && uxQueueMessagesWaiting(events) > 0;
+    if (end_at && !drain_cut && int32_t(millis() - end_at) >= 0) {
       end_at = 0;
       recording = false;
       turn_heard_at = millis();

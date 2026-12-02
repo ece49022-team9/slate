@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <new>
+#include "bitmap_slots.h"
 #include "display_tft.h"
 #include "tft_assets.h"
 #if __has_include("esp_timer.h")
@@ -113,7 +114,7 @@ const Look MUTED_LOOK{"MIC OFF", TEXT2, TEXT2, TFT_EYES_UNIMPRESSED, false};
 const Look CONFIRM_LOOK{"CONFIRM?", LISTEN_COLOR, LISTEN_COLOR, TFT_EYES_ATTENTIVE, false};
 const Look PAIRING_LOOK{"PAIRING", LISTEN_COLOR, LISTEN_COLOR, TFT_EYES_ATTENTIVE, false};
 
-enum class Kind : uint8_t { FILL, RRECT, MASK, TEXT, ORB, ARC, EYES };
+enum class Kind : uint8_t { FILL, RRECT, MASK, TEXT, ORB, ARC, EYES, PLOT, SHADE, BITMAP };
 
 struct EyeDraw {
   int ex[2];
@@ -138,6 +139,7 @@ struct Item {
   int16_t w;
   int16_t h;
   uint32_t key;
+  uint32_t tag;
   const void* data;
   const void* source;
   uint16_t length;
@@ -237,7 +239,9 @@ uint32_t key_of(const Item& item) {
   hash = mix_value(hash, item.f1);
   hash = mix_value(hash, item.f2);
   hash = mix_value(hash, item.length);
+  hash = mix_value(hash, item.tag);
   if (item.kind == Kind::TEXT) hash = mix(hash, item.data, item.length);
+  else if (item.kind == Kind::PLOT) hash = mix(hash, item.data, size_t(item.length) * 2);
   else if (item.kind == Kind::EYES) hash = mix(hash, item.data, sizeof(EyeDraw));
   else hash = mix_value(hash, item.data);
   hash = mix_value(hash, item.source);
@@ -448,6 +452,103 @@ int atan16(int dy, int dx) {
   if (dx < 0) angle = 2880 - angle;
   if (dy < 0) angle = 5760 - angle;
   return angle % 5760;
+}
+
+constexpr int AREA_LEVELS = 64;
+
+struct PlotMath {
+  int n;
+  int xs[CHART_POINTS];
+  int ys[CHART_POINTS];
+};
+
+void plot_math(PlotMath& m, const uint16_t* points, int n, int pw, int ph) {
+  m.n = n;
+  for (int i = 0; i < n; ++i) {
+    m.xs[i] = 8 + (i * (pw - 1) * 16) / (n - 1);
+    m.ys[i] = 8 + ((1000 - int(points[i])) * (ph - 1) * 16) / 1000;
+  }
+}
+
+int plot_at(const PlotMath& m, int x) {
+  x = std::min(std::max(x, m.xs[0]), m.xs[m.n - 1]);
+  int j = 0;
+  while (j < m.n - 2 && m.xs[j + 1] <= x) ++j;
+  if (m.xs[j + 1] == m.xs[j]) return m.ys[j];
+  return m.ys[j] + floor_div((m.ys[j + 1] - m.ys[j]) * (x - m.xs[j]), m.xs[j + 1] - m.xs[j]);
+}
+
+int plot_row(int value, int ph) { return (8 + ((1000 - value) * (ph - 1) * 16) / 1000) / 16; }
+
+void draw_plot(uint16_t* pixels, const Item& item, const Rect& clip) {
+  const uint16_t* points = static_cast<const uint16_t*>(item.data);
+  const int n = item.length, pw = item.w, ph = item.h, half = item.a;
+  if (n < 2 || pw < 1 || ph < 1) return;
+  const bool area_on = item.flags & 1;
+  const int base_row = item.b >= 0 ? plot_row(item.b, ph) : -1;
+  PlotMath m;
+  plot_math(m, points, n, pw, ph);
+  Rect area = intersect(clip, bounds(item));
+  const int span = std::max(ph - 1, 1);
+  for (int px = area.x0; px < area.x1; ++px) {
+    const int c = px - item.x;
+    const int left = c * 16, right = left + 16;
+    int lo = std::min(plot_at(m, left), plot_at(m, right));
+    int hi = std::max(plot_at(m, left), plot_at(m, right));
+    for (int k = 0; k < n; ++k) {
+      if (m.xs[k] >= left && m.xs[k] <= right) {
+        lo = std::min(lo, m.ys[k]);
+        hi = std::max(hi, m.ys[k]);
+      }
+    }
+    const int center = (lo + hi) / 2;
+    const bool dash = (c / 4) % 2 == 0;
+    for (int py = area.y0; py < area.y1; ++py) {
+      const int r = py - item.y, r16 = r * 16;
+      uint16_t& pixel = pixels[py * W + px];
+      if (r == base_row && dash) pixel = blend(pixel, TEXT3, 15, 15);
+      if (area_on) {
+        const int below = std::min(std::max(r16 + 16 - center, 0), 16);
+        const int grad = (item.c * (ph - 1 - r) + item.d * r) / span;
+        pixel = blend(pixel, item.color, grad * below / 16, AREA_LEVELS);
+      }
+      const int cover = std::min(std::max(std::min(r16 + 16, hi + half) - std::max(r16, lo - half), 0), 16);
+      const int alpha = (cover * 15 + 8) / 16;
+      pixel = blend(pixel, item.color, alpha, 15);
+    }
+  }
+}
+
+void draw_shade(uint16_t* pixels, const Item& item, const Rect& clip) {
+  const int span = std::max(item.h - 1, 1);
+  Rect area = intersect(clip, bounds(item));
+  for (int py = area.y0; py < area.y1; ++py) {
+    const int r = py - item.y;
+    const int alpha = (item.a * (item.h - 1 - r) + item.b * r) / span;
+    for (int px = area.x0; px < area.x1; ++px) {
+      pixels[py * W + px] = blend(pixels[py * W + px], item.color, alpha, AREA_LEVELS);
+    }
+  }
+}
+
+void draw_bitmap(uint16_t* pixels, const Item& item, const Rect& clip) {
+  const uint8_t* indices = static_cast<const uint8_t*>(item.data);
+  const uint16_t* palette = static_cast<const uint16_t*>(item.source);
+  const int ix = item.a, iy = item.b, scale = item.c, clear = item.d;
+  const int iw = item.length, ih = int(item.f0);
+  const int dw = iw * scale, dh = ih * scale;
+  const int r16 = std::min(160, 8 * std::min(dw, dh));
+  const bool round = item.flags & 1;
+  Rect area = intersect(clip, bounds(item));
+  for (int py = area.y0; py < area.y1; ++py) {
+    const int sy = (py - iy) / scale;
+    for (int px = area.x0; px < area.x1; ++px) {
+      const int index = indices[sy * iw + (px - ix) / scale];
+      if (index == clear) continue;
+      const int alpha = round ? rrect_coverage(px - ix, py - iy, dw, dh, r16) : 15;
+      if (alpha) pixels[py * W + px] = blend(pixels[py * W + px], palette[index], alpha, 15);
+    }
+  }
 }
 
 int arc_half(float radius, float thickness) { return int(std::ceil(radius + thickness)) + 2; }
@@ -851,6 +952,64 @@ struct Builder {
     return math;
   }
 
+  void plot(int x, int y, int pw, int ph, const uint16_t* points, unsigned n, uint16_t color,
+            int half16, bool area, int base) {
+    if (n < 2 || pw < 1 || ph < 1) return;
+    Item item{};
+    item.kind = Kind::PLOT;
+    item.flags = area ? 1 : 0;
+    item.color = color;
+    item.x = int16_t(x);
+    item.y = int16_t(y);
+    item.w = int16_t(pw);
+    item.h = int16_t(ph);
+    item.a = int16_t(half16);
+    item.b = int16_t(base);
+    item.c = 26;
+    item.d = 2;
+    item.data = points;
+    item.length = uint16_t(n);
+    push(item);
+  }
+
+  void shade(int x, int y, int w, int h, int a0, int a1, uint16_t color) {
+    if (w <= 0 || h <= 0) return;
+    Item item{};
+    item.kind = Kind::SHADE;
+    item.color = color;
+    item.x = int16_t(x);
+    item.y = int16_t(y);
+    item.w = int16_t(w);
+    item.h = int16_t(h);
+    item.a = int16_t(a0);
+    item.b = int16_t(a1);
+    push(item);
+  }
+
+  void bitmap(int x, int y, const BitmapView& view, unsigned frame, int scale, int clear, bool round,
+              const Rect& clip, uint32_t generation) {
+    const int dw = view.w * scale, dh = view.h * scale;
+    Rect box = intersect(intersect({x, y, x + dw, y + dh}, clip), {0, 0, W, H});
+    if (box.empty()) return;
+    Item item{};
+    item.kind = Kind::BITMAP;
+    item.flags = round ? 1 : 0;
+    item.x = int16_t(box.x0);
+    item.y = int16_t(box.y0);
+    item.w = int16_t(box.x1 - box.x0);
+    item.h = int16_t(box.y1 - box.y0);
+    item.a = int16_t(x);
+    item.b = int16_t(y);
+    item.c = int16_t(scale);
+    item.d = int16_t(clear);
+    item.f0 = float(view.h);
+    item.length = view.w;
+    item.data = view.indices + size_t(frame) * view.w * view.h;
+    item.source = view.palette;
+    item.tag = generation * 16 + frame;
+    push(item);
+  }
+
   void eyes(const EyeDraw& draw, uint16_t color) {
     f.eyes = draw;
     Item item{};
@@ -1152,14 +1311,22 @@ struct Screen {
     int fy;
   };
 
-  Inner card_frame(const char* label, int height, int accent = NONE, int reserve = 0) {
+  void card_box(int height) {
     b.rrect(CARD_X, CARD_Y, CARD_W, height, 160, SURFACE_LINE);
     b.rrect(CARD_X + 1, CARD_Y + 1, CARD_W - 2, height - 2, 144, SURFACE);
     b.f.card = {CARD_X, CARD_Y, CARD_X + CARD_W, CARD_Y + height};
     b.f.framed = true;
+  }
+
+  Inner card_frame(const char* label, int height, int accent = NONE, int reserve = 0,
+                   uint8_t icon = ICON_NONE) {
+    card_box(height);
     const int x = CARD_X + PAD, y = CARD_Y + PAD, width = CARD_W - 2 * PAD;
     const TftFont& font = TFT_FONT_LABEL;
-    if (accent != NONE) {
+    if (icon != ICON_NONE) {
+      material(x, y - 3, icon, TEXT2);
+      b.text(font, x + 20, y, b.fit(font, label, width - 20 - reserve), TEXT2);
+    } else if (accent != NONE) {
       b.rrect(x, y + 2, 7, 7, 56, uint16_t(accent));
       b.text(font, x + 12, y, b.fit(font, label, width - 12 - reserve), TEXT2);
     } else {
@@ -1507,6 +1674,362 @@ struct Screen {
     }
   }
 
+
+  void material(int x, int y, uint8_t icon, uint16_t color, bool large = false) {
+    if (icon >= TFT_MATERIAL_COUNT) return;
+    int colors[10] = {color, NONE, NONE, NONE, NONE, NONE, NONE, NONE, NONE, NONE};
+    b.icon(x, y, large ? *TFT_MATERIAL_32[icon] : *TFT_MATERIAL_16[icon], colors);
+  }
+
+  static uint16_t tone_color(VizTone tone) {
+    switch (tone) {
+      case VizTone::UP: return DONE_COLOR;
+      case VizTone::DOWN: return FAIL_COLOR;
+      case VizTone::INFO: return LISTEN_COLOR;
+      case VizTone::ACCENT: return SPEAK_COLOR;
+      default: return TEXT2;
+    }
+  }
+
+  static uint8_t trend_icon(VizTone tone) {
+    const char* name = tone == VizTone::UP ? "trending_up"
+                       : tone == VizTone::DOWN ? "trending_down"
+                       : tone == VizTone::FLAT ? "trending_flat" : nullptr;
+    if (!name) return ICON_NONE;
+    for (uint8_t i = 0; i < TFT_MATERIAL_COUNT; ++i) {
+      if (!std::strcmp(TFT_MATERIAL_NAMES[i], name)) return i;
+    }
+    return ICON_NONE;
+  }
+
+  static uint8_t icon_named(const char* name) {
+    for (uint8_t i = 0; i < TFT_MATERIAL_COUNT; ++i) {
+      if (!std::strcmp(TFT_MATERIAL_NAMES[i], name)) return i;
+    }
+    return ICON_NONE;
+  }
+
+  static uint16_t text_on(uint16_t color) {
+    const int r = color >> 11, g = (color >> 5) & 63, bl = color & 31;
+    const int light = r * 8 * 299 + g * 4 * 587 + bl * 8 * 114;
+    return light > 140000 ? BG : TEXT;
+  }
+
+  void footer_line(int x, int fy, int w, const char* text) {
+    if (text[0]) b.text(TFT_FONT_SMALL, x, fy, b.fit(TFT_FONT_SMALL, text, w), TEXT3);
+  }
+
+  void trend(int x, int top, const char* change, VizTone tone) {
+    if (!change[0]) return;
+    const uint16_t color = tone_color(tone);
+    const uint8_t icon = trend_icon(tone);
+    if (icon != ICON_NONE) {
+      material(x, top, icon, color);
+      x += 19;
+    }
+    b.text(TFT_FONT_BODY, x, top, change, color);
+  }
+
+  void chart_card(const CardChart& data, int height) {
+    const TftFont& small = TFT_FONT_SMALL;
+    char label[sizeof(data.label)];
+    upper(label, sizeof(label), data.label);
+    Inner in = card_frame(label, height, NONE, 0, data.icon);
+    const int x = in.x, y = in.y, w = in.w;
+    int bottom = CARD_Y + height - PAD;
+    int top = y + 2;
+    if (data.value[0] || data.change[0]) {
+      if (data.value[0]) b.text(TFT_FONT_TITLE, x, y - 2, b.fit(TFT_FONT_TITLE, data.value, w / 2 + 20), TEXT);
+      if (data.change[0]) {
+        const uint16_t color = tone_color(data.tone);
+        const int width = text_width(TFT_FONT_BODY, data.change);
+        const uint8_t icon = trend_icon(data.tone);
+        const int left = x + w - width - (icon != ICON_NONE ? 19 : 0);
+        if (icon != ICON_NONE) material(left, y + 3, icon, color);
+        b.text(TFT_FONT_BODY, x + w - width, y + 2, data.change, color);
+      }
+      top = y + 30;
+    }
+    if (data.source[0]) {
+      footer_line(x, in.fy, w, data.source);
+      bottom = in.fy - 6;
+    }
+    if (data.x_count) bottom -= 18;
+    int gutter = -6;
+    for (unsigned i = 0; i < data.y_count; ++i) gutter = std::max(gutter, text_width(small, data.y[i].text));
+    gutter += 6;
+    const int pw = w - gutter, ph = bottom - top;
+    if (pw < 8 || ph < 8) return;
+    for (unsigned i = 0; i < data.y_count; ++i) {
+      const int row = top + plot_row(data.y[i].at, ph);
+      b.fill(x, row, pw, 1, SURFACE_LINE);
+      const int label_top = std::min(std::max(row - 7, top - 4), bottom - 12);
+      b.right(small, x + w, label_top, data.y[i].text, TEXT3);
+    }
+    int edge = x - 6;
+    for (unsigned i = 0; i < data.x_count; ++i) {
+      const int width = text_width(small, data.x[i].text);
+      const int cx = x + (data.x[i].at * (pw - 1)) / 1000;
+      const int left = std::min(std::max(cx - floor_div(width, 2), x), x + pw - width);
+      if (left < edge + 6) continue;
+      b.text(small, left, bottom + 4, data.x[i].text, TEXT3);
+      edge = left + width;
+    }
+    if (data.style == ChartStyle::BAR) {
+      const CardSeries& series = data.series[0];
+      const uint16_t color = series.toned ? tone_color(series.tone) : tone_color(data.tone);
+      const int n = series.count;
+      if (!n) return;
+      const int slot16 = pw * 16 / n;
+      const int bw = std::max(2, (slot16 * 3 / 5) / 16);
+      for (int i = 0; i < n; ++i) {
+        const int bx = x + floor_div(i * slot16 + floor_div(slot16 - bw * 16, 2), 16);
+        const int bh = std::max(2, (int(series.points[i]) * ph + 500) / 1000);
+        uint16_t shade_color = color;
+        if (data.highlight >= 0 && i != data.highlight) shade_color = scale_color(color, 45);
+        b.rrect(bx, top + ph - bh, bw, bh, std::min(32, bw * 8), shade_color);
+      }
+      return;
+    }
+    for (unsigned i = 0; i < data.series_count && i < 2; ++i) {
+      const CardSeries& series = data.series[i];
+      const uint16_t color = series.toned ? tone_color(series.tone)
+                             : i == 0      ? tone_color(data.tone)
+                                           : TEXT2;
+      const bool area = data.style == ChartStyle::AREA && i == 0;
+      b.plot(x, top, pw, ph, series.points, series.count, color, 14, area, i == 0 ? data.base : -1);
+    }
+  }
+
+  void stat_card(const CardStat& data, int height) {
+    char label[sizeof(data.label)];
+    upper(label, sizeof(label), data.label);
+    Inner in = card_frame(label, height, NONE, 0, data.icon);
+    const int x = in.x, y = in.y, w = in.w;
+    int bottom = CARD_Y + height - PAD;
+    if (text_width(TFT_FONT_BIG, data.value) <= w) {
+      b.text(TFT_FONT_BIG, x - 1, y + 2, data.value, TEXT);
+    } else {
+      b.text(TFT_FONT_TITLE, x, y + 14, b.fit(TFT_FONT_TITLE, data.value, w), TEXT);
+    }
+    int row = y + 52;
+    if (data.change[0]) {
+      trend(x, row, data.change, data.tone);
+      row += 22;
+    }
+    if (data.sub[0]) {
+      b.text(TFT_FONT_BODY, x, row, b.fit(TFT_FONT_BODY, data.sub, w), TEXT2);
+      row += 22;
+    }
+    if (data.source[0]) {
+      footer_line(x, in.fy, w, data.source);
+      bottom = in.fy - 8;
+    }
+    if (data.spark_count && bottom - (row + 4) >= 16) {
+      const uint16_t color = tone_color(data.tone);
+      b.plot(x, row + 4, w, bottom - (row + 4), data.spark, data.spark_count, color, 12, true, -1);
+    }
+  }
+
+  void crest(int cx, int cy, const CardSide& side) {
+    const uint16_t color = side.colored ? side.color : TEXT3;
+    constexpr int crest = 44, ring = 3, inner = crest - 2 * ring;
+    const int half = crest / 2;
+    b.rrect(cx - half, cy - half, crest, crest, crest * 8, SURFACE_LINE);
+    b.rrect(cx - half + ring, cy - half + ring, inner, inner, inner * 8, color);
+    b.center(TFT_FONT_BODY, cx, cy - 9, side.abbr, text_on(color));
+  }
+
+  void score_card(const CardScore& data, int height) {
+    const TftFont& small = TFT_FONT_SMALL;
+    const int reserve = text_width(small, data.status) + (data.live ? 12 : 0) + 8;
+    char label[sizeof(data.league)];
+    upper(label, sizeof(label), data.league);
+    Inner in = card_frame(label, height, NONE, reserve, data.icon);
+    const int x = in.x, y = in.y, w = in.w;
+    const uint16_t status_color = data.live ? FAIL_COLOR : TEXT2;
+    const int sx = x + w - text_width(small, data.status);
+    b.text(small, sx, y - 21, data.status, status_color);
+    if (data.live) b.rrect(sx - 10, y - 16, 6, 6, 48, FAIL_COLOR);
+    const int cy = y + 22;
+    crest(x + 22, cy, data.home);
+    crest(x + w - 22, cy, data.away);
+    const int middle = x + w / 2;
+    const int room = w - 2 * 44 - 12;
+    if (data.home.score >= 0 && data.away.score >= 0) {
+      char text[16];
+      std::snprintf(text, sizeof(text), "%d - %d", data.home.score, data.away.score);
+      if (text_width(TFT_FONT_BIG, text) <= room) {
+        b.center(TFT_FONT_BIG, middle, y - 2, text, TEXT);
+      } else {
+        b.center(TFT_FONT_TITLE, middle, y + 12, b.fit(TFT_FONT_TITLE, text, room), TEXT);
+      }
+    } else {
+      b.center(TFT_FONT_TITLE, middle, y + 12, "vs", TEXT3);
+    }
+    const int names_top = y + 50;
+    const int half = w / 2 - 6;
+    b.text(small, x, names_top, b.fit(small, data.home.name, half), TEXT2);
+    b.right(small, x + w, names_top, b.fit(small, data.away.name, half), TEXT2);
+    const char* source = data.source[0] ? data.source : data.note;
+    int bottom = CARD_Y + height - PAD;
+    if (source[0]) {
+      footer_line(x, in.fy, w, source);
+      bottom = in.fy - 4;
+    }
+    if (!data.event_count) return;
+    const int divider = y + 70;
+    b.fill(x, divider, w, 1, SURFACE_LINE);
+    const int rows = floor_div(bottom - (divider + 6), 17);
+    const CardEvent* sides[2][SCORE_EVENTS];
+    unsigned counts[2] = {0, 0};
+    for (unsigned i = 0; i < data.event_count; ++i) {
+      const unsigned side = data.events[i].side == Side::HOME ? 0 : 1;
+      sides[side][counts[side]++] = &data.events[i];
+    }
+    for (int i = 0; i < std::min(rows, 3); ++i) {
+      const int top = divider + 6 + i * 17;
+      for (unsigned key = 0; key < 2; ++key) {
+        if (unsigned(i) >= counts[key]) continue;
+        const CardEvent& event = *sides[key][i];
+        const bool red = event.kind == EventKind::RED_CARD;
+        const char* text = b.fit(small, event.text, half - (red ? 10 : 0));
+        const int width = text_width(small, text);
+        if (key == 0) {
+          int left = x;
+          if (red) {
+            b.rrect(left, top + 2, 6, 9, 16, FAIL_COLOR);
+            left += 10;
+          }
+          b.text(small, left, top, text, TEXT);
+        } else {
+          const int left = x + w - width;
+          if (red) b.rrect(left - 10, top + 2, 6, 9, 16, FAIL_COLOR);
+          b.text(small, left, top, text, TEXT);
+        }
+      }
+    }
+  }
+
+  void table_card(const CardTable& data, int height) {
+    const TftFont& small = TFT_FONT_SMALL;
+    const TftFont& body = TFT_FONT_BODY;
+    char label[sizeof(data.label)];
+    upper(label, sizeof(label), data.label);
+    Inner in = card_frame(label, height, NONE, 0, data.icon);
+    const int x = in.x, y = in.y, w = in.w;
+    int bottom = CARD_Y + height - PAD;
+    if (data.source[0]) {
+      footer_line(x, in.fy, w, data.source);
+      bottom = in.fy - 2;
+    }
+    const unsigned n = data.column_count;
+    if (!n) return;
+    int widths[TABLE_COLUMNS];
+    bool any_spark = false, any_color = false;
+    for (unsigned j = 0; j < n; ++j) {
+      int natural = text_width(small, data.columns[j].text);
+      for (unsigned i = 0; i < data.row_count; ++i) {
+        natural = std::max(natural, text_width(body, data.rows[i].cells[j]));
+      }
+      widths[j] = std::min(natural, 72);
+    }
+    for (unsigned i = 0; i < data.row_count; ++i) {
+      any_spark |= data.rows[i].spark_count > 0;
+      any_color |= data.rows[i].colored;
+    }
+    const int first = std::min(widths[0], 48);
+    int spark = any_spark ? 30 + 8 : 0;
+    const int dot = any_color ? 12 : 0;
+    int rest = 8 * int(n - 1);
+    for (unsigned j = 1; j < n; ++j) rest += widths[j];
+    if (w - rest - dot - spark < first) spark = 0;
+    widths[0] = std::max(0, w - rest - dot - spark);
+    int positions[TABLE_COLUMNS];
+    int edge = x + w;
+    for (int j = int(n) - 1; j >= 1; --j) {
+      positions[j] = edge - widths[j];
+      edge = positions[j] - 8;
+    }
+    positions[0] = x + dot;
+    const int spark_x = x + dot + widths[0] + 8;
+    auto put = [&](const TftFont& font, unsigned j, int top, const char* text, uint16_t color) {
+      if (!widths[j]) return;
+      const char* shown = b.fit(font, text, widths[j]);
+      if (!shown[0]) return;
+      if (j > 0 && !data.columns[j].left) b.right(font, positions[j] + widths[j], top, shown, color);
+      else b.text(font, positions[j], top, shown, color);
+    };
+    for (unsigned j = 0; j < n; ++j) {
+      if (data.columns[j].text[0]) put(small, j, y - 1, data.columns[j].text, TEXT3);
+    }
+    const int count = std::max(0, floor_div(bottom - (y + 16), 19));
+    for (unsigned i = 0; i < data.row_count && int(i) < count; ++i) {
+      const CardRow& row = data.rows[i];
+      const int top = y + 16 + int(i) * 19;
+      if (row.mark) b.rrect(x - 6, top - 1, w + 12, 19, 64, TRACK);
+      if (row.colored) b.rrect(x, top + 5, 8, 8, 64, row.color);
+      for (unsigned j = 0; j < n; ++j) {
+        uint16_t color = TEXT;
+        if (j == n - 1 && j > 0 && row.toned) color = tone_color(row.tone);
+        put(body, j, top, row.cells[j], color);
+      }
+      if (spark && row.spark_count) {
+        b.plot(spark_x, top + 2, 30, 14, row.spark, row.spark_count, tone_color(row.tone), 12, false, -1);
+      }
+    }
+  }
+
+  void image_card(const CardImage& data, int height) {
+    const TftFont& small = TFT_FONT_SMALL;
+    BitmapView view{};
+    const bool ready = bitmap_view(data.slot, data.generation, view) && view.w == data.w &&
+                       view.h == data.h && view.frames == data.frames;
+    unsigned frame = 0;
+    if (ready && data.frames > 1) {
+      const uint64_t now = display_ms();
+      const uint64_t elapsed = now > s.extras->card_ms ? now - s.extras->card_ms : 0;
+      frame = unsigned((elapsed * data.fps / 1000) % data.frames);
+    }
+    const int iw = data.w, ih = data.h;
+    if (data.layout == ImageLayout::ART) {
+      char label[sizeof(data.title)];
+      upper(label, sizeof(label), data.title);
+      Inner in = card_frame(label[0] ? label : "PIXEL ART", height, NONE, 0, icon_named("palette"));
+      const int x = in.x, y = in.y, w = in.w;
+      int bottom = CARD_Y + height - PAD;
+      const char* line = data.caption[0] ? data.caption : data.source;
+      if (line[0]) {
+        b.text(small, x, in.fy, b.fit(small, line, w), TEXT2);
+        bottom = in.fy - 6;
+      }
+      if (!ready) return;
+      const int top = y + 2, room = bottom - top;
+      const int scale = std::max(1, std::min<int>(std::min<int>(data.scale, w / iw), floor_div(room, ih)));
+      const int dx = x + floor_div(w - iw * scale, 2);
+      const int dy = top + std::max(0, floor_div(room - ih * scale, 2));
+      b.bitmap(dx, dy, view, frame, scale, data.clear, false, {x, top, x + w, bottom}, data.generation);
+      return;
+    }
+    card_box(height);
+    if (ready) {
+      const int dw = iw * data.scale, dh = ih * data.scale;
+      const int dx = CARD_X + floor_div(CARD_W - dw, 2);
+      const int dy = CARD_Y + std::max(0, floor_div(height - dh, 2));
+      const bool full = dw >= CARD_W && dh >= height;
+      b.bitmap(dx, dy, view, frame, data.scale, data.clear, full,
+               {CARD_X, CARD_Y, CARD_X + CARD_W, CARD_Y + height}, data.generation);
+    }
+    if (!(data.title[0] || data.caption[0] || data.source[0])) return;
+    b.shade(CARD_X, CARD_Y + height - 56, CARD_W, 56, 0, 52, BG);
+    const int x = CARD_X + PAD, w = CARD_W - 2 * PAD;
+    const char* first = data.title[0] ? data.title : data.caption;
+    const char* second = data.title[0] ? (data.caption[0] ? data.caption : data.source) : data.source;
+    const TftFont& first_font = data.title[0] ? TFT_FONT_BODY : small;
+    if (first[0]) b.text(first_font, x, CARD_Y + height - 42, b.fit(first_font, first, w), TEXT);
+    if (second[0]) b.text(small, x, CARD_Y + height - 22, b.fit(small, second, w), TEXT2);
+  }
+
   void pairing_card(int height) {
     Inner in = card_frame("BLUETOOTH PAIRING", height);
     char code[12];
@@ -1576,6 +2099,11 @@ struct Screen {
           case CardKind::TIMER: timer_card(height); break;
           case CardKind::TASK: task_card(card.task, height); break;
           case CardKind::CONFIRM: confirm_card(card.confirm, height); break;
+          case CardKind::CHART: chart_card(card.chart, height); break;
+          case CardKind::STAT: stat_card(card.stat, height); break;
+          case CardKind::SCORE: score_card(card.score, height); break;
+          case CardKind::TABLE: table_card(card.table, height); break;
+          case CardKind::IMAGE: image_card(card.image, height); break;
           default: break;
         }
       }
@@ -1704,6 +2232,9 @@ void compose(uint16_t* pixels, const Frame& f, const Rect& area) {
       case Kind::ORB: draw_orb(pixels, item, area); break;
       case Kind::ARC: draw_arc(pixels, item, area); break;
       case Kind::EYES: draw_eyes(pixels, item, area); break;
+      case Kind::PLOT: draw_plot(pixels, item, area); break;
+      case Kind::SHADE: draw_shade(pixels, item, area); break;
+      case Kind::BITMAP: draw_bitmap(pixels, item, area); break;
     }
   }
 }
@@ -1781,6 +2312,7 @@ unsigned display_render(SlateState state, uint32_t frame, uint16_t* pixels, bool
     display_extras(r.extras, r.extras_seen);
     r.extras_loaded = true;
   }
+  bitmap_hold(r.extras.card.kind == CardKind::IMAGE ? int(r.extras.card.image.slot) : -1);
   const unsigned next = r.drawn ? 1 - r.current : r.current;
   Frame& f = r.frames[next];
   f.count = 0;

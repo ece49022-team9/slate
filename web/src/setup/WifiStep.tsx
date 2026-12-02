@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { api, type Eduroam, type Institution } from '../api.ts'
+import { type Eduroam, type Institution } from '../api.ts'
+import { api } from '../deviceApi.ts'
 import { Lock, Signal } from '../ui/Signal.tsx'
 import { scanIntro, serverNameProblem } from './hints.ts'
 import type { SlateLink } from './link.ts'

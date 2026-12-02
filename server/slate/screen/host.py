@@ -1,3 +1,4 @@
+import base64
 import json
 import os
 import subprocess
@@ -8,6 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from slate.screen.assets import ROOT
+from slate.screen.cards import BITMAP_CHUNK
 from slate.screen.draw import H, W
 from slate.screen.screens import HINTS, Scene
 
@@ -30,6 +32,7 @@ SOURCES = [
     "display_fixture.cpp",
     "card_parse.cpp",
     "tft_assets.cpp",
+    "bitmap.cpp",
 ]
 VERDICTS = ["show", "cancel", "reject"]
 TEXT_RECORD = 18
@@ -76,6 +79,7 @@ def build(directory: Path) -> Path:
         f"-I{json_include()}",
         *(str(FIRMWARE / name) for name in SOURCES),
         str(HARNESS),
+        "-lz",
         "-o",
         str(binary),
     ]
@@ -96,7 +100,27 @@ def scene_input(scene: Scene) -> dict:
     for key in ("card", "glance", "timer", "pairing"):
         if data[key] is None:
             data.pop(key)
+    if isinstance(data.get("card"), dict):
+        data["card"] = {k: v for k, v in data["card"].items() if k != "blob"}
     return data
+
+
+def bitmap_chunks(scene: Scene) -> list[dict]:
+    card = scene.card or {}
+    if card.get("kind") != "image" or "blob" not in card:
+        return []
+    blob = card["blob"]
+    parts = [blob[i : i + BITMAP_CHUNK] for i in range(0, len(blob), BITMAP_CHUNK)]
+    return [
+        {
+            "type": "bitmap",
+            "id": card["bitmap"]["id"],
+            "index": index,
+            "count": len(parts),
+            "data": base64.b64encode(part).decode("ascii"),
+        }
+        for index, part in enumerate(parts)
+    ]
 
 
 class HostRenderer:
@@ -125,6 +149,8 @@ class HostRenderer:
         return int.from_bytes(self.read(4), "little")
 
     def set(self, scene: Scene) -> None:
+        for chunk in bitmap_chunks(scene):
+            self.send({"op": "bitmap", "message": chunk})
         self.send(scene_input(scene))
 
     def pin_ms(self, ms: int) -> None:

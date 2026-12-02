@@ -82,6 +82,10 @@ READS = (
     "skills_list",
     "todo_list",
     "memory",
+    "memory_search",
+    "memory_read",
+    "memory_save",
+    "memory_forget",
     "clarify",
 )
 READ_PREFIXES = ("get", "list", "search", "read", "fetch", "query", "describe")

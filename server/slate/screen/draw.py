@@ -213,3 +213,167 @@ def rgb888(view: np.ndarray) -> np.ndarray:
     return np.dstack(
         [(r << 3) | (r >> 2), (g << 2) | (g >> 4), (b << 3) | (b >> 2)]
     ).astype(np.uint8)
+
+
+PLOT_SCALE = 1000
+AREA_LEVELS = 64
+
+
+def plot_x16(n: int, pw: int) -> list[int]:
+    return [8 + (i * (pw - 1) * 16) // (n - 1) for i in range(n)]
+
+
+def plot_y16(points: list[int], ph: int) -> list[int]:
+    return [8 + ((PLOT_SCALE - p) * (ph - 1) * 16) // PLOT_SCALE for p in points]
+
+
+def plot_at(xs: list[int], ys: list[int], x: int) -> int:
+    x = min(max(x, xs[0]), xs[-1])
+    j = 0
+    while j < len(xs) - 2 and xs[j + 1] <= x:
+        j += 1
+    if xs[j + 1] == xs[j]:
+        return ys[j]
+    return ys[j] + ((ys[j + 1] - ys[j]) * (x - xs[j])) // (xs[j + 1] - xs[j])
+
+
+def plot_columns(points: list[int], pw: int, ph: int) -> tuple[list[int], list[int]]:
+    xs = plot_x16(len(points), pw)
+    ys = plot_y16(points, ph)
+    lows, highs = [], []
+    j = 0
+    for c in range(pw):
+        left, right = c * 16, c * 16 + 16
+        values = [plot_at(xs, ys, left), plot_at(xs, ys, right)]
+        while j < len(xs) and xs[j] < left:
+            j += 1
+        k = j
+        while k < len(xs) and xs[k] <= right:
+            values.append(ys[k])
+            k += 1
+        lows.append(min(values))
+        highs.append(max(values))
+    return lows, highs
+
+
+def plot_row(value: int, ph: int) -> int:
+    return plot_y16([value], ph)[0] // 16
+
+
+def plot_layers(
+    points: list[int],
+    pw: int,
+    ph: int,
+    half16: int,
+    area: tuple[int, int] | None,
+    base: int | None,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    lows, highs = plot_columns(points, pw, ph)
+    rows = np.arange(ph, dtype=np.int64)[:, None] * 16
+    low = np.asarray(lows, np.int64)[None, :] - half16
+    high = np.asarray(highs, np.int64)[None, :] + half16
+    cover = np.clip(np.minimum(rows + 16, high) - np.maximum(rows, low), 0, 16)
+    line = (cover * 15 + 8) // 16
+    fill = np.zeros((ph, pw), np.int64)
+    if area is not None:
+        top, bottom = area
+        center = (np.asarray(lows, np.int64) + np.asarray(highs, np.int64)) // 2
+        below = np.clip(rows + 16 - center[None, :], 0, 16)
+        r = np.arange(ph, dtype=np.int64)[:, None]
+        span = max(ph - 1, 1)
+        grad = (top * (ph - 1 - r) + bottom * r) // span
+        fill = grad * below // 16
+    dash = np.zeros((ph, pw), np.int64)
+    if base is not None:
+        row = plot_row(base, ph)
+        columns = (np.arange(pw) // 4) % 2 == 0
+        dash[row, columns] = 15
+    return dash, fill, line
+
+
+def apply(plane: np.ndarray, value: int, alpha: np.ndarray, levels: int) -> None:
+    plane += np.where(
+        alpha > 0, ((value - plane) * alpha + levels // 2) // levels, 0
+    ).astype(plane.dtype)
+
+
+def blend_rect(cv, x: int, y: int, alpha: np.ndarray, levels: int, color: int) -> None:
+    h, w = alpha.shape
+    x0, y0, x1, y1 = max(0, x), max(0, y), min(W, x + w), min(H, y + h)
+    if x1 <= x0 or y1 <= y0:
+        return
+    a = alpha[y0 - y : y1 - y, x0 - x : x1 - x].astype(np.int64)
+    for plane, value in zip((cv.r, cv.g, cv.b), rgb565(color), strict=True):
+        region = plane[y0:y1, x0:x1].astype(np.int64)
+        apply(region, value, a, levels)
+        plane[y0:y1, x0:x1] = region
+
+
+def plot(
+    cv,
+    x: int,
+    y: int,
+    pw: int,
+    ph: int,
+    points: list[int],
+    color: int,
+    half16: int,
+    area: tuple[int, int, int] | None = None,
+    base: tuple[int, int] | None = None,
+) -> None:
+    dash, fill, line = plot_layers(
+        points,
+        pw,
+        ph,
+        half16,
+        None if area is None else (area[1], area[2]),
+        None if base is None else base[0],
+    )
+    if base is not None:
+        blend_rect(cv, x, y, dash, 15, base[1])
+    if area is not None:
+        blend_rect(cv, x, y, fill, AREA_LEVELS, area[0])
+    blend_rect(cv, x, y, line, 15, color)
+    cv.mark("plot", x, y, pw, ph)
+
+
+def shade(cv, x: int, y: int, w: int, h: int, a0: int, a1: int, color: int) -> None:
+    r = np.arange(h, dtype=np.int64)[:, None]
+    span = max(h - 1, 1)
+    alpha = (a0 * (h - 1 - r) + a1 * r) // span + np.zeros((1, w), np.int64)
+    blend_rect(cv, x, y, alpha, AREA_LEVELS, color)
+
+
+def bitmap(
+    cv,
+    x: int,
+    y: int,
+    palette: list[int],
+    indices: np.ndarray,
+    scale: int,
+    clear: int | None,
+    r16: int,
+    clip: tuple[int, int, int, int],
+) -> None:
+    h, w = indices.shape
+    dw, dh = w * scale, h * scale
+    x0, y0 = max(x, clip[0], 0), max(y, clip[1], 0)
+    x1, y1 = min(x + dw, clip[2], W), min(y + dh, clip[3], H)
+    if x1 <= x0 or y1 <= y0:
+        return
+    big = np.repeat(np.repeat(indices.astype(np.int64), scale, 0), scale, 1)
+    part = big[y0 - y : y1 - y, x0 - x : x1 - x]
+    if r16:
+        cover = rrect_mask(dw, dh, r16)[y0 - y : y1 - y, x0 - x : x1 - x]
+    else:
+        cover = np.full(part.shape, 15, np.uint8)
+    if clear is not None:
+        cover = np.where(part == clear, 0, cover)
+    colors = np.asarray(palette + [0] * (256 - len(palette)), np.int64)[part]
+    for shift, mask, plane in ((11, 31, cv.r), (5, 63, cv.g), (0, 31, cv.b)):
+        value = (colors >> shift) & mask
+        region = plane[y0:y1, x0:x1].astype(np.int64)
+        a = cover.astype(np.int64)
+        region += np.where(a > 0, ((value - region) * a + 7) // 15, 0)
+        plane[y0:y1, x0:x1] = region
+    cv.mark("bitmap", x0, y0, x1 - x0, y1 - y0)

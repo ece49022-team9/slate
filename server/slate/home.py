@@ -183,6 +183,7 @@ class Place(Spot):
 
 Homes = Callable[[str | None], Awaitable[Place | None]]
 Audience = Literal["turn", "task", "live"]
+CLOCK = "The time now:"
 
 
 def stored(value: object) -> Place | None:
@@ -256,24 +257,39 @@ def situation(place: Place | None, now: datetime, audience: Audience = "turn") -
     )
 
 
+def live_zone(place: Place | None) -> str:
+    return place.time_zone if place else default_zone()
+
+
+def live_clock(zone: str, now: datetime) -> str:
+    local = now.astimezone(zoneinfo.ZoneInfo(zone))
+    hour = local.hour % 12 or 12
+    return (
+        f"{hour}:{local:%M} {'AM' if local.hour < 12 else 'PM'} {local.tzname()} "
+        f"on {local:%A}, {local:%B} {local.day}, {local.year}"
+    )
+
+
 def live_situation(place: Place | None, now: datetime) -> str:
+    zone = live_zone(place)
     if place is None:
-        zone = default_zone()
         where = (
-            f"Today is {today_line(zone, now)} in Slate's default time zone, "
-            f"{zone}. This Slate has no home location yet."
+            "This Slate has no home location yet, so use Slate's default time "
+            f"zone, {zone}."
         )
     else:
         where = (
-            f"Today is {today_line(place.time_zone, now)} at this Slate's home, "
-            f"{place.label}, in the {place.time_zone} time zone. That is where the "
-            "user is unless they name another place."
+            f"This Slate's home is {place.label}, in the {zone} time zone. That "
+            "is where the user is unless they name another place."
         )
     return where + (
-        " You have no clock: when they ask the time, the weather, or anything "
-        "about where they are, delegate it to the Slate agent. When they say they "
-        "moved, or where they live or where Slate is, delegate that too, so the "
-        "Slate agent can save it."
+        f" It was {live_clock(zone, now)} when this was written. A note that "
+        f'starts "{CLOCK}" gives the time later in the call. When they ask the '
+        "time, the date, or the day of the week here, answer it yourself from the "
+        "latest of these, without delegating. For the time somewhere else, the "
+        "weather, or anything else about where they are, delegate it to the Slate "
+        "agent. When they say they moved, or where they live or where Slate is, "
+        "delegate that too, so the Slate agent can save it."
     )
 
 

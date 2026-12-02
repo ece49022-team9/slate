@@ -1,10 +1,12 @@
+import type { TurnCard } from './api.ts'
 import { retryDelay } from './retry.ts'
 
 export type SlateEvent =
   | { type: 'device'; device_id: string; online: boolean }
   | { type: 'devices' }
+  | { type: 'memory' }
   | { type: 'claim'; id?: string; status?: string }
-  | { type: 'turn'; device_id: string; turn_id: string; transcript: string; reply: string; online: boolean }
+  | { type: 'turn'; device_id: string; turn_id: string; transcript: string; reply: string; online: boolean; card?: TurnCard }
   | { type: 'settings'; device_id: string; volume: number; muted: boolean }
   | { type: 'approvals' }
   | { type: 'reconnect' }

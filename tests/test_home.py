@@ -16,11 +16,14 @@ from slate.access.routes import save_home
 from slate.agent.agent import Agent
 from slate.agent.device_mcp import build_server
 from slate.home import (
+    CLOCK,
     TOWN_KEYS,
     Place,
     PlaceError,
     Places,
     Spot,
+    live_clock,
+    live_zone,
     situation,
     stored,
     zone_at,
@@ -248,15 +251,38 @@ class SituationTests(unittest.TestCase):
         self.assertIn("don't guess", situation(None, NOW, "task"))
         self.assertIn("West Lafayette", situation(LAFAYETTE, NOW, "task"))
 
-    def test_a_live_call_gets_the_city_zone_and_date_but_no_clock_or_tool(self):
+    def test_a_live_call_gets_the_city_zone_date_and_clock_but_no_tool(self):
         for place in (LAFAYETTE, None):
             text = situation(place, NOW, "live")
-            self.assertIn("Tuesday, December 1, 2026", text)
+            self.assertIn("1:04 PM EST on Tuesday, December 1, 2026", text)
             self.assertIn("America/Indiana/Indianapolis", text)
-            self.assertNotIn("1:04", text)
+            self.assertIn(CLOCK, text)
+            self.assertIn("answer it yourself", text)
+            self.assertNotIn("You have no clock", text)
             self.assertNotIn("set_home_location", text)
-            self.assertIn("delegate", text)
+            self.assertIn(
+                "weather, or anything else about where they are, delegate", text
+            )
         self.assertIn("West Lafayette, Indiana", situation(LAFAYETTE, NOW, "live"))
+
+    def test_the_live_clock_reads_the_local_wall_time_and_date(self):
+        self.assertEqual(
+            live_clock("America/Indiana/Indianapolis", NOW),
+            "1:04 PM EST on Tuesday, December 1, 2026",
+        )
+        self.assertEqual(
+            live_clock("Asia/Tokyo", NOW), "3:04 AM JST on Wednesday, December 2, 2026"
+        )
+        self.assertEqual(
+            live_clock("America/Phoenix", datetime(2026, 7, 4, 7, 0, tzinfo=UTC)),
+            "12:00 AM MST on Saturday, July 4, 2026",
+        )
+        self.assertEqual(
+            live_clock("America/Chicago", datetime(2026, 7, 4, 17, 30, tzinfo=UTC)),
+            "12:30 PM CDT on Saturday, July 4, 2026",
+        )
+        self.assertEqual(live_zone(LAFAYETTE), "America/Indiana/Indianapolis")
+        self.assertEqual(live_zone(None), default_zone())
 
     def test_a_blank_or_wrong_default_zone_still_gives_every_turn_a_clock(self):
         for configured in ("", "   ", "Nowhere/Zone", "../etc/passwd", "Mars"):
@@ -1092,9 +1118,11 @@ CHICAGO = Spot(
 class Resituated:
     def __init__(self) -> None:
         self.told: list[str] = []
+        self.zones: list[str | None] = []
 
-    def resituate(self, text: str) -> None:
+    def resituate(self, text: str, zone: str | None = None) -> None:
         self.told.append(text)
+        self.zones.append(zone)
 
 
 class SaveHomeTests(unittest.IsolatedAsyncioTestCase):
@@ -1165,6 +1193,7 @@ class SaveHomeTests(unittest.IsolatedAsyncioTestCase):
         (told,) = board.call.told
         self.assertIn("Phoenix, United States", told)
         self.assertIn("America/Phoenix", told)
+        self.assertEqual(board.call.zones, ["America/Phoenix"])
         self.assertNotIn("set_home_location", told)
 
     async def test_a_save_with_nobody_connected_or_a_closed_session_still_saves(self):

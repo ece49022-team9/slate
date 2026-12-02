@@ -27,9 +27,9 @@ from slate.device import (
     TextRequest,
     agent_context,
 )
-from slate.home import Homes, Place, situation
+from slate.home import Homes, Place, live_zone, situation
 from slate.plain_text import PlainStream, for_display, for_speech
-from slate.screen.cards import verdict
+from slate.screen.cards import frame_limit, verdict
 from slate.screen.compose import compose, schedule_card, task_card
 from slate.tasks import answers, speech
 from slate.tasks.judge import RunTrace, judge, shortfall
@@ -37,6 +37,7 @@ from slate.tasks.ledger import LedgerError, MootError
 from slate.tasks.records import REQUEST_LIMIT, Approval, Task, TurnRecord
 from slate.tasks.service import Delivery, Scope, Tasks, short_title
 from slate.time_zone import device_time_zone
+from slate.visuals.preview import PICTURES as PREVIEWS
 from slate.voice.addressed import elsewhere
 from slate.voice.audio import SAMPLE_BYTES, SAMPLE_RATE
 from slate.voice.client import (
@@ -50,9 +51,10 @@ from slate.voice.client import (
 )
 from slate.voice.controls import DEFAULT_VOLUME, Control, control
 from slate.voice.endpoint import Endpoint, Hint, only_filler
-from slate.voice.live import LiveCall, Progress
+from slate.voice.live import BACKEND_CONTEXT, LiveCall, Progress
 from slate.voice.reply import Sentences
 from slate.voice.turn import Turn
+from slate.weather import Forecast, Weather, WeatherError, glance, weather_card
 
 logger = logging.getLogger("slate.voice.session")
 SPOKEN_END = "\n---"
@@ -68,6 +70,7 @@ HANGUP_SECONDS = 5
 KEPT_REPORTS = 50
 DEVICE_FRAME_LIMIT = 8000
 KEEPALIVE_SECONDS = 30
+LINK_KEEPALIVE_SECONDS = 5
 TURN_ID = re.compile(r"[0-9A-Za-z-]{1,64}")
 ORIGINS = ("wake", "button", "follow_up", "approval")
 DELIVERY_ID = re.compile(r"[0-9A-Za-z-]{1,80}")
@@ -103,6 +106,8 @@ CARD_TOOLS = (
     "show_pixel_art",
     "show_picture",
 )
+GLANCE_SECONDS = 1800
+GLANCE_REFRESH_SECONDS = 900
 READ_TOOLS = (
     "web_search",
     "web_extract",
@@ -122,6 +127,10 @@ READ_TOOLS = (
     "skill_view",
     "todo_list",
     "memory",
+    "memory_search",
+    "memory_read",
+    "memory_save",
+    "memory_forget",
     "run_python",
     "execute_device_code",
     "device_set_orb",
@@ -129,10 +138,31 @@ READ_TOOLS = (
     "device_get_status",
     "device_reset_orb",
     "report_outcome",
+    "get_weather",
+    "show_stock",
+    "show_stocks",
+    "show_score",
+    "show_scores",
+    "show_standings",
+    "show_chart",
+    "show_pixel_art",
+    "show_picture",
     "delegate_task",
     "list_tasks",
 )
+VISUAL_CARDS = 2
+VISUAL_LABELS = {
+    "show_stocks": "Getting prices",
+    "show_stock": "Getting prices",
+    "show_scores": "Checking the scores",
+    "show_score": "Checking the score",
+    "show_standings": "Checking the table",
+    "show_chart": "Drawing a chart",
+    "show_pixel_art": "Drawing",
+    "show_picture": "Finding a picture",
+}
 TOOL_LABELS = (
+    *VISUAL_LABELS.items(),
     ("get_weather", "Checking the forecast"),
     ("web_search", "Searching the web"),
     ("web_extract", "Reading a webpage"),
@@ -187,7 +217,9 @@ class Hello(BaseModel):
     speaker_buffer_ms: int | None = Field(default=None, ge=40, le=60_000)
     codec: Literal["pcm", "opus"] = "pcm"
     profile: StrictBool = False
+    keepalive: StrictBool = False
     mcu: str | None = Field(default=None, max_length=32)
+    cards: int = Field(default=1, ge=1, le=99)
 
     @model_validator(mode="after")
     def opus_rate(self) -> "Hello":
@@ -249,13 +281,19 @@ class VoiceSession:
         tasks: Tasks | None = None,
         latest: dict[str | None, tuple[str, dict]] | None = None,
         homes: Homes | None = None,
+        weather: Weather | None = None,
     ) -> None:
         self.socket = socket
         self.homes = homes
+        self.weather = weather
+        self.glanced: tuple[Place, float] | None = None
         self.latest = latest if latest is not None else {}
         self.tasks = tasks or Tasks.in_memory(create_task_agent)
         self.playouts: dict[str, asyncio.Future] = {}
         self.board = hello.mcu is not None
+        self.visuals = hello.cards >= VISUAL_CARDS
+        self.pictures = 0
+        self.link_keepalive = hello.keepalive
         self.profile = hello.profile or PROFILE
         self.send_timing = hello.profile
         self.reports: dict[str, dict] = {}
@@ -337,7 +375,9 @@ class VoiceSession:
             self.spawn(keep_warm(name, backend, self.speech_wanted))
         self.tasks.connect(self)
         if self.board:
-            self.spawn(self.send_time_zone())
+            self.spawn(self.keep_glance())
+        if self.link_keepalive:
+            self.spawn(self.send_link_keepalives())
         try:
             while True:
                 message = await self.socket.receive()
@@ -549,6 +589,16 @@ class VoiceSession:
                 return
             await self.publish(turn, "keepalive")
 
+    async def send_link_keepalives(self) -> None:
+        try:
+            while not self.closed:
+                await self.send({"type": "keepalive"})
+                await asyncio.sleep(LINK_KEEPALIVE_SECONDS)
+        except (WebSocketDisconnect, RuntimeError, OSError) as error:
+            logger.info(
+                "slate.voice.keepalive: stopped for device %s: %r", self.id, error
+            )
+
     async def end_turn(self, turn_id: str | None = None) -> None:
         turn = self.turn
         if turn_id and (turn is None or turn.id != turn_id):
@@ -613,24 +663,68 @@ class VoiceSession:
                 }
             )
 
+    async def keep_glance(self) -> None:
+        await self.send_glance()
+        while not self.closed:
+            await asyncio.sleep(GLANCE_REFRESH_SECONDS)
+            await self.send_glance(refresh=True)
+
     async def home_changed(self) -> None:
         if self.board:
-            await self.send_time_zone()
+            await self.send_glance()
         if self.call is not None:
             place = await self.place()
-            self.call.resituate(situation(place, datetime.now(UTC), "live"))
+            self.call.resituate(
+                situation(place, datetime.now(UTC), "live"), live_zone(place)
+            )
 
-    async def send_time_zone(self) -> None:
+    async def send_glance(self, refresh: bool = False) -> None:
         place = await self.place()
-        zone = device_time_zone(place.time_zone if place else None)
-        if zone is None:
+        if refresh and place is None:
             return
-        frame = {"type": "glance", "tz": zone, "ttl_s": TIME_ZONE_GLANCE_SECONDS}
-        if verdict(frame) != "show":
-            logger.error("Time zone %r does not fit a glance frame; not sent", zone)
+        zone = device_time_zone(place.time_zone if place else None)
+        forecast = await self.home_weather(place)
+        if forecast is None and self.still_glanced(place):
+            return
+        if forecast is None and zone is None:
+            return
+        frame = glance(
+            forecast,
+            zone,
+            GLANCE_SECONDS if forecast is not None else TIME_ZONE_GLANCE_SECONDS,
+        )
+        if frame is None:
             return
         await self.send(frame)
-        logger.info("Sent device %s its time zone %s", self.id, zone)
+        if forecast is not None and place is not None:
+            self.glanced = (place, time.monotonic())
+            logger.info(
+                "Sent device %s its glance: %s, %s at home in %s",
+                self.id,
+                forecast.temp,
+                forecast.text,
+                place.city,
+            )
+        else:
+            self.glanced = None
+            logger.info("Sent device %s its time zone %s", self.id, zone)
+
+    async def home_weather(self, place: Place | None) -> Forecast | None:
+        if place is None or self.weather is None:
+            return None
+        try:
+            return await self.weather.at_home(place)
+        except WeatherError as error:
+            logger.warning(
+                "No glance weather for device %s at %s: %s", self.id, place.city, error
+            )
+            return None
+
+    def still_glanced(self, place: Place | None) -> bool:
+        if self.glanced is None or place is None:
+            return False
+        home, at = self.glanced
+        return home == place and time.monotonic() - at < GLANCE_SECONDS
 
     async def clear(self, request_id: str) -> bool:
         if self.closed:
@@ -670,6 +764,12 @@ class VoiceSession:
             if kind in ("accepted", "scheduled"):
                 await self.show_card(turn, self.planned_card(turn, kind, detail))
                 await say(detail["text"])
+            elif kind == "weather":
+                await self.show_card(
+                    turn, weather_card(turn.screen_id, detail["forecasts"])
+                )
+            elif kind == "card":
+                await self.show_visual(turn, turn.screen_id, detail)
             elif kind == "approval":
                 approval = detail["approval"]
                 self.journal(
@@ -961,6 +1061,40 @@ class VoiceSession:
         logger.info(
             "Sent device %s a %s card for %s", self.id, card["kind"], card["turn_id"]
         )
+
+    async def show_visual(self, turn: Turn, turn_id: str, detail: dict) -> None:
+        card = detail["card"]
+        message = {
+            "type": "card",
+            "turn_id": turn_id,
+            "kind": card["kind"],
+            "ttl_s": card.get("ttl_s", 120),
+            "data": dict(card["data"]),
+        }
+        chunks: list[dict] = []
+        bitmap = detail.get("bitmap")
+        if bitmap is not None:
+            self.pictures += 1
+            name = f"p{self.pictures}"
+            message["data"]["bitmap"] = bitmap.meta(name)
+            chunks = bitmap.chunks(name, turn_id)
+        refused = [
+            part
+            for part in [*chunks, message]
+            if verdict(part) != "show" or len(json.dumps(part)) > frame_limit(part)
+        ]
+        if refused:
+            logger.error(
+                "Turn %s built a %s card the board would refuse", turn.id, card["kind"]
+            )
+            return
+        for chunk in chunks:
+            if self.closed or self.turn is not turn:
+                return
+            await self.send(chunk)
+        if bitmap is not None:
+            PREVIEWS.keep(turn.id, bitmap.blob)
+        await self.show_card(turn, message)
 
     async def show_screen(self, turn: Turn, answer: str) -> str:
         _, marker, block = answer.partition(SPOKEN_END)
@@ -1428,6 +1562,7 @@ class VoiceSession:
                 turn_id=turn.id,
                 device_id=self.device_id,
                 place=place,
+                screen=self.visuals,
             ),
         )
         try:
@@ -1763,6 +1898,7 @@ class VoiceSession:
             place = await self.place()
             call = LiveCall(
                 situation=situation(place, datetime.now(UTC), "live"),
+                zone=live_zone(place),
                 delegate=self.handoff,
                 approve=self.live_approve,
                 speak=voice.put_nowait,
@@ -1951,6 +2087,7 @@ class VoiceSession:
                 turn_id=turn.id,
                 device_id=self.device_id,
                 place=place,
+                screen=self.visuals,
             ),
         )
         try:
@@ -1975,6 +2112,15 @@ class VoiceSession:
         said, _, _ = self.settle(trace, reply, told)
         if not said and told:
             said = "Done."
+        if turn.card is not None:
+            self.remember(
+                turn.id,
+                {
+                    "transcript": request.removeprefix(BACKEND_CONTEXT).strip(),
+                    "reply": for_display(said),
+                    "card": turn.card,
+                },
+            )
         return for_speech(said), details
 
     async def deliver(self, item: Delivery) -> str:
@@ -2197,12 +2343,14 @@ class VoiceSessions:
         tasks: Tasks | None = None,
         events: EventBus | None = None,
         homes: Homes | None = None,
+        weather: Weather | None = None,
     ) -> None:
         self.latest: dict[str | None, tuple[str, dict]] = ObservableLatest(events)
         self.current: VoiceSession | None = None
         self.lock = asyncio.Lock()
         self.tasks = tasks or Tasks.in_memory(create_task_agent)
         self.homes = homes
+        self.weather = weather
         self.unhook = stopping.on_stop(self.stopping)
 
     async def stopping(self) -> None:
@@ -2214,7 +2362,9 @@ class VoiceSessions:
         async with self.lock:
             previous, self.current = (
                 self.current,
-                VoiceSession(socket, hello, self.tasks, self.latest, self.homes),
+                VoiceSession(
+                    socket, hello, self.tasks, self.latest, self.homes, self.weather
+                ),
             )
             if previous is not None and not previous.closed:
                 logger.warning("Device %s replaced by a new connection", previous.id)

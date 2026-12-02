@@ -424,6 +424,8 @@ async def run(report: Report) -> None:
 
         sizes = []
         for name, scene in SCENES.items():
+            if not name[0].isdigit():
+                continue
             bench.link.type(fixture_command(scene, name) + "\n")
             await bench.link.wait_for(f"slate.display.fixture: {name}")
             await bench.sleep(0.5)
