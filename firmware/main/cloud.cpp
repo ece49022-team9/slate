@@ -916,8 +916,12 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     }
     revoked_heard = false;
     ready.store(false);
+    display_set_link(network_up.load() ? LinkStatus::NO_CLOUD : LinkStatus::NO_WIFI);
     bool interrupted = active_turn || live.load();
-    if (live.exchange(false)) console_line("slate.live: ended disconnected");
+    if (live.exchange(false)) {
+      console_line("slate.live: ended disconnected");
+      slate_event(TurnEvent::LIVE_ENDED);
+    }
     connected = false;
     close_approval("link lost; the server keeps it and asks again");
     interrupt_turn("cloud link lost");
