@@ -47,9 +47,16 @@ class WakeDetector:
         self.ignore = -self.settings.warmup
 
     def clear_window(self) -> None:
+        self.disarm(False)
+
+    def disarm(self, speaking: bool) -> None:
         self.recent = [0] * self.settings.window
         self.index = 0
-        if self.ignore < 0:
+        if speaking:
+            guard = -min(self.settings.warmup, 25)
+            if self.ignore > guard:
+                self.ignore = guard
+        elif self.ignore < 0:
             self.ignore += 1
 
     def step(self, inferred: bool, probability: int) -> bool:

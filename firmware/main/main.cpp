@@ -380,6 +380,8 @@ void loop() {
       wake_toggle();
     } else if (key == 'q') {
       wake_toggle_test();
+    } else if (key == 'f' || key == 'F') {
+      wake_toggle_trace(key == 'F');
 #endif
     } else if (key == 'z') {
       display_clear();

@@ -4,8 +4,12 @@
 #include <new>
 #include <string.h>
 #include "esp_heap_caps.h"
+#if __has_include("esp_memory_utils.h")
+#include "esp_memory_utils.h"
+#endif
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 #include "freertos/stream_buffer.h"
 #include "freertos/task.h"
 #include "frontend.h"
@@ -15,9 +19,11 @@
 #include "tensorflow/lite/micro/micro_mutable_op_resolver.h"
 #include "tensorflow/lite/micro/micro_resource_variable.h"
 #include "tensorflow/lite/schema/schema_generated.h"
+#include "ble_setup.h"
 #include "cloud.h"
 #include "console.h"
 #include "mic.h"
+#include "portal_setup.h"
 #include "slate_state.h"
 #include "speaker.h"
 #include "wake.h"
@@ -25,30 +31,32 @@
 #include "wake_model.h"
 
 static constexpr size_t BUFFER_SAMPLES = MIC_SAMPLE_HZ;
-static constexpr size_t ARENA_BYTES = 32 * 1024;
-static constexpr size_t INTERNAL_FLOOR = 120 * 1024;
+static constexpr size_t ARENA_BYTES = 40 * 1024;
 static constexpr size_t VARIABLE_ARENA_BYTES = 1024;
 static constexpr uint32_t REPORT_US = 10000000;
 static constexpr uint32_t SCORE_US = 500000;
-static constexpr int64_t TURN_SETTLE_US = 500000;
-static constexpr float PREEMPH_ALPHA = 0.70f;
-static constexpr float PREEMPH_GAIN = 1.0f / (1.0f - 0.5f * PREEMPH_ALPHA);
 
+enum class TraceMode : uint8_t { OFF = 0, FEATURES = 1, FEATURES_PCM = 2 };
+
+static SemaphoreHandle_t stream_lock;
 static StreamBufferHandle_t buffer;
-static int8_t* feature_ring;
 static std::atomic<bool> enabled{true};
 static std::atomic<bool> test_mode{false};
 static std::atomic<bool> feeding{false};
 static std::atomic<uint32_t> dropped{0};
 static std::atomic<float> noise_floor_db{-70.0f};
+static std::atomic<uint8_t> requested_trace{uint8_t(TraceMode::OFF)};
+static std::atomic<uint32_t> trace_generation{0};
 static float previous_input;
 static float previous_output;
 
 static FrontendState frontend;
+static bool internal_frontend;
 static tflite::MicroInterpreter* interpreter;
 static TfLiteTensor* input;
 static TfLiteTensor* output;
 static uint8_t stride;
+static uint32_t model_crc;
 
 struct Perf {
   uint32_t inferences = 0;
@@ -60,6 +68,16 @@ struct Perf {
   uint32_t skipped = 0;
   int64_t since = 0;
 };
+
+static void reset_stream(bool keep_feeding) {
+  xSemaphoreTake(stream_lock, portMAX_DELAY);
+  feeding.store(false);
+  previous_input = 0;
+  previous_output = 0;
+  xStreamBufferReset(buffer);
+  feeding.store(keep_feeding);
+  xSemaphoreGive(stream_lock);
+}
 
 static bool start_frontend() {
   FrontendConfig config = {};
@@ -78,7 +96,15 @@ static bool start_frontend() {
   config.pcan_gain_control.gain_bits = 21;
   config.log_scale.enable_log = 1;
   config.log_scale.scale_shift = 6;
-  return FrontendPopulateState(&config, &frontend, MIC_SAMPLE_HZ);
+  if (!FrontendPopulateState(&config, &frontend, MIC_SAMPLE_HZ)) return false;
+#if __has_include("esp_memory_utils.h")
+  internal_frontend = esp_ptr_internal(frontend.fft.scratch) &&
+                      esp_ptr_internal(frontend.window.input) &&
+                      esp_ptr_internal(frontend.pcan_gain_control.gain_lut);
+#else
+  internal_frontend = true;
+#endif
+  return true;
 }
 
 static bool start_model() {
@@ -98,75 +124,94 @@ static bool start_model() {
     console_line("slate.wake.error: could not register model operators");
     return false;
   }
+  model_crc = wake_crc32(wake_model_data, wake_model_size, 0);
   const uint8_t* model_bytes = wake_model_data;
-  bool internal_model = false;
-  bool room = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) >=
-                  wake_model_size + INTERNAL_FLOOR;
-  uint8_t* copy = room ? static_cast<uint8_t*>(heap_caps_aligned_alloc(
-                             16, wake_model_size, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT))
-                       : nullptr;
-  if (!room) {
-    console_printf("slate.wake: model stays in flash to keep %u bytes of internal RAM for "
-                   "Wi-Fi, Bluetooth and TLS\n",
-                   unsigned(INTERNAL_FLOOR));
-  }
+  const char* model_place = "flash";
+  uint8_t* copy = static_cast<uint8_t*>(
+      heap_caps_aligned_alloc(16, wake_model_size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
   if (copy) {
     memcpy(copy, wake_model_data, wake_model_size);
     model_bytes = copy;
-    internal_model = true;
+    model_place = "PSRAM";
   }
   const tflite::Model* model = tflite::GetModel(model_bytes);
   if (model->version() != TFLITE_SCHEMA_VERSION) {
+    if (copy) heap_caps_free(copy);
     console_printf("slate.wake.error: model schema %lu, firmware expects %d\n",
                    static_cast<unsigned long>(model->version()), TFLITE_SCHEMA_VERSION);
     return false;
   }
   uint8_t* variables = static_cast<uint8_t*>(
-      heap_caps_aligned_alloc(16, VARIABLE_ARENA_BYTES, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+      heap_caps_aligned_alloc(16, VARIABLE_ARENA_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+  bool psram_arena = true;
+  uint8_t* arena = static_cast<uint8_t*>(
+      heap_caps_aligned_alloc(16, ARENA_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+#ifndef BOARD_HAS_PSRAM
   if (!variables) {
     variables = static_cast<uint8_t*>(
-        heap_caps_aligned_alloc(16, VARIABLE_ARENA_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+        heap_caps_aligned_alloc(16, VARIABLE_ARENA_BYTES, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
   }
-  bool internal_arena = true;
-  uint8_t* arena = static_cast<uint8_t*>(
-      heap_caps_aligned_alloc(16, ARENA_BYTES, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
   if (!arena) {
-    internal_arena = false;
+    psram_arena = false;
     arena = static_cast<uint8_t*>(
-        heap_caps_aligned_alloc(16, ARENA_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+        heap_caps_aligned_alloc(16, ARENA_BYTES, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
   }
+#endif
   if (!variables || !arena) {
+    if (copy) heap_caps_free(copy);
+    if (variables) heap_caps_free(variables);
+    if (arena) heap_caps_free(arena);
     console_line("slate.wake.error: could not allocate the model arena");
     return false;
   }
   tflite::MicroAllocator* allocator = tflite::MicroAllocator::Create(variables, VARIABLE_ARENA_BYTES);
-  tflite::MicroResourceVariables* resources = tflite::MicroResourceVariables::Create(allocator, 20);
-  interpreter = new (std::nothrow)
-      tflite::MicroInterpreter(model, resolver, arena, ARENA_BYTES, resources);
-  if (!interpreter || interpreter->AllocateTensors() != kTfLiteOk) {
+  tflite::MicroResourceVariables* resources =
+      allocator ? tflite::MicroResourceVariables::Create(allocator, 20) : nullptr;
+  alignas(tflite::MicroInterpreter) static uint8_t interp_buf[sizeof(tflite::MicroInterpreter)];
+  tflite::MicroInterpreter* candidate =
+      (allocator && resources)
+          ? new (interp_buf)
+                tflite::MicroInterpreter(model, resolver, arena, ARENA_BYTES, resources)
+          : nullptr;
+  if (!candidate || candidate->AllocateTensors() != kTfLiteOk) {
+    if (candidate) candidate->~MicroInterpreter();
+    if (copy) heap_caps_free(copy);
+    heap_caps_free(variables);
+    heap_caps_free(arena);
     console_line("slate.wake.error: could not allocate model tensors");
     return false;
   }
-  input = interpreter->input(0);
-  output = interpreter->output(0);
-  bool shape = input->type == kTfLiteInt8 && input->dims->size == 3 && input->dims->data[0] == 1 &&
-               input->dims->data[2] == int(WAKE_FEATURES) && output->type == kTfLiteUInt8 &&
-               output->dims->size == 2 && output->dims->data[1] == 1;
-  float scale = input->params.scale;
-  bool quantized = fabsf(scale - 26.0f / 256.0f) < 0.002f && input->params.zero_point == -128;
+  input = candidate->input(0);
+  output = candidate->output(0);
+  bool shape = input && output && input->type == kTfLiteInt8 && input->dims->size == 3 &&
+               input->dims->data[0] == 1 && input->dims->data[1] >= 1 &&
+               input->dims->data[1] <= 32 && input->dims->data[2] == int(WAKE_FEATURES) &&
+               output->type == kTfLiteUInt8 && output->dims->size == 2 &&
+               output->dims->data[1] == 1;
+  float scale = input ? input->params.scale : 0.0f;
+  bool quantized = input && fabsf(scale - 26.0f / 256.0f) < 0.002f &&
+                   input->params.zero_point == -128;
   if (!shape || !quantized) {
     console_printf("slate.wake.error: model input type=%d dims=%d scale=%.5f zero=%ld does not "
                    "match the feature pipeline\n",
-                   int(input->type), input->dims->size, scale, long(input->params.zero_point));
+                   input ? int(input->type) : -1, input ? input->dims->size : -1, scale,
+                   input ? long(input->params.zero_point) : 0L);
+    candidate->~MicroInterpreter();
+    input = nullptr;
+    output = nullptr;
+    if (copy) heap_caps_free(copy);
+    heap_caps_free(variables);
+    heap_caps_free(arena);
     return false;
   }
+  interpreter = candidate;
   stride = uint8_t(input->dims->data[1]);
-  console_printf("slate.wake: model %s %u bytes in %s, arena %u of %u bytes in %s, stride %u, "
-                 "cutoff %u, window %u\n",
-                 wake_model_name, unsigned(wake_model_size),
-                 internal_model ? "internal RAM" : "flash",
+  console_printf("slate.wake: model %s %u bytes in %s, arena %u of %u bytes in %s, frontend in %s, "
+                 "stride %u, cutoff %u, window %u\n",
+                 wake_model_name, unsigned(wake_model_size), model_place,
                  unsigned(interpreter->arena_used_bytes()), unsigned(ARENA_BYTES),
-                 internal_arena ? "internal RAM" : "PSRAM", unsigned(stride),
+                 psram_arena ? "PSRAM" : "internal RAM",
+                 internal_frontend ? "internal RAM" : "PSRAM", unsigned(stride),
                  unsigned(wake_model_cutoff), unsigned(wake_model_window));
   return true;
 }
@@ -191,138 +236,216 @@ static void report(Perf& perf, float floor_db, int64_t now) {
   perf.since = now;
 }
 
-static void restart_model(WakeDetector& detector, uint8_t& step) {
+static void restart_model(WakeDetector& detector, uint8_t& step, bool& was_disarmed) {
   interpreter->Reset();
   FrontendReset(&frontend);
   detector.reset();
   step = 0;
+  was_disarmed = false;
 }
 
-static bool infer_feature(const int8_t* row, WakeDetector& detector, uint8_t& step, Perf& perf,
-                          uint8_t& score, bool armed) {
-  memcpy(input->data.int8 + WAKE_FEATURES * step, row, WAKE_FEATURES);
-  bool inferred = ++step >= stride;
-  uint8_t probability = 0;
-  if (inferred) {
-    step = 0;
-    int64_t started = esp_timer_get_time();
-    if (interpreter->Invoke() != kTfLiteOk) {
-      console_line("slate.wake.error: model invoke failed; wake word off");
-      enabled.store(false);
-      return false;
-    }
-    uint32_t infer_us = uint32_t(esp_timer_get_time() - started);
-    perf.infer_us += infer_us;
-    if (infer_us > perf.infer_max) perf.infer_max = infer_us;
-    ++perf.inferences;
-    probability = output->data.uint8[0];
-  }
-  if (!armed) {
-    detector.clear_window();
-    return false;
-  }
-  bool heard = detector.step(inferred, probability);
-  uint8_t average = heard ? 255 : detector.average();
-  if (average > score) score = average;
-  return heard;
+static void emit_trace_begin(uint32_t epoch, bool include_pcm) {
+  char line[192];
+  int n = snprintf(
+      line, sizeof(line),
+      "slate.wake.trace.begin: epoch=%lu model_crc=%08lx model_size=%u stride=%u cutoff=%u "
+      "window=%u warmup=%u pcm=%u\r\n",
+      static_cast<unsigned long>(epoch), static_cast<unsigned long>(model_crc),
+      unsigned(wake_model_size), unsigned(stride), unsigned(wake_model_cutoff),
+      unsigned(wake_model_window), unsigned(WAKE_DEFAULTS.warmup), include_pcm ? 1u : 0u);
+  if (n > 0 && size_t(n) < sizeof(line)) console_write_whole(line, size_t(n), 50);
+}
+
+static void emit_trace_end(uint32_t epoch, uint32_t hops, uint32_t dropped_traces) {
+  char line[128];
+  int n = snprintf(line, sizeof(line),
+                   "slate.wake.trace.end: epoch=%lu hops=%lu dropped=%lu\r\n",
+                   static_cast<unsigned long>(epoch), static_cast<unsigned long>(hops),
+                   static_cast<unsigned long>(dropped_traces));
+  if (n > 0 && size_t(n) < sizeof(line)) console_write_whole(line, size_t(n), 50);
 }
 
 static void run(void*) {
   WakeDetector detector({wake_model_cutoff, wake_model_window, WAKE_DEFAULTS.warmup});
-  EnergyGate energy_gate(ENERGY_GATE_DEFAULTS);
   NoiseFloor floor;
   Perf perf;
   perf.since = esp_timer_get_time();
   int16_t hop[WAKE_HOP_SAMPLES];
-  int16_t shaped[WAKE_HOP_SAMPLES];
   int8_t quantized[WAKE_FEATURES];
-  float preemph_prev = 0;
+  char trace_line[WAKE_TRACE_LINE_MAX];
   size_t filled = 0;
-  size_t ring_head = 0;
-  size_t ring_count = 0;
   uint8_t step = 0;
-  bool was_fed = false;
+  bool cold = true;
+  bool was_disarmed = false;
   uint8_t score = 0;
   int64_t score_at = 0;
+  TraceMode active_trace = TraceMode::OFF;
+  uint32_t seen_trace_gen = 0;
+  uint32_t trace_epoch = 0;
+  uint32_t trace_seq = 0;
+  uint32_t trace_hops = 0;
+  uint32_t trace_dropped = 0;
+
   for (;;) {
     SlateState state = slate_get_state();
-    bool playing = speaker_playing();
-    bool fed = enabled.load() && state != SLATE_MUTE;
-    bool armed = fed && wake_armed({slate_wake_armed(), playing, cloud_live()});
-    feeding.store(fed);
-    if (fed && !was_fed) {
-      xStreamBufferReset(buffer);
-      filled = 0;
-      ring_head = 0;
-      ring_count = 0;
-      preemph_prev = 0;
-      energy_gate.reset();
-      restart_model(detector, step);
-    }
-    was_fed = fed;
-    if (!fed) {
-      vTaskDelay(pdMS_TO_TICKS(50));
+    bool active = enabled.load() && state != SLATE_MUTE;
+    if (!active) {
+      if (feeding.load()) reset_stream(false);
+      if (active_trace != TraceMode::OFF) {
+        emit_trace_end(trace_epoch, trace_hops, trace_dropped);
+        active_trace = TraceMode::OFF;
+        if (TraceMode(requested_trace.load()) == TraceMode::OFF) {
+          seen_trace_gen = trace_generation.load();
+        }
+      }
+      cold = true;
+      vTaskDelay(pdMS_TO_TICKS(20));
       continue;
     }
-    size_t got = xStreamBufferReceive(buffer, hop + filled, (WAKE_HOP_SAMPLES - filled) * sizeof(int16_t),
+
+    TraceMode want_trace = TraceMode(requested_trace.load());
+    uint32_t gen = trace_generation.load();
+    bool trace_changed = want_trace != active_trace || gen != seen_trace_gen;
+    if ((cold || trace_changed) && active_trace != TraceMode::OFF) {
+      emit_trace_end(trace_epoch, trace_hops, trace_dropped);
+      active_trace = TraceMode::OFF;
+    }
+    if (cold || (trace_changed && want_trace != TraceMode::OFF)) {
+      cold = false;
+      reset_stream(true);
+      filled = 0;
+      restart_model(detector, step, was_disarmed);
+      score = 0;
+      int64_t now = esp_timer_get_time();
+      score_at = now;
+      perf = Perf();
+      perf.since = now;
+      seen_trace_gen = gen;
+      if (want_trace != TraceMode::OFF) {
+        active_trace = want_trace;
+        ++trace_epoch;
+        trace_seq = 0;
+        trace_hops = 0;
+        trace_dropped = 0;
+        emit_trace_begin(trace_epoch, active_trace == TraceMode::FEATURES_PCM);
+      }
+    } else {
+      if (!feeding.load()) feeding.store(true);
+      if (trace_changed) seen_trace_gen = gen;
+    }
+
+    size_t got = xStreamBufferReceive(buffer, hop + filled,
+                                      (WAKE_HOP_SAMPLES - filled) * sizeof(int16_t),
                                       pdMS_TO_TICKS(50));
     filled += got / sizeof(int16_t);
     if (filled < WAKE_HOP_SAMPLES) continue;
     filled = 0;
+
+    bool hop_enabled = enabled.load();
+    state = slate_get_state();
+    if (!hop_enabled || state == SLATE_MUTE) continue;
+
+    bool speaking = speaker_playing();
+    bool setup_open = !test_mode.load() && (ble_setup_active() || portal_setup_active());
+    bool armed = hop_enabled && !setup_open &&
+                 wake_armed({slate_wake_armed(), speaking, cloud_live()});
     float level = wake_level_db(hop, WAKE_HOP_SAMPLES);
     int64_t now = esp_timer_get_time();
-    if (!playing) {
+
+    bool has_features = false;
+    bool inferred = false;
+    uint8_t probability = 0;
+    bool heard = false;
+
+    if (speaking) {
+      was_disarmed = true;
+      detector.disarm(true);
+      ++perf.skipped;
+    } else {
       floor.update(level);
       noise_floor_db.store(floor.value());
-    }
-    for (size_t i = 0; i < WAKE_HOP_SAMPLES; ++i) {
-      float current = float(hop[i]);
-      float emphasized = (current - PREEMPH_ALPHA * preemph_prev) * PREEMPH_GAIN;
-      preemph_prev = current;
-      if (emphasized > 32767.0f) emphasized = 32767.0f;
-      if (emphasized < -32768.0f) emphasized = -32768.0f;
-      shaped[i] = int16_t(emphasized);
-    }
-    int64_t started = esp_timer_get_time();
-    size_t used = 0;
-    FrontendOutput features = FrontendProcessSamples(&frontend, shaped, WAKE_HOP_SAMPLES, &used);
-    uint32_t frontend_us = uint32_t(esp_timer_get_time() - started);
-    perf.frontend_us += frontend_us;
-    if (frontend_us > perf.frontend_max) perf.frontend_max = frontend_us;
-    ++perf.frames;
-    bool has_features = features.size == WAKE_FEATURES;
-    if (has_features) {
-      for (size_t i = 0; i < WAKE_FEATURES; ++i) quantized[i] = wake_quantize(features.values[i]);
-    }
-    EnergyState energy = energy_gate.step(level, floor.value());
-    if (energy == EnergyState::QUIET) {
+
+      int64_t started = esp_timer_get_time();
+      size_t used = 0;
+      FrontendOutput features = FrontendProcessSamples(&frontend, hop, WAKE_HOP_SAMPLES, &used);
+      uint32_t frontend_us = uint32_t(esp_timer_get_time() - started);
+      perf.frontend_us += frontend_us;
+      if (frontend_us > perf.frontend_max) perf.frontend_max = frontend_us;
+      ++perf.frames;
+      has_features = features.size == WAKE_FEATURES;
       if (has_features) {
-        memcpy(feature_ring + ring_head * WAKE_FEATURES, quantized, WAKE_FEATURES);
-        ring_head = (ring_head + 1) % WAKE_PREROLL_HOPS;
-        if (ring_count < WAKE_PREROLL_HOPS) ++ring_count;
+        for (size_t i = 0; i < WAKE_FEATURES; ++i) quantized[i] = wake_quantize(features.values[i]);
       }
-      ++perf.skipped;
-      if (now - perf.since >= REPORT_US) report(perf, floor.value(), now);
-      continue;
-    }
-    bool heard = false;
-    if (energy == EnergyState::WAKE && ring_count > 0) {
-      size_t start = (ring_head + WAKE_PREROLL_HOPS - ring_count) % WAKE_PREROLL_HOPS;
-      for (size_t i = 0; i < ring_count && !heard && enabled.load(); ++i) {
-        const int8_t* past = feature_ring + ((start + i) % WAKE_PREROLL_HOPS) * WAKE_FEATURES;
-        heard = infer_feature(past, detector, step, perf, score, armed);
+      if (!armed) {
+        was_disarmed = true;
+        detector.disarm(false);
+        ++perf.skipped;
+      } else {
+        if (was_disarmed) {
+          was_disarmed = false;
+          interpreter->Reset();
+          step = 0;
+        }
+        if (has_features) {
+          memcpy(input->data.int8 + WAKE_FEATURES * step, quantized, WAKE_FEATURES);
+          inferred = ++step >= stride;
+          if (inferred) {
+            step = 0;
+            int64_t invoke_started = esp_timer_get_time();
+            if (interpreter->Invoke() != kTfLiteOk) {
+              console_line("slate.wake.error: model invoke failed; wake word off");
+              enabled.store(false);
+              continue;
+            }
+            uint32_t infer_us = uint32_t(esp_timer_get_time() - invoke_started);
+            perf.infer_us += infer_us;
+            if (infer_us > perf.infer_max) perf.infer_max = infer_us;
+            ++perf.inferences;
+            probability = output->data.uint8[0];
+          }
+          heard = detector.step(inferred, probability);
+          uint8_t average = heard ? 255 : detector.average();
+          if (average > score) score = average;
+        }
       }
-      ring_count = 0;
-      ring_head = 0;
     }
-    if (!heard && has_features && enabled.load()) {
-      heard = infer_feature(quantized, detector, step, perf, score, armed);
+
+    if (active_trace != TraceMode::OFF) {
+      uint8_t flags = (has_features ? WAKE_TRACE_VALID : 0) |
+                      (inferred ? WAKE_TRACE_INFERRED : 0) |
+                      (heard ? WAKE_TRACE_HEARD : 0) |
+                      (armed ? WAKE_TRACE_ARMED : 0) |
+                      (active_trace == TraceMode::FEATURES_PCM ? WAKE_TRACE_PCM : 0) |
+                      (speaking ? WAKE_TRACE_SPEAKING : 0);
+      WakeTraceHop trace_hop = {
+          trace_epoch,
+          trace_seq++,
+          flags,
+          step,
+          probability,
+          detector.average(),
+          has_features ? quantized : nullptr,
+          active_trace == TraceMode::FEATURES_PCM ? hop : nullptr,
+      };
+      size_t len = wake_format_trace_hop(trace_hop, trace_line, sizeof(trace_line));
+      if (len > 0 && console_write_whole(trace_line, len, 12) == len) {
+        ++trace_hops;
+      } else {
+        ++trace_dropped;
+      }
     }
-    if (test_mode.load() && now - score_at >= SCORE_US) {
-      if (score >= 64) console_printf("slate.wake.score: %.2f\n", score / 255.0f);
+
+    if (test_mode.load()) {
+      if (heard || now - score_at >= SCORE_US) {
+        if (score >= 64) console_printf("slate.wake.score: %.2f\n", score / 255.0f);
+        score = 0;
+        score_at = now;
+      }
+    } else {
       score = 0;
       score_at = now;
     }
+
     if (heard) {
       bool testing = test_mode.load();
       console_printf("slate.wake: heard hey slate%s\n", testing ? " (test mode, no turn)" : "");
@@ -333,36 +456,48 @@ static void run(void*) {
 }
 
 void wake_start() {
-  configASSERT(!buffer);
+  if (buffer) return;
+  stream_lock = xSemaphoreCreateMutex();
   buffer = xStreamBufferCreateWithCaps(BUFFER_SAMPLES * sizeof(int16_t), sizeof(int16_t),
                                        MALLOC_CAP_SPIRAM);
-  feature_ring = static_cast<int8_t*>(
-      heap_caps_malloc(WAKE_PREROLL_HOPS * WAKE_FEATURES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
-  configASSERT(buffer && feature_ring);
+  if (!stream_lock || !buffer) {
+    console_line("slate.wake.error: could not allocate stream buffer in PSRAM; wake word off");
+    enabled.store(false);
+    return;
+  }
   if (!start_frontend()) {
     console_line("slate.wake.error: could not start the feature frontend; wake word off");
     enabled.store(false);
     return;
   }
   if (!start_model()) {
+    FrontendFreeStateContents(&frontend);
     console_line("slate.wake.error: wake word off");
     enabled.store(false);
     return;
   }
-  configASSERT(xTaskCreatePinnedToCoreWithCaps(run, "Wake", 12288, nullptr, 2, nullptr, 1,
-                                               MALLOC_CAP_SPIRAM) == pdPASS);
-  console_line("slate.wake: listening for hey slate on the device only; w toggles it, q toggles test mode");
+  if (xTaskCreatePinnedToCoreWithCaps(run, "Wake", 12288, nullptr, 2, nullptr, 1,
+                                      MALLOC_CAP_SPIRAM) != pdPASS) {
+    console_line("slate.wake.error: could not start wake task; wake word off");
+    interpreter = nullptr;
+    enabled.store(false);
+    return;
+  }
+  console_line("slate.wake: listening for hey slate on the device only; w toggles it, q toggles test mode, f/F streams features");
 }
 
 void wake_submit(const int16_t* stereo, size_t frames) {
-  if (!buffer || !feeding.load() || !stereo || !frames) {
-    previous_input = 0;
-    previous_output = 0;
+  if (!feeding.load(std::memory_order_acquire) || !stream_lock || !buffer || !stereo || !frames) {
     return;
   }
   MicChannel channel = mic_channel();
   int16_t mono[MIC_FRAME_SAMPLES];
   if (frames > MIC_FRAME_SAMPLES) frames = MIC_FRAME_SAMPLES;
+  xSemaphoreTake(stream_lock, portMAX_DELAY);
+  if (!feeding.load()) {
+    xSemaphoreGive(stream_lock);
+    return;
+  }
   for (size_t i = 0; i < frames; ++i) {
     float sample = channel == MicChannel::MIX
                        ? (int32_t(stereo[2 * i]) + int32_t(stereo[2 * i + 1])) / 2.0f
@@ -376,7 +511,9 @@ void wake_submit(const int16_t* stereo, size_t frames) {
     mono[i] = int16_t(filtered);
   }
   size_t bytes = frames * sizeof(int16_t);
-  if (xStreamBufferSend(buffer, mono, bytes, 0) != bytes) dropped.fetch_add(1);
+  bool full = xStreamBufferSend(buffer, mono, bytes, 0) != bytes;
+  xSemaphoreGive(stream_lock);
+  if (full) dropped.fetch_add(1);
 }
 
 float wake_noise_floor_db() { return noise_floor_db.load(); }
@@ -395,4 +532,22 @@ void wake_toggle_test() {
   bool now = !test_mode.load();
   test_mode.store(now);
   console_printf("slate.wake: test mode %s\n", now ? "on, detections start no turn" : "off");
+}
+
+void wake_toggle_trace(bool include_pcm) {
+  if (!interpreter) {
+    console_line("slate.wake: the model did not load, so trace stays off");
+    return;
+  }
+  TraceMode target = include_pcm ? TraceMode::FEATURES_PCM : TraceMode::FEATURES;
+  TraceMode current = TraceMode(requested_trace.load());
+  TraceMode next = (current == target) ? TraceMode::OFF : target;
+  requested_trace.store(uint8_t(next));
+  trace_generation.fetch_add(1);
+  if (next == TraceMode::OFF) {
+    console_line("slate.wake: trace off");
+  } else {
+    console_printf("slate.wake: trace %s\n",
+                   next == TraceMode::FEATURES_PCM ? "features+pcm" : "features");
+  }
 }
