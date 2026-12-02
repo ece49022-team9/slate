@@ -1270,7 +1270,7 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
             side_effect=lambda zone: zone,
         ):
             for device in (A, B):
-                await sessions.session(device).send_time_zone()
+                await sessions.session(device).send_glance()
         for device in (A, B):
             frames = [
                 json.loads(call.args[0])

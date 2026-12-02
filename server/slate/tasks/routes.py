@@ -13,7 +13,7 @@ from slate.agent.agent import agent_key
 from slate.home import QUERY_LIMIT, PlaceError
 from slate.tasks.ledger import Ledger, LedgerError, MootError
 from slate.tasks.records import REQUEST_LIMIT, SUMMARY_LIMIT, TITLE_LIMIT, Approval
-from slate.tasks.service import Tasks
+from slate.tasks.service import Tasks, slot_owner
 from slate.voice.routes import require_current
 from slate.voice.session import tool_fields
 from slate.weather import Weather, WeatherError, for_agent
@@ -195,7 +195,12 @@ async def look_up_weather(
         if body.place.strip():
             forecast = await forecasts.lookup(body.place, body.unit or "fahrenheit")
         else:
-            home = entry.place or await service.home()
+            owner = (
+                service.running_owners.get(entry.task_id)
+                if entry.kind == "task"
+                else slot_owner(entry.device_id)
+            )
+            home = entry.place or await service.home(owner)
             if home is None:
                 raise HTTPException(422, NO_HOME)
             forecast = await forecasts.at_home(home, body.unit)
