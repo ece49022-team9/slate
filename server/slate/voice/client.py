@@ -80,6 +80,10 @@ async def keep_warm(name: str, backend: modal.Cls, wanted: Callable[[], bool]) -
                         time.monotonic() - started,
                     )
             except Exception:
+                current = asyncio.current_task()
+                if current is not None and current.cancelling():
+                    logger.info("slate.voice.warm: stopped pinging %s", name)
+                    raise asyncio.CancelledError from None
                 logger.warning(
                     "slate.voice.warm: ping to %s failed", name, exc_info=True
                 )
