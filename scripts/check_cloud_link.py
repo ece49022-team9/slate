@@ -197,6 +197,7 @@ async def silent_turn(bench, socket, sockets: asyncio.Queue, reading: bool):
     await socket.send(json.dumps({"type": "turn", "turn_id": cut}))
     await socket.send(json.dumps({"type": "keepalive", "turn_id": cut}))
     silent_at = bench.now
+    bench.feed(mic_slot_pcm(tone(440, 12000, 1.0, 16000), bench.slot))
     before = sum(SILENT_LINE in entry for entry in bench.link.lines)
     reader = asyncio.create_task(drain(socket)) if reading else None
     print(

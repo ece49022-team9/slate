@@ -179,7 +179,9 @@ class SpokenWeatherTurnTests(unittest.TestCase):
             [event["type"] for event in events],
             ["transcript", "transcript", "reply", "outcome", "reply"],
         )
-        self.assertEqual(sorted(latest), ["reply", "timing", "transcript"])
+        self.assertEqual(
+            sorted(latest), ["endpoint", "origin", "reply", "timing", "transcript"]
+        )
 
 
 class HomeWeatherTests(unittest.TestCase):
