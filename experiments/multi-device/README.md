@@ -32,3 +32,10 @@ Merged head f2373ef on fix/multi-device-sessions.
 - differential-v35.json versus differential-merged35.json: identical frames on two runs, legacy token 15 steps and one linked board 20 steps, now including a background result announced and then talked over by a new turn (the announcement's first reply frame, then cancelled, then the new turn).
 - v35-merge/: live probe from a scratch tree (f2373ef plus 4bbab9f; X's five sim fixes were already in the base): zero evictions; A held one session 17:01:53 to the end; B's background result was talked over at 17:07:20 ("talked over 1 times on device 72c91d6ed5365d02; it waits for 10 s of quiet"), redelivered as -2 at 17:07:42 and played on B only; B power-cycled without touching A; both online together in 79 of 92 owner samples.
 - Cleanup: experiment apps stopped, Hermes login copy deleted.
+
+## Merge onto e181d65 (v42), Dec 1 2026 7:40 PM ET
+Head dd1ae48 on fix/multi-device-sessions, on top of the merge owner's b3ddec6.
+- Fix: a turn approval opened without a known device was treated as the legacy slot, so a web answer's clear only targeted a disconnected legacy board (tests/test_access.py hung). An unknown owner now means every open Slate; sessions always pass their own slot.
+- make check: 723 tests pass (1 skipped), no hang. The multi-device simulation failed once at seed 20 in 12 runs and passed the other 11; the message was not captured.
+- Live probes on slate-mdev-exp (v42-merge-no-approval, -2, -3, v42-merge): four tries never got the agent to ask for an approval (it ran read-only, the guard passed the terminal and the browser click, and the last time it asked which folder). Every run: zero evictions, results only on their own Slate, A's disconnects only at boot.
+- Web-answer clears are covered in process instead: test_access (real app, linked token, real device socket) and test_multi_device (owner known clears only its Slate, unknown clears every open Slate; fails on b3ddec6).

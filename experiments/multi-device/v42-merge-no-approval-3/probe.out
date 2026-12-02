@@ -1,0 +1,8 @@
+{"at": "19:22:40", "t": 19.1, "what": "connected", "device": "a", "boot": 1}
+{"at": "19:22:59", "t": 37.9, "what": "connected", "device": "b", "boot": 1}
+{"at": "19:23:25", "t": 63.5, "what": "turn", "device": "b", "clip": "terminal", "transcript": "In the background, Open Example.com, in the browser, and click the More Information link.", "reply": "Started in the background: Open Example.com link. I'll tell you when it's done.", "reply_audio_bytes": 166720, "seconds": 25.6, "commands": [], "outcomes": ["slate.outcome: completed cd9df70fdbfcf779"]}
+{"at": "19:28:25", "t": 364.2, "what": "approval listed on the web", "approval": null}
+{"at": "19:28:43", "t": 382.1, "what": "turn", "device": "a", "clip": "seven-plus-five", "transcript": "What is seven plus five?", "reply": "Seven plus five is twelve.", "reply_audio_bytes": 65280, "seconds": 17.9, "commands": [], "outcomes": ["slate.outcome: completed cd9df70fdbfcf779"]}
+{"at": "19:30:13", "t": 472.1, "what": "powered off", "device": "a"}
+{"at": "19:30:13", "t": 472.1, "what": "powered off", "device": "b"}
+wrote /Users/sudarshan/Code/slate/.local/sprint3/multi-device/v42-merge/report.json

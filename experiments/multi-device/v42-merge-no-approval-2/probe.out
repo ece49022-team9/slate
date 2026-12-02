@@ -1,0 +1,8 @@
+{"at": "19:14:17", "t": 11.6, "what": "connected", "device": "a", "boot": 1}
+{"at": "19:14:29", "t": 23.0, "what": "connected", "device": "b", "boot": 1}
+{"at": "19:14:52", "t": 46.7, "what": "turn", "device": "b", "clip": "terminal", "transcript": "in the background, use the terminal to create a file called SlateProbe.txt in the temp folder.", "reply": "Started in the background: Create SlateProbe.txt. I'll tell you when it's done.", "reply_audio_bytes": 179520, "seconds": 23.7, "commands": [], "outcomes": ["slate.outcome: completed cd9df70fdbfcf779"]}
+{"at": "19:19:56", "t": 349.9, "what": "approval listed on the web", "approval": null}
+{"at": "19:20:22", "t": 376.6, "what": "turn", "device": "a", "clip": "seven-plus-five", "transcript": "What is seven plus five?", "reply": "Seven plus five is twelve.", "reply_audio_bytes": 71680, "seconds": 26.7, "commands": [], "outcomes": ["slate.outcome: completed cd9df70fdbfcf779"]}
+{"at": "19:21:52", "t": 466.6, "what": "powered off", "device": "a"}
+{"at": "19:21:52", "t": 466.6, "what": "powered off", "device": "b"}
+wrote /Users/sudarshan/Code/slate/.local/sprint3/multi-device/v42-merge/report.json

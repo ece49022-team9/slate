@@ -1,0 +1,8 @@
+{"at": "19:31:30", "t": 20.7, "what": "connected", "device": "a", "boot": 1}
+{"at": "19:32:27", "t": 77.2, "what": "connected", "device": "b", "boot": 1}
+{"at": "19:33:19", "t": 129.0, "what": "turn", "device": "b", "clip": "terminal", "transcript": "in the background, use the terminal to run RM-RF on the folder slash TMP slash slate probe. This needs my approval.", "reply": "What\u2019s the exact folder path: /tmp/slate-probe, /tmp/slate_probe, or /tmp/slate probe?", "reply_audio_bytes": 357120, "seconds": 51.8, "commands": [], "outcomes": ["slate.outcome: completed cd9df70fdbfcf779"]}
+{"at": "19:38:20", "t": 430.6, "what": "approval listed on the web", "approval": null}
+{"at": "19:38:35", "t": 445.6, "what": "turn", "device": "a", "clip": "seven-plus-five", "transcript": "What is seven plus five?", "reply": "Seven plus five is twelve.", "reply_audio_bytes": 105600, "seconds": 15.0, "commands": [], "outcomes": ["slate.outcome: completed cd9df70fdbfcf779"]}
+{"at": "19:40:05", "t": 535.6, "what": "powered off", "device": "a"}
+{"at": "19:40:05", "t": 535.6, "what": "powered off", "device": "b"}
+wrote /Users/sudarshan/Code/slate/.local/sprint3/multi-device/v42-merge/report.json

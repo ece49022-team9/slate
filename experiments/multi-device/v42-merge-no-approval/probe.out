@@ -1,0 +1,8 @@
+{"at": "19:06:25", "t": 70.7, "what": "connected", "device": "a", "boot": 1}
+{"at": "19:06:37", "t": 82.1, "what": "connected", "device": "b", "boot": 1}
+{"at": "19:07:01", "t": 106.5, "what": "turn", "device": "b", "clip": "terminal", "transcript": "in the background, use the terminal to print today's date.", "reply": "Started in the background: Print today's date. I'll tell you when it's done.", "reply_audio_bytes": 146240, "seconds": 24.4, "commands": [], "outcomes": ["slate.outcome: completed cd9df70fdbfcf779"]}
+{"at": "19:12:01", "t": 406.5, "what": "approval listed on the web", "approval": null}
+{"at": "19:12:14", "t": 419.9, "what": "turn", "device": "a", "clip": "seven-plus-five", "transcript": "What is seven plus five?", "reply": "Seven plus five is twelve.", "reply_audio_bytes": 99840, "seconds": 13.4, "commands": [], "outcomes": ["slate.outcome: completed d7e92ee885fa81b8"]}
+{"at": "19:13:45", "t": 509.9, "what": "powered off", "device": "a"}
+{"at": "19:13:45", "t": 510.0, "what": "powered off", "device": "b"}
+wrote /Users/sudarshan/Code/slate/.local/sprint3/multi-device/v42-merge/report.json

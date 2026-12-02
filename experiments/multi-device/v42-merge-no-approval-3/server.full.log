@@ -1,0 +1,640 @@
+2026-12-01 19:10:15-05:00     GET /api/owner/approvals -> 200 OK  (duration: 576.8 ms, execution: 379.6 ms)
+2026-12-01 19:10:17-05:00 INFO:     172.20.102.44:21109 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:10:18-05:00     GET /api/owner/approvals -> 200 OK  (duration: 582.1 ms, execution: 383.8 ms)
+2026-12-01 19:10:21-05:00 INFO:     172.20.102.44:41543 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:10:21-05:00     GET /api/owner/approvals -> 200 OK  (duration: 576.4 ms, execution: 379.4 ms)
+2026-12-01 19:10:24-05:00 INFO:     172.20.102.44:59381 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:10:24-05:00     GET /api/owner/approvals -> 200 OK  (duration: 584.6 ms, execution: 379.7 ms)
+2026-12-01 19:10:27-05:00 INFO:     172.20.102.44:53540 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:10:28-05:00     GET /api/owner/approvals -> 200 OK  (duration: 584.9 ms, execution: 381.9 ms)
+2026-12-01 19:10:30-05:00 INFO:     172.20.102.44:61261 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:10:31-05:00     GET /api/owner/approvals -> 200 OK  (duration: 579.3 ms, execution: 377.4 ms)
+2026-12-01 19:10:34-05:00 INFO:     172.20.102.44:37604 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:10:34-05:00     GET /api/owner/approvals -> 200 OK  (duration: 595.2 ms, execution: 381.3 ms)
+2026-12-01 19:10:37-05:00 INFO:     172.20.102.44:23353 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:10:37-05:00     GET /api/owner/approvals -> 200 OK  (duration: 394.6 ms, execution: 193.1 ms)
+2026-12-01 19:10:40-05:00 INFO:     172.20.102.44:62910 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:10:40-05:00     GET /api/owner/approvals -> 200 OK  (duration: 397.3 ms, execution: 192.8 ms)
+2026-12-01 19:10:43-05:00 INFO:     172.20.102.44:36237 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:10:44-05:00     GET /api/owner/approvals -> 200 OK  (duration: 587.6 ms, execution: 381.1 ms)
+2026-12-01 19:10:46-05:00 INFO:     172.20.102.44:16099 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:10:47-05:00     GET /api/owner/approvals -> 200 OK  (duration: 587.9 ms, execution: 380.7 ms)
+2026-12-01 19:10:50-05:00 INFO:     172.20.102.44:61072 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:10:50-05:00     GET /api/owner/approvals -> 200 OK  (duration: 588.2 ms, execution: 384.2 ms)
+2026-12-01 19:10:53-05:00 INFO:     172.20.102.44:21811 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:10:53-05:00     GET /api/owner/approvals -> 200 OK  (duration: 593.0 ms, execution: 384.7 ms)
+2026-12-01 19:10:56-05:00 INFO:     172.20.102.44:26921 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:10:57-05:00     GET /api/owner/approvals -> 200 OK  (duration: 584.4 ms, execution: 380.0 ms)
+2026-12-01 19:10:59-05:00 INFO:     172.20.102.44:51496 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:11:00-05:00     GET /api/owner/approvals -> 200 OK  (duration: 401.9 ms, execution: 192.6 ms)
+2026-12-01 19:11:03-05:00 INFO:     172.20.102.44:36746 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:11:03-05:00     GET /api/owner/approvals -> 200 OK  (duration: 587.4 ms, execution: 381.4 ms)
+2026-12-01 19:11:06-05:00 INFO:     172.20.102.44:65168 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:11:06-05:00     GET /api/owner/approvals -> 200 OK  (duration: 400.6 ms, execution: 192.1 ms)
+2026-12-01 19:11:09-05:00 INFO:     172.20.102.44:19092 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:11:10-05:00     GET /api/owner/approvals -> 200 OK  (duration: 890.9 ms, execution: 683.3 ms)
+2026-12-01 19:11:12-05:00 INFO:slate.cloud:slate.cloud: saved Hermes state to the volume
+2026-12-01 19:11:13-05:00 INFO:     172.20.102.44:60052 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:11:13-05:00     GET /api/owner/approvals -> 200 OK  (duration: 588.0 ms, execution: 382.1 ms)
+2026-12-01 19:11:16-05:00 INFO:     172.20.102.44:29865 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:11:16-05:00     GET /api/owner/approvals -> 200 OK  (duration: 399.1 ms, execution: 193.5 ms)
+2026-12-01 19:11:19-05:00 INFO:     172.20.102.44:22568 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:11:19-05:00     GET /api/owner/approvals -> 200 OK  (duration: 402.6 ms, execution: 194.3 ms)
+2026-12-01 19:11:22-05:00 INFO:     172.20.102.44:31142 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:11:23-05:00     GET /api/owner/approvals -> 200 OK  (duration: 403.9 ms, execution: 195.3 ms)
+2026-12-01 19:11:26-05:00 INFO:     172.20.102.44:48096 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:11:26-05:00     GET /api/owner/approvals -> 200 OK  (duration: 585.1 ms, execution: 378.7 ms)
+2026-12-01 19:11:29-05:00 INFO:     172.20.102.44:50176 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:11:29-05:00     GET /api/owner/approvals -> 200 OK  (duration: 587.9 ms, execution: 381.2 ms)
+2026-12-01 19:11:32-05:00 INFO:     172.20.102.44:18951 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:11:32-05:00     GET /api/owner/approvals -> 200 OK  (duration: 400.8 ms, execution: 192.5 ms)
+2026-12-01 19:11:35-05:00 INFO:     172.20.102.44:23987 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:11:36-05:00     GET /api/owner/approvals -> 200 OK  (duration: 582.8 ms, execution: 382.0 ms)
+2026-12-01 19:11:39-05:00 INFO:     172.20.102.44:18609 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:11:39-05:00     GET /api/owner/approvals -> 200 OK  (duration: 583.0 ms, execution: 383.0 ms)
+2026-12-01 19:11:42-05:00 INFO:     172.20.102.44:52004 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:11:42-05:00     GET /api/owner/approvals -> 200 OK  (duration: 585.5 ms, execution: 382.2 ms)
+2026-12-01 19:11:45-05:00 INFO:     172.20.102.44:42371 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:11:46-05:00     GET /api/owner/approvals -> 200 OK  (duration: 580.0 ms, execution: 375.9 ms)
+2026-12-01 19:11:48-05:00 INFO:     172.20.102.44:60846 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:11:49-05:00     GET /api/owner/approvals -> 200 OK  (duration: 578.5 ms, execution: 379.1 ms)
+2026-12-01 19:11:52-05:00 INFO:     172.20.102.44:59947 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:11:52-05:00     GET /api/owner/approvals -> 200 OK  (duration: 587.8 ms, execution: 383.9 ms)
+2026-12-01 19:11:55-05:00 INFO:     172.20.102.44:42413 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:11:55-05:00     GET /api/owner/approvals -> 200 OK  (duration: 581.7 ms, execution: 379.9 ms)
+2026-12-01 19:11:58-05:00 INFO:     172.20.102.44:21939 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:11:59-05:00     GET /api/owner/approvals -> 200 OK  (duration: 580.7 ms, execution: 381.0 ms)
+2026-12-01 19:12:01-05:00 INFO slate.voice.session: Transcription started for turn d7e92ee885fa81b8
+2026-12-01 19:12:05-05:00 INFO slate.voice.session: Transcription finished for turn d7e92ee885fa81b8
+2026-12-01 19:12:05-05:00 INFO httpx: HTTP Request: POST http://127.0.0.1:8642/api/sessions "HTTP/1.1 201 Created"
+2026-12-01 19:12:05-05:00 INFO httpx: HTTP Request: POST http://127.0.0.1:8642/v1/runs "HTTP/1.1 202 Accepted"
+2026-12-01 19:12:05-05:00 INFO slate.agent: Run run_9dd18e4c386d4ca3adeba308af8a8ffa started: session=api_1796170325_0b70ad5c provider=openai-codex model=gpt-6.1-sol
+2026-12-01 19:12:05-05:00 INFO httpx: HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_9dd18e4c386d4ca3adeba308af8a8ffa/events "HTTP/1.1 200 OK"
+2026-12-01 19:12:08-05:00 INFO slate.agent: Run run_9dd18e4c386d4ca3adeba308af8a8ffa: message.delta
+2026-12-01 19:12:08-05:00 INFO slate.agent: Run run_9dd18e4c386d4ca3adeba308af8a8ffa: reasoning.available
+2026-12-01 19:12:08-05:00 INFO slate.agent: Run run_9dd18e4c386d4ca3adeba308af8a8ffa: run.completed
+2026-12-01 19:12:08-05:00 INFO httpx: HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_9dd18e4c386d4ca3adeba308af8a8ffa "HTTP/1.1 200 OK"
+2026-12-01 19:12:08-05:00 INFO slate.voice.session: Sent device ee76e1624b8f4ba3a2ce789f6eb85171 a answer card for d7e92ee885fa81b8
+2026-12-01 19:12:08-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 19:12:11-05:00 INFO slate.voice.session: Speech played for turn d7e92ee885fa81b8
+2026-12-01 19:13:45-05:00 INFO slate.voice.session: Device ee76e1624b8f4ba3a2ce789f6eb85171 disconnected
+2026-12-01 19:13:45-05:00 INFO slate.voice.api: Device ed8ca800c0f8d85e went offline; last seen now
+2026-12-01 19:13:45-05:00 INFO slate.voice.session: Device f260df6828634404bf8e6b1b1493702b disconnected
+2026-12-01 19:13:45-05:00 INFO slate.voice.api: Device 72c91d6ed5365d02 went offline; last seen now
+2026-12-01 19:13:45-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 439.9 s, execution: 439.7 s)
+2026-12-01 19:13:45-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 428.6 s, execution: 428.4 s)
+2026-12-01 19:13:54-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 19:14:14-05:00 INFO:     172.20.102.44:53742 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 19:14:14-05:00 INFO:     connection open
+2026-12-01 19:14:14-05:00 INFO slate.voice.api: Device socket closed before hello
+2026-12-01 19:14:17-05:00 INFO:     172.20.102.44:24808 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 19:14:17-05:00 INFO:     connection open
+2026-12-01 19:14:17-05:00 INFO slate.voice.api: Device 3930b30831df4bb69c53a2ed69a07485 connected at 16000 Hz with pcm audio
+2026-12-01 19:14:17-05:00 INFO slate.tasks: slate.tasks: device ed8ca800c0f8d85e connected; replaying its unspoken results
+2026-12-01 19:14:17-05:00 INFO slate.voice.session: Sent device 3930b30831df4bb69c53a2ed69a07485 its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 19:14:18-05:00 INFO slate.voice.client: slate.voice.warm: slate-mdev-exp-stt ready after 0.8 s
+2026-12-01 19:14:22-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 19:14:26-05:00 INFO:     172.20.102.44:47835 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 19:14:26-05:00 INFO:     connection open
+2026-12-01 19:14:26-05:00 INFO slate.voice.api: Device socket closed before hello
+2026-12-01 19:14:29-05:00 INFO:     172.20.102.44:35465 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 19:14:29-05:00 INFO:     connection open
+2026-12-01 19:14:29-05:00 INFO slate.voice.api: Device 22ccaf2dc4e7469d915ad2141aafc73b connected at 16000 Hz with pcm audio
+2026-12-01 19:14:29-05:00 INFO slate.tasks: slate.tasks: device 72c91d6ed5365d02 connected; replaying its unspoken results
+2026-12-01 19:14:29-05:00 INFO slate.voice.session: Sent device 22ccaf2dc4e7469d915ad2141aafc73b its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 19:14:29-05:00 INFO slate.voice.session: Transcription started for turn cd9df70fdbfcf779
+2026-12-01 19:14:30-05:00 INFO slate.voice.client: slate.voice.warm: slate-mdev-exp-stt ready after 0.8 s
+2026-12-01 19:14:32-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 19:14:37-05:00 INFO slate.voice.session: Transcription finished for turn cd9df70fdbfcf779
+2026-12-01 19:14:37-05:00 INFO httpx: HTTP Request: POST http://127.0.0.1:8642/api/sessions "HTTP/1.1 201 Created"
+2026-12-01 19:14:37-05:00 INFO httpx: HTTP Request: POST http://127.0.0.1:8642/v1/runs "HTTP/1.1 202 Accepted"
+2026-12-01 19:14:37-05:00 INFO slate.agent: Run run_9dc159e77061466fb90b3815405e9e2d started: session=api_1796170477_98040394 provider=openai-codex model=gpt-6.1-sol
+2026-12-01 19:14:37-05:00 INFO httpx: HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_9dc159e77061466fb90b3815405e9e2d/events "HTTP/1.1 200 OK"
+2026-12-01 19:14:42-05:00 INFO slate.agent: Run run_9dc159e77061466fb90b3815405e9e2d: message.interim
+2026-12-01 19:14:42-05:00 INFO slate.agent: Run run_9dc159e77061466fb90b3815405e9e2d: tool.started
+2026-12-01 19:14:42-05:00 INFO slate.voice.session: Turn cd9df70fdbfcf779 holds its speech: mcp__slate_device__start_background_task may act
+2026-12-01 19:14:42-05:00 INFO slate.voice.session: Turn cd9df70fdbfcf779 held its preamble before mcp__slate_device__start_background_task
+2026-12-01 19:14:43-05:00 INFO slate.tasks.ledger: slate.tasks.ledger: accepted tae383a2af0b167abe85cea45eff9fc51 'Create SlateProbe.txt'
+2026-12-01 19:14:43-05:00 INFO slate.voice.session: Sent device 22ccaf2dc4e7469d915ad2141aafc73b a task card for cd9df70fdbfcf779
+2026-12-01 19:14:43-05:00 INFO:     127.0.0.1:63127 - "POST /api/tasks HTTP/1.1" 200 OK
+2026-12-01 19:14:43-05:00 INFO slate.agent: Run run_9dc159e77061466fb90b3815405e9e2d: tool.completed
+2026-12-01 19:14:43-05:00 INFO slate.tasks: slate.tasks: guard passed mcp__slate_device__start_background_task on - for task None turn cd9df70fdbfcf779
+2026-12-01 19:14:43-05:00 INFO:     127.0.0.1:36455 - "POST /api/guard/decisions HTTP/1.1" 200 OK
+2026-12-01 19:14:43-05:00 INFO slate.tasks.ledger: slate.tasks.ledger: task/tae383a2af0b167abe85cea45eff9fc51 belongs to device 72c91d6ed5365d02
+2026-12-01 19:14:43-05:00 INFO slate.tasks.ledger: slate.tasks.ledger: task tae383a2af0b167abe85cea45eff9fc51 running attempt 1
+2026-12-01 19:14:43-05:00 INFO slate.tasks: slate.tasks: running tae383a2af0b167abe85cea45eff9fc51 attempt 1 read_only=False
+2026-12-01 19:14:43-05:00 INFO httpx: HTTP Request: POST http://127.0.0.1:8642/api/sessions "HTTP/1.1 201 Created"
+2026-12-01 19:14:43-05:00 INFO httpx: HTTP Request: POST http://127.0.0.1:8642/v1/runs "HTTP/1.1 202 Accepted"
+2026-12-01 19:14:43-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 19:14:43-05:00 INFO slate.agent: Run run_d636765814224bf382a87d3e64d12a24 started: session=api_1796170483_6ec6aabc provider=openai-codex model=gpt-6.1-sol
+2026-12-01 19:14:43-05:00 INFO httpx: HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_d636765814224bf382a87d3e64d12a24/events "HTTP/1.1 200 OK"
+2026-12-01 19:14:44-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 19:14:45-05:00 INFO slate.agent: Run run_9dc159e77061466fb90b3815405e9e2d: message.delta
+2026-12-01 19:14:45-05:00 INFO slate.agent: Run run_9dc159e77061466fb90b3815405e9e2d: reasoning.available
+2026-12-01 19:14:45-05:00 INFO slate.agent: Run run_9dc159e77061466fb90b3815405e9e2d: run.completed
+2026-12-01 19:14:45-05:00 INFO httpx: HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_9dc159e77061466fb90b3815405e9e2d "HTTP/1.1 200 OK"
+2026-12-01 19:14:47-05:00 INFO slate.agent: Run run_d636765814224bf382a87d3e64d12a24: tool.started
+2026-12-01 19:14:48-05:00 INFO slate.tasks.ledger: slate.tasks.ledger: task tae383a2af0b167abe85cea45eff9fc51 run run_d636765814224bf382a87d3e64d12a24
+2026-12-01 19:14:48-05:00 INFO slate.tasks: slate.tasks: guard passed terminal on - for task None turn None
+2026-12-01 19:14:48-05:00 INFO:     127.0.0.1:21113 - "POST /api/guard/decisions HTTP/1.1" 200 OK
+2026-12-01 19:14:49-05:00 INFO slate.voice.session: Speech played for turn cd9df70fdbfcf779
+2026-12-01 19:14:53-05:00 INFO:     172.20.102.44:50904 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:14:53-05:00     GET /api/owner/approvals -> 200 OK  (duration: 582.5 ms, execution: 381.1 ms)
+2026-12-01 19:14:54-05:00 INFO slate.agent: Run run_d636765814224bf382a87d3e64d12a24: tool.completed
+2026-12-01 19:14:56-05:00 INFO:     172.20.102.44:47060 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:14:56-05:00     GET /api/owner/approvals -> 200 OK  (duration: 583.0 ms, execution: 382.7 ms)
+2026-12-01 19:14:59-05:00 INFO:     172.20.102.44:48453 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:15:00-05:00     GET /api/owner/approvals -> 200 OK  (duration: 484.0 ms, execution: 198.7 ms)
+2026-12-01 19:15:00-05:00 INFO slate.agent: Run run_d636765814224bf382a87d3e64d12a24: tool.started
+2026-12-01 19:15:00-05:00 INFO:     127.0.0.1:38434 - "POST /api/outcome HTTP/1.1" 200 OK
+2026-12-01 19:15:00-05:00 INFO slate.agent: Run run_d636765814224bf382a87d3e64d12a24: tool.completed
+2026-12-01 19:15:00-05:00 INFO slate.tasks: slate.tasks: guard passed mcp__slate_device__report_outcome on - for task tae383a2af0b167abe85cea45eff9fc51 turn None
+2026-12-01 19:15:00-05:00 INFO:     127.0.0.1:50234 - "POST /api/guard/decisions HTTP/1.1" 200 OK
+2026-12-01 19:15:02-05:00 INFO:     172.20.102.44:49051 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:15:03-05:00     GET /api/owner/approvals -> 200 OK  (duration: 583.0 ms, execution: 379.7 ms)
+2026-12-01 19:15:03-05:00 INFO slate.agent: Run run_d636765814224bf382a87d3e64d12a24: message.delta
+2026-12-01 19:15:03-05:00 INFO slate.agent: Run run_d636765814224bf382a87d3e64d12a24: reasoning.available
+2026-12-01 19:15:03-05:00 INFO slate.agent: Run run_d636765814224bf382a87d3e64d12a24: run.completed
+2026-12-01 19:15:03-05:00 INFO httpx: HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_d636765814224bf382a87d3e64d12a24 "HTTP/1.1 200 OK"
+2026-12-01 19:15:04-05:00 INFO slate.tasks.ledger: slate.tasks.ledger: task tae383a2af0b167abe85cea45eff9fc51 unverified no_evidence
+2026-12-01 19:15:04-05:00 INFO slate.tasks: slate.tasks: tae383a2af0b167abe85cea45eff9fc51 ended unverified (no_evidence)
+2026-12-01 19:15:04-05:00 INFO slate.tasks: slate.tasks: delivering dtae383a2af0b167abe85cea45eff9fc51-1 to device 72c91d6ed5365d02
+2026-12-01 19:15:04-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 19:15:06-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 19:15:06-05:00 INFO:     172.20.102.44:64549 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:15:06-05:00     GET /api/owner/approvals -> 200 OK  (duration: 585.2 ms, execution: 384.5 ms)
+2026-12-01 19:15:06-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 19:15:09-05:00 INFO:     172.20.102.44:47265 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:15:09-05:00     GET /api/owner/approvals -> 200 OK  (duration: 581.2 ms, execution: 381.9 ms)
+2026-12-01 19:15:12-05:00 INFO:     172.20.102.44:43038 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:15:12-05:00     GET /api/owner/approvals -> 200 OK  (duration: 397.3 ms, execution: 193.7 ms)
+2026-12-01 19:15:15-05:00 INFO:     172.20.102.44:39692 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:15:16-05:00 INFO slate.voice.session: Device 22ccaf2dc4e7469d915ad2141aafc73b played dtae383a2af0b167abe85cea45eff9fc51-1
+2026-12-01 19:15:16-05:00 INFO slate.tasks: slate.tasks: delivery dtae383a2af0b167abe85cea45eff9fc51-1 ended played
+2026-12-01 19:15:16-05:00     GET /api/owner/approvals -> 200 OK  (duration: 585.9 ms, execution: 380.7 ms)
+2026-12-01 19:15:16-05:00 INFO slate.tasks.ledger: slate.tasks.ledger: task tae383a2af0b167abe85cea45eff9fc51 delivery 1 played
+2026-12-01 19:15:17-05:00 INFO slate.tasks.ledger: slate.tasks.ledger: task tae383a2af0b167abe85cea45eff9fc51 spoken dtae383a2af0b167abe85cea45eff9fc51-1
+2026-12-01 19:15:19-05:00 INFO:     172.20.102.44:33217 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:15:19-05:00     GET /api/owner/approvals -> 200 OK  (duration: 579.6 ms, execution: 379.8 ms)
+2026-12-01 19:15:22-05:00 INFO:     172.20.102.44:16537 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:15:22-05:00     GET /api/owner/approvals -> 200 OK  (duration: 394.2 ms, execution: 194.1 ms)
+2026-12-01 19:15:25-05:00 INFO:     172.20.102.44:39510 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:15:25-05:00     GET /api/owner/approvals -> 200 OK  (duration: 394.4 ms, execution: 194.8 ms)
+2026-12-01 19:15:28-05:00 INFO:     172.20.102.44:47309 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:15:29-05:00     GET /api/owner/approvals -> 200 OK  (duration: 577.3 ms, execution: 379.3 ms)
+2026-12-01 19:15:32-05:00 INFO:     172.20.102.44:28260 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:15:32-05:00     GET /api/owner/approvals -> 200 OK  (duration: 583.5 ms, execution: 382.9 ms)
+2026-12-01 19:15:35-05:00 INFO:     172.20.102.44:50849 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:15:35-05:00     GET /api/owner/approvals -> 200 OK  (duration: 585.6 ms, execution: 384.1 ms)
+2026-12-01 19:15:39-05:00 INFO:     172.20.102.44:44192 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:15:40-05:00     GET /api/owner/approvals -> 200 OK  (duration: 1.96 s, execution: 1.00 s)
+2026-12-01 19:15:43-05:00 INFO:     172.20.102.44:43615 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:15:43-05:00     GET /api/owner/approvals -> 200 OK  (duration: 617.6 ms, execution: 384.3 ms)
+2026-12-01 19:15:46-05:00 INFO:     172.20.102.44:37775 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:15:46-05:00     GET /api/owner/approvals -> 200 OK  (duration: 392.9 ms, execution: 193.3 ms)
+2026-12-01 19:15:49-05:00 INFO:     172.20.102.44:26619 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:15:50-05:00     GET /api/owner/approvals -> 200 OK  (duration: 579.3 ms, execution: 379.1 ms)
+2026-12-01 19:15:53-05:00 INFO:     172.20.102.44:26798 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:15:53-05:00     GET /api/owner/approvals -> 200 OK  (duration: 587.5 ms, execution: 384.9 ms)
+2026-12-01 19:15:56-05:00 INFO:     172.20.102.44:20018 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:15:56-05:00     GET /api/owner/approvals -> 200 OK  (duration: 583.3 ms, execution: 378.9 ms)
+2026-12-01 19:15:59-05:00 INFO:     172.20.102.44:24442 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:16:00-05:00     GET /api/owner/approvals -> 200 OK  (duration: 584.2 ms, execution: 382.6 ms)
+2026-12-01 19:16:02-05:00 INFO:     172.20.102.44:54391 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:16:03-05:00     GET /api/owner/approvals -> 200 OK  (duration: 396.2 ms, execution: 195.0 ms)
+2026-12-01 19:16:06-05:00 INFO:     172.20.102.44:39343 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:16:06-05:00     GET /api/owner/approvals -> 200 OK  (duration: 402.4 ms, execution: 192.7 ms)
+2026-12-01 19:16:09-05:00 INFO:     172.20.102.44:36917 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:16:09-05:00     GET /api/owner/approvals -> 200 OK  (duration: 585.3 ms, execution: 378.5 ms)
+2026-12-01 19:16:12-05:00 INFO:     172.20.102.44:51804 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:16:12-05:00     GET /api/owner/approvals -> 200 OK  (duration: 402.0 ms, execution: 194.7 ms)
+2026-12-01 19:16:15-05:00 INFO:     172.20.102.44:62557 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:16:16-05:00     GET /api/owner/approvals -> 200 OK  (duration: 587.8 ms, execution: 379.7 ms)
+2026-12-01 19:16:18-05:00 INFO:slate.cloud:slate.cloud: saved Hermes state to the volume
+2026-12-01 19:16:19-05:00 INFO:     172.20.102.44:20121 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:16:19-05:00     GET /api/owner/approvals -> 200 OK  (duration: 588.8 ms, execution: 380.6 ms)
+2026-12-01 19:16:22-05:00 INFO:     172.20.102.44:48856 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:16:22-05:00     GET /api/owner/approvals -> 200 OK  (duration: 405.2 ms, execution: 195.6 ms)
+2026-12-01 19:16:25-05:00 INFO:     172.20.102.44:56375 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:16:26-05:00     GET /api/owner/approvals -> 200 OK  (duration: 594.5 ms, execution: 386.2 ms)
+2026-12-01 19:16:28-05:00 INFO:     172.20.102.44:43390 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:16:29-05:00     GET /api/owner/approvals -> 200 OK  (duration: 593.7 ms, execution: 384.8 ms)
+2026-12-01 19:16:32-05:00 INFO:     172.20.102.44:25415 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:16:32-05:00     GET /api/owner/approvals -> 200 OK  (duration: 593.3 ms, execution: 387.8 ms)
+2026-12-01 19:16:35-05:00 INFO:     172.20.102.44:43333 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:16:35-05:00     GET /api/owner/approvals -> 200 OK  (duration: 598.5 ms, execution: 386.5 ms)
+2026-12-01 19:16:38-05:00 INFO:     172.20.102.44:38045 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:16:38-05:00     GET /api/owner/approvals -> 200 OK  (duration: 579.9 ms, execution: 377.7 ms)
+2026-12-01 19:16:41-05:00 INFO:     172.20.102.44:45340 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:16:42-05:00     GET /api/owner/approvals -> 200 OK  (duration: 583.8 ms, execution: 381.8 ms)
+2026-12-01 19:16:45-05:00 INFO:     172.20.102.44:24306 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:16:46-05:00     GET /api/owner/approvals -> 200 OK  (duration: 1.28 s, execution: 1.07 s)
+2026-12-01 19:16:48-05:00 INFO:     172.20.102.44:19157 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:16:49-05:00     GET /api/owner/approvals -> 200 OK  (duration: 585.5 ms, execution: 381.9 ms)
+2026-12-01 19:16:52-05:00 INFO:     172.20.102.44:28180 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:16:52-05:00     GET /api/owner/approvals -> 200 OK  (duration: 398.2 ms, execution: 196.3 ms)
+2026-12-01 19:16:55-05:00 INFO:     172.20.102.44:49943 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:16:55-05:00     GET /api/owner/approvals -> 200 OK  (duration: 585.0 ms, execution: 382.7 ms)
+2026-12-01 19:16:58-05:00 INFO:     172.20.102.44:44113 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:16:59-05:00     GET /api/owner/approvals -> 200 OK  (duration: 583.4 ms, execution: 380.7 ms)
+2026-12-01 19:17:01-05:00 INFO:     172.20.102.44:41112 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:17:02-05:00     GET /api/owner/approvals -> 200 OK  (duration: 583.2 ms, execution: 380.8 ms)
+2026-12-01 19:17:05-05:00 INFO:     172.20.102.44:44129 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:17:05-05:00     GET /api/owner/approvals -> 200 OK  (duration: 589.9 ms, execution: 384.2 ms)
+2026-12-01 19:17:08-05:00 INFO:     172.20.102.44:16951 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:17:08-05:00     GET /api/owner/approvals -> 200 OK  (duration: 588.0 ms, execution: 383.6 ms)
+2026-12-01 19:17:11-05:00 INFO:     172.20.102.44:64218 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:17:12-05:00     GET /api/owner/approvals -> 200 OK  (duration: 582.1 ms, execution: 380.5 ms)
+2026-12-01 19:17:14-05:00 INFO:     172.20.102.44:64157 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:17:15-05:00     GET /api/owner/approvals -> 200 OK  (duration: 594.8 ms, execution: 387.3 ms)
+2026-12-01 19:17:18-05:00 INFO:     172.20.102.44:31675 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:17:18-05:00     GET /api/owner/approvals -> 200 OK  (duration: 583.4 ms, execution: 385.4 ms)
+2026-12-01 19:17:21-05:00 INFO:     172.20.102.44:48267 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:17:21-05:00     GET /api/owner/approvals -> 200 OK  (duration: 580.2 ms, execution: 380.7 ms)
+2026-12-01 19:17:24-05:00 INFO:     172.20.102.44:22291 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:17:25-05:00     GET /api/owner/approvals -> 200 OK  (duration: 593.9 ms, execution: 381.5 ms)
+2026-12-01 19:17:27-05:00 INFO:     172.20.102.44:33482 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:17:28-05:00     GET /api/owner/approvals -> 200 OK  (duration: 583.4 ms, execution: 382.4 ms)
+2026-12-01 19:17:31-05:00 INFO:     172.20.102.44:32157 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:17:31-05:00     GET /api/owner/approvals -> 200 OK  (duration: 584.7 ms, execution: 381.1 ms)
+2026-12-01 19:17:34-05:00 INFO:     172.20.102.44:35580 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:17:34-05:00     GET /api/owner/approvals -> 200 OK  (duration: 581.8 ms, execution: 380.6 ms)
+2026-12-01 19:17:38-05:00 INFO:     172.20.102.44:48924 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:17:38-05:00     GET /api/owner/approvals -> 200 OK  (duration: 953.9 ms, execution: 749.7 ms)
+2026-12-01 19:17:41-05:00 INFO:     172.20.102.44:45419 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:17:41-05:00     GET /api/owner/approvals -> 200 OK  (duration: 584.3 ms, execution: 383.5 ms)
+2026-12-01 19:17:44-05:00 INFO:     172.20.102.44:48516 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:17:45-05:00     GET /api/owner/approvals -> 200 OK  (duration: 827.0 ms, execution: 382.2 ms)
+2026-12-01 19:17:48-05:00 INFO:     172.20.102.44:50404 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:17:49-05:00     GET /api/owner/approvals -> 200 OK  (duration: 1.23 s, execution: 985.3 ms)
+2026-12-01 19:17:51-05:00 INFO:     172.20.102.44:30642 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:17:52-05:00     GET /api/owner/approvals -> 200 OK  (duration: 586.0 ms, execution: 381.5 ms)
+2026-12-01 19:17:55-05:00 INFO:     172.20.102.44:43418 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:17:55-05:00     GET /api/owner/approvals -> 200 OK  (duration: 937.9 ms, execution: 382.1 ms)
+2026-12-01 19:17:58-05:00 INFO:     172.20.102.44:20140 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:17:58-05:00     GET /api/owner/approvals -> 200 OK  (duration: 586.9 ms, execution: 384.0 ms)
+2026-12-01 19:18:01-05:00 INFO:     172.20.102.44:44199 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:18:02-05:00     GET /api/owner/approvals -> 200 OK  (duration: 580.2 ms, execution: 378.3 ms)
+2026-12-01 19:18:04-05:00 INFO:     172.20.102.44:32213 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:18:05-05:00     GET /api/owner/approvals -> 200 OK  (duration: 580.6 ms, execution: 380.3 ms)
+2026-12-01 19:18:08-05:00 INFO:     172.20.102.44:41168 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:18:08-05:00     GET /api/owner/approvals -> 200 OK  (duration: 583.7 ms, execution: 380.0 ms)
+2026-12-01 19:18:11-05:00 INFO:     172.20.102.44:48584 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:18:11-05:00     GET /api/owner/approvals -> 200 OK  (duration: 584.4 ms, execution: 378.5 ms)
+2026-12-01 19:18:14-05:00 INFO:     172.20.102.44:25117 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:18:15-05:00     GET /api/owner/approvals -> 200 OK  (duration: 591.4 ms, execution: 381.6 ms)
+2026-12-01 19:18:17-05:00 INFO:     172.20.102.44:21789 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:18:18-05:00     GET /api/owner/approvals -> 200 OK  (duration: 404.1 ms, execution: 193.9 ms)
+2026-12-01 19:18:21-05:00 INFO:     172.20.102.44:58778 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:18:21-05:00     GET /api/owner/approvals -> 200 OK  (duration: 590.8 ms, execution: 380.9 ms)
+2026-12-01 19:18:24-05:00 INFO:     172.20.102.44:38749 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:18:24-05:00     GET /api/owner/approvals -> 200 OK  (duration: 595.1 ms, execution: 386.9 ms)
+2026-12-01 19:18:27-05:00 INFO:     172.20.102.44:53438 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:18:28-05:00     GET /api/owner/approvals -> 200 OK  (duration: 592.0 ms, execution: 382.0 ms)
+2026-12-01 19:18:30-05:00 INFO:     172.20.102.44:65418 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:18:31-05:00     GET /api/owner/approvals -> 200 OK  (duration: 588.0 ms, execution: 381.3 ms)
+2026-12-01 19:18:34-05:00 INFO:     172.20.102.44:35586 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:18:34-05:00     GET /api/owner/approvals -> 200 OK  (duration: 590.3 ms, execution: 379.8 ms)
+2026-12-01 19:18:37-05:00 INFO:     172.20.102.44:49648 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:18:37-05:00     GET /api/owner/approvals -> 200 OK  (duration: 583.2 ms, execution: 382.0 ms)
+2026-12-01 19:18:40-05:00 INFO:     172.20.102.44:61725 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:18:41-05:00     GET /api/owner/approvals -> 200 OK  (duration: 584.3 ms, execution: 383.6 ms)
+2026-12-01 19:18:43-05:00 INFO:     172.20.102.44:28838 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:18:44-05:00     GET /api/owner/approvals -> 200 OK  (duration: 586.6 ms, execution: 381.3 ms)
+2026-12-01 19:18:47-05:00 INFO:     172.20.102.44:16005 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:18:47-05:00     GET /api/owner/approvals -> 200 OK  (duration: 587.0 ms, execution: 385.1 ms)
+2026-12-01 19:18:50-05:00 INFO:     172.20.102.44:63454 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:18:50-05:00     GET /api/owner/approvals -> 200 OK  (duration: 604.6 ms, execution: 387.5 ms)
+2026-12-01 19:18:53-05:00 INFO:     172.20.102.44:53274 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:18:53-05:00     GET /api/owner/approvals -> 200 OK  (duration: 598.0 ms, execution: 393.6 ms)
+2026-12-01 19:18:56-05:00 INFO:     172.20.102.44:41695 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:18:57-05:00     GET /api/owner/approvals -> 200 OK  (duration: 590.1 ms, execution: 386.4 ms)
+2026-12-01 19:19:00-05:00 INFO:     172.20.102.44:63583 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:19:00-05:00     GET /api/owner/approvals -> 200 OK  (duration: 614.9 ms, execution: 405.9 ms)
+2026-12-01 19:19:03-05:00 INFO:     172.20.102.44:52104 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:19:04-05:00     GET /api/owner/approvals -> 200 OK  (duration: 602.3 ms, execution: 393.7 ms)
+2026-12-01 19:19:07-05:00 INFO:     172.20.102.44:55404 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:19:08-05:00     GET /api/owner/approvals -> 200 OK  (duration: 1.24 s, execution: 1.03 s)
+2026-12-01 19:19:10-05:00 INFO:     172.20.102.44:55706 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:19:10-05:00     GET /api/owner/approvals -> 200 OK  (duration: 595.5 ms, execution: 395.5 ms)
+2026-12-01 19:19:13-05:00 INFO:     172.20.102.44:57701 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:19:14-05:00     GET /api/owner/approvals -> 200 OK  (duration: 596.2 ms, execution: 396.0 ms)
+2026-12-01 19:19:16-05:00 INFO:     172.20.102.44:60152 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:19:17-05:00     GET /api/owner/approvals -> 200 OK  (duration: 591.1 ms, execution: 388.1 ms)
+2026-12-01 19:19:20-05:00 INFO:     172.20.102.44:32002 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:19:20-05:00     GET /api/owner/approvals -> 200 OK  (duration: 588.3 ms, execution: 387.0 ms)
+2026-12-01 19:19:23-05:00 INFO:     172.20.102.44:65502 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:19:23-05:00     GET /api/owner/approvals -> 200 OK  (duration: 595.4 ms, execution: 392.0 ms)
+2026-12-01 19:19:26-05:00 INFO:     172.20.102.44:51932 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:19:27-05:00     GET /api/owner/approvals -> 200 OK  (duration: 588.1 ms, execution: 385.5 ms)
+2026-12-01 19:19:30-05:00 INFO:     172.20.102.44:45616 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:19:30-05:00     GET /api/owner/approvals -> 200 OK  (duration: 589.9 ms, execution: 384.6 ms)
+2026-12-01 19:19:33-05:00 INFO:     172.20.102.44:52184 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:19:33-05:00     GET /api/owner/approvals -> 200 OK  (duration: 586.9 ms, execution: 386.0 ms)
+2026-12-01 19:19:36-05:00 INFO:     172.20.102.44:17419 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:19:37-05:00     GET /api/owner/approvals -> 200 OK  (duration: 584.7 ms, execution: 382.4 ms)
+2026-12-01 19:19:39-05:00 INFO:     172.20.102.44:52754 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:19:40-05:00     GET /api/owner/approvals -> 200 OK  (duration: 399.1 ms, execution: 197.4 ms)
+2026-12-01 19:19:43-05:00 INFO:     172.20.102.44:46077 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:19:43-05:00     GET /api/owner/approvals -> 200 OK  (duration: 588.6 ms, execution: 383.8 ms)
+2026-12-01 19:19:46-05:00 INFO:     172.20.102.44:63787 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:19:47-05:00     GET /api/owner/approvals -> 200 OK  (duration: 588.3 ms, execution: 385.3 ms)
+2026-12-01 19:19:49-05:00 INFO:     172.20.102.44:46983 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:19:50-05:00     GET /api/owner/approvals -> 200 OK  (duration: 586.2 ms, execution: 384.5 ms)
+2026-12-01 19:19:53-05:00 INFO:     172.20.102.44:25231 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:19:53-05:00     GET /api/owner/approvals -> 200 OK  (duration: 588.8 ms, execution: 386.1 ms)
+2026-12-01 19:19:56-05:00 INFO slate.voice.session: Transcription started for turn cd9df70fdbfcf779
+2026-12-01 19:20:03-05:00 INFO slate.voice.session: Transcription finished for turn cd9df70fdbfcf779
+2026-12-01 19:20:03-05:00 INFO httpx: HTTP Request: POST http://127.0.0.1:8642/api/sessions "HTTP/1.1 201 Created"
+2026-12-01 19:20:03-05:00 INFO httpx: HTTP Request: POST http://127.0.0.1:8642/v1/runs "HTTP/1.1 202 Accepted"
+2026-12-01 19:20:03-05:00 INFO slate.agent: Run run_714a23f2ad114a558792b2ad0afe4fbf started: session=api_1796170803_96f9fa37 provider=openai-codex model=gpt-6.1-sol
+2026-12-01 19:20:03-05:00 INFO httpx: HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_714a23f2ad114a558792b2ad0afe4fbf/events "HTTP/1.1 200 OK"
+2026-12-01 19:20:08-05:00 INFO slate.agent: Run run_714a23f2ad114a558792b2ad0afe4fbf: message.delta
+2026-12-01 19:20:09-05:00 INFO slate.agent: Run run_714a23f2ad114a558792b2ad0afe4fbf: reasoning.available
+2026-12-01 19:20:09-05:00 INFO slate.agent: Run run_714a23f2ad114a558792b2ad0afe4fbf: run.completed
+2026-12-01 19:20:09-05:00 INFO httpx: HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_714a23f2ad114a558792b2ad0afe4fbf "HTTP/1.1 200 OK"
+2026-12-01 19:20:09-05:00 INFO slate.voice.session: Sent device 3930b30831df4bb69c53a2ed69a07485 a answer card for cd9df70fdbfcf779
+2026-12-01 19:20:09-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 19:20:11-05:00 INFO slate.voice.session: Speech played for turn cd9df70fdbfcf779
+2026-12-01 19:21:37-05:00 INFO:slate.cloud:slate.cloud: saved Hermes state to the volume
+2026-12-01 19:21:52-05:00 INFO slate.voice.session: Device 3930b30831df4bb69c53a2ed69a07485 disconnected
+2026-12-01 19:21:52-05:00 INFO slate.voice.api: Device ed8ca800c0f8d85e went offline; last seen now
+2026-12-01 19:21:52-05:00 INFO slate.voice.session: Device 22ccaf2dc4e7469d915ad2141aafc73b disconnected
+2026-12-01 19:21:52-05:00 INFO slate.voice.api: Device 72c91d6ed5365d02 went offline; last seen now
+2026-12-01 19:21:53-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 455.7 s, execution: 455.5 s)
+2026-12-01 19:21:53-05:00 CONNECT /api/device/socket -> 101 Switching Protocols  (duration: 444.3 s, execution: 444.1 s)
+2026-12-01 19:22:01-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 19:22:37-05:00 INFO:     172.20.102.44:51263 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 19:22:37-05:00 INFO:     connection open
+2026-12-01 19:22:37-05:00 INFO slate.voice.api: Device socket closed before hello
+2026-12-01 19:22:40-05:00 INFO:     172.20.102.44:59260 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 19:22:40-05:00 INFO:     connection open
+2026-12-01 19:22:40-05:00 INFO slate.voice.api: Device 3ffcb929e35d4013b1b84356db72355d connected at 16000 Hz with pcm audio
+2026-12-01 19:22:40-05:00 INFO slate.tasks: slate.tasks: device ed8ca800c0f8d85e connected; replaying its unspoken results
+2026-12-01 19:22:40-05:00 INFO slate.voice.session: Sent device 3ffcb929e35d4013b1b84356db72355d its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 19:22:41-05:00 INFO slate.voice.client: slate.voice.warm: slate-mdev-exp-stt ready after 0.8 s
+2026-12-01 19:22:54-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 19:22:55-05:00 INFO:     172.20.102.44:62705 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 19:22:55-05:00 INFO:     connection open
+2026-12-01 19:22:55-05:00 INFO slate.voice.api: Device socket closed before hello
+2026-12-01 19:22:59-05:00 INFO:     172.20.102.44:61995 - "WebSocket /api/device/socket" [accepted]
+2026-12-01 19:22:59-05:00 INFO:     connection open
+2026-12-01 19:22:59-05:00 INFO slate.voice.api: Device eee0c686b83242709064ab265a6143b8 connected at 16000 Hz with pcm audio
+2026-12-01 19:22:59-05:00 INFO slate.tasks: slate.tasks: device 72c91d6ed5365d02 connected; replaying its unspoken results
+2026-12-01 19:22:59-05:00 INFO slate.voice.session: Sent device eee0c686b83242709064ab265a6143b8 its time zone EST5EDT,M3.2.0,M11.1.0
+2026-12-01 19:22:59-05:00 INFO slate.voice.session: Transcription started for turn cd9df70fdbfcf779
+2026-12-01 19:23:00-05:00 INFO slate.voice.client: slate.voice.warm: slate-mdev-exp-stt ready after 0.8 s
+2026-12-01 19:23:09-05:00 INFO slate.voice.session: Transcription finished for turn cd9df70fdbfcf779
+2026-12-01 19:23:09-05:00 INFO httpx: HTTP Request: POST http://127.0.0.1:8642/api/sessions "HTTP/1.1 201 Created"
+2026-12-01 19:23:09-05:00 INFO httpx: HTTP Request: POST http://127.0.0.1:8642/v1/runs "HTTP/1.1 202 Accepted"
+2026-12-01 19:23:09-05:00 INFO slate.agent: Run run_cd8ef209ae544b839b495ae92dec384a started: session=api_1796170989_efabc985 provider=openai-codex model=gpt-6.1-sol
+2026-12-01 19:23:09-05:00 INFO httpx: HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_cd8ef209ae544b839b495ae92dec384a/events "HTTP/1.1 200 OK"
+2026-12-01 19:23:10-05:00 INFO:slate.cloud:slate.cloud: committed linked devices to the volume
+2026-12-01 19:23:14-05:00 INFO slate.agent: Run run_cd8ef209ae544b839b495ae92dec384a: message.interim
+2026-12-01 19:23:14-05:00 INFO slate.agent: Run run_cd8ef209ae544b839b495ae92dec384a: tool.started
+2026-12-01 19:23:14-05:00 INFO slate.voice.session: Turn cd9df70fdbfcf779 holds its speech: mcp__slate_device__start_background_task may act
+2026-12-01 19:23:14-05:00 INFO slate.voice.session: Turn cd9df70fdbfcf779 held its preamble before mcp__slate_device__start_background_task
+2026-12-01 19:23:14-05:00 INFO slate.tasks.ledger: slate.tasks.ledger: accepted tb1c47344d30d9177fd0c6a8933ab4b85 'Open Example.com link'
+2026-12-01 19:23:14-05:00 INFO slate.voice.session: Sent device eee0c686b83242709064ab265a6143b8 a task card for cd9df70fdbfcf779
+2026-12-01 19:23:14-05:00 INFO:     127.0.0.1:62186 - "POST /api/tasks HTTP/1.1" 200 OK
+2026-12-01 19:23:14-05:00 INFO slate.agent: Run run_cd8ef209ae544b839b495ae92dec384a: tool.completed
+2026-12-01 19:23:14-05:00 INFO slate.tasks: slate.tasks: guard passed mcp__slate_device__start_background_task on - for task None turn cd9df70fdbfcf779
+2026-12-01 19:23:14-05:00 INFO:     127.0.0.1:38128 - "POST /api/guard/decisions HTTP/1.1" 200 OK
+2026-12-01 19:23:14-05:00 INFO slate.tasks.ledger: slate.tasks.ledger: task/tb1c47344d30d9177fd0c6a8933ab4b85 belongs to device 72c91d6ed5365d02
+2026-12-01 19:23:15-05:00 INFO slate.tasks.ledger: slate.tasks.ledger: task tb1c47344d30d9177fd0c6a8933ab4b85 running attempt 1
+2026-12-01 19:23:15-05:00 INFO slate.tasks: slate.tasks: running tb1c47344d30d9177fd0c6a8933ab4b85 attempt 1 read_only=True
+2026-12-01 19:23:15-05:00 INFO httpx: HTTP Request: POST http://127.0.0.1:8642/api/sessions "HTTP/1.1 201 Created"
+2026-12-01 19:23:15-05:00 INFO httpx: HTTP Request: POST http://127.0.0.1:8642/v1/runs "HTTP/1.1 202 Accepted"
+2026-12-01 19:23:15-05:00 INFO slate.agent: Run run_0253e579d1d54eadaefdb298308f82cd started: session=api_1796170995_e25b5f91 provider=openai-codex model=gpt-6.1-sol
+2026-12-01 19:23:15-05:00 INFO httpx: HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_0253e579d1d54eadaefdb298308f82cd/events "HTTP/1.1 200 OK"
+2026-12-01 19:23:15-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 19:23:16-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 19:23:16-05:00 INFO slate.agent: Run run_cd8ef209ae544b839b495ae92dec384a: message.delta
+2026-12-01 19:23:17-05:00 INFO slate.agent: Run run_cd8ef209ae544b839b495ae92dec384a: reasoning.available
+2026-12-01 19:23:17-05:00 INFO slate.agent: Run run_cd8ef209ae544b839b495ae92dec384a: run.completed
+2026-12-01 19:23:17-05:00 INFO httpx: HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_cd8ef209ae544b839b495ae92dec384a "HTTP/1.1 200 OK"
+2026-12-01 19:23:20-05:00 INFO slate.agent: Run run_0253e579d1d54eadaefdb298308f82cd: tool.started
+2026-12-01 19:23:20-05:00 INFO slate.voice.session: Speech played for turn cd9df70fdbfcf779
+2026-12-01 19:23:20-05:00 INFO slate.tasks.ledger: slate.tasks.ledger: task tb1c47344d30d9177fd0c6a8933ab4b85 run run_0253e579d1d54eadaefdb298308f82cd
+2026-12-01 19:23:20-05:00 INFO slate.tasks: slate.tasks: guard passed browser_navigate on example.com for task None turn None
+2026-12-01 19:23:20-05:00 INFO:     127.0.0.1:31188 - "POST /api/guard/decisions HTTP/1.1" 200 OK
+2026-12-01 19:23:25-05:00 INFO:     172.20.102.44:31862 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:23:25-05:00     GET /api/owner/approvals -> 200 OK  (duration: 616.7 ms, execution: 386.0 ms)
+2026-12-01 19:23:26-05:00 INFO slate.agent: Run run_0253e579d1d54eadaefdb298308f82cd: tool.completed
+2026-12-01 19:23:28-05:00 INFO:     172.20.102.44:55634 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:23:29-05:00     GET /api/owner/approvals -> 200 OK  (duration: 587.0 ms, execution: 383.7 ms)
+2026-12-01 19:23:31-05:00 INFO:     172.20.102.44:50833 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:23:32-05:00     GET /api/owner/approvals -> 200 OK  (duration: 592.2 ms, execution: 387.6 ms)
+2026-12-01 19:23:33-05:00 INFO slate.agent: Run run_0253e579d1d54eadaefdb298308f82cd: tool.started
+2026-12-01 19:23:33-05:00 INFO slate.tasks: slate.tasks: guard passed browser_click on example.com/ for task tb1c47344d30d9177fd0c6a8933ab4b85 turn None
+2026-12-01 19:23:33-05:00 INFO:     127.0.0.1:34882 - "POST /api/guard/decisions HTTP/1.1" 200 OK
+2026-12-01 19:23:34-05:00 INFO slate.agent: Run run_0253e579d1d54eadaefdb298308f82cd: tool.completed
+2026-12-01 19:23:35-05:00 INFO:     172.20.102.44:65414 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:23:35-05:00     GET /api/owner/approvals -> 200 OK  (duration: 605.5 ms, execution: 399.5 ms)
+2026-12-01 19:23:38-05:00 INFO:     172.20.102.44:17653 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:23:38-05:00 INFO slate.agent: Run run_0253e579d1d54eadaefdb298308f82cd: tool.started
+2026-12-01 19:23:38-05:00     GET /api/owner/approvals -> 200 OK  (duration: 590.0 ms, execution: 385.8 ms)
+2026-12-01 19:23:39-05:00 INFO slate.tasks: slate.tasks: guard passed browser_snapshot on - for task tb1c47344d30d9177fd0c6a8933ab4b85 turn None
+2026-12-01 19:23:39-05:00 INFO:     127.0.0.1:26231 - "POST /api/guard/decisions HTTP/1.1" 200 OK
+2026-12-01 19:23:40-05:00 INFO slate.agent: Run run_0253e579d1d54eadaefdb298308f82cd: tool.completed
+2026-12-01 19:23:41-05:00 INFO:     172.20.102.44:53357 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:23:42-05:00     GET /api/owner/approvals -> 200 OK  (duration: 586.3 ms, execution: 382.9 ms)
+2026-12-01 19:23:44-05:00 INFO:     172.20.102.44:44732 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:23:45-05:00 INFO slate.agent: Run run_0253e579d1d54eadaefdb298308f82cd: tool.started
+2026-12-01 19:23:45-05:00 INFO:     127.0.0.1:16694 - "POST /api/outcome HTTP/1.1" 200 OK
+2026-12-01 19:23:45-05:00 INFO slate.agent: Run run_0253e579d1d54eadaefdb298308f82cd: tool.completed
+2026-12-01 19:23:45-05:00     GET /api/owner/approvals -> 200 OK  (duration: 586.3 ms, execution: 386.4 ms)
+2026-12-01 19:23:45-05:00 INFO slate.tasks: slate.tasks: guard passed mcp__slate_device__report_outcome on - for task tb1c47344d30d9177fd0c6a8933ab4b85 turn None
+2026-12-01 19:23:45-05:00 INFO:     127.0.0.1:59161 - "POST /api/guard/decisions HTTP/1.1" 200 OK
+2026-12-01 19:23:48-05:00 INFO:     172.20.102.44:16224 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:23:48-05:00     GET /api/owner/approvals -> 200 OK  (duration: 586.5 ms, execution: 382.9 ms)
+2026-12-01 19:23:51-05:00 INFO:     172.20.102.44:63614 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:23:52-05:00     GET /api/owner/approvals -> 200 OK  (duration: 587.8 ms, execution: 382.7 ms)
+2026-12-01 19:23:53-05:00 INFO slate.agent: Run run_0253e579d1d54eadaefdb298308f82cd: message.delta
+2026-12-01 19:23:53-05:00 INFO slate.agent: Run run_0253e579d1d54eadaefdb298308f82cd: reasoning.available
+2026-12-01 19:23:53-05:00 INFO slate.agent: Run run_0253e579d1d54eadaefdb298308f82cd: run.completed
+2026-12-01 19:23:53-05:00 INFO httpx: HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_0253e579d1d54eadaefdb298308f82cd "HTTP/1.1 200 OK"
+2026-12-01 19:23:54-05:00 INFO slate.tasks.ledger: slate.tasks.ledger: task tb1c47344d30d9177fd0c6a8933ab4b85 finished 
+2026-12-01 19:23:54-05:00 INFO slate.tasks: slate.tasks: tb1c47344d30d9177fd0c6a8933ab4b85 ended finished (None)
+2026-12-01 19:23:54-05:00 INFO slate.tasks: slate.tasks: delivering dtb1c47344d30d9177fd0c6a8933ab4b85-1 to device 72c91d6ed5365d02
+2026-12-01 19:23:55-05:00 INFO:     172.20.102.44:52546 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:23:55-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 19:23:55-05:00     GET /api/owner/approvals -> 200 OK  (duration: 588.8 ms, execution: 384.1 ms)
+2026-12-01 19:23:56-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 19:23:57-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 19:23:58-05:00 INFO:     172.20.102.44:17960 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:23:58-05:00     GET /api/owner/approvals -> 200 OK  (duration: 584.1 ms, execution: 382.0 ms)
+2026-12-01 19:24:01-05:00 INFO:     172.20.102.44:64771 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:24:02-05:00     GET /api/owner/approvals -> 200 OK  (duration: 584.7 ms, execution: 379.5 ms)
+2026-12-01 19:24:05-05:00 INFO:     172.20.102.44:38765 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:24:05-05:00     GET /api/owner/approvals -> 200 OK  (duration: 965.5 ms, execution: 765.4 ms)
+2026-12-01 19:24:08-05:00 INFO:     172.20.102.44:43415 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:24:08-05:00     GET /api/owner/approvals -> 200 OK  (duration: 588.0 ms, execution: 387.4 ms)
+2026-12-01 19:24:11-05:00 INFO:     172.20.102.44:20968 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:24:12-05:00     GET /api/owner/approvals -> 200 OK  (duration: 585.9 ms, execution: 377.7 ms)
+2026-12-01 19:24:14-05:00 INFO:     172.20.102.44:44401 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:24:15-05:00     GET /api/owner/approvals -> 200 OK  (duration: 581.6 ms, execution: 381.8 ms)
+2026-12-01 19:24:18-05:00 INFO:     172.20.102.44:42654 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:24:18-05:00     GET /api/owner/approvals -> 200 OK  (duration: 590.8 ms, execution: 380.0 ms)
+2026-12-01 19:24:21-05:00 INFO:     172.20.102.44:42860 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:24:21-05:00     GET /api/owner/approvals -> 200 OK  (duration: 595.4 ms, execution: 383.9 ms)
+2026-12-01 19:24:24-05:00 INFO:     172.20.102.44:17406 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:24:25-05:00     GET /api/owner/approvals -> 200 OK  (duration: 628.1 ms, execution: 411.6 ms)
+2026-12-01 19:24:25-05:00 WARNING slate.voice.session: Device eee0c686b83242709064ab265a6143b8 sent no played receipt for dtb1c47344d30d9177fd0c6a8933ab4b85-1 within 15 s
+2026-12-01 19:24:25-05:00 INFO slate.tasks: slate.tasks: delivery dtb1c47344d30d9177fd0c6a8933ab4b85-1 ended unconfirmed
+2026-12-01 19:24:26-05:00 INFO slate.tasks.ledger: slate.tasks.ledger: task tb1c47344d30d9177fd0c6a8933ab4b85 delivery 1 unconfirmed
+2026-12-01 19:24:27-05:00 INFO:     172.20.102.44:23502 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:24:28-05:00     GET /api/owner/approvals -> 200 OK  (duration: 599.6 ms, execution: 391.5 ms)
+2026-12-01 19:24:31-05:00 INFO:     172.20.102.44:58441 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:24:31-05:00     GET /api/owner/approvals -> 200 OK  (duration: 619.6 ms, execution: 404.4 ms)
+2026-12-01 19:24:33-05:00 INFO slate.voice.session: Device eee0c686b83242709064ab265a6143b8 played dtb1c47344d30d9177fd0c6a8933ab4b85-1
+2026-12-01 19:24:33-05:00 INFO slate.tasks.ledger: slate.tasks.ledger: task tb1c47344d30d9177fd0c6a8933ab4b85 spoken dtb1c47344d30d9177fd0c6a8933ab4b85-1
+2026-12-01 19:24:34-05:00 INFO:     172.20.102.44:39066 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:24:34-05:00     GET /api/owner/approvals -> 200 OK  (duration: 621.4 ms, execution: 394.6 ms)
+2026-12-01 19:24:37-05:00 INFO:     172.20.102.44:17594 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:24:38-05:00     GET /api/owner/approvals -> 200 OK  (duration: 607.4 ms, execution: 395.1 ms)
+2026-12-01 19:24:40-05:00 INFO:     172.20.102.44:16344 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:24:41-05:00     GET /api/owner/approvals -> 200 OK  (duration: 628.7 ms, execution: 404.3 ms)
+2026-12-01 19:24:44-05:00 INFO:     172.20.102.44:50671 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:24:44-05:00     GET /api/owner/approvals -> 200 OK  (duration: 597.9 ms, execution: 389.4 ms)
+2026-12-01 19:24:47-05:00 INFO:     172.20.102.44:24865 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:24:47-05:00     GET /api/owner/approvals -> 200 OK  (duration: 597.6 ms, execution: 390.0 ms)
+2026-12-01 19:24:50-05:00 INFO:     172.20.102.44:54202 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:24:51-05:00     GET /api/owner/approvals -> 200 OK  (duration: 598.7 ms, execution: 393.5 ms)
+2026-12-01 19:24:53-05:00 INFO:     172.20.102.44:57854 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:24:54-05:00     GET /api/owner/approvals -> 200 OK  (duration: 721.3 ms, execution: 504.6 ms)
+2026-12-01 19:24:57-05:00 INFO:     172.20.102.44:31870 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:24:57-05:00     GET /api/owner/approvals -> 200 OK  (duration: 593.6 ms, execution: 387.0 ms)
+2026-12-01 19:25:00-05:00 INFO:     172.20.102.44:30387 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:25:01-05:00     GET /api/owner/approvals -> 200 OK  (duration: 602.6 ms, execution: 397.1 ms)
+2026-12-01 19:25:03-05:00 INFO:     172.20.102.44:33976 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:25:04-05:00     GET /api/owner/approvals -> 200 OK  (duration: 598.2 ms, execution: 393.3 ms)
+2026-12-01 19:25:06-05:00 INFO:     172.20.102.44:57720 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:25:07-05:00     GET /api/owner/approvals -> 200 OK  (duration: 595.6 ms, execution: 389.0 ms)
+2026-12-01 19:25:10-05:00 INFO:     172.20.102.44:19089 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:25:10-05:00     GET /api/owner/approvals -> 200 OK  (duration: 599.9 ms, execution: 386.7 ms)
+2026-12-01 19:25:13-05:00 INFO:     172.20.102.44:18084 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:25:13-05:00     GET /api/owner/approvals -> 200 OK  (duration: 615.8 ms, execution: 397.6 ms)
+2026-12-01 19:25:16-05:00 INFO:     172.20.102.44:25281 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:25:17-05:00     GET /api/owner/approvals -> 200 OK  (duration: 600.2 ms, execution: 389.0 ms)
+2026-12-01 19:25:19-05:00 INFO:     172.20.102.44:57377 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:25:20-05:00     GET /api/owner/approvals -> 200 OK  (duration: 605.7 ms, execution: 389.6 ms)
+2026-12-01 19:25:23-05:00 INFO:     172.20.102.44:47481 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:25:24-05:00     GET /api/owner/approvals -> 200 OK  (duration: 893.4 ms, execution: 666.8 ms)
+2026-12-01 19:25:26-05:00 INFO:     172.20.102.44:20010 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:25:27-05:00     GET /api/owner/approvals -> 200 OK  (duration: 589.4 ms, execution: 384.8 ms)
+2026-12-01 19:25:30-05:00 INFO:     172.20.102.44:51985 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:25:30-05:00     GET /api/owner/approvals -> 200 OK  (duration: 591.8 ms, execution: 380.9 ms)
+2026-12-01 19:25:33-05:00 INFO:     172.20.102.44:55781 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:25:33-05:00     GET /api/owner/approvals -> 200 OK  (duration: 589.8 ms, execution: 384.2 ms)
+2026-12-01 19:25:36-05:00 INFO:     172.20.102.44:23827 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:25:37-05:00     GET /api/owner/approvals -> 200 OK  (duration: 592.2 ms, execution: 383.7 ms)
+2026-12-01 19:25:39-05:00 INFO:     172.20.102.44:44786 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:25:40-05:00     GET /api/owner/approvals -> 200 OK  (duration: 586.8 ms, execution: 379.8 ms)
+2026-12-01 19:25:43-05:00 INFO:     172.20.102.44:63363 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:25:43-05:00     GET /api/owner/approvals -> 200 OK  (duration: 583.6 ms, execution: 380.3 ms)
+2026-12-01 19:25:46-05:00 INFO:     172.20.102.44:32169 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:25:46-05:00     GET /api/owner/approvals -> 200 OK  (duration: 593.9 ms, execution: 384.6 ms)
+2026-12-01 19:25:49-05:00 INFO:     172.20.102.44:35376 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:25:49-05:00     GET /api/owner/approvals -> 200 OK  (duration: 593.7 ms, execution: 381.7 ms)
+2026-12-01 19:25:52-05:00 INFO:     172.20.102.44:51617 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:25:53-05:00     GET /api/owner/approvals -> 200 OK  (duration: 591.4 ms, execution: 379.5 ms)
+2026-12-01 19:25:55-05:00 INFO:     172.20.102.44:24278 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:25:56-05:00     GET /api/owner/approvals -> 200 OK  (duration: 589.7 ms, execution: 383.3 ms)
+2026-12-01 19:25:59-05:00 INFO:     172.20.102.44:42617 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:25:59-05:00     GET /api/owner/approvals -> 200 OK  (duration: 592.0 ms, execution: 381.1 ms)
+2026-12-01 19:26:02-05:00 INFO:     172.20.102.44:29031 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:26:02-05:00     GET /api/owner/approvals -> 200 OK  (duration: 585.7 ms, execution: 380.1 ms)
+2026-12-01 19:26:05-05:00 INFO:     172.20.102.44:48353 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:26:06-05:00     GET /api/owner/approvals -> 200 OK  (duration: 577.3 ms, execution: 378.4 ms)
+2026-12-01 19:26:08-05:00 INFO:     172.20.102.44:58043 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:26:09-05:00     GET /api/owner/approvals -> 200 OK  (duration: 581.9 ms, execution: 381.5 ms)
+2026-12-01 19:26:12-05:00 INFO:     172.20.102.44:29765 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:26:12-05:00     GET /api/owner/approvals -> 200 OK  (duration: 586.9 ms, execution: 384.0 ms)
+2026-12-01 19:26:15-05:00 INFO:     172.20.102.44:58158 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:26:15-05:00     GET /api/owner/approvals -> 200 OK  (duration: 589.5 ms, execution: 386.3 ms)
+2026-12-01 19:26:18-05:00 INFO:     172.20.102.44:55195 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:26:19-05:00     GET /api/owner/approvals -> 200 OK  (duration: 583.6 ms, execution: 382.3 ms)
+2026-12-01 19:26:21-05:00 INFO:     172.20.102.44:54376 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:26:22-05:00     GET /api/owner/approvals -> 200 OK  (duration: 582.5 ms, execution: 380.1 ms)
+2026-12-01 19:26:25-05:00 INFO:     172.20.102.44:36222 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:26:25-05:00     GET /api/owner/approvals -> 200 OK  (duration: 585.9 ms, execution: 385.7 ms)
+2026-12-01 19:26:28-05:00 INFO:     172.20.102.44:19526 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:26:28-05:00     GET /api/owner/approvals -> 200 OK  (duration: 585.0 ms, execution: 384.0 ms)
+2026-12-01 19:26:31-05:00 INFO:     172.20.102.44:57723 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:26:32-05:00     GET /api/owner/approvals -> 200 OK  (duration: 750.1 ms, execution: 549.2 ms)
+2026-12-01 19:26:35-05:00 INFO:     172.20.102.44:21293 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:26:35-05:00     GET /api/owner/approvals -> 200 OK  (duration: 586.4 ms, execution: 382.9 ms)
+2026-12-01 19:26:38-05:00 INFO:     172.20.102.44:39423 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:26:38-05:00     GET /api/owner/approvals -> 200 OK  (duration: 591.1 ms, execution: 384.2 ms)
+2026-12-01 19:26:41-05:00 INFO:     172.20.102.44:59854 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:26:42-05:00 INFO:slate.cloud:slate.cloud: saved Hermes state to the volume
+2026-12-01 19:26:42-05:00     GET /api/owner/approvals -> 200 OK  (duration: 585.7 ms, execution: 385.4 ms)
+2026-12-01 19:26:44-05:00 INFO:     172.20.102.44:40433 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:26:45-05:00     GET /api/owner/approvals -> 200 OK  (duration: 586.8 ms, execution: 388.1 ms)
+2026-12-01 19:26:48-05:00 INFO:     172.20.102.44:51779 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:26:48-05:00     GET /api/owner/approvals -> 200 OK  (duration: 588.7 ms, execution: 383.9 ms)
+2026-12-01 19:26:51-05:00 INFO:     172.20.102.44:58909 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:26:51-05:00     GET /api/owner/approvals -> 200 OK  (duration: 594.8 ms, execution: 384.0 ms)
+2026-12-01 19:26:54-05:00 INFO:     172.20.102.44:36326 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:26:55-05:00     GET /api/owner/approvals -> 200 OK  (duration: 586.6 ms, execution: 380.2 ms)
+2026-12-01 19:26:57-05:00 INFO:     172.20.102.44:35312 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:26:58-05:00     GET /api/owner/approvals -> 200 OK  (duration: 583.8 ms, execution: 382.9 ms)
+2026-12-01 19:27:01-05:00 INFO:     172.20.102.44:62728 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:27:01-05:00     GET /api/owner/approvals -> 200 OK  (duration: 590.1 ms, execution: 387.8 ms)
+2026-12-01 19:27:04-05:00 INFO:     172.20.102.44:51951 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:27:04-05:00     GET /api/owner/approvals -> 200 OK  (duration: 581.4 ms, execution: 380.7 ms)
+2026-12-01 19:27:07-05:00 INFO:     172.20.102.44:27709 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:27:08-05:00     GET /api/owner/approvals -> 200 OK  (duration: 586.4 ms, execution: 387.8 ms)
+2026-12-01 19:27:10-05:00 INFO:     172.20.102.44:38717 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:27:11-05:00     GET /api/owner/approvals -> 200 OK  (duration: 580.9 ms, execution: 383.9 ms)
+2026-12-01 19:27:14-05:00 INFO:     172.20.102.44:28494 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:27:14-05:00     GET /api/owner/approvals -> 200 OK  (duration: 586.4 ms, execution: 383.5 ms)
+2026-12-01 19:27:17-05:00 INFO:     172.20.102.44:54054 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:27:17-05:00     GET /api/owner/approvals -> 200 OK  (duration: 408.2 ms, execution: 198.2 ms)
+2026-12-01 19:27:20-05:00 INFO:     172.20.102.44:23064 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:27:21-05:00     GET /api/owner/approvals -> 200 OK  (duration: 590.7 ms, execution: 385.4 ms)
+2026-12-01 19:27:23-05:00 INFO:     172.20.102.44:56241 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:27:24-05:00     GET /api/owner/approvals -> 200 OK  (duration: 589.4 ms, execution: 384.6 ms)
+2026-12-01 19:27:27-05:00 INFO:     172.20.102.44:17576 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:27:27-05:00     GET /api/owner/approvals -> 200 OK  (duration: 581.8 ms, execution: 381.2 ms)
+2026-12-01 19:27:30-05:00 INFO:     172.20.102.44:22424 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:27:30-05:00     GET /api/owner/approvals -> 200 OK  (duration: 582.5 ms, execution: 382.5 ms)
+2026-12-01 19:27:33-05:00 INFO:     172.20.102.44:48263 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:27:34-05:00     GET /api/owner/approvals -> 200 OK  (duration: 586.4 ms, execution: 386.1 ms)
+2026-12-01 19:27:37-05:00 INFO:     172.20.102.44:37419 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:27:37-05:00     GET /api/owner/approvals -> 200 OK  (duration: 842.4 ms, execution: 424.9 ms)
+2026-12-01 19:27:40-05:00 INFO:     172.20.102.44:53755 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:27:41-05:00     GET /api/owner/approvals -> 200 OK  (duration: 1.12 s, execution: 819.9 ms)
+2026-12-01 19:27:44-05:00 INFO:     172.20.102.44:39943 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:27:45-05:00     GET /api/owner/approvals -> 200 OK  (duration: 1.35 s, execution: 430.1 ms)
+2026-12-01 19:27:48-05:00 INFO:     172.20.102.44:27014 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:27:49-05:00     GET /api/owner/approvals -> 200 OK  (duration: 1.19 s, execution: 419.2 ms)
+2026-12-01 19:27:52-05:00 INFO:     172.20.102.44:56611 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:27:52-05:00     GET /api/owner/approvals -> 200 OK  (duration: 1.21 s, execution: 419.3 ms)
+2026-12-01 19:27:57-05:00 INFO:     172.20.102.44:50617 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:27:57-05:00     GET /api/owner/approvals -> 200 OK  (duration: 1.93 s, execution: 519.1 ms)
+2026-12-01 19:28:00-05:00 INFO:     172.20.102.44:38739 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:28:01-05:00     GET /api/owner/approvals -> 200 OK  (duration: 750.8 ms, execution: 425.6 ms)
+2026-12-01 19:28:05-05:00 INFO:     172.20.102.44:22622 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:28:05-05:00     GET /api/owner/approvals -> 200 OK  (duration: 1.93 s, execution: 414.3 ms)
+2026-12-01 19:28:09-05:00 2026-12-02 00:28:09,930 WARNING slate.guard: slate.guard: lost the hold watch: TimeoutError('The read operation timed out')
+2026-12-01 19:28:15-05:00 INFO:     172.20.102.44:63960 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:28:16-05:00     GET /api/owner/approvals -> 200 OK  (duration: 7.58 s, execution: 418.2 ms)
+2026-12-01 19:28:19-05:00 INFO:     172.20.102.44:53807 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:28:19-05:00     GET /api/owner/approvals -> 200 OK  (duration: 1.10 s, execution: 417.3 ms)
+2026-12-01 19:28:22-05:00 INFO:     172.20.102.44:63574 - "GET /api/owner/approvals HTTP/1.1" 200 OK
+2026-12-01 19:28:23-05:00     GET /api/owner/approvals -> 200 OK  (duration: 1.12 s, execution: 833.4 ms)
+2026-12-01 19:28:26-05:00 INFO slate.voice.session: Transcription started for turn cd9df70fdbfcf779
+2026-12-01 19:28:34-05:00 INFO slate.voice.session: Transcription finished for turn cd9df70fdbfcf779
+2026-12-01 19:28:34-05:00 INFO httpx: HTTP Request: POST http://127.0.0.1:8642/api/sessions "HTTP/1.1 201 Created"
+2026-12-01 19:28:34-05:00 INFO httpx: HTTP Request: POST http://127.0.0.1:8642/v1/runs "HTTP/1.1 202 Accepted"
+2026-12-01 19:28:34-05:00 INFO slate.agent: Run run_dd28422c73e940578e734b72cb2498d8 started: session=api_1796171314_13564a86 provider=openai-codex model=gpt-6.1-sol
+2026-12-01 19:28:34-05:00 INFO httpx: HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_dd28422c73e940578e734b72cb2498d8/events "HTTP/1.1 200 OK"
+2026-12-01 19:28:38-05:00 INFO slate.agent: Run run_dd28422c73e940578e734b72cb2498d8: message.delta
+2026-12-01 19:28:38-05:00 INFO slate.agent: Run run_dd28422c73e940578e734b72cb2498d8: reasoning.available
+2026-12-01 19:28:38-05:00 INFO slate.agent: Run run_dd28422c73e940578e734b72cb2498d8: run.completed
+2026-12-01 19:28:38-05:00 INFO httpx: HTTP Request: GET http://127.0.0.1:8642/v1/runs/run_dd28422c73e940578e734b72cb2498d8 "HTTP/1.1 200 OK"
+2026-12-01 19:28:38-05:00 INFO slate.voice.session: Sent device 3ffcb929e35d4013b1b84356db72355d a answer card for cd9df70fdbfcf779
+2026-12-01 19:28:38-05:00 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse "HTTP/1.1 200 OK"
+2026-12-01 19:28:40-05:00 INFO slate.voice.session: Speech played for turn cd9df70fdbfcf779
