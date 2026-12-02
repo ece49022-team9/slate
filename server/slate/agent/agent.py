@@ -10,12 +10,19 @@ from uuid import uuid4
 
 import httpx
 
-from slate.agent.runtime import settings
+from slate.agent.runtime import searches_through_hermes, settings
 from slate.board import ROOT
 from slate.home import Audience, Place, situation
 
+KEY_FILE = ROOT / ".local/hermes-home/api-key"
+
 logger = logging.getLogger("slate.agent")
 Progress = Callable[[dict], Awaitable[None]]
+PREAMBLE_TOOLS = (
+    "a tool to look something up, remember something, or change the orb or screen"
+    if searches_through_hermes()
+    else "a tool to remember something or change the orb or screen"
+)
 SCREEN = (
     "Slate also has a small screen. Without being asked, when the answer has a "
     "number, price, time, date, temperature, code, spelling, address, short list, "
@@ -41,12 +48,14 @@ INSTRUCTIONS = (
     "with one or two sentences to say out loud, in plain sentences with no "
     "markdown, tables, emoji, links, web addresses, or source citations. Name a "
     "source in words only if it matters. " + SCREEN + " "
-    "When a request needs a tool other than a web search, first say one short "
+    "When a request needs " + PREAMBLE_TOOLS + ", first say one short "
     'sentence the user hears while you work, like "Turning the orb blue now." or, '
     'for something to remember, "Got it, I\'ll remember your locker is 281.", '
     "then call the "
     "tool, and don't repeat that sentence in your answer. That sentence never "
-    "says something was sent, bought, saved or finished. Don't say later progress "
+    "says something was sent, bought, saved or finished, and never promises to "
+    "send, buy, post or pay. Say nothing first before a tool that sends, buys, "
+    "posts, pays or runs a command. Don't say later progress "
     "updates or your private reasoning. For work that will "
     "take more than about a minute, like research, browsing several pages, or "
     "coding, call the slate-device start_background_task tool with the turn's "
@@ -56,16 +65,32 @@ INSTRUCTIONS = (
     "starting it don't describe it; answer anything else they asked, or just say "
     "OK. For work at a later time or on a schedule, call schedule_task the same "
     "way with at, an ISO time with its zone, or in_seconds, plus every_seconds to "
-    "repeat it. Sending messages and spending money stop for the user's approval "
+    "repeat it. For a request with several independent lookups, like comparing a "
+    "few products, checking several sites or planning a trip, start one "
+    "background task whose request says to run those lookups in parallel with "
+    "delegate_task. When the user asks how a task is going, what you are working "
+    "on, or whether something finished, call list_tasks with the turn's scope and "
+    "answer only from what it returns: still working on it and its current step, "
+    "waiting for their OK, or the result it recorded. Never guess, and never say "
+    "something is done unless it shows finished. Sending messages and spending "
+    "money stop for the user's approval "
     "on their own, so go ahead with those requests without asking again. To "
     "remember something for the user, save it with the memory tool. After an "
-    "action the user had to approve, like sending a message, spending money or "
-    "running a command, call report_outcome with status "
+    "action the user had to approve, like sending a message or spending money, "
+    "call report_outcome with status "
     "finished or failed, a one sentence summary, and evidence: a short exact "
     "quote from the tool result that confirms it, such as a receipt or a value "
     "you read back. Slate only says it is done when that quote matches. "
+    "When you can't do what was asked, for example a page won't open or a tool "
+    "keeps failing, say so and call report_outcome with status failed and a one "
+    "sentence summary. If a tool failed but you still got the answer another "
+    "way, call report_outcome with status finished instead. "
     "If you're missing something you need, ask one short question."
 )
+
+
+def agent_key(key_file: Path = KEY_FILE) -> str:
+    return os.getenv("SLATE_AGENT_KEY") or key_file.read_text().strip()
 
 
 class Agent:
@@ -77,14 +102,11 @@ class Agent:
         model: str | None = None,
         provider: str | None = None,
         instructions: str = INSTRUCTIONS,
-        key_file: Path = ROOT / ".local/hermes-home/api-key",
+        key_file: Path = KEY_FILE,
     ) -> None:
         self.client = client or httpx.AsyncClient(
             base_url=os.getenv("SLATE_AGENT_URL", "http://127.0.0.1:8642"),
-            headers={
-                "Authorization": "Bearer "
-                + (os.getenv("SLATE_AGENT_KEY") or key_file.read_text().strip())
-            },
+            headers={"Authorization": "Bearer " + agent_key(key_file)},
             timeout=httpx.Timeout(30, read=30),
         )
         cfg = settings()

@@ -32,7 +32,7 @@ from slate.plain_text import PlainStream, for_display, for_speech
 from slate.screen.cards import verdict
 from slate.screen.compose import compose, schedule_card, task_card
 from slate.tasks import answers, speech
-from slate.tasks.judge import RunTrace, judge
+from slate.tasks.judge import RunTrace, judge, shortfall
 from slate.tasks.ledger import LedgerError, MootError
 from slate.tasks.records import REQUEST_LIMIT, Approval, TurnRecord
 from slate.tasks.service import Delivery, Scope, Tasks, short_title
@@ -113,6 +113,7 @@ READ_TOOLS = (
     "browser_console",
     "browser_scroll",
     "browser_back",
+    "browser_wait",
     "vision_analyze",
     "session_search",
     "skills_list",
@@ -126,24 +127,53 @@ READ_TOOLS = (
     "device_get_status",
     "device_reset_orb",
     "report_outcome",
+    "delegate_task",
+    "list_tasks",
 )
 TOOL_LABELS = (
     ("get_weather", "Checking the forecast"),
     ("web_search", "Searching the web"),
-    ("web_extract", "Reading a page"),
-    ("browser_", "Looking at a page"),
+    ("web_extract", "Reading a webpage"),
+    ("browser_navigate", "Opening a webpage"),
+    ("browser_back", "Going back a page"),
+    ("browser_snapshot", "Reading the page"),
+    ("browser_vision", "Looking at the page"),
+    ("browser_get_images", "Looking at the page"),
+    ("browser_click", "Clicking on the page"),
+    ("browser_type", "Typing on the page"),
+    ("browser_press", "Pressing a key on the page"),
+    ("browser_scroll", "Scrolling the page"),
+    ("browser_wait", "Waiting for the page"),
+    ("browser_vault", "Checking saved logins"),
+    ("browser_", "Browsing a webpage"),
     ("vision_analyze", "Looking at the picture"),
     ("session_search", "Checking past chats"),
     ("memory", "Using my memory"),
     ("run_python", "Working it out"),
     ("execute_code", "Working it out"),
+    ("execute_device_code", "Updating the screen"),
+    ("device_get_status", "Checking the device"),
+    ("device_", "Updating the screen"),
     ("terminal", "Running a command"),
+    ("process", "Running a command"),
     ("start_background_task", "Starting it in the background"),
     ("schedule_task", "Scheduling it"),
+    ("delegate_task", "Working on parts in parallel"),
+    ("list_tasks", "Checking on your tasks"),
     ("report_outcome", "Checking it worked"),
+    ("set_home_location", "Saving your home"),
     ("send_message", "Getting a message ready"),
     ("skill_view", "Reading my notes"),
+    ("skills_list", "Reading my notes"),
+    ("read_file", "Reading a file"),
+    ("search_files", "Searching files"),
+    ("write_file", "Writing a file"),
+    ("patch", "Editing a file"),
+    ("todo", "Planning the steps"),
+    ("clarify", "Asking you a question"),
 )
+WORKING_LABEL = "Working on it"
+TRIVIAL = ("", "ok", "okay", "done", "sure", "got it", "all set")
 PROFILE = os.getenv("SLATE_PROFILE") == "1"
 
 
@@ -192,7 +222,17 @@ def tool_fields(tool: str) -> dict:
     for prefix, label in TOOL_LABELS:
         if name.startswith(prefix) or name.endswith(prefix):
             return {"label": label}
-    return {}
+    return {"label": WORKING_LABEL}
+
+
+def unheld_kind(trace: RunTrace) -> str:
+    outcome = shortfall(trace)
+    if outcome is None:
+        return "completed"
+    logger.info(
+        "Turn ended %s (%s): %s", outcome.display, outcome.reason, outcome.summary
+    )
+    return outcome.display
 
 
 def pieces(text: str) -> list[str]:
@@ -219,6 +259,7 @@ class VoiceSession:
         self.reports: dict[str, dict] = {}
         self.id = uuid4().hex
         self.device_id: str | None = None
+        self.verifier: str | None = None
         self.agent = create_agent()
         self.rate = hello.rate
         self.speaker_rate = hello.speaker_rate
@@ -258,6 +299,7 @@ class VoiceSession:
         self.volume = DEFAULT_VOLUME
         self.asked = False
         self.shown_tasks: int | None = None
+        self.dismissed = False
 
     async def place(self) -> Place | None:
         if self.homes is None:
@@ -270,6 +312,11 @@ class VoiceSession:
 
     def speech_wanted(self) -> bool:
         return time.monotonic() - self.last_turn < WARM_IDLE_SECONDS
+
+    def quiet_seconds(self) -> float:
+        if self.turn is not None or self.call is not None:
+            return 0.0
+        return time.monotonic() - self.last_turn
 
     def spawn(self, work: Coroutine[Any, Any, None]) -> asyncio.Task:
         task = asyncio.create_task(work)
@@ -354,6 +401,8 @@ class VoiceSession:
         elif kind == "end":
             await self.end_turn(device_turn(message))
         elif kind == "cancel":
+            self.last_turn = time.monotonic()
+            self.dismissed = self.turn is not None and self.turn.announcement
             await self.abort()
         elif kind == "live":
             await self.live(message.get("sdp"))
@@ -606,7 +655,12 @@ class VoiceSession:
             return
         self.spawn(self.tasks.played(delivery_id))
 
-    def turn_notices(self, turn: Turn, say: Callable[[str], Coroutine]):
+    def turn_notices(
+        self,
+        turn: Turn,
+        say: Callable[[str], Coroutine],
+        ask: Callable[[str], Coroutine] | None = None,
+    ):
         async def notice(kind: str, detail: dict) -> None:
             if self.turn is not turn:
                 return
@@ -627,7 +681,7 @@ class VoiceSession:
                     request_id=approval.request_id,
                     command=approval.command,
                 )
-                await say(speech.approval_question(approval))
+                await (ask or say)(speech.approval_question(approval))
 
         return notice
 
@@ -815,7 +869,6 @@ class VoiceSession:
                 }
             )
             return await self.speak_only(turn, said, tts_timing), "unsuccessful"
-        await self.send({"type": "approval_cleared", "request_id": approval.request_id})
         said = speech.APPROVED if verdict.choice == "once" else speech.DECLINED
         return await self.speak_only(turn, said, tts_timing), "completed"
 
@@ -1020,10 +1073,10 @@ class VoiceSession:
             said = "I couldn't save that task, so it has not started."
             return said, " ".join([said, answer.strip()]), "unsuccessful"
         if trace.accepted or trace.scheduled:
-            extra = "" if prose.rstrip(".!").lower() in ("", "ok", "okay") else prose
-            shown = " ".join([*told, answer.strip()]).strip()
+            extra = "" if prose.rstrip(".!").strip().lower() in TRIVIAL else prose
+            shown = " ".join([*told, extra]).strip()
             return extra, shown, "completed"
-        return prose, answer, "completed"
+        return prose, answer, unheld_kind(trace)
 
     async def respond(self, turn: Turn, text: str, tts_timing: list) -> tuple[str, str]:
         loop = asyncio.get_running_loop()
@@ -1051,19 +1104,25 @@ class VoiceSession:
             spoke = True
             await queue.put(piece)
 
-        async def say(sentence: str) -> None:
+        async def tell(sentence: str, shown: list[str]) -> None:
             nonlocal held
             held = True
-            told.append(sentence)
             await self.publish(
                 turn,
                 "reply",
-                text=for_display(" ".join(told), final=False),
+                text=for_display(" ".join(shown), final=False),
                 final=False,
             )
             turn.timing.mark("reply_text_published")
             for piece in pieces(sentence):
                 await utter(piece)
+
+        async def say(sentence: str) -> None:
+            told.append(sentence)
+            await tell(sentence, told)
+
+        async def ask(sentence: str) -> None:
+            await tell(sentence, [*told, sentence])
 
         async def stream(text: str, final: bool) -> int:
             nonlocal spoken, speaking
@@ -1088,7 +1147,7 @@ class VoiceSession:
             spoken = ""
             speaking = True
 
-        notice = self.turn_notices(turn, say)
+        notice = self.turn_notices(turn, say, ask)
         parked = asyncio.Event()
         runs: list[asyncio.Task] = []
 
@@ -1206,6 +1265,7 @@ class VoiceSession:
             if kind in ("tool.started", "message.interim"):
                 if streamed.strip() and not held:
                     await stream(streamed, final=True)
+                    preambled = True
                     logger.info(
                         "Turn %s said %d characters before %s",
                         turn.id,
@@ -1346,7 +1406,7 @@ class VoiceSession:
                     )
                     turn.timing.mark("reply_text_published")
                 await stream(streamed, final=True)
-                return await self.show_screen(turn, answer), "completed"
+                return await self.show_screen(turn, answer), unheld_kind(trace)
             finally:
                 await queue.put(None)
 
@@ -1609,6 +1669,7 @@ class VoiceSession:
             turn.finish()
             if self.turn is turn:
                 self.turn = None
+            self.last_turn = time.monotonic()
             self.tasks.kick()
 
     async def live(self, offer: object) -> None:
@@ -1633,6 +1694,7 @@ class VoiceSession:
             )
 
     async def start_call(self, offer: str | None = None) -> LiveCall | None:
+        self.last_turn = time.monotonic()
         async with self.turn_lock:
             if self.call is not None:
                 logger.warning("Device %s asked for a live call during one", self.id)
@@ -1744,6 +1806,7 @@ class VoiceSession:
                 ended["report"] = report
             await self.send(ended)
             logger.info("Live call %s ended after %.1fs", call.id, call.seconds)
+            self.last_turn = time.monotonic()
             self.tasks.kick()
 
     async def speak_call(self, call: LiveCall, voice: asyncio.Queue[bytes]) -> None:
@@ -1879,10 +1942,11 @@ class VoiceSession:
             turn = Turn(announcement=True)
             turn.finish()
             self.turn = turn
+            self.dismissed = False
             work = self.turn_task = self.spawn(self.announce(turn, item))
         await asyncio.wait({work})
         if work.cancelled():
-            return "cancelled"
+            return "dismissed" if self.dismissed else "cancelled"
         if work.exception() is not None:
             return "failed"
         return work.result()

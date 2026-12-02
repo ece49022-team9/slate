@@ -55,6 +55,13 @@ class Microphone extends AudioWorkletProcessor {
 registerProcessor('slate-microphone', Microphone)
 `
 
+export function closeMessage(code?: number): string {
+  if (code === 4403) return 'This browser is not signed in to your Slate service. Open your setup link to sign in again.'
+  if (code === 4401) return 'This Slate was removed from your account. Set it up again to keep using it.'
+  if (code === 4400) return 'The Slate service did not accept this connection. Reload the page and connect again.'
+  return 'Session ended. Connect again to continue.'
+}
+
 export class VoiceConnection {
   private socket?: WebSocket
   private context?: AudioContext
@@ -166,12 +173,13 @@ export class VoiceConnection {
             reject(error)
           }
         }
-        const ended = () => {
-          reject(new Error('Session ended. Connect again to continue.'))
-          if (!this.closed) void this.fail(new Error('Session ended. Connect again to continue.'))
+        const ended = (event?: { code?: number }) => {
+          const error = new Error(closeMessage(event?.code))
+          reject(error)
+          if (!this.closed) void this.fail(error)
         }
         socket.onclose = ended
-        socket.onerror = ended
+        socket.onerror = () => ended()
       })
       this.opening = undefined
       if (!this.closed) this.onState('ready')

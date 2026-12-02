@@ -12,9 +12,15 @@ ApprovalState = Literal[
 ]
 DisplayKind = Literal["completed", "unsuccessful", "unable_to_continue", "interrupted"]
 TurnRecordState = Literal["running", "answered", "cancelled", "handed_off", "reported"]
-AnswerVia = Literal["voice", "button", "console"]
+AnswerVia = Literal["voice", "button", "web", "console"]
 TERMINAL: tuple[str, ...] = ("finished", "failed", "interrupted", "unverified")
-UNABLE = ("approval_denied", "approval_expired", "needs_input")
+UNABLE = (
+    "approval_denied",
+    "approval_expired",
+    "approval_denied_partway",
+    "approval_expired_partway",
+    "needs_input",
+)
 TITLE_LIMIT = 80
 REQUEST_LIMIT = 4000
 SUMMARY_LIMIT = 600

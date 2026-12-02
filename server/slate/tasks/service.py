@@ -10,6 +10,7 @@ from typing import Any, Literal, Protocol
 from uuid import uuid4
 
 from slate import stopping
+from slate.access.events import EventBus
 from slate.home import Homes, Place
 from slate.tasks import speech
 from slate.tasks.answers import Verdict
@@ -31,8 +32,11 @@ from slate.time_zone import default_zone
 logger = logging.getLogger("slate.tasks")
 GATED_TOOL = re.compile(r"<([\w.-]+)>")
 TICK_SECONDS = 1.0
+ON_DEVICE = ("device", "live call")
 RETRY_SECONDS = 30.0
 CONNECTION_TRIES = 1
+QUIET_SECONDS = 10.0
+LONGEST_QUIET_SECONDS = 120.0
 HEARTBEAT_SECONDS = 5.0
 RECOVER_SECONDS = 15.0
 TOUCH_SECONDS = 6 * 3600.0
@@ -41,7 +45,9 @@ APPROVE_SECONDS = 10.0
 NOTES_KEPT = 5
 CHANGED_SECONDS = 30.0
 ANSWER_SECONDS = 30.0
-VIA = {"device": "button", "voice": "voice"}
+VIA = {"device": "button", "voice": "voice", "web": "web"}
+SESSIONS_KEPT = 200
+RECENT_KEPT = 5
 SPOKEN_END = "\n---"
 Notice = Callable[[str, dict], Awaitable[None]]
 TASK_INSTRUCTIONS = (
@@ -54,20 +60,23 @@ TASK_INSTRUCTIONS = (
     "value you read back. Slate checks that quote against your tool results and "
     "tells the user the task is unconfirmed if it does not match. Read-only work "
     "that needed no tool may leave evidence empty. If you could not "
-    "finish, report failed and say why in the summary. Then end with the same "
+    "finish, report failed and say why in the summary. When the task has "
+    "several independent read-only lookups, run them at once with one "
+    "delegate_task call, one goal per lookup with everything it needs, never in "
+    "the background, then combine the results. Name every part that failed or "
+    "could not be reached in the summary and never present partial results as "
+    "complete. Keep the summary under 500 characters. Then end with the same "
     "summary as your final answer. Write plain sentences with no markdown, links "
     "or web addresses."
 )
 READ_ONLY = (
     "This task is read-only: do not send messages, spend money, book, post or "
-    "change anything outside Slate. Slate refuses the terminal, code execution, "
-    "and browser clicks or form submits outside web search and Wikipedia "
-    "articles, so research with web search, web pages you open, and reading."
+    "change anything outside Slate. Slate refuses anything that sends a message, "
+    "buys or pays, so research with web search, web pages you open, and reading."
 )
 MAY_ACT = (
-    "The terminal, code execution, browser clicks and form submits, sending "
-    "messages and spending money all stop for the user's approval on their own "
-    "and wait for it; if an approval is declined, report failed."
+    "Sending messages, buying and paying stop for the user's approval on their "
+    "own and wait for it; if an approval is declined, report failed."
 )
 
 
@@ -89,6 +98,8 @@ class Listener(Protocol):
     async def clear(self, request_id: str) -> bool: ...
 
     def background(self, running: int) -> None: ...
+
+    def quiet_seconds(self) -> float: ...
 
 
 @dataclass
@@ -128,9 +139,54 @@ class Live:
 
 
 @dataclass
+class Activity:
+    started_at: float
+    step_at: float
+    step: str = ""
+    in_flight: int = 0
+    tools_run: int = 0
+    subagents_started: int = 0
+    subagents_finished: int = 0
+    subagents_failed: int = 0
+
+    def saw(self, event: dict, at: float) -> None:
+        kind = event.get("type")
+        if kind == "tool.started":
+            self.step = str(event.get("tool") or "tool")
+            self.step_at = at
+            self.in_flight += 1
+        elif kind == "tool.completed":
+            self.in_flight = max(0, self.in_flight - 1)
+            self.tools_run += 1
+            self.step_at = at
+        elif kind == "subagent.start":
+            self.subagents_started += 1
+        elif kind == "subagent.complete":
+            self.subagents_finished += 1
+            if event.get("status") != "completed":
+                self.subagents_failed += 1
+
+
+@dataclass
 class Connection:
     listener: Listener
     tries: dict[str, int] = field(default_factory=dict)
+    talked_over: dict[str, int] = field(default_factory=dict)
+    waking: asyncio.TimerHandle | None = None
+
+    def held(self, item: "Delivery") -> float:
+        times = self.talked_over.get(item.key, 0)
+        if not times:
+            return 0.0
+        if item.approval is not None and getattr(self.listener, "call", None):
+            return 0.0
+        needed = min(QUIET_SECONDS * 2 ** (times - 1), LONGEST_QUIET_SECONDS)
+        return max(0.0, needed - self.listener.quiet_seconds())
+
+    def rest(self) -> None:
+        if self.waking is not None:
+            self.waking.cancel()
+            self.waking = None
 
 
 @dataclass
@@ -214,13 +270,16 @@ class Tasks:
         *,
         clock: Callable[[], float] = time.time,
         homes: Homes | None = None,
+        events: EventBus | None = None,
     ) -> None:
         self.ledger = ledger
+        self.events = events
         self.agent_factory = agent_factory
         self.clock = clock
         self.homes = homes
         self.scopes: dict[str, Scope] = {}
         self.live: dict[str, Live] = {}
+        self.activity: dict[str, Activity] = {}
         self.running: dict[str, asyncio.Task] = {}
         self.loops: list[asyncio.Task] = []
         self.wake = asyncio.Event()
@@ -235,6 +294,7 @@ class Tasks:
         self.offering: str | None = None
         self.offers: dict[str, int] = {}
         self.withdrawn_at = float("-inf")
+        self.sessions: dict[str, tuple[str | None, str | None]] = {}
 
     @classmethod
     def in_memory(cls, agent_factory: Callable[[], Agent]) -> "Tasks":
@@ -246,8 +306,12 @@ class Tasks:
         store: Store,
         agent_factory: Callable[[], Agent],
         homes: Homes | None = None,
+        audits: Store | None = None,
+        events: EventBus | None = None,
     ) -> "Tasks":
-        return cls(Ledger(store), agent_factory, homes=homes)
+        return cls(
+            Ledger(store, audits=audits), agent_factory, homes=homes, events=events
+        )
 
     async def home(self) -> Place | None:
         if self.homes is None:
@@ -351,6 +415,8 @@ class Tasks:
                 )
 
     async def close(self) -> None:
+        if self.connection is not None:
+            self.connection.rest()
         work = [*self.loops, *self.running.values()]
         for task in work:
             task.cancel()
@@ -361,7 +427,13 @@ class Tasks:
     def kick(self) -> None:
         self.wake.set()
 
+    def approvals_changed(self) -> None:
+        if self.events is not None:
+            self.events.publish({"type": "approvals"})
+
     def connect(self, listener: Listener) -> None:
+        if self.connection is not None:
+            self.connection.rest()
         self.connection = Connection(listener)
         logger.info("slate.tasks: a device connected; replaying unspoken results")
         self.tally()
@@ -374,6 +446,7 @@ class Tasks:
 
     def disconnect(self, listener: Listener) -> None:
         if self.connection is not None and self.connection.listener is listener:
+            self.connection.rest()
             self.connection = None
 
     def open_scope(self, scope: str, entry: Scope) -> None:
@@ -611,6 +684,8 @@ class Tasks:
             task.attempts,
             task.read_only,
         )
+        now = self.clock()
+        self.activity[task.id] = Activity(started_at=now, step_at=now)
         try:
             try:
                 answer = await agent.run(
@@ -648,6 +723,7 @@ class Tasks:
             )
             self.kick()
         finally:
+            self.activity.pop(task.id, None)
             self.close_scope(token)
             for request_id, live in list(self.live.items()):
                 if live.task_id == task.id:
@@ -690,7 +766,14 @@ class Tasks:
         task_id: str | None,
         turn_id: str | None = None,
     ) -> None:
+        session_id = getattr(agent, "session_id", None)
+        if session_id:
+            self.sessions[session_id] = (task_id, turn_id)
+            if len(self.sessions) > SESSIONS_KEPT:
+                self.sessions.pop(next(iter(self.sessions)))
         kind = event.get("type")
+        if task_id is not None and (activity := self.activity.get(task_id)):
+            activity.saw(event, self.clock())
         if kind == "tool.started":
             trace.tool_started(str(event.get("tool") or ""))
         elif kind == "tool.completed":
@@ -701,6 +784,24 @@ class Tasks:
             )
         elif kind == "approval.request":
             await self.requested(event, agent, trace, notice, task_id, turn_id)
+
+    async def guarded(self, decision: dict) -> dict:
+        session_id = str(decision.get("session_id") or "")
+        task_id, turn_id = self.sessions.get(session_id, (None, None))
+        entry = {
+            key: decision.get(key)
+            for key in ("at", "tool", "label", "url", "decision", "reason", "checked")
+        } | {"task_id": task_id, "turn_id": turn_id}
+        await self.ledger.audit(session_id, entry)
+        logger.info(
+            "slate.tasks: guard %s %s on %s for task %s turn %s",
+            entry["decision"],
+            entry["tool"],
+            entry["url"] or "-",
+            task_id,
+            turn_id,
+        )
+        return entry
 
     async def requested(
         self,
@@ -731,6 +832,7 @@ class Tasks:
             logger.info("slate.tasks: refused %s in read-only %s", request_id, task_id)
             return approval
         self.live[request_id] = Live(agent, trace, notice, task_id)
+        self.approvals_changed()
         if notice is not None:
             await notice("approval", {"approval": approval})
         else:
@@ -850,10 +952,14 @@ class Tasks:
             await self.ledger.close_approval(
                 request_id, "cancelled", "agent refused", start=("deciding",)
             )
+            self.approvals_changed()
             raise
         approval = await self.ledger.close_approval(
             request_id, state, by, start=("deciding",)
         )
+        self.approvals_changed()
+        if by not in ON_DEVICE:
+            await self.clear_on_device(request_id)
         if approval is None:
             approval = await self.ledger.approval(request_id)
         if live.notice is not None:
@@ -930,6 +1036,10 @@ class Tasks:
         )
         if closed is None:
             return
+        self.approvals_changed()
+        await self.clear_on_device(request_id)
+
+    async def clear_on_device(self, request_id: str) -> None:
         if request_id not in self.clears:
             self.clears.append(request_id)
         await self.flush_clears()
@@ -1047,13 +1157,20 @@ class Tasks:
         await self.flush_clears()
         while (connection := self.connection) is not None:
             if connection.listener.closed:
+                connection.rest()
                 self.connection = None
                 return
-            items = [
+            waiting = [
                 item
                 for item in await self.pending_deliveries()
                 if connection.tries.get(item.key, 0) < CONNECTION_TRIES
             ]
+            holds = {item.key: connection.held(item) for item in waiting}
+            items = [item for item in waiting if not holds[item.key]]
+            if any(holds.values()):
+                self.wake_after(
+                    connection, min(hold for hold in holds.values() if hold)
+                )
             if not items:
                 return
             item = items[0]
@@ -1070,6 +1187,9 @@ class Tasks:
             if result in ("busy", "closed"):
                 connection.tries.pop(item.key, None)
                 return
+            if result in ("cancelled", "dismissed"):
+                await self.talked_over(connection, item, result)
+                return
             if item in self.notes:
                 self.notes.remove(item)
             if item.task_id is None:
@@ -1084,21 +1204,42 @@ class Tasks:
                     item.task_id,
                     task.unconfirmed,
                 )
-            if (
-                result == "cancelled"
-                and getattr(connection.listener, "resting", None) is None
-            ):
-                connection.tries.pop(item.key, None)
-                return
-            if result == "cancelled":
-                logger.info(
-                    "slate.tasks: %s was stopped on the device; the user dismissed "
-                    "it, so it is not replayed",
-                    item.delivery_id,
+
+    async def talked_over(
+        self, connection: Connection, item: Delivery, result: str
+    ) -> None:
+        connection.tries.pop(item.key, None)
+        connection.talked_over[item.key] = connection.talked_over.get(item.key, 0) + 1
+        if result == "dismissed" and item in self.notes:
+            self.notes.remove(item)
+            logger.info("slate.tasks: %s was dismissed; dropped the note", item.key)
+            return
+        if item.task_id is not None:
+            task = await self.ledger.note_delivery(item.task_id, result)
+            if task is not None and task.given_up_at is not None:
+                logger.error(
+                    "slate.tasks: gave up speaking %s after %d deliveries the user "
+                    "dismissed or did not confirm; it stays in the ledger unspoken",
+                    item.task_id,
+                    task.unconfirmed,
                 )
-                if item.task_id is not None:
-                    await self.ledger.mark_spoken(item.task_id, item.delivery_id)
                 return
+        wait = connection.held(item) or QUIET_SECONDS
+        logger.info(
+            "slate.tasks: %s was talked over %d times; it waits for %.0f s of quiet",
+            item.key,
+            connection.talked_over[item.key],
+            wait,
+        )
+        self.wake_after(connection, wait)
+
+    def wake_after(self, connection: Connection, seconds: float) -> None:
+        if connection is not self.connection or connection.listener.closed:
+            return
+        connection.rest()
+        connection.waking = asyncio.get_running_loop().call_later(
+            seconds, self.wake.set
+        )
 
     async def played(self, delivery_id: str) -> None:
         task_id = owner(delivery_id)
@@ -1123,3 +1264,90 @@ class Tasks:
                 moot.model_dump(mode="json") for moot in await self.ledger.moots()
             ],
         }
+
+    async def status(self, token: str, label: Callable[[str], str]) -> dict:
+        entry = self.require_turn(token)
+        now = self.clock()
+        zone = entry.place.time_zone if entry.place else default_zone()
+        waiting = {
+            approval.task_id: approval.command
+            for approval in await self.ledger.open_approvals()
+            if approval.task_id
+        }
+        tasks = await self.ledger.tasks()
+        running = []
+        for task in tasks:
+            if task.terminal:
+                continue
+            activity = self.activity.get(task.id)
+            started = activity.started_at if activity else task.created_at
+            item = {
+                "task_id": task.id,
+                "title": task.title,
+                "kind": task.kind,
+                "state": task.state,
+                "elapsed_seconds": round(max(0.0, now - started)),
+                "current_step": stepped(activity, label),
+                "waiting_for_approval": waiting.get(task.id),
+            }
+            if activity is not None:
+                item["tools_run"] = activity.tools_run
+                if activity.subagents_started:
+                    item["parallel_parts"] = {
+                        "started": activity.subagents_started,
+                        "finished": activity.subagents_finished,
+                        "failed": activity.subagents_failed,
+                    }
+            running.append(item)
+        recent = []
+        for task in sorted(
+            (task for task in tasks if task.terminal), key=ended_at, reverse=True
+        ):
+            if task.outcome is None:
+                continue
+            recent.append(
+                {
+                    "task_id": task.id,
+                    "title": task.title,
+                    "outcome": task.outcome.kind,
+                    "summary": task.outcome.summary,
+                    "ended_seconds_ago": round(max(0.0, now - ended_at(task))),
+                    "told_user": task.spoken_at is not None,
+                }
+            )
+            if len(recent) == RECENT_KEPT:
+                break
+        jobs = sorted(
+            (job for job in await self.ledger.jobs() if job.enabled),
+            key=lambda job: job.next_at,
+        )
+        return {
+            "running": running,
+            "scheduled": [
+                {
+                    "job_id": job.id,
+                    "title": job.title,
+                    "next_run": when_text(job.next_at, now, zone),
+                    "repeats_every_seconds": job.every_seconds,
+                }
+                for job in jobs
+            ],
+            "recent": recent,
+        }
+
+
+def stepped(activity: Activity | None, label: Callable[[str], str]) -> str | None:
+    if activity is None:
+        return None
+    if not activity.step:
+        return "Getting started"
+    if activity.in_flight:
+        return label(activity.step)
+    return "Going over what it found"
+
+
+def ended_at(task: Task) -> float:
+    for event in reversed(task.history):
+        if event.event == task.state:
+            return event.at
+    return task.updated_at

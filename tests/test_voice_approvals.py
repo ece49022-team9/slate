@@ -497,6 +497,30 @@ class VoiceApprovalTests(unittest.IsolatedAsyncioTestCase):
             ["ask-1"],
         )
 
+    async def test_the_web_owner_page_answers_a_parked_approval(self):
+        agent, _ = await self.park()
+        self.session.played("aask-1")
+        await until(lambda: self.tasks.asked is not None)
+        await self.tasks.decide("ask-1", "run-1", "once", "web")
+        self.assertEqual(agent.choice, "once")
+        self.assertIn(
+            {"type": "approval_cleared", "request_id": "ask-1"}, self.frames()
+        )
+        self.assertIsNone(self.tasks.asked)
+        self.assertEqual((await self.tasks.ledger.answer("ask-1")).via, "web")
+        verdict = await self.session.answer_by_voice(
+            Turn(id="t9", origin="approval"), "Yes.", []
+        )
+        self.assertEqual(verdict, ("Nothing is waiting for your OK right now.", None))
+
+    async def test_a_spoken_answer_clears_the_card_once(self):
+        agent, _ = await self.park()
+        self.session.played("aask-1")
+        await until(lambda: self.tasks.asked is not None)
+        await self.heard("t2", "Yes.", origin="approval")
+        cleared = [f for f in self.frames() if f["type"] == "approval_cleared"]
+        self.assertEqual(cleared, [{"type": "approval_cleared", "request_id": "ask-1"}])
+
     async def test_the_button_still_answers_and_is_kept_as_evidence(self):
         agent, _ = await self.park()
         await self.session.control(

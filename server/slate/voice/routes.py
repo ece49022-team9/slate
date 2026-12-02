@@ -8,12 +8,11 @@ from fastapi import (
     HTTPException,
     Request,
     WebSocket,
-    WebSocketDisconnect,
 )
 from fastapi.requests import HTTPConnection
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from slate.access.devices import OWNER_COOKIE, Principal
+from slate.access.devices import OWNER_COOKIE, Principal, digest
 from slate.access.routes import Owner, Registry, session_of
 from slate.voice.client import STT, TTS
 from slate.voice.session import Hello
@@ -21,6 +20,9 @@ from slate.voice.session import Hello
 logger = logging.getLogger("slate.voice.api")
 router = APIRouter(tags=["voice"])
 BROWSER_PROTOCOL = "slate"
+REMOVED = 4401
+REFUSED = 4403
+BAD_HELLO = 4400
 
 
 class Settings(BaseModel):
@@ -39,13 +41,30 @@ def credential(socket: WebSocket) -> tuple[str, str | None]:
     scheme, _, token = socket.headers.get("authorization", "").partition(" ")
     if scheme.lower() == "bearer" and token:
         return token, None
-    offered = [
-        part.strip()
-        for part in socket.headers.get("sec-websocket-protocol", "").split(",")
-    ]
+    offered = offered_protocols(socket)
     if len(offered) == 2 and offered[0] == BROWSER_PROTOCOL:
         return offered[1], BROWSER_PROTOCOL
     return "", None
+
+
+def offered_protocols(socket: WebSocket) -> list[str]:
+    return [
+        part.strip()
+        for part in socket.headers.get("sec-websocket-protocol", "").split(",")
+    ]
+
+
+async def refuse(socket: WebSocket, protocol: str | None, reason: str) -> None:
+    if protocol is None and BROWSER_PROTOCOL in offered_protocols(socket):
+        protocol = BROWSER_PROTOCOL
+    await socket.accept(subprotocol=protocol)
+    await socket.close(REFUSED, reason)
+
+
+async def tell_removed(socket: WebSocket) -> None:
+    logger.warning("Told a removed device to forget its token")
+    await socket.send_text(json.dumps({"type": "revoked"}))
+    await socket.close(REMOVED, "Device removed")
 
 
 async def principal(connection: HTTPConnection, token: str) -> Principal | None:
@@ -144,27 +163,37 @@ async def device_socket(socket: WebSocket) -> None:
     token, protocol = credential(socket)
     found = await principal(socket, token)
     if found is None and await socket.app.state.devices.revoked(token):
-        logger.warning("Told a removed device to forget its token")
         await socket.accept(subprotocol=protocol)
-        await socket.send_text(json.dumps({"type": "revoked"}))
-        await socket.close(4401, "Device removed")
+        await tell_removed(socket)
         return
     if found is None:
-        logger.warning("Rejected device socket: missing, wrong or removed device token")
-        await socket.close(4401, "Unauthorized device")
+        reason = "Unknown device token" if token else "Missing device token"
+        logger.warning("Rejected device socket: %s", reason.lower())
+        await refuse(socket, protocol, reason)
         return
     await socket.accept(subprotocol=protocol)
-    try:
-        hello = Hello.model_validate_json(await socket.receive_text())
-    except WebSocketDisconnect:
+    message = await socket.receive()
+    if message["type"] == "websocket.disconnect":
         logger.info("Device socket closed before hello")
         return
+    try:
+        if message.get("text") is None:
+            raise ValueError("the first frame was not text")
+        hello = Hello.model_validate_json(message["text"])
     except (ValidationError, ValueError) as error:
         logger.warning("Rejected device socket: invalid hello: %s", error)
-        await socket.close(4400, "Send hello first")
+        await socket.close(BAD_HELLO, "Send hello first")
+        return
+    if found.device_id is not None and await socket.app.state.devices.revoked(token):
+        await tell_removed(socket)
         return
     session = await socket.app.state.voice.connect(socket, hello)
     session.device_id = found.device_id
+    session.verifier = digest(token) if found.device_id is not None else None
+    if found.device_id is not None and await socket.app.state.devices.revoked(token):
+        await tell_removed(socket)
+        await session.close()
+        return
     if found.device_id is not None:
         await socket.app.state.devices.seen(found.device_id)
         events = getattr(socket.app.state, "events", None)
@@ -178,4 +207,9 @@ async def device_socket(socket: WebSocket) -> None:
         hello.rate,
         hello.codec,
     )
-    await session.serve()
+    try:
+        await session.serve()
+    finally:
+        if found.device_id is not None:
+            await socket.app.state.devices.seen(found.device_id)
+            logger.info("Device %s went offline; last seen now", found.device_id)

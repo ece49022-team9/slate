@@ -178,6 +178,10 @@ class Devices:
             return None
         return public(device_id, record)
 
+    async def verifier(self, device_id: str) -> str | None:
+        record = await self.store.get(f"device:{device_id}")
+        return None if record is None else record.get("verifier")
+
     async def list(self) -> list[dict]:
         found = []
         for key, record in await self.store.items("device:"):

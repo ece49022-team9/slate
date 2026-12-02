@@ -44,9 +44,15 @@ def build_server(*, mode: str | None = None) -> MCPServer:
     server = MCPServer("Slate device", lifespan=lifespan)
     python = PythonExecutor()
 
-    async def ask_slate(path: str, scope: str, body: dict) -> dict[str, Any]:
-        response = await client.post(
-            path, json=body, headers={"Authorization": f"Bearer {scope}"}, timeout=15
+    async def ask_slate(
+        path: str, scope: str, body: dict | None = None
+    ) -> dict[str, Any]:
+        response = await client.request(
+            "GET" if body is None else "POST",
+            path,
+            json=body,
+            headers={"Authorization": f"Bearer {scope}"},
+            timeout=15,
         )
         if response.is_success:
             return response.json()
@@ -108,6 +114,21 @@ def build_server(*, mode: str | None = None) -> MCPServer:
             if value is not None:
                 body[name] = value
         return await ask_slate("/api/schedules", scope, body)
+
+    @server.tool(
+        name="list_tasks",
+        description=(
+            "Read how Slate's background and scheduled tasks are going, for "
+            "questions like how is that going, what are you working on, or did "
+            "that finish. Pass the turn's opaque scope. Returns running tasks with "
+            "their current step, elapsed seconds and any approval they wait for, "
+            "scheduled tasks with their next run, and the latest finished, failed "
+            "or interrupted tasks with their recorded result. Answer only from it."
+        ),
+        structured_output=True,
+    )
+    async def list_tasks(scope: str) -> dict[str, Any]:
+        return await ask_slate("/api/tasks/status", scope)
 
     @server.tool(
         name="set_home_location",

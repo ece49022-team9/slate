@@ -1,7 +1,11 @@
 import asyncio
+import importlib.util
 import json
+import os
+import subprocess
 import sys
 import tempfile
+import types
 import unittest
 from collections.abc import AsyncIterator, Callable
 from pathlib import Path
@@ -10,8 +14,10 @@ from unittest.mock import AsyncMock, Mock, patch
 
 import httpx
 from slate.agent import runtime as agent_runtime
-from slate.agent.agent import Agent
-from slate.voice.session import Hello, VoiceSession
+from slate.agent.agent import INSTRUCTIONS, Agent
+from slate.board import ROOT
+from slate.tasks.service import TASK_INSTRUCTIONS
+from slate.voice.session import Hello, VoiceSession, reads_only, tool_fields
 from slate.voice.turn import Turn
 
 MODEL = "gpt-6.1-sol"
@@ -602,6 +608,64 @@ class AgentRuntimeTests(unittest.TestCase):
         self.assertIs(config["agent"]["execution_guidance"], False)
         self.assertIn("mcp-slate-device", config["platform_toolsets"]["api_server"])
 
+    def test_web_search_goes_through_parallel_only_with_its_key(self):
+        with patch.dict("os.environ", {}, clear=True):
+            untouched = {"agent": {}}
+            agent_runtime.configure_tools(untouched)
+            self.assertNotIn("web", untouched)
+            self.assertEqual(agent_runtime.search_environment(), {})
+        with patch.dict("os.environ", {"PARALLEL_API_KEY": "k"}, clear=True):
+            config = {"web": {"extract_backend": "firecrawl"}}
+            agent_runtime.configure_tools(config)
+            agent_runtime.configure_tools(config)
+            self.assertEqual(
+                config["web"],
+                {
+                    "extract_backend": "firecrawl",
+                    "search_backend": "parallel",
+                    "keyless_rescue": False,
+                },
+            )
+            self.assertEqual(
+                agent_runtime.search_environment(),
+                {"PARALLEL_SEARCH_MODE": "one-shot"},
+            )
+
+    def test_removing_the_search_key_restores_the_default_search(self):
+        with patch.dict("os.environ", {}, clear=True):
+            alone = {"web": {"search_backend": "parallel", "keyless_rescue": False}}
+            agent_runtime.configure_tools(alone)
+            self.assertNotIn("web", alone)
+            shared = {"web": {"search_backend": "parallel", "extract_backend": "exa"}}
+            agent_runtime.configure_tools(shared)
+            self.assertEqual(shared["web"], {"extract_backend": "exa"})
+            chosen = {"web": {"search_backend": "tavily"}}
+            agent_runtime.configure_tools(chosen)
+            self.assertEqual(chosen["web"], {"search_backend": "tavily"})
+
+    def test_the_spoken_preamble_covers_web_search_only_when_hermes_searches(self):
+        script = (
+            "from slate.agent.agent import INSTRUCTIONS; "
+            "start = INSTRUCTIONS.index('When a request needs'); "
+            "print(INSTRUCTIONS[start:start + 120])"
+        )
+        base = {
+            key: value for key, value in os.environ.items() if key != "PARALLEL_API_KEY"
+        }
+        base["PYTHONPATH"] = str(ROOT / "server")
+        seen = {}
+        for name, extra in (("native", {}), ("hermes", {"PARALLEL_API_KEY": "k"})):
+            done = subprocess.run(
+                [sys.executable, "-c", script],
+                capture_output=True,
+                text=True,
+                check=True,
+                env={**base, **extra},
+            )
+            seen[name] = done.stdout
+        self.assertNotIn("look something up", seen["native"])
+        self.assertIn("a tool to look something up", seen["hermes"])
+
     def test_device_mcp_config_preserves_credentials_and_other_servers(self):
         config = {
             "gateway": {"api_server": {"key": "existing-credential"}},
@@ -631,7 +695,18 @@ class AgentRuntimeTests(unittest.TestCase):
         )
         self.assertEqual(config["terminal"], {"backend": "modal"})
         self.assertEqual(config["bot_desktop"], {"placement": "gateway"})
-        self.assertEqual(config["plugins"]["enabled"], ["slate-guard"])
+        self.assertEqual(
+            config["plugins"]["enabled"],
+            ["slate-guard", "slate-delegation", "slate-search"],
+        )
+        self.assertEqual(
+            config["delegation"],
+            {
+                "max_concurrent_children": 4,
+                "max_spawn_depth": 1,
+                "subagent_auto_approve": False,
+            },
+        )
         device = config["mcp_servers"]["slate-device"]
         self.assertEqual(device["command"], sys.executable)
         self.assertEqual(device["args"], ["-m", "slate.agent.device_mcp"])
@@ -644,6 +719,97 @@ class AgentRuntimeTests(unittest.TestCase):
                 "SLATE_PUBLIC_URL": "https://slate.test",
                 "MODAL_PROFILE": "slate-test",
             },
+        )
+
+    def test_hermes_can_delegate_and_delegation_never_holds_speech(self):
+        self.assertIn("delegation", agent_runtime.TOOLSETS)
+        for tool in (
+            "delegate_task",
+            "mcp__slate_device__list_tasks",
+            "mcp_slate_device_list_tasks",
+            "browser_wait",
+        ):
+            self.assertTrue(reads_only(tool), tool)
+        for tool in ("browser_click", "terminal", "send_message"):
+            self.assertFalse(reads_only(tool), tool)
+        self.assertEqual(
+            tool_fields("delegate_task"), {"label": "Working on parts in parallel"}
+        )
+        self.assertEqual(
+            tool_fields("mcp_slate_device_list_tasks"),
+            {"label": "Checking on your tasks"},
+        )
+
+    def test_instructions_send_status_questions_to_the_ledger(self):
+        for phrase in (
+            "call list_tasks with the turn's scope",
+            "answer only from what it returns",
+            "never say something is done unless it shows finished",
+            "run those lookups in parallel with delegate_task",
+        ):
+            self.assertIn(phrase, INSTRUCTIONS)
+        for phrase in (
+            "run them at once with one delegate_task call",
+            "never in the background",
+            "Name every part that failed or could not be reached",
+            "never present partial results as complete",
+        ):
+            self.assertIn(phrase, TASK_INSTRUCTIONS)
+
+    def test_profile_installs_the_plugin_that_joins_subagents_in_the_run(self):
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(agent_runtime, "PROFILE", Path(directory)),
+            patch.object(agent_runtime, "install_guard"),
+        ):
+            agent_runtime.write_profile("test-key")
+            config = json.loads((Path(directory) / "config.yaml").read_text())
+            plugin = Path(directory) / "plugins/slate-delegation"
+            for name in ("plugin.yaml", "__init__.py"):
+                self.assertEqual(
+                    (plugin / name).read_text(),
+                    (agent_runtime.DELEGATION / name).read_text(),
+                )
+        self.assertIn("slate-delegation", config["plugins"]["enabled"])
+        self.assertIn("delegation", config["platform_toolsets"]["api_server"])
+        self.assertIs(config["delegation"]["subagent_auto_approve"], False)
+
+    def test_delegation_plugin_turns_detached_dispatch_into_a_joined_batch(self):
+        def detached(origin_wake_sid, origin_session_history_delivery=False):
+            return origin_wake_sid
+
+        dispatch = types.SimpleNamespace(_resolve_async_wake_sid=detached)
+        package = types.ModuleType("tools")
+        package.delegate_tool_dispatch = dispatch
+        spec = importlib.util.spec_from_file_location(
+            "slate_delegation_plugin", agent_runtime.DELEGATION / "__init__.py"
+        )
+        module = importlib.util.module_from_spec(spec)
+        with patch.dict(
+            sys.modules, {"tools": package, "tools.delegate_tool_dispatch": dispatch}
+        ):
+            spec.loader.exec_module(module)
+        self.assertEqual(
+            dispatch._resolve_async_wake_sid("session-1", True), "session-1"
+        )
+        with self.assertLogs("slate.delegation", "INFO"):
+            module.register(Mock())
+        self.assertIsNone(dispatch._resolve_async_wake_sid("session-1", True))
+        self.assertIsNone(dispatch._resolve_async_wake_sid("", False))
+
+    @unittest.skipUnless(
+        (agent_runtime.SOURCE / "tools/delegate_tool_dispatch.py").exists(),
+        "pinned Hermes source is not installed",
+    )
+    def test_pinned_hermes_still_runs_a_batch_inline_when_no_wake_target(self):
+        source = (agent_runtime.SOURCE / "tools/delegate_tool_dispatch.py").read_text()
+        self.assertIn(
+            "wake_sid = _resolve_async_wake_sid(batch.origin_wake_sid", source
+        )
+        self.assertIn(
+            'if wake_sid is None:\n        logger.info("delegate_task: async delivery '
+            "unsupported on this session runtime; running the batch synchronously",
+            source,
         )
 
 

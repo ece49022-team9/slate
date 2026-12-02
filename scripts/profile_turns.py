@@ -16,6 +16,7 @@ from slate.voice.device import ProtocolDevice, cloud
 KINDS = (
     "quick",
     "lookup",
+    "home_weather",
     "news",
     "store",
     "device_action",
@@ -77,6 +78,7 @@ def asks(run: int, rng: random.Random) -> list[Ask]:
     return [
         Ask("quick", f"What is {a} plus {b}?", str(NUMBERS[a] + NUMBERS[b])),
         Ask("lookup", f"What's the weather in {CITIES[run % len(CITIES)]} right now?"),
+        Ask("home_weather", "What's the weather?"),
         Ask("news", *NEWS[run % len(NEWS)]),
         Ask(
             "store",
@@ -106,7 +108,7 @@ def correct(turn: dict) -> bool:
     kind = turn["kind"]
     if kind in ("quick", "recall", "news"):
         return turn["expect"] in reply
-    if kind == "lookup":
+    if kind in ("lookup", "home_weather"):
         return bool(re.search(r"\d+ ?(degrees|°)", reply))
     if kind == "store":
         return turn["outcome"] == "completed" and "memory" in turn["tools"]

@@ -1,15 +1,23 @@
 import asyncio
 import logging
+import os
+import random
 import unittest
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
+import httpx
+from fastapi import FastAPI
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from slate.agent.device_mcp import build_server
+from slate.home import Place
+from slate.tasks import service as service_module
 from slate.tasks import speech
-from slate.tasks.judge import RunTrace, judge
+from slate.tasks.judge import RunTrace, clipped, judge, shortfall
 from slate.tasks.ledger import RERUNS, Ledger, LedgerError, MootError
-from slate.tasks.records import TERMINAL, Outcome
-from slate.tasks.service import Delivery, Scope, Tasks, described
+from slate.tasks.records import SUMMARY_LIMIT, TERMINAL, Outcome
+from slate.tasks.routes import router, step_label
+from slate.tasks.service import Delivery, Scope, Tasks, described, when_text
 from slate.tasks.store import CachedStore, MemoryStore
 
 
@@ -52,6 +60,10 @@ class Listener:
         self.cleared: list[str] = []
         self.answers = list(answers or [])
         self.counts: list[int] = []
+        self.quiet = float("inf")
+
+    def quiet_seconds(self) -> float:
+        return self.quiet
 
     async def deliver(self, item: Delivery) -> str:
         self.heard.append(item)
@@ -503,6 +515,91 @@ noise = st.lists(
 )
 
 
+class ClipProperties(unittest.TestCase):
+    @settings(max_examples=400, deadline=None)
+    @given(
+        st.lists(
+            st.text(alphabet="abcdefghij ,", min_size=1, max_size=160).map(
+                lambda words: " ".join(words.split()) or "x"
+            ),
+            min_size=1,
+            max_size=12,
+        ),
+        st.lists(st.sampled_from([".", "!", "?", ""]), min_size=12, max_size=12),
+    )
+    def test_a_long_summary_ends_on_a_whole_sentence_or_says_it_was_cut(
+        self, parts, marks
+    ):
+        text = " ".join(part + mark for part, mark in zip(parts, marks, strict=False))
+        flat = " ".join(text.split())
+        kept = clipped(text)
+        self.assertLessEqual(len(kept), SUMMARY_LIMIT)
+        if len(flat) <= SUMMARY_LIMIT:
+            self.assertEqual(kept, flat)
+        elif kept.endswith("..."):
+            self.assertTrue(flat.startswith(kept[:-3]))
+        else:
+            self.assertTrue(flat.startswith(kept))
+            self.assertIn(kept[-1], ".!?")
+            self.assertEqual(flat[len(kept)], " ")
+            self.assertGreaterEqual(len(kept), SUMMARY_LIMIT // 2)
+
+    def test_a_long_comparison_keeps_its_last_whole_sentence(self):
+        sentences = [
+            f"Option {number} weighs {200 + number} grams and lasts {20 + number} "
+            "hours on one charge."
+            for number in range(1, 20)
+        ]
+        kept = clipped(" ".join(sentences))
+        self.assertTrue(kept.endswith("hours on one charge."))
+        self.assertLessEqual(len(kept), SUMMARY_LIMIT)
+        self.assertGreater(len(kept), SUMMARY_LIMIT - 70)
+        self.assertEqual(clipped("x" * 700), "x" * (SUMMARY_LIMIT - 3) + "...")
+
+
+class DelegationJudgeTests(unittest.TestCase):
+    def test_a_read_only_fan_out_is_judged_on_the_joined_results(self):
+        trace = RunTrace(read_only=True)
+        trace.tool_started("delegate_task")
+        self.assertEqual(trace.running, 1)
+        trace.tool_completed(
+            "delegate_task",
+            '{"results": [{"summary": "python.org title: Welcome to Python.org"}, '
+            '{"summary": "nonexistent-slate-helper-check.invalid did not resolve"}]}',
+            False,
+        )
+        trace.claim(
+            "finished",
+            "Python.org is up. The .invalid site could not be reached.",
+            "Welcome to Python.org",
+        )
+        self.assertEqual(trace.decisions, [])
+        outcome = judge(trace, status="completed", answer="Python.org is up.")
+        self.assertEqual((outcome.kind, outcome.reason), ("finished", None))
+
+    def test_two_fan_outs_at_once_crowd_nothing_without_approvals(self):
+        trace = RunTrace(read_only=True)
+        trace.tool_started("delegate_task")
+        trace.tool_started("delegate_task")
+        trace.tool_completed("delegate_task", "first batch: 3 prices found", False)
+        trace.tool_completed("delegate_task", "second batch: 2 shops found", False)
+        trace.claim("finished", "Found 3 prices.", "3 prices found")
+        self.assertEqual(judge(trace, status="completed").kind, "finished")
+
+    def test_an_action_a_subagent_took_is_never_reported_as_confirmed(self):
+        trace = RunTrace(read_only=False)
+        trace.tool_started("delegate_task")
+        trace.approval_opened("req-1", "Send a message to Sam", "send_message")
+        self.assertFalse(trace.decisions[0].crowded)
+        trace.approval_closed("req-1", "approved")
+        trace.tool_completed("delegate_task", "child: message sent, id 4471", False)
+        trace.claim("finished", "Sent it.", "message sent, id 4471")
+        outcome = judge(trace, status="completed")
+        self.assertEqual(
+            (outcome.kind, outcome.reason), ("unverified", "action_unpaired")
+        )
+
+
 class JudgeProperties(unittest.TestCase):
     @settings(max_examples=400, deadline=None)
     @given(
@@ -605,6 +702,76 @@ class JudgeProperties(unittest.TestCase):
             (outcome.reason, outcome.display),
             ("approval_expired", "unable_to_continue"),
         )
+
+    def test_declining_a_later_step_after_an_allowed_one_cannot_continue(self):
+        trace = RunTrace()
+        trace.tool_started("browser_click")
+        trace.approval_opened("one", 'Click "medium"', "browser_click")
+        trace.approval_closed("one", "approved")
+        trace.tool_completed("browser_click", "clicked medium", False)
+        trace.tool_started("browser_click")
+        trace.approval_opened("two", 'Click "submit order"', "browser_click")
+        trace.approval_closed("two", "denied")
+        trace.tool_completed("browser_click", "BLOCKED: declined", True)
+        trace.claim("failed", "The form was filled but not sent.", "")
+        outcome = judge(trace, status="completed", answer="It was blocked.")
+        self.assertEqual(
+            (outcome.kind, outcome.reason, outcome.display),
+            ("failed", "approval_denied_partway", "unable_to_continue"),
+        )
+        said = speech.turn_result(outcome)
+        self.assertIn("declined the next OK", said)
+        self.assertIn("The form was filled but not sent.", said)
+        self.assertNotIn("nothing was done", said)
+        self.assertNotIn("Slate needs your OK", said)
+
+    def test_a_denial_the_run_got_past_still_needs_its_report(self):
+        trace = RunTrace()
+        trace.approval_opened("one", "Click Donate")
+        trace.approval_closed("one", "denied")
+        trace.approval_opened("two", "Click Search")
+        trace.approval_closed("two", "approved")
+        trace.tool_completed("browser_click", "results", False)
+        self.assertEqual(
+            judge(trace, status="completed", answer="Here.").reason, "no_report"
+        )
+
+    @settings(max_examples=400, deadline=None)
+    @given(
+        states=st.lists(
+            st.sampled_from(["approved", "denied", "expired", "cancelled"]),
+            min_size=1,
+            max_size=5,
+        ),
+        report=st.sampled_from([None, "finished", "failed"]),
+        read_only=st.booleans(),
+    )
+    def test_a_run_stopped_by_a_declined_step_never_counts_as_done(
+        self, states, report, read_only
+    ):
+        trace = RunTrace(read_only=read_only)
+        if read_only:
+            states = ["denied" for _ in states]
+        for index, state in enumerate(states):
+            trace.tool_started("browser_click")
+            trace.approval_opened(f"ask-{index}", f"step {index}", "browser_click")
+            trace.approval_closed(f"ask-{index}", state)
+            trace.tool_completed(
+                "browser_click",
+                RECEIPT if state == "approved" else "BLOCKED: declined",
+                state != "approved",
+            )
+        if report is not None:
+            trace.claim(report, "Stopped.", RECEIPT)
+        outcome = judge(trace, status="completed", answer="Stopped.")
+        if states[-1] != "approved":
+            self.assertIsNotNone(outcome)
+            self.assertNotEqual(outcome.kind, "finished")
+        if not read_only and states[-1] in ("denied", "expired"):
+            self.assertEqual(outcome.display, "unable_to_continue")
+            if "approved" in states:
+                self.assertTrue(outcome.reason.endswith("_partway"))
+                self.assertNotIn("nothing was done", speech.turn_result(outcome))
 
     def test_guard_approvals_are_named_by_their_reason(self):
         self.assertEqual(
@@ -730,6 +897,129 @@ class JudgeProperties(unittest.TestCase):
         self.assertIsNone(
             judge(RunTrace(read_only=True), status="completed", answer="Hi.")
         )
+
+
+DEAD = (
+    '{"success": false, "error": "net::ERR_NAME_NOT_RESOLVED at non-existent.invalid"}'
+)
+LOOKUPS = [
+    "browser_navigate",
+    "browser_snapshot",
+    "browser_wait",
+    "web_search",
+    "run_python",
+    "mcp__slate_device__get_weather",
+    "memory",
+    "web_extract",
+    "device_show_text",
+    "mcp__slate_device__report_outcome",
+]
+
+
+class ShortfallProperties(unittest.TestCase):
+    def trace(self, steps):
+        trace = RunTrace()
+        for tool, preview, error in steps:
+            trace.tool_started(tool)
+            trace.tool_completed(tool, preview, error)
+        return trace
+
+    def test_a_dead_page_with_no_other_way_in_is_unsuccessful(self):
+        outcome = shortfall(self.trace([("browser_navigate", DEAD, True)]))
+        self.assertEqual(
+            (outcome.kind, outcome.reason, outcome.display),
+            ("failed", "tools_failed", "unsuccessful"),
+        )
+        self.assertIn("ERR_NAME_NOT_RESOLVED", outcome.summary)
+
+    def test_a_snapshot_of_a_page_that_never_opened_is_not_a_result(self):
+        trace = self.trace(
+            [
+                ("browser_navigate", DEAD, True),
+                ("browser_snapshot", "about:blank", False),
+                ("device_show_text", "shown", False),
+                ("memory", "saved", False),
+            ]
+        )
+        self.assertEqual(shortfall(trace).display, "unsuccessful")
+
+    def test_a_retry_that_lands_keeps_the_turn_done(self):
+        for steps in (
+            [("browser_navigate", DEAD, True), ("browser_navigate", "Example", False)],
+            [
+                ("browser_navigate", DEAD, True),
+                ("web_search", "6 am to midnight", False),
+            ],
+            [("run_python", "SyntaxError", True), ("run_python", "391", False)],
+        ):
+            self.assertIsNone(shortfall(self.trace(steps)), steps)
+
+    def test_quick_answers_and_side_tools_never_fail_a_turn(self):
+        self.assertIsNone(shortfall(RunTrace()))
+        self.assertIsNone(shortfall(self.trace([("memory", "full", True)])))
+        self.assertIsNone(
+            shortfall(self.trace([("web_extract", "search-only backend", True)]))
+        )
+
+    def test_the_agents_own_report_wins(self):
+        trace = self.trace([("browser_navigate", "Example Domain", False)])
+        trace.claim("failed", "The page had no hours listed.", "")
+        self.assertEqual(
+            (shortfall(trace).reason, shortfall(trace).display),
+            ("reported_failure", "unsuccessful"),
+        )
+        rescued = self.trace([("browser_navigate", DEAD, True)])
+        rescued.claim("finished", "Found the hours another way.", "")
+        self.assertIsNone(shortfall(rescued))
+
+    def test_a_failed_device_step_alone_is_unsuccessful(self):
+        trace = self.trace([("device_set_orb", "turn_expired", True)])
+        self.assertEqual(shortfall(trace).display, "unsuccessful")
+
+    @settings(max_examples=500, deadline=None)
+    @given(
+        steps=st.lists(
+            st.tuples(
+                st.sampled_from(LOOKUPS),
+                st.sampled_from(["Example Domain", DEAD, ""]),
+                st.booleans(),
+            ),
+            max_size=6,
+        ),
+        report=st.sampled_from([None, "finished", "failed"]),
+    )
+    def test_a_turn_fails_only_when_nothing_it_looked_up_landed(self, steps, report):
+        trace = self.trace(steps)
+        if report is not None:
+            trace.claim(report, "Summary.", "")
+        outcome = shortfall(trace)
+        if report == "failed":
+            self.assertEqual(outcome.reason, "reported_failure")
+            return
+        if report == "finished":
+            self.assertIsNone(outcome)
+            return
+        side = ("memory", "web_extract", "report_outcome")
+        work = [step for step in steps if not step[0].endswith(side)]
+        primary = [step for step in work if not step[0].startswith("device_")]
+        work = primary or work
+        navigations = [step for step in work if step[0] == "browser_navigate"]
+        blind = bool(navigations) and all(step[2] for step in navigations)
+        landed = any(
+            not error and not (blind and tool in ("browser_snapshot", "browser_wait"))
+            for tool, _, error in work
+        )
+        if not work or landed:
+            self.assertIsNone(outcome)
+        else:
+            self.assertEqual(outcome.display, "unsuccessful")
+            self.assertTrue(
+                all(
+                    step[2]
+                    for step in work
+                    if step[0] != "browser_snapshot" and step[0] != "browser_wait"
+                )
+            )
 
 
 WEEK = 7 * 86400
@@ -1338,6 +1628,200 @@ class TaskServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(last.heard[0].delivery_id, task.delivery_id + "-13")
         self.assertIsNotNone((await tasks.ledger.task(task.id)).spoken_at)
 
+    async def test_a_talked_over_result_waits_for_quiet_before_it_is_tried_again(self):
+        tasks, _ = self.service(answer("Ok."))
+        token, _ = turn_scope(tasks)
+        task = await tasks.accept(token, "Talked over", "r", True)
+        await settle(tasks)
+        listener = Listener(["cancelled"])
+        tasks.connect(listener)
+        await tasks.deliver_all()
+        for _ in range(140):
+            listener.quiet = 1.0
+            await tasks.deliver_all()
+        self.assertEqual(len(listener.heard), 1)
+        stored = await tasks.ledger.task(task.id)
+        self.assertEqual(stored.delivery_attempts, 1)
+        self.assertIsNone(stored.given_up_at)
+        listener.quiet = service_module.QUIET_SECONDS
+        await tasks.deliver_all()
+        self.assertEqual(
+            [item.delivery_id for item in listener.heard],
+            [task.delivery_id + "-1", task.delivery_id + "-2"],
+        )
+        self.assertIsNotNone((await tasks.ledger.task(task.id)).spoken_at)
+
+    async def test_retries_of_a_talked_over_result_back_off_with_quiet_windows(self):
+        rng = random.Random(20261201)
+        for _ in range(30):
+            tasks, _ = self.service(answer("Ok."))
+            token, _ = turn_scope(tasks)
+            task = await tasks.accept(token, "Busy user", "r", True)
+            await settle(tasks)
+            gaps = [
+                rng.choice([0.0, 2.0, 9.9, 10.0, 25.0, 50.0, 130.0]) for _ in range(30)
+            ]
+            listener = Listener(["cancelled"] * (len(gaps) + 1))
+            tasks.connect(listener)
+            await tasks.deliver_all()
+            expected = 1
+            for gap in gaps:
+                listener.quiet = gap
+                await tasks.deliver_all()
+                needed = min(10.0 * 2 ** (expected - 1), 120.0)
+                if gap >= needed:
+                    expected += 1
+                self.assertEqual(len(listener.heard), expected)
+            stored = await tasks.ledger.task(task.id)
+            self.assertEqual(stored.delivery_attempts, expected)
+            self.assertIsNone(stored.given_up_at)
+
+    async def test_a_result_talked_over_often_waits_at_most_two_minutes(self):
+        tasks, _ = self.service(answer("Ok."))
+        token, _ = turn_scope(tasks)
+        await tasks.accept(token, "Often", "r", True)
+        await settle(tasks)
+        listener = Listener(["cancelled"] * 12)
+        tasks.connect(listener)
+        await tasks.deliver_all()
+        for _ in range(11):
+            listener.quiet = service_module.LONGEST_QUIET_SECONDS
+            await tasks.deliver_all()
+        self.assertEqual(len(listener.heard), 12)
+
+    async def test_a_talked_over_approval_question_is_asked_again_after_quiet(self):
+        tasks, _ = self.service(answer("Ok."))
+        approval = Delivery(
+            delivery_id="aq1",
+            text="Slate needs your OK.",
+            screen="OK needed",
+            kind=None,
+            approval={"run_id": "r", "request_id": "q1", "command": "c"},
+        )
+        listener = Listener(["cancelled"])
+        listener.quiet = 0.0
+        with patch.object(
+            tasks, "pending_deliveries", AsyncMock(return_value=[approval])
+        ):
+            tasks.connect(listener)
+            await tasks.deliver_all()
+            await tasks.deliver_all()
+            self.assertEqual(len(listener.heard), 1)
+            listener.quiet = service_module.QUIET_SECONDS
+            await tasks.deliver_all()
+        self.assertEqual([item.delivery_id for item in listener.heard], ["aq1", "aq1"])
+
+    async def test_a_talked_over_note_is_kept_until_it_plays(self):
+        tasks, _ = self.service(answer("Ok."))
+        note = Delivery(
+            delivery_id="n1", text="Too late.", screen="Too late", kind=None
+        )
+        tasks.notes.append(note)
+        listener = Listener(["cancelled"])
+        listener.quiet = 0.0
+        tasks.connect(listener)
+        await tasks.deliver_all()
+        self.assertIn(note, tasks.notes)
+        listener.quiet = service_module.QUIET_SECONDS
+        await tasks.deliver_all()
+        self.assertNotIn(note, tasks.notes)
+        self.assertEqual([item.delivery_id for item in listener.heard], ["n1", "n1"])
+
+    async def test_a_result_the_user_keeps_dismissing_is_retired_after_eight(self):
+        tasks, _ = self.service(answer("Ok."))
+        token, _ = turn_scope(tasks)
+        task = await tasks.accept(token, "Dismissed", "r", True)
+        await settle(tasks)
+        listener = Listener(["dismissed"] * 20)
+        tasks.connect(listener)
+        with self.assertLogs("slate.tasks", "ERROR") as logs:
+            for _ in range(20):
+                listener.quiet = service_module.LONGEST_QUIET_SECONDS
+                await tasks.deliver_all()
+        stored = await tasks.ledger.task(task.id)
+        self.assertEqual(len(listener.heard), 8)
+        self.assertIsNotNone(stored.given_up_at)
+        self.assertIsNone(stored.spoken_at)
+        self.assertIn("dismissed", logs.output[0])
+
+    async def test_a_dismissed_note_is_dropped(self):
+        tasks, _ = self.service(answer("Ok."))
+        note = Delivery(
+            delivery_id="n2", text="Too late.", screen="Too late", kind=None
+        )
+        tasks.notes.append(note)
+        listener = Listener(["dismissed"])
+        tasks.connect(listener)
+        await tasks.deliver_all()
+        self.assertNotIn(note, tasks.notes)
+
+    async def test_a_talked_over_approval_is_said_in_a_live_call_at_once(self):
+        tasks, _ = self.service(answer("Ok."))
+        approval = Delivery(
+            delivery_id="aq2",
+            text="Slate needs your OK.",
+            screen="OK needed",
+            kind=None,
+            approval={"run_id": "r", "request_id": "q2", "command": "c"},
+        )
+        listener = Listener(["cancelled", "said in call"])
+        listener.quiet = 0.0
+        with patch.object(
+            tasks, "pending_deliveries", AsyncMock(return_value=[approval])
+        ):
+            tasks.connect(listener)
+            await tasks.deliver_all()
+            listener.call = object()
+            await tasks.deliver_all()
+        self.assertEqual([item.delivery_id for item in listener.heard], ["aq2", "aq2"])
+
+    async def test_quiet_timers_stop_with_their_connection(self):
+        tasks, _ = self.service(answer("Ok."))
+        token, _ = turn_scope(tasks)
+        await tasks.accept(token, "Timers", "r", True)
+        await settle(tasks)
+        first = Listener(["cancelled"])
+        first.quiet = 0.0
+        tasks.connect(first)
+        await tasks.deliver_all()
+        old = tasks.connection
+        self.assertIsNotNone(old.waking)
+        tasks.connect(Listener())
+        self.assertIsNone(old.waking)
+        tasks.wake_after(old, 0.01)
+        self.assertIsNone(old.waking)
+        current = tasks.connection
+        tasks.wake_after(current, 5)
+        self.assertIsNotNone(current.waking)
+        tasks.disconnect(current.listener)
+        self.assertIsNone(current.waking)
+
+    async def test_a_talked_over_result_wakes_the_delivery_loop_once_quiet(self):
+        with patch.object(service_module, "QUIET_SECONDS", 0.05):
+            tasks, _ = self.service(answer("Ok."))
+            token, _ = turn_scope(tasks)
+            await tasks.accept(token, "Talked over", "r", True)
+            await settle(tasks)
+            tasks.connect(Listener(["cancelled"]))
+            await tasks.deliver_all()
+            tasks.wake.clear()
+            await asyncio.wait_for(tasks.wake.wait(), 1)
+
+    async def test_a_new_connection_tries_a_talked_over_result_right_away(self):
+        tasks, _ = self.service(answer("Ok."))
+        token, _ = turn_scope(tasks)
+        task = await tasks.accept(token, "Reconnect", "r", True)
+        await settle(tasks)
+        first = Listener(["cancelled"])
+        first.quiet = 0.0
+        tasks.connect(first)
+        await tasks.deliver_all()
+        second = Listener()
+        second.quiet = 0.5
+        tasks.connect(second)
+        await tasks.deliver_all()
+        self.assertEqual(second.heard[0].delivery_id, task.delivery_id + "-2")
+
     async def test_an_occurrence_saved_but_never_started_starts_on_the_next_tick(self):
         clock = Clock()
         tasks, agents = self.service(answer("Tick."), clock=clock)
@@ -1389,6 +1873,323 @@ class TaskServiceTests(unittest.IsolatedAsyncioTestCase):
             await tasks.accept("gone", "Late", "r", True)
         with self.assertRaisesRegex(LedgerError, "ended"):
             tasks.report("gone", "finished", "s", "e")
+
+
+CHICAGO = Place(
+    city="Chicago",
+    region="Illinois",
+    country="United States",
+    latitude=41.88,
+    longitude=-87.63,
+    time_zone="America/Chicago",
+)
+
+
+class Steps:
+    def __init__(self) -> None:
+        self.reached = asyncio.Queue()
+        self.go = asyncio.Event()
+
+    async def pause(self, name: str) -> None:
+        self.go.clear()
+        await self.reached.put(name)
+        await self.go.wait()
+
+    async def next(self) -> str:
+        return await asyncio.wait_for(self.reached.get(), 2)
+
+    def resume(self) -> None:
+        self.go.set()
+
+
+def status_app(tasks: Tasks) -> FastAPI:
+    api = FastAPI()
+    api.include_router(router, prefix="/api")
+    api.state.tasks = tasks
+    return api
+
+
+def asgi(api: FastAPI) -> httpx.AsyncClient:
+    return httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=api), base_url="http://slate.test"
+    )
+
+
+def bearer(token: str) -> dict:
+    return {"Authorization": f"Bearer {token}"}
+
+
+class StatusTests(unittest.IsolatedAsyncioTestCase):
+    def service(self, script, clock=None):
+        clock = clock or Clock()
+        ledger = Ledger(MemoryStore(), clock=clock)
+        return Tasks(ledger, lambda: ScriptedAgent(script), clock=clock), clock
+
+    def open_turn(self, tasks: Tasks, place: Place | None = None) -> str:
+        tasks.open_scope(
+            "turn-scope",
+            Scope(kind="turn", trace=RunTrace(), turn_id="t1", place=place),
+        )
+        return "turn-scope"
+
+    async def test_live_step_follows_runtime_events_and_clears_when_it_ends(self):
+        steps = Steps()
+
+        async def script(agent, progress):
+            await steps.pause("begun")
+            await progress({"type": "tool.started", "tool": "delegate_task"})
+            await progress({"type": "subagent.start", "goal": "a", "task_index": 0})
+            await progress({"type": "subagent.start", "goal": "b", "task_index": 1})
+            await progress({"type": "subagent.complete", "status": "completed"})
+            await steps.pause("fanned out")
+            await progress({"type": "subagent.complete", "status": "failed"})
+            await progress({"type": "tool.completed", "tool": "delegate_task"})
+            await steps.pause("between")
+            await progress({"type": "tool.started", "tool": "web_search"})
+            await steps.pause("searching")
+            await progress({"type": "tool.completed", "tool": "web_search"})
+            return "Two of three sites answered."
+
+        tasks, clock = self.service(script)
+        token = self.open_turn(tasks)
+        task = await tasks.accept(token, "Check three sites", "check them", True)
+        label = {
+            "delegate_task": "Working on parts in parallel",
+            "web_search": "Searching the web",
+        }.get
+        seen = []
+        for expected in ("begun", "fanned out", "between", "searching"):
+            self.assertEqual(await steps.next(), expected)
+            clock.now += 10
+            (running,) = (await tasks.status(token, label))["running"]
+            seen.append(
+                (
+                    running["current_step"],
+                    running["elapsed_seconds"],
+                    running["tools_run"],
+                    running.get("parallel_parts"),
+                )
+            )
+            steps.resume()
+        await settle(tasks)
+        self.assertEqual(
+            seen,
+            [
+                ("Getting started", 10, 0, None),
+                (
+                    "Working on parts in parallel",
+                    20,
+                    0,
+                    {"started": 2, "finished": 1, "failed": 0},
+                ),
+                (
+                    "Going over what it found",
+                    30,
+                    1,
+                    {"started": 2, "finished": 2, "failed": 1},
+                ),
+                (
+                    "Searching the web",
+                    40,
+                    1,
+                    {"started": 2, "finished": 2, "failed": 1},
+                ),
+            ],
+        )
+        self.assertEqual(tasks.activity, {})
+        status = await tasks.status(token, label)
+        self.assertEqual(status["running"], [])
+        self.assertEqual(
+            [(each["task_id"], each["outcome"]) for each in status["recent"]],
+            [(task.id, "finished")],
+        )
+
+    async def test_a_failed_run_clears_its_live_step(self):
+        steps = Steps()
+
+        async def script(agent, progress):
+            await progress({"type": "tool.started", "tool": "web_search"})
+            await steps.pause("searching")
+            raise RuntimeError("Hermes run failed: the provider is down")
+
+        tasks, _ = self.service(script)
+        token = self.open_turn(tasks)
+        task = await tasks.accept(token, "Look it up", "r", True)
+        self.assertEqual(await steps.next(), "searching")
+        self.assertEqual(set(tasks.activity), {task.id})
+        with self.assertLogs("slate.tasks", "ERROR"):
+            steps.resume()
+            await settle(tasks)
+        self.assertEqual(tasks.activity, {})
+        (recent,) = (await tasks.status(token, str))["recent"]
+        self.assertEqual((recent["outcome"], recent["told_user"]), ("failed", False))
+
+    async def test_turn_events_never_count_as_task_progress(self):
+        tasks, _ = self.service(answer("x"))
+        await tasks.observe(
+            {"type": "tool.started", "tool": "web_search"},
+            ScriptedAgent(answer("x")),
+            RunTrace(),
+            None,
+            None,
+            "t1",
+        )
+        self.assertEqual(tasks.activity, {})
+
+    async def test_status_route_needs_a_live_turn_scope(self):
+        tasks, _ = self.service(answer("x"))
+        tasks.open_scope("task-scope", Scope(kind="task", trace=RunTrace()))
+        async with asgi(status_app(tasks)) as client:
+            missing = await client.get("/api/tasks/status")
+            self.assertEqual(missing.status_code, 401)
+            for token in ("ended-scope", "task-scope"):
+                refused = await client.get("/api/tasks/status", headers=bearer(token))
+                self.assertEqual(refused.status_code, 409, token)
+            token = self.open_turn(tasks)
+            ok = await client.get("/api/tasks/status", headers=bearer(token))
+            self.assertEqual(ok.status_code, 200, ok.text)
+            self.assertEqual(
+                (ok.json()["running"], ok.json()["scheduled"], ok.json()["recent"]),
+                ([], [], []),
+            )
+            tasks.close_scope(token)
+            late = await client.get("/api/tasks/status", headers=bearer(token))
+            self.assertEqual(late.status_code, 409)
+
+    async def test_status_route_reports_running_waiting_scheduled_and_recent(self):
+        steps = Steps()
+
+        async def script(agent, progress):
+            if agent.messages[0].endswith("Book"):
+                await progress({"type": "tool.started", "tool": "browser_click"})
+                await progress(
+                    {
+                        "type": "approval.request",
+                        "request_id": "req-1",
+                        "run_id": agent.run_id,
+                        "command": "<browser_click> (plugin approval rule)",
+                        "description": 'Click "Book now" on example.com/rooms',
+                    }
+                )
+                await steps.pause("asking")
+                return "Not booked."
+            if agent.messages[0].endswith("Compare"):
+                await progress({"type": "tool.started", "tool": "web_search"})
+                await steps.pause("comparing")
+                return "Sony wins."
+            if agent.messages[0].endswith("Broken"):
+                raise RuntimeError("Hermes run failed: provider down")
+            return "Done."
+
+        tasks, clock = self.service(script)
+        token = self.open_turn(tasks, CHICAGO)
+        for number in range(6):
+            await tasks.accept(token, f"Old {number}", f"old {number}", True)
+            await settle(tasks)
+            clock.now += 60
+        with self.assertLogs("slate.tasks", "ERROR"):
+            await tasks.accept(token, "Broken lookup", "Broken", True)
+            await settle(tasks)
+        clock.now += 30
+        compare = await tasks.accept(token, "Compare headphones", "Compare", True)
+        self.assertEqual(await steps.next(), "comparing")
+        book = await tasks.accept(token, "Book a room", "Book", False)
+        self.assertEqual(await steps.next(), "asking")
+        job = await tasks.schedule(
+            token, "Morning weather", "weather", True, clock.now + 3 * 3600, 86400
+        )
+        clock.now += 45
+        async with asgi(status_app(tasks)) as client:
+            response = await client.get("/api/tasks/status", headers=bearer(token))
+        self.assertEqual(response.status_code, 200, response.text)
+        body = response.json()
+        running = {each["title"]: each for each in body["running"]}
+        self.assertEqual(set(running), {"Compare headphones", "Book a room"})
+        self.assertEqual(
+            {
+                key: running["Compare headphones"][key]
+                for key in ("task_id", "state", "elapsed_seconds", "current_step")
+            },
+            {
+                "task_id": compare.id,
+                "state": "running",
+                "elapsed_seconds": 45,
+                "current_step": "Searching the web",
+            },
+        )
+        self.assertIsNone(running["Compare headphones"]["waiting_for_approval"])
+        self.assertEqual(running["Book a room"]["task_id"], book.id)
+        self.assertEqual(
+            running["Book a room"]["waiting_for_approval"],
+            'Click "Book now" on example.com/rooms',
+        )
+        self.assertEqual(
+            running["Book a room"]["current_step"], step_label("browser_click")
+        )
+        self.assertEqual(
+            body["scheduled"],
+            [
+                {
+                    "job_id": job.id,
+                    "title": "Morning weather",
+                    "next_run": when_text(job.next_at, clock.now, "America/Chicago"),
+                    "repeats_every_seconds": 86400,
+                }
+            ],
+        )
+        self.assertIn("today", body["scheduled"][0]["next_run"])
+        self.assertEqual(
+            [(each["title"], each["outcome"]) for each in body["recent"]],
+            [
+                ("Broken lookup", "failed"),
+                ("Old 5", "finished"),
+                ("Old 4", "finished"),
+                ("Old 3", "finished"),
+                ("Old 2", "finished"),
+            ],
+        )
+        self.assertEqual(body["recent"][0]["ended_seconds_ago"], 75)
+        self.assertEqual(body["recent"][1]["summary"], "Done.")
+        self.assertIn("not done yet", body["note"])
+        steps.resume()
+        await settle(tasks)
+
+    async def test_list_tasks_tool_reads_the_status_route_end_to_end(self):
+        steps = Steps()
+
+        async def script(agent, progress):
+            await progress({"type": "tool.started", "tool": "web_extract"})
+            await steps.pause("reading")
+            return "Python.org is up."
+
+        tasks, clock = self.service(script)
+        token = self.open_turn(tasks)
+        await tasks.accept(token, "Check python.org", "check", True)
+        self.assertEqual(await steps.next(), "reading")
+        clock.now += 12
+        api = status_app(tasks)
+        real = httpx.AsyncClient
+
+        def routed(**options):
+            return real(transport=httpx.ASGITransport(app=api), **options)
+
+        with (
+            patch.dict(os.environ, {"SLATE_PUBLIC_URL": "https://slate.test"}),
+            patch("slate.agent.device_mcp.httpx.AsyncClient", routed),
+        ):
+            server = build_server(mode="monty")
+            tools = {tool.name: tool for tool in await server.list_tools()}
+            result = await server.call_tool("list_tasks", {"scope": token})
+            refused = await server.call_tool("list_tasks", {"scope": "ended"})
+        self.assertEqual(set(tools["list_tasks"].input_schema["properties"]), {"scope"})
+        (running,) = result.structured_content["running"]
+        self.assertEqual(
+            (running["title"], running["current_step"], running["elapsed_seconds"]),
+            ("Check python.org", step_label("web_extract"), 12),
+        )
+        self.assertEqual(refused.structured_content["status"], 409)
+        steps.resume()
+        await settle(tasks)
 
 
 if __name__ == "__main__":

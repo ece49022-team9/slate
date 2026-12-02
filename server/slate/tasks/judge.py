@@ -14,7 +14,27 @@ DEVICE_TOOLS = (
     "device_show_text",
     "device_get_status",
 )
+AUXILIARY = (
+    "memory",
+    "todo",
+    "todo_list",
+    "skills_list",
+    "skill_view",
+    "session_search",
+    "clarify",
+    "web_extract",
+)
+BROWSER_VIEWS = (
+    "browser_snapshot",
+    "browser_vision",
+    "browser_get_images",
+    "browser_console",
+    "browser_scroll",
+    "browser_wait",
+)
 EVIDENCE_MIN = 6
+REFUSALS = {"expired": "approval_expired", "denied": "approval_denied"}
+SENTENCE_END = re.compile(r"[.!?](?= )")
 VAGUE = {
     "true",
     "false",
@@ -200,6 +220,9 @@ def clipped(text: str) -> str:
     text = " ".join(text.split())
     if len(text) <= SUMMARY_LIMIT:
         return text
+    ends = [end.end() for end in SENTENCE_END.finditer(text[: SUMMARY_LIMIT + 1])]
+    if ends and ends[-1] >= SUMMARY_LIMIT // 2:
+        return text[: ends[-1]]
     return text[: SUMMARY_LIMIT - 3].rsplit(" ", 1)[0] + "..."
 
 
@@ -236,6 +259,14 @@ def judge(
             )
     claim = trace.claims[-1] if trace.claims else None
     refused = [each for each in trace.decisions if each.state != "approved"]
+    stopped = trace.decisions[-1] if trace.decisions else None
+    if executed and not trace.read_only and stopped and stopped.state != "approved":
+        return Outcome(
+            kind="failed",
+            summary=clipped(claim.summary) if claim else "",
+            reason=REFUSALS.get(stopped.state, "approval_" + stopped.state)
+            + "_partway",
+        )
     if (
         refused
         and not executed
@@ -248,10 +279,7 @@ def judge(
                 summary=clipped(claim.summary if claim else answer),
                 reason="refused_step",
             )
-        reason = {
-            "expired": "approval_expired",
-            "denied": "approval_denied",
-        }.get(last.state, "approval_" + last.state)
+        reason = REFUSALS.get(last.state, "approval_" + last.state)
         return Outcome(kind="failed", summary=clipped(last.command), reason=reason)
     if claim is not None:
         if claim.status == "failed":
@@ -284,3 +312,33 @@ def judge(
     if not answer.strip():
         return Outcome(kind="failed", reason="no_answer")
     return None
+
+
+def shortfall(trace: RunTrace) -> Outcome | None:
+    claim = trace.claims[-1] if trace.claims else None
+    if claim is not None:
+        if claim.status == "failed":
+            return Outcome(
+                kind="failed", summary=clipped(claim.summary), reason="reported_failure"
+            )
+        return None
+    work = [
+        each
+        for each in trace.completions
+        if not own(each.tool) and not each.tool.endswith(AUXILIARY)
+    ]
+    primary = [each for each in work if not each.tool.endswith(DEVICE_TOOLS)]
+    work = primary or work
+    if not work:
+        return None
+    opened = [each for each in work if each.tool.endswith("browser_navigate")]
+    blind = bool(opened) and all(each.error for each in opened)
+    if any(
+        not each.error and not (blind and each.tool.endswith(BROWSER_VIEWS))
+        for each in work
+    ):
+        return None
+    failed = [each for each in work if each.error] or work
+    return Outcome(
+        kind="failed", summary=clipped(failed[-1].preview), reason="tools_failed"
+    )

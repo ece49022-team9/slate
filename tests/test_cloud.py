@@ -77,6 +77,49 @@ class CloudWarmUpTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Hermes warm-up took", logs.output[0])
 
 
+class CloudSearchSetupTest(unittest.TestCase):
+    def setup_with(self, directory: Path, env: dict) -> dict:
+        (directory / ".modal.toml").write_text(
+            '[slate-test]\ntoken_id = "id"\ntoken_secret = "secret"\n'
+        )
+        secrets = Mock()
+        entry = Mock(path="hermes/auth.json")
+        base = {
+            "MODAL_PROFILE": "slate-test",
+            "OPENAI_API_KEY": "o",
+            "GEMINI_API_KEY": "g",
+        }
+        with (
+            patch.dict("os.environ", {**base, **env}, clear=True),
+            patch.object(cloud, "LOCAL", directory / "settings.json"),
+            patch.object(cloud.Path, "home", return_value=directory),
+            patch.object(cloud.modal.Secret, "objects", secrets),
+            patch.object(cloud, "state", Mock(listdir=Mock(return_value=[entry]))),
+        ):
+            cloud.setup()
+        return secrets.create.call_args.args[1]
+
+    def test_the_search_choice_sticks_until_changed(self):
+        with tempfile.TemporaryDirectory() as name:
+            directory = Path(name)
+            key = {"PARALLEL_API_KEY": "p"}
+            self.assertEqual(self.setup_with(directory, key)["PARALLEL_API_KEY"], "p")
+            off = self.setup_with(directory, {**key, "SLATE_SEARCH": "native"})
+            self.assertNotIn("PARALLEL_API_KEY", off)
+            self.assertNotIn("PARALLEL_API_KEY", self.setup_with(directory, key))
+            back = self.setup_with(directory, {**key, "SLATE_SEARCH": "parallel"})
+            self.assertEqual(back["PARALLEL_API_KEY"], "p")
+
+    def test_an_unknown_search_choice_stops_setup(self):
+        with tempfile.TemporaryDirectory() as name:
+            with self.assertRaises(RuntimeError):
+                self.setup_with(Path(name), {"SLATE_SEARCH": "off"})
+
+    def test_no_key_means_no_search_secret(self):
+        with tempfile.TemporaryDirectory() as name:
+            self.assertNotIn("PARALLEL_API_KEY", self.setup_with(Path(name), {}))
+
+
 class CloudSchedulingTests(unittest.TestCase):
     def test_the_live_container_runs_on_capacity_modal_never_preempts(self):
         spec = cloud.app.registered_functions["Slate.*"].spec
