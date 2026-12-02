@@ -55,6 +55,7 @@ static std::atomic<bool> release_tail{false};
 static std::atomic<bool> held{false};
 static std::atomic<bool> heard{false};
 static std::atomic<bool> muted{false};
+static bool answering = false;
 static std::atomic<uint32_t> dropped_levels{0};
 static const char* names[] = {"IDLE", "LISTEN", "MUTE", "TRANSCRIBE", "RESPOND", "ERROR", "FOLLOW"};
 static const char* origins[] = {"none", "wake", "button", "follow_up", "approval"};
@@ -157,7 +158,10 @@ static void act(const TurnOutput& out, uint32_t listen_at) {
       display_set_follow(machine.window_ends_ms() - now_ms() - TURN_DEFAULTS.guard_ms);
     }
   }
-  display_set_approval_voice(machine.answer_window());
+  if (machine.answer_window() != answering) {
+    answering = machine.answer_window();
+    display_set_approval_voice(answering);
+  }
   SlateState next = shown(machine);
   if (next != current_state.load()) apply_state(next);
   if (out.actions & ACT_SEND_PREROLL) preroll.store(true);

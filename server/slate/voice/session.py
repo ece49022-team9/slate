@@ -68,7 +68,6 @@ HANGUP_SECONDS = 5
 KEPT_REPORTS = 50
 DEVICE_FRAME_LIMIT = 8000
 KEEPALIVE_SECONDS = 30
-STT_FLUSH_SECONDS = 0.25
 TURN_ID = re.compile(r"[0-9A-Za-z-]{1,64}")
 ORIGINS = ("wake", "button", "follow_up", "approval")
 DELIVERY_ID = re.compile(r"[0-9A-Za-z-]{1,80}")
@@ -90,6 +89,7 @@ RESTARTING = {
     "detail": "Your request is saved. Slate will say what happened when it is back.",
 }
 CARD_GRACE_SECONDS = 25.0
+CARRIED_SECONDS = 300.0
 CARD_TOOLS = (
     "get_weather",
     "show_stock",
@@ -297,6 +297,7 @@ class VoiceSession:
         self.resting: bool | None = None
         self.muted = False
         self.volume = DEFAULT_VOLUME
+        self.carried: tuple[str, float] | None = None
         self.asked = False
         self.shown_tasks: int | None = None
         self.dismissed = False
@@ -1344,11 +1345,23 @@ class VoiceSession:
             nonlocal streamed, shown
             try:
                 turn.timing.mark("agent_requested")
+                context = agent_context(turn.scope)
+                carried, self.carried = self.carried, None
+                if (
+                    carried is not None
+                    and time.monotonic() - carried[1] < CARRIED_SECONDS
+                ):
+                    context = (
+                        f"{context}\n\nJust before this, the user asked: "
+                        f"{carried[0]!r}. That request was moved to a background "
+                        "task that announces its own answer, so read this request "
+                        "in light of it."
+                    )
                 run = asyncio.create_task(
                     agent.run(
                         text,
                         progress,
-                        device_context=agent_context(turn.scope),
+                        device_context=context,
                         place=place,
                     )
                 )
@@ -1513,6 +1526,7 @@ class VoiceSession:
                     "Turn %s moved to the background, but no fresh agent started",
                     turn.id,
                 )
+            self.carried = (text, time.monotonic())
         logger.info(
             "Turn %s %s; %s carries it in the background",
             turn.id,
@@ -1536,11 +1550,7 @@ class VoiceSession:
                     transcribe_stream(
                         turn.chunks(),
                         timings=stt_timing,
-                        **(
-                            {"pauses": True, "flush_seconds": STT_FLUSH_SECONDS}
-                            if hinted
-                            else {}
-                        ),
+                        **({"pauses": True} if hinted else {}),
                     )
                 ) as stream:
                     async for piece in stream:

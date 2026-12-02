@@ -1521,7 +1521,7 @@ class TurnTakingTests(unittest.IsolatedAsyncioTestCase):
         ):
             await session.transcribe(session.turn)
         hinted = session.resting is not None and stt_hints
-        expected = (True, 0.25) if hinted else (False, None)
+        expected = (True, None) if hinted else (False, None)
         self.assertEqual(requested, [expected])
 
     async def test_new_firmware_on_an_old_speech_app_takes_the_old_path(self):
