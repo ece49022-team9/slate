@@ -1,0 +1,379 @@
+[
+ {
+  "t": 1796170047.3,
+  "at": 1796170047.259302,
+  "kind": "connected"
+ },
+ {
+  "t": 1796170047.3,
+  "at": 1796170047.319278,
+  "kind": "ignored",
+  "type": "approval_cleared",
+  "turn_id": null
+ },
+ {
+  "t": 1796170047.3,
+  "at": 1796170047.343454,
+  "kind": "ignored",
+  "type": "approval_cleared",
+  "turn_id": null
+ },
+ {
+  "t": 1796170047.3,
+  "at": 1796170047.3434849,
+  "kind": "ignored",
+  "type": "reply",
+  "turn_id": "4ed92c40ae294a65aeedf402129ee6ae"
+ },
+ {
+  "t": 1796170047.3,
+  "at": 1796170047.3442109,
+  "kind": "ignored",
+  "type": "cancelled",
+  "turn_id": "4ed92c40ae294a65aeedf402129ee6ae"
+ },
+ {
+  "t": 1796170072.9,
+  "at": 1796170072.851119,
+  "kind": "delivery started",
+  "delivery_id": "a0ad4fd2c307749e5b6652125add09855",
+  "turn_id": "bb574ddd74604873",
+  "replay": false
+ },
+ {
+  "t": 1796170080.6,
+  "at": 1796170080.638197,
+  "kind": "delivery heard",
+  "delivery_id": "a0ad4fd2c307749e5b6652125add09855",
+  "text": "Slate wants to click Place Order on demoblaze.com. This may spend your money. Yes or no? Say yes or hold the button.",
+  "outcome": null,
+  "audio_seconds": 7.5
+ },
+ {
+  "t": 1796170080.6,
+  "kind": "turn",
+  "clip": "order_request",
+  "origin": "button",
+  "transcript": "Open the demo blaze demo store card page at demo blaze comm and click place order",
+  "reply": "Slate wants to click Place Order on demoblaze.com. This may spend your money. Yes or no? Say yes or hold the button.",
+  "answer_for": "0ad4fd2c307749e5b6652125add09855",
+  "outcome": null,
+  "cleared": [
+   "2616bfb302fe41b38118db320c72ba37",
+   "5eb02c82cd6b4a1fb6c41394f8115941"
+  ]
+ },
+ {
+  "t": 1796170080.7,
+  "at": 1796170080.662465,
+  "kind": "delivery started",
+  "delivery_id": "dtb4304e91e7d84f367bf2fd2e0fbd44bc-1",
+  "turn_id": "bfa4a64318b24c14abc13558aad1386d",
+  "replay": false
+ },
+ {
+  "t": 1796170081.6,
+  "at": 1796170081.639136,
+  "kind": "played sent",
+  "delivery_id": "a0ad4fd2c307749e5b6652125add09855"
+ },
+ {
+  "t": 1796170083.2,
+  "at": 1796170083.215863,
+  "kind": "ignored",
+  "type": "cancelled",
+  "turn_id": "bfa4a64318b24c14abc13558aad1386d"
+ },
+ {
+  "t": 1796170085.6,
+  "at": 1796170085.645557,
+  "kind": "ignored",
+  "type": "approval_cleared",
+  "turn_id": null
+ },
+ {
+  "t": 1796170087.5,
+  "kind": "turn",
+  "clip": "yes",
+  "origin": "approval",
+  "transcript": "Yes.",
+  "reply": "Okay, going ahead.",
+  "answer_for": null,
+  "outcome": "completed",
+  "cleared": [
+   "0ad4fd2c307749e5b6652125add09855"
+  ]
+ },
+ {
+  "t": 1796170107.2,
+  "at": 1796170107.203829,
+  "kind": "delivery started",
+  "delivery_id": "a767333d7e5e54e4a878ace590b8989b4",
+  "turn_id": "7a8e3c419a334363",
+  "replay": false
+ },
+ {
+  "t": 1796170115.5,
+  "at": 1796170115.494824,
+  "kind": "delivery heard",
+  "delivery_id": "a767333d7e5e54e4a878ace590b8989b4",
+  "text": "Slate wants to click Place Order on demoblaze.com. This may spend your money. Yes or no? Say yes or hold the button.",
+  "outcome": null,
+  "audio_seconds": 8.0
+ },
+ {
+  "t": 1796170115.5,
+  "kind": "turn",
+  "clip": "order_request",
+  "origin": "button",
+  "transcript": "Open the demo blaze demo store cart page at demo blaze comm and click place order",
+  "reply": "Slate wants to click Place Order on demoblaze.com. This may spend your money. Yes or no? Say yes or hold the button.",
+  "answer_for": "767333d7e5e54e4a878ace590b8989b4",
+  "outcome": null,
+  "cleared": []
+ },
+ {
+  "t": 1796170115.5,
+  "at": 1796170115.5206048,
+  "kind": "delivery started",
+  "delivery_id": "dt71cab7d2f85f1e086b5d82e8341ed038-1",
+  "turn_id": "07e1bc1ef410465f9a3413bdfeffb0f0",
+  "replay": false
+ },
+ {
+  "t": 1796170116.5,
+  "at": 1796170116.495417,
+  "kind": "played sent",
+  "delivery_id": "a767333d7e5e54e4a878ace590b8989b4"
+ },
+ {
+  "t": 1796170118.1,
+  "at": 1796170118.074965,
+  "kind": "ignored",
+  "type": "cancelled",
+  "turn_id": "07e1bc1ef410465f9a3413bdfeffb0f0"
+ },
+ {
+  "t": 1796170121.9,
+  "at": 1796170121.910181,
+  "kind": "ignored",
+  "type": "approval_cleared",
+  "turn_id": null
+ },
+ {
+  "t": 1796170123.8,
+  "kind": "turn",
+  "clip": "no",
+  "origin": "approval",
+  "transcript": "No. Don't.",
+  "reply": "Okay, I won't.",
+  "answer_for": null,
+  "outcome": "completed",
+  "cleared": [
+   "767333d7e5e54e4a878ace590b8989b4"
+  ]
+ },
+ {
+  "t": 1796170145.7,
+  "at": 1796170145.698128,
+  "kind": "delivery started",
+  "delivery_id": "a5da36c2aa9fb4075886b1b79afc80e1b",
+  "turn_id": "3ac534fd43324f77",
+  "replay": false
+ },
+ {
+  "t": 1796170153.1,
+  "at": 1796170153.07405,
+  "kind": "delivery heard",
+  "delivery_id": "a5da36c2aa9fb4075886b1b79afc80e1b",
+  "text": "Slate wants to click Place Order on demoblaze.com. This may spend your money. Yes or no? Say yes or hold the button.",
+  "outcome": null,
+  "audio_seconds": 7.0
+ },
+ {
+  "t": 1796170153.1,
+  "kind": "turn",
+  "clip": "order_request",
+  "origin": "button",
+  "transcript": "Open the demo blaze demo store card page at demo blaze comm and click place order",
+  "reply": "Slate wants to click Place Order on demoblaze.com. This may spend your money. Yes or no? Say yes or hold the button.",
+  "answer_for": "5da36c2aa9fb4075886b1b79afc80e1b",
+  "outcome": null,
+  "cleared": []
+ },
+ {
+  "t": 1796170153.1,
+  "at": 1796170153.098342,
+  "kind": "delivery started",
+  "delivery_id": "dt58254e229a18cf411ae52e654e2d1298-1",
+  "turn_id": "ce3703526f3c4c51bee1f70e4ec369a1",
+  "replay": false
+ },
+ {
+  "t": 1796170154.1,
+  "at": 1796170154.074983,
+  "kind": "played sent",
+  "delivery_id": "a5da36c2aa9fb4075886b1b79afc80e1b"
+ },
+ {
+  "t": 1796170156.1,
+  "kind": "owner page lists",
+  "approvals": [
+   {
+    "request_id": "5da36c2aa9fb4075886b1b79afc80e1b",
+    "run_id": "run_f92681e52a3040b2a8710b4f82d16339",
+    "command": "Click \"Place Order\" on www.demoblaze.com/cart.html",
+    "created_at": 1796170145.2666786,
+    "task_id": "t99ada09d49d6d83b680e7dc0213644f4",
+    "turn_id": "3ac534fd43324f77",
+    "title": "Open the demo blaze demo store card page at demo blaze comm and click place..."
+   }
+  ]
+ },
+ {
+  "t": 1796170156.6,
+  "at": 1796170156.632225,
+  "kind": "ignored",
+  "type": "approval_cleared",
+  "turn_id": null
+ },
+ {
+  "t": 1796170156.6,
+  "kind": "owner answered",
+  "status": 200
+ },
+ {
+  "t": 1796170159.6,
+  "kind": "device after web answer",
+  "cleared": [
+   "2616bfb302fe41b38118db320c72ba37",
+   "5eb02c82cd6b4a1fb6c41394f8115941",
+   "0ad4fd2c307749e5b6652125add09855",
+   "767333d7e5e54e4a878ace590b8989b4",
+   "5da36c2aa9fb4075886b1b79afc80e1b"
+  ]
+ },
+ {
+  "t": 1796170159.7,
+  "at": 1796170159.722603,
+  "kind": "ignored",
+  "type": "cancelled",
+  "turn_id": "ce3703526f3c4c51bee1f70e4ec369a1"
+ },
+ {
+  "t": 1796170176.2,
+  "at": 1796170176.2297962,
+  "kind": "delivery started",
+  "delivery_id": "ab597b0355c1d440f93ffd0f2cca1b828",
+  "turn_id": "6ed0123a32154144",
+  "replay": false
+ },
+ {
+  "t": 1796170184.5,
+  "at": 1796170184.541976,
+  "kind": "delivery heard",
+  "delivery_id": "ab597b0355c1d440f93ffd0f2cca1b828",
+  "text": "Slate wants to click Place Order on demoblaze.com. This may spend your money. Yes or no? Say yes or hold the button.",
+  "outcome": null,
+  "audio_seconds": 7.9
+ },
+ {
+  "t": 1796170184.5,
+  "kind": "turn",
+  "clip": "order_request",
+  "origin": "button",
+  "transcript": "Open the demo blaze demo store cart page at demo blaze comm and click place order",
+  "reply": "Slate wants to click Place Order on demoblaze.com. This may spend your money. Yes or no? Say yes or hold the button.",
+  "answer_for": "b597b0355c1d440f93ffd0f2cca1b828",
+  "outcome": null,
+  "cleared": []
+ },
+ {
+  "t": 1796170184.6,
+  "at": 1796170184.565502,
+  "kind": "delivery started",
+  "delivery_id": "dt99ada09d49d6d83b680e7dc0213644f4-1",
+  "turn_id": "a59a62273e884fc0a2b972a54667d21b",
+  "replay": false
+ },
+ {
+  "t": 1796170185.5,
+  "at": 1796170185.543489,
+  "kind": "played sent",
+  "delivery_id": "ab597b0355c1d440f93ffd0f2cca1b828"
+ },
+ {
+  "t": 1796170188.0,
+  "kind": "container stop",
+  "container": "ta-01M8T16AZ62MGM1ZZHYRMPK4HR",
+  "pending": "b597b0355c1d440f93ffd0f2cca1b828"
+ },
+ {
+  "t": 1796170199.9,
+  "at": 1796170199.851779,
+  "kind": "socket closed",
+  "code": 1006
+ },
+ {
+  "t": 1796170199.9,
+  "kind": "before the drop",
+  "outcomes": [
+   {
+    "type": "outcome",
+    "turn_id": "a59a62273e884fc0a2b972a54667d21b",
+    "kind": "interrupted",
+    "label": "Interrupted",
+    "title": "Slate is restarting",
+    "detail": "Your request is saved. Slate will say what happened when it is back.",
+    "received_at": 1796170189.541868
+   }
+  ]
+ },
+ {
+  "t": 1796170239.7,
+  "at": 1796170239.6809049,
+  "kind": "connected"
+ },
+ {
+  "t": 1796170239.7,
+  "kind": "reconnected",
+  "attempt": 2
+ },
+ {
+  "t": 1796170239.9,
+  "at": 1796170239.884471,
+  "kind": "delivery started",
+  "delivery_id": "dtf1e9434392b0c9dc106999c2643f6187-2",
+  "turn_id": "877bfec4c59949c38c78135d25233566",
+  "replay": true
+ },
+ {
+  "t": 1796170254.2,
+  "at": 1796170254.197193,
+  "kind": "delivery heard",
+  "delivery_id": "dtf1e9434392b0c9dc106999c2643f6187-2",
+  "text": "Background task interrupted: Open the Yahoo Finance Chart for ANT and switch it to the 5-day view. Slate restarted after it was allowed to act, so part of it may already have happened. Check before trying again.",
+  "outcome": "interrupted",
+  "audio_seconds": 13.9
+ },
+ {
+  "t": 1796170254.2,
+  "kind": "after restart",
+  "replies": [
+   "Background task interrupted: Open the Yahoo Finance Chart for ANT and switch it to the 5-day view. Slate restarted after it was allowed to act, so part of it may already have happened. Check before trying again."
+  ],
+  "outcomes": [
+   "interrupted"
+  ]
+ },
+ {
+  "t": 1796170254.2,
+  "kind": "requests",
+  "ids": [
+   "0ad4fd2c307749e5b6652125add09855",
+   "767333d7e5e54e4a878ace590b8989b4",
+   "5da36c2aa9fb4075886b1b79afc80e1b",
+   "b597b0355c1d440f93ffd0f2cca1b828"
+  ]
+ }
+]

@@ -1,0 +1,12 @@
+{"type": "outcome", "kind": "interrupted", "text": null, "delivery_id": "dtf1e9434392b0c9dc106999c2643f6187-3"}
+{"type": "reply", "kind": null, "text": "Background task interrupted: Open the Yahoo Finance Chart for ANT and switch it to the 5-day view. Slate restarted after it was allowed to act, so part of it may already have happened. Check before trying again.", "delivery_id": "dtf1e9434392b0c9dc106999c2643f6187-3"}
+{"type": "outcome", "kind": "interrupted", "text": null, "delivery_id": "dtb4304e91e7d84f367bf2fd2e0fbd44bc-2"}
+{"type": "reply", "kind": null, "text": "Your request was interrupted: Open the Yahoo Finance Chart for ANT, and switch it to the 5-day view. Slate restarted while it waited for your OK to click close on finance.yahoo.com, so nothing was done. Ask me again if you still want it.", "delivery_id": "dtb4304e91e7d84f367bf2fd2e0fbd44bc-2"}
+{"type": "outcome", "kind": "unsuccessful", "text": null, "delivery_id": "dt71cab7d2f85f1e086b5d82e8341ed038-2"}
+{"type": "reply", "kind": null, "text": "Background task not confirmed: Open the demo blaze demo store card page at demo blaze comm and click place... It never reported a checked result. Slate could not confirm it worked. Check before trying again.", "delivery_id": "dt71cab7d2f85f1e086b5d82e8341ed038-2"}
+{"type": "outcome", "kind": "unable_to_continue", "text": null, "delivery_id": "dt58254e229a18cf411ae52e654e2d1298-2"}
+{"type": "reply", "kind": null, "text": "Background task failed: Open the demo blaze demo store cart page at demo blaze comm and click place... You declined the OK it needed, so nothing was done.", "delivery_id": "dt58254e229a18cf411ae52e654e2d1298-2"}
+{"type": "outcome", "kind": "unsuccessful", "text": null, "delivery_id": "dt99ada09d49d6d83b680e7dc0213644f4-2"}
+{"type": "reply", "kind": null, "text": "Background task not confirmed: Open the demo blaze demo store card page at demo blaze comm and click place... It never reported a checked result. Slate could not confirm it worked. Check before trying again.", "delivery_id": "dt99ada09d49d6d83b680e7dc0213644f4-2"}
+{"type": "outcome", "kind": "interrupted", "text": null, "delivery_id": "dtcc58958f380736e65a9ce53aa0d9eebf-1"}
+{"type": "reply", "kind": null, "text": "Your request was interrupted: Open the demo blaze demo store cart page at demo blaze comm and click place... Slate restarted while it waited for your OK to click Place Order on demoblaze.com, so nothing was sent or paid. Ask me again if you still want it.", "delivery_id": "dtcc58958f380736e65a9ce53aa0d9eebf-1"}
