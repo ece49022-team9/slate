@@ -475,6 +475,29 @@ class HomeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(back.cleared, ["ask1"])
         self.assertEqual(tasks.clears, {})
 
+    async def test_a_web_answer_clears_its_owner_or_every_open_slate(self):
+        for holder, cleared in ((B, {B: ["ask"]}), (None, {A: ["ask"], B: ["ask"]})):
+            with self.subTest(holder=holder):
+                tasks = Tasks(Ledger(MemoryStore()), lambda: Agent())
+                slates = {device: Listener(device) for device in (A, B)}
+                for listener in slates.values():
+                    tasks.connect(listener)
+                await tasks.requested(
+                    {"type": "approval.request", "run_id": "run", "request_id": "ask"},
+                    Agent(),
+                    RunTrace(),
+                    None,
+                    None,
+                    "turn",
+                    holder,
+                )
+                await tasks.decide("ask", "run", "once", "web")
+                self.assertEqual(
+                    {device: s.cleared for device, s in slates.items() if s.cleared},
+                    cleared,
+                )
+                self.assertEqual(tasks.clears, {})
+
     async def test_a_stuck_device_never_holds_up_another(self):
         hung = asyncio.Event()
 
