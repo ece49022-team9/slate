@@ -458,7 +458,10 @@ class DeviceAudioTimingTests(unittest.IsolatedAsyncioTestCase):
             )
         self.assertEqual(
             received[:2],
-            ["Bearer token-a", {"type": "hello", "rate": 16000, "profile": True}],
+            [
+                "Bearer token-a",
+                {"type": "hello", "rate": 16000, "profile": True, "keepalive": True},
+            ],
         )
         self.assertEqual(received[2:], [640])
         self.assertEqual(result.transcript, "Hello.")

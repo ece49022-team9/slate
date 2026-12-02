@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { api, bootstrapFrom, type Bootstrap, type Device } from './api.ts'
+import { bootstrap, bootstrapFrom, signIn, type Bootstrap, type Device } from './api.ts'
 import { decideSession, probeOf, Reconnector, screenFor, type Outcome } from './connection.ts'
 import { Home } from './pages/Home.tsx'
 import { SignIn } from './pages/SignIn.tsx'
@@ -16,10 +16,12 @@ import { StatusBanners } from './ui/PwaBar.tsx'
 
 const loadSetup = () => import('./pages/Setup.tsx')
 const loadDevicePage = () => import('./pages/DevicePage.tsx')
+const loadMemory = () => import('./pages/Memory.tsx')
 const loadDemo = () => import('./setup/demo.ts')
 
 const Setup = lazy(() => loadSetup().then(m => ({ default: m.Setup })))
 const DevicePage = lazy(() => loadDevicePage().then(m => ({ default: m.DevicePage })))
+const Memory = lazy(() => loadMemory().then(m => ({ default: m.Memory })))
 const Bench = lazy(() => import('./pages/Bench.tsx').then(m => ({ default: m.Bench })))
 const DevHub = lazy(() => import('./pages/DevHub.tsx').then(m => ({ default: m.DevHub })))
 
@@ -34,6 +36,7 @@ function hasStoredDemo(): boolean {
 type Route =
   | { page: 'home' }
   | { page: 'setup' }
+  | { page: 'memory' }
   | { page: 'device'; id: string }
   | { page: 'wifi'; id: string }
   | { page: 'dev'; tool: 'hub' | 'bench' }
@@ -45,6 +48,7 @@ function routeFromLocation(): Route {
   const parts = source.split('/').filter(Boolean)
   if (parts[0] === 'dev') return { page: 'dev', tool: parts[1] === 'bench' ? 'bench' : 'hub' }
   if (parts[0] === 'setup') return { page: 'setup' }
+  if (parts[0] === 'memory') return { page: 'memory' }
   if (parts[0] === 'device' && parts[1]) return parts[2] === 'wifi' ? { page: 'wifi', id: parts[1] } : { page: 'device', id: parts[1] }
   return { page: 'home' }
 }
@@ -52,6 +56,7 @@ function routeFromLocation(): Route {
 const titles: Record<Route['page'], string> = {
   home: 'Slate',
   setup: 'Set up Slate',
+  memory: 'Memory',
   device: 'Slate',
   wifi: 'Change Wi-Fi',
   dev: 'Slate Dev',
@@ -92,7 +97,7 @@ export default function App() {
 
   useEffect(() => {
     const signedOut = () => {
-      sessionGen.current += 1
+      if (!inviteFromHash()) sessionGen.current += 1
       writeCachedSignedIn(false)
       setSignedIn(false)
       setInvitePending(false)
@@ -106,7 +111,7 @@ export default function App() {
   const isDev = where.page === 'dev'
 
   useEffect(() => {
-    const changed = () => setWhere(routeFromLocation())
+    const changed = () => { setWhere(routeFromLocation()); setBootDevices(undefined) }
     window.addEventListener('hashchange', changed)
     window.addEventListener('popstate', changed)
     return () => {
@@ -130,7 +135,7 @@ export default function App() {
     if (invite) {
       takeEarlyBootstrap()
       try {
-        await api.signIn(invite)
+        await signIn(invite)
         if (gen !== sessionGen.current) return true
         history.replaceState(null, '', `${location.pathname}${location.search}#/`)
         setWhere({ page: 'home' })
@@ -148,7 +153,7 @@ export default function App() {
     let boot: Bootstrap
     try {
       const early = invite ? null : takeEarlyBootstrap()
-      boot = early ? await bootstrapFrom(early) : await api.bootstrap()
+      boot = early ? await bootstrapFrom(early) : await bootstrap()
     } catch (failure) {
       if (gen !== sessionGen.current) return true
       const outcome = decideSession(readCachedAuthState(), probeOf(failure), false)
@@ -207,7 +212,12 @@ export default function App() {
             <a href="#/">App</a>
           </nav>
         ) : (
-          signedInView && where.page !== 'home' && <nav><a href="#/">Your Slates</a></nav>
+          signedInView && (
+            <nav>
+              <a href="#/" aria-current={where.page === 'home' ? 'page' : undefined}>Slates</a>
+              <a href="#/memory" aria-current={where.page === 'memory' ? 'page' : undefined}>Memory</a>
+            </nav>
+          )
         )}
       </header>
       {isDev ? (
@@ -229,6 +239,7 @@ export default function App() {
         {signedInView && where.page === 'home' && <Home offline={offline} pwaState={pwaState} initialDevices={bootDevices} bootReady={bootReady} />}
         <Suspense fallback={null}>
           {signedInView && where.page === 'setup' && <Setup key="setup" offline={offline} />}
+          {signedInView && where.page === 'memory' && <Memory offline={offline} />}
           {signedInView && where.page === 'wifi' && <Setup key={`wifi-${where.id}`} deviceId={where.id} offline={offline} />}
           {signedInView && where.page === 'device' && <DevicePage id={where.id} offline={offline} />}
         </Suspense>

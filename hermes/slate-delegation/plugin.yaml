@@ -1,0 +1,3 @@
+name: slate-delegation
+version: "1.0"
+description: Keep delegate_task inside the run that called it, so Slate's ledger gets every subagent result

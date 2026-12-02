@@ -4,7 +4,7 @@ FIRMWARE_ENV ?= slate-s3-voice-test
 MODAL_PROFILE ?= sudarshan-1
 APP ?= slate
 MODAL := env -u MODAL_TOKEN_ID -u MODAL_TOKEN_SECRET -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u http_proxy -u https_proxy -u all_proxy MODAL_PROFILE=$(MODAL_PROFILE) SLATE_APP=$(APP)
-CLOUD_KEYS := doppler run --only-secrets OPENAI_API_KEY --only-secrets GEMINI_API_KEY --
+CLOUD_KEYS := doppler run --only-secrets OPENAI_API_KEY --only-secrets GEMINI_API_KEY --only-secrets PARALLEL_API_KEY --no-exit-on-missing-only-secrets --
 INPUT ?= .local/voice-check.wav
 ESP32_PORTS := $(wildcard /dev/cu.usbserial* /dev/cu.wchusbserial* /dev/cu.usbmodem* /dev/cu.SLAB_USBtoUART* /dev/ttyUSB* /dev/ttyACM*)
 NATIVE_USB_ENVS := slate-s3 slate-s3-bringup slate-s3-voice-test-tft slate-s3-pcb slate-s3-pcb-power
@@ -41,8 +41,8 @@ web:
 	npm --prefix web run dev
 
 cloud-setup:
-	$(CLOUD_KEYS) $(MODAL) uv run python -m slate.cloud setup
-	$(CLOUD_KEYS) $(MODAL) uv run python -m slate.cloud deploy
+	$(CLOUD_KEYS) $(MODAL) SLATE_SEARCH=$(SEARCH) uv run python -m slate.cloud setup
+	$(CLOUD_KEYS) $(MODAL) SLATE_SEARCH=$(SEARCH) uv run python -m slate.cloud deploy
 
 cloud-deploy:
 	$(CLOUD_KEYS) $(MODAL) uv run python -m slate.cloud deploy
@@ -101,7 +101,7 @@ board:
 	uv run python -m slate.board
 
 firmware: board
-	$(PIO) run -d firmware -e $(FIRMWARE_ENV)
+	uv run python -m slate.pio -- $(PIO) run -d firmware -e $(FIRMWARE_ENV)
 
 flash: firmware
 	$(NEED_PORT)

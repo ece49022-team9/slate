@@ -25,6 +25,7 @@ QEMU = Path(
         "SLATE_QEMU", Path.home() / "esp/qemu-slate/build/qemu-system-xtensa"
     )
 )
+PATCH = ROOT / "sim/qemu.patch"
 BUILD = ROOT / "firmware/.pio/build/sim"
 BOOT_APP = (
     Path(os.environ.get("PLATFORMIO_CORE_DIR", Path.home() / ".platformio"))
@@ -38,6 +39,35 @@ TICK_NS = 1_000_000
 LEAD_MS = 200
 SETTLE = 5
 STALL_SECONDS = 30
+
+
+def stale_qemu(qemu: Path = QEMU, patch: Path = PATCH) -> str | None:
+    checkout = qemu.parent.parent
+    if not (checkout / ".git").exists():
+        return None
+    applied = subprocess.run(
+        ["git", "-C", str(checkout), "apply", "--reverse", "--check", str(patch)],
+        capture_output=True,
+    )
+    if applied.returncode:
+        return (
+            f"slate.breadboard: {checkout} does not carry the current "
+            "sim/qemu.patch; build a fresh checkout with "
+            'SLATE_QEMU_DIR="$HOME/esp/qemu-slate-<name>" make sim-setup and set '
+            "SLATE_QEMU to its build/qemu-system-xtensa"
+        )
+    sources = [
+        checkout / line.removeprefix("+++ b/")
+        for line in patch.read_text().splitlines()
+        if line.startswith("+++ b/")
+    ]
+    newest = max((path.stat().st_mtime for path in sources if path.exists()), default=0)
+    if qemu.stat().st_mtime < newest:
+        return (
+            f"slate.breadboard: {qemu} is older than its patched sources; "
+            f'run SLATE_QEMU_DIR="{checkout}" make sim-setup'
+        )
+    return None
 
 
 @dataclass
@@ -379,6 +409,8 @@ async def breadboard(
 ) -> AsyncIterator[Breadboard]:
     if not QEMU.exists():
         raise RuntimeError(f"slate.breadboard: {QEMU} is missing; run make sim-setup")
+    if problem := stale_qemu():
+        raise RuntimeError(problem)
     environment = environment or ("sim-tft" if panel == "tft" else "sim")
     image = image_path(environment)
     if not image.exists():

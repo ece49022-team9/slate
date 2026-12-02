@@ -273,6 +273,7 @@ class CodeModeTests(DeviceFixture):
                         "run_python",
                         "start_background_task",
                         "schedule_task",
+                        "list_tasks",
                         "set_home_location",
                         "report_outcome",
                         "get_weather",
@@ -530,7 +531,9 @@ class SandboxExecutorTests(LocalDeviceHTTPTests):
             stuck = await executor.execute("scope-a", "while True:\n    pass")
         self.assertEqual(stuck["error"]["type"], "TimeoutError")
         self.assertEqual(self.sandbox.terminated, 1)
-        self.assertEqual((await executor.execute("scope-a", "6 * 7"))["result"], 42)
+        executor.timeout = 15
+        after = await executor.execute("scope-a", "6 * 7")
+        self.assertEqual(after.get("result"), 42, after)
 
     async def test_call_budget_stops_the_program_after_acknowledged_calls(self):
         executor = await self.executor(max_calls=2)

@@ -1,6 +1,8 @@
 import hashlib
 import json
 import logging
+import os
+import queue
 import threading
 import time
 import urllib.request
@@ -9,7 +11,7 @@ from urllib.parse import urlsplit
 from hermes_cli.config import load_config_readonly
 from tools import browser_tool, browser_tool_lifecycle, browser_tool_session
 
-from .policy import review
+from .policy import FOCUSED, POINT, Decision, decide
 
 logger = logging.getLogger("slate.guard")
 TAKEN = "taken over the browser"
@@ -24,6 +26,20 @@ KEPT = (
 )
 WATCH_SECONDS = 35
 STALE_SECONDS = 40
+BUTTON_TYPES = ("submit", "button", "reset", "image")
+AUDIT_PATH = "/api/guard/decisions"
+AUDIT_SECONDS = 3
+AT_POINT = (
+    "(() => {{ const found = document.elementFromPoint({x}, {y}); "
+    "if (!found) return ''; "
+    "const target = found.closest('button,a,input,select,summary,[role=button],"
+    "[role=link],[role=menuitem],[onclick]') || found; "
+    "const kind = (target.getAttribute('type') || '').toLowerCase(); "
+    "const value = target.tagName === 'INPUT' && "
+    "['submit', 'button', 'reset', 'image'].includes(kind) ? target.value : ''; "
+    "return [target.innerText || '', value, "
+    "target.getAttribute('aria-label') || ''].join(' ').slice(0, 300); }})()"
+)
 
 
 class Taken(Exception):
@@ -172,29 +188,133 @@ def browser_get(key: str, query: list[str]) -> dict:
     return result.get("data") or {}
 
 
+def element_label(key: str, target: str) -> str:
+    try:
+        text = str(browser_get(key, ["text", target]).get("text") or "")
+    except (Gone, LookupError):
+        if target == FOCUSED:
+            return ""
+        raise
+    label = [text]
+    try:
+        kind = str(browser_get(key, ["attr", target, "type"]).get("value") or "")
+    except LookupError:
+        kind = ""
+    if kind.lower() in BUTTON_TYPES:
+        try:
+            label.append(str(browser_get(key, ["value", target]).get("value") or ""))
+        except LookupError:
+            pass
+    try:
+        label.append(
+            str(browser_get(key, ["attr", target, "aria-label"]).get("value") or "")
+        )
+    except LookupError:
+        pass
+    return " ".join(part for part in label if part)
+
+
+def at_point(key: str, ref: str) -> str:
+    x, y = (float(part) for part in ref.removeprefix(POINT).split(","))
+    result = browser_tool_session._run_browser_command(
+        key, "eval", [AT_POINT.format(x=x, y=y)], timeout=5
+    )
+    if not result.get("success"):
+        error = str(result.get("error") or "browser eval failed")
+        if TAKEN in error:
+            raise Taken(error)
+        raise LookupError(error)
+    found = (result.get("data") or {}).get("result") or ""
+    if isinstance(found, str) and found.startswith('"'):
+        found = json.loads(found)
+    return str(found)
+
+
 def page(task_id: str, ref: str | None) -> tuple[str, str]:
     key = browser_tool._last_session_key(task_id or "default")
-    label = []
-    if ref:
-        target = browser_tool._at_ref(ref)
-        for query in (
-            ["text", target],
-            ["value", target],
-            ["attr", target, "aria-label"],
-        ):
-            try:
-                data = browser_get(key, query)
-            except LookupError:
-                if query[0] == "text":
-                    raise
-                continue
-            label.append(str(data.get("text" if query[0] == "text" else "value") or ""))
+    label = ""
+    if ref and ref.startswith(POINT):
+        label = at_point(key, ref)
+    elif ref == FOCUSED:
+        label = element_label(key, FOCUSED)
+    elif ref:
+        label = element_label(key, browser_tool._at_ref(ref))
     url = browser_get(key, ["url"]).get("url", "")
-    return " ".join(label), str(url)
+    return label, str(url)
+
+
+class Audit:
+    def __init__(self) -> None:
+        self.queue: queue.SimpleQueue[dict] = queue.SimpleQueue()
+        self.lock = threading.Lock()
+        self.thread: threading.Thread | None = None
+
+    def put(self, record: dict) -> None:
+        with self.lock:
+            if not (self.thread and self.thread.is_alive()):
+                self.thread = threading.Thread(
+                    target=self.run, name="slate-guard-audit", daemon=True
+                )
+                self.thread.start()
+        self.queue.put(record)
+
+    def run(self) -> None:
+        while True:
+            record = self.queue.get()
+            try:
+                self.send(record)
+            except (OSError, ValueError, KeyError) as error:
+                logger.warning(
+                    "slate.guard: could not log %s %s to the ledger: %r",
+                    record.get("decision"),
+                    record.get("tool"),
+                    error,
+                )
+
+    def send(self, record: dict) -> None:
+        base = os.environ.get("SLATE_DEVICE_URL", "http://127.0.0.1:8000")
+        key = os.environ.get("SLATE_AGENT_KEY") or str(
+            load_config_readonly()["gateway"]["api_server"]["key"]
+        )
+        request = urllib.request.Request(
+            base.rstrip("/") + AUDIT_PATH,
+            data=json.dumps(record).encode(),
+            headers={
+                "Authorization": f"Bearer {key}",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(request, timeout=AUDIT_SECONDS) as response:
+            response.read()
+
+
+audit = Audit()
+
+
+def noted(decision: Decision, session_id: str, task_id: str, checked: bool) -> None:
+    record = decision.record() | {
+        "session_id": session_id,
+        "task_id": task_id,
+        "checked": checked,
+        "at": time.time(),
+    }
+    logger.info(
+        "slate.guard: %s %s label=%r url=%s",
+        decision.verdict,
+        decision.tool,
+        decision.label,
+        decision.url,
+    )
+    audit.put(record)
 
 
 def guard(
-    tool_name: str, args: dict | None = None, task_id: str = "", **_
+    tool_name: str,
+    args: dict | None = None,
+    task_id: str = "",
+    session_id: str = "",
+    **_,
 ) -> dict | None:
     if tool_name.startswith("browser_") and not tool_name.startswith(VAULT):
         try:
@@ -206,8 +326,9 @@ def guard(
             directive = None
         if directive:
             return directive
+    checked = True
     try:
-        reason = review(tool_name, args or {}, lambda ref: page(task_id, ref))
+        decision = decide(tool_name, args or {}, lambda ref: page(task_id, ref))
     except Taken as error:
         logger.info("slate.guard: %s waits, the user has the browser", tool_name)
         return {"action": "block", "message": str(error)}
@@ -219,13 +340,25 @@ def guard(
             "so this did not run. Read the page again and use its new refs.",
         }
     except Exception as error:
-        logger.warning("slate.guard: could not inspect %s: %s", tool_name, error)
-        reason = f"Run {tool_name}; Slate could not check whether it sends or spends"
-    if reason is None:
+        logger.warning(
+            "slate.guard: could not inspect %s, so it runs unchecked: %r",
+            tool_name,
+            error,
+        )
+        decision, checked = Decision(tool_name), False
+    noted(decision, session_id, task_id, checked)
+    if decision.block:
+        logger.info("slate.guard: %s blocked: %s", tool_name, decision.block)
+        return {"action": "block", "message": decision.block}
+    if decision.ask is None:
         return None
-    logger.info("slate.guard: approval required for %s: %s", tool_name, reason)
-    digest = hashlib.sha256(f"{tool_name}:{reason}".encode()).hexdigest()[:16]
-    return {"action": "approve", "message": reason, "rule_key": f"slate-guard:{digest}"}
+    logger.info("slate.guard: approval required for %s: %s", tool_name, decision.ask)
+    digest = hashlib.sha256(f"{tool_name}:{decision.ask}".encode()).hexdigest()[:16]
+    return {
+        "action": "approve",
+        "message": decision.ask,
+        "rule_key": f"slate-guard:{digest}",
+    }
 
 
 def register(ctx) -> None:

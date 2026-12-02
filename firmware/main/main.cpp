@@ -241,11 +241,13 @@ void loop() {
           else if (command_kind == '%') show_fixture(command);
 #endif
           else cloud_provision(command);
-          memset(command, 0, sizeof(command));
+        } else if (command_kind == '!') {
+          console_line("slate.setup: error length");
         } else {
           console_line(command_kind == '@' ? "slate.device.error: command too long"
                                               : "slate.net: provisioning command too long");
         }
+        memset(command, 0, sizeof(command));
         command_open = command_overflow = false;
         command_size = 0;
       } else if (command_size < (command_kind == '@' ? 191 : sizeof(command) - 1)) {

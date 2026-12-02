@@ -1,12 +1,14 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { ApiError, NetworkError, api, type Claim, type Device } from '../api.ts'
+import { ApiError, NetworkError, type Claim, type Device } from '../api.ts'
+import { rememberDevice } from '../cachedDevices.ts'
+import { api } from '../deviceApi.ts'
 import { events } from '../events.ts'
 import { readCachedDevices, readCachedOrigin, writeCachedOrigin } from '../pwa.ts'
 import { SlateLink, SetupError, type JoinStep } from '../setup/link.ts'
 import type { Hello, Network } from '../setup/protocol.ts'
 import { openBluetooth, openBridge, openSerial, support, type Support, type Transport } from '../setup/transports.ts'
 import type { Choice, Failure } from '../setup/WifiStep.tsx'
-import { offlineHintFor } from '../setup/hints.ts'
+import { offlineHintFor, primaryWay, scanIntro, type Way } from '../setup/hints.ts'
 import { homeApi } from '../setup/homeApi.ts'
 import { useOfflineHint } from '../ui/hint.ts'
 import { Label, type Tone } from '../ui/Label.tsx'
@@ -95,6 +97,7 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
   const sawOffline = useRef(false)
   const reachPause = useRef({ since: 0, at: 0, total: 0 })
   useEffect(() => { phaseRef.current = phase }, [phase])
+  useEffect(() => { if (device && !deviceId) rememberDevice(device) }, [device, deviceId])
   useOfflineHint(offline ? offlineHintFor(phase, wifiOnly) : '')
 
   useEffect(() => { void support().then(setAbilities) }, [])
@@ -504,7 +507,7 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
       )}
       {phase.name === 'hotspot' && (
         <>
-          <h1>{wifiOnly ? `Join ${device?.name ?? 'Slate'}’s Wi-Fi` : 'Set up over Slate Wi-Fi'}</h1>
+          <h1>{wifiOnly ? `Join ${device?.name ?? 'Slate'}’s ` : 'Set up over Slate '}<span className="nowrap">Wi-Fi</span></h1>
           <p className="quiet">
             {wifiOnly
               ? 'Join Slate’s temporary Wi-Fi network from your phone to pick a new Wi-Fi network.'
@@ -609,10 +612,9 @@ export function Setup({ deviceId, offline = false }: { deviceId?: string; offlin
       )}
       {phase.name === 'wifi' && active && (
         <>
-          <h1>Choose Slate’s Wi-Fi</h1>
-          <p className="quiet">{hello?.name ?? 'Slate'} found these networks.</p>
-          <Suspense fallback={<p className="quiet">Looking for networks…</p>}>
-            <WifiStep link={active} initialScan={initialScan} busy={false} failed={phase.failed} onJoin={choice => void join(choice)} />
+          <h1>Choose Slate’s <span className="nowrap">Wi-Fi</span></h1>
+          <Suspense fallback={<p className="quiet">{scanIntro(hello?.name ?? 'Slate', undefined, true)}</p>}>
+            <WifiStep link={active} slateName={hello?.name ?? 'Slate'} initialScan={initialScan} busy={false} failed={phase.failed} onJoin={choice => void join(choice)} />
           </Suspense>
         </>
       )}
@@ -690,18 +692,19 @@ function Connect({ abilities, wifiOnly, device, offline, onConnect, onHotspot, o
 }) {
   if (!abilities) return null
   const noDirectRadio = !abilities.bluetooth && !abilities.serial
-  const hotspotPrimary = noDirectRadio && !bridge
   const needsLink = !wifiOnly && offline
   const reachable = Boolean(device?.online) && !offline
+  const primary = primaryWay({ reopen: wifiOnly && reachable, bridge, bluetooth: abilities.bluetooth, serial: abilities.serial })
+  const pill = (way: Way) => way === primary ? 'pill solid' : 'pill'
   return (
     <>
       {wifiOnly ? (
         <>
-          <h1>Change {device?.name ?? 'Slate'}’s Wi-Fi</h1>
+          <h1>Change {device?.name ?? 'Slate'}’s <span className="nowrap">Wi-Fi</span></h1>
           {reachable
             ? <p className="quiet">Slate restarts into setup and shows its setup code.</p>
             : <p className="quiet">Hold Slate’s BOOT button for five seconds, until it shows its setup code.</p>}
-          {reachable && <div className="actions"><button type="button" className="pill solid" onClick={onReopen}>Open setup on Slate</button></div>}
+          {reachable && <div className="actions"><button type="button" className={pill('reopen')} onClick={onReopen}>Open setup on Slate</button></div>}
         </>
       ) : (
         <>
@@ -715,10 +718,10 @@ function Connect({ abilities, wifiOnly, device, offline, onConnect, onHotspot, o
         </div>
       )}
       <div className="actions">
-        {bridge && <button type="button" className="pill solid" disabled={needsLink} onClick={() => onConnect('bridge')}>Pair simulated Slate</button>}
-        {abilities.bluetooth && <button type="button" className={bridge ? 'pill' : 'pill solid'} disabled={needsLink} onClick={() => onConnect('bluetooth')}>Pair Bluetooth</button>}
-        {abilities.serial && <button type="button" className={abilities.bluetooth || bridge ? 'pill' : 'pill solid'} disabled={needsLink} onClick={() => onConnect('serial')}>Use a USB cable</button>}
-        <button type="button" className={hotspotPrimary ? 'pill solid' : 'pill'} disabled={needsLink} onClick={onHotspot}>
+        {bridge && <button type="button" className={pill('bridge')} disabled={needsLink} onClick={() => onConnect('bridge')}>Pair simulated Slate</button>}
+        {abilities.bluetooth && <button type="button" className={pill('bluetooth')} disabled={needsLink} onClick={() => onConnect('bluetooth')}>Pair Bluetooth</button>}
+        {abilities.serial && <button type="button" className={pill('serial')} disabled={needsLink} onClick={() => onConnect('serial')}>Use a USB cable</button>}
+        <button type="button" className={pill('hotspot')} disabled={needsLink} onClick={onHotspot}>
           Set up over Slate Wi-Fi
         </button>
       </div>

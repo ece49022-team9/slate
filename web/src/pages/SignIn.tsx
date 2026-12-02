@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { api, NetworkError } from '../api.ts'
+import { NetworkError, signIn } from '../api.ts'
 import { extractInvite } from '../pwa.ts'
 import { Label } from '../ui/Label.tsx'
 
@@ -15,7 +15,7 @@ export function SignIn({ error, offline, waiting, onSignedIn }: { error: string;
     setBusy(true)
     setLocalError('')
     try {
-      await api.signIn(invite)
+      await signIn(invite)
       setLinkText('')
       onSignedIn()
     } catch (failure) {
@@ -25,7 +25,7 @@ export function SignIn({ error, offline, waiting, onSignedIn }: { error: string;
         onSignedIn()
         return
       }
-      setLocalError(`That setup link didn’t work: ${(failure as Error).message}`)
+      setLocalError((failure as Error).message)
     } finally {
       setBusy(false)
     }

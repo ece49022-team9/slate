@@ -4,8 +4,10 @@ import { retryDelay } from './retry.ts'
 export type SlateEvent =
   | { type: 'device'; device_id: string; online: boolean }
   | { type: 'devices' }
+  | { type: 'memory' }
   | { type: 'claim'; id?: string; status?: string }
   | { type: 'turn'; device_id: string; turn_id: string; transcript: string; reply: string; online: boolean; card?: TurnCard }
+  | { type: 'approvals' }
   | { type: 'reconnect' }
 
 type Listener = (event: SlateEvent) => void
