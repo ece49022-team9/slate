@@ -296,6 +296,20 @@ class DeviceSocketTests(unittest.TestCase):
                 self.assertEqual(caught.exception.code, 4400)
                 self.assertEqual(caught.exception.reason, "Send hello first")
 
+    def test_a_device_that_announces_keepalive_hears_one_before_its_turn(self):
+        with (
+            patch("slate.voice.session.LINK_KEEPALIVE_SECONDS", 0.05),
+            cloud(FakeAgent()) as client,
+        ):
+            with client.websocket_connect("/api/device/socket", headers=AUTH) as socket:
+                socket.send_text(json.dumps({"type": "hello", "keepalive": True}))
+                self.assertEqual(
+                    json.loads(socket.receive_text()), {"type": "keepalive"}
+                )
+                socket.send_text(json.dumps({"type": "start"}))
+                frames = [json.loads(socket.receive_text()) for _ in range(2)]
+        self.assertIn("turn", [frame["type"] for frame in frames])
+
     def test_browser_can_authenticate_with_a_subprotocol(self):
         with cloud(FakeAgent()) as client:
             with client.websocket_connect(
@@ -487,6 +501,98 @@ class DeviceSocketTests(unittest.TestCase):
                     self.assertEqual(caught.exception.code, 4000)
                     second.send_text(json.dumps({"type": "start"}))
                     self.assertEqual(json.loads(second.receive_text())["type"], "turn")
+
+
+class LinkKeepaliveTests(unittest.IsolatedAsyncioTestCase):
+    def serving(self, hello):
+        incoming = asyncio.Queue()
+        socket = Mock(
+            send_text=AsyncMock(),
+            send_bytes=AsyncMock(),
+            close=AsyncMock(),
+            receive=incoming.get,
+        )
+        with patch("slate.voice.session.create_agent", return_value=FakeAgent()):
+            session = VoiceSession(socket, hello)
+        return session, incoming
+
+    def frames(self, session):
+        return [
+            json.loads(call.args[0])
+            for call in session.socket.send_text.await_args_list
+        ]
+
+    async def test_sends_keepalives_only_to_a_device_that_announces_them(self):
+        with patch("slate.voice.session.LINK_KEEPALIVE_SECONDS", 0.02):
+            for hello, expected in (
+                (Hello(type="hello", keepalive=True), True),
+                (Hello(type="hello"), False),
+                (Hello(type="hello", mcu="esp32s3"), False),
+                (Hello(type="hello", mcu="esp32s3", keepalive=False), False),
+            ):
+                with self.subTest(hello=hello.model_dump()):
+                    session, incoming = self.serving(hello)
+                    serving = asyncio.create_task(session.serve())
+                    await asyncio.sleep(0.15)
+                    keepalives = [
+                        f for f in self.frames(session) if f["type"] == "keepalive"
+                    ]
+                    await incoming.put({"type": "websocket.disconnect"})
+                    async with asyncio.timeout(1):
+                        await serving
+                    if expected:
+                        self.assertGreaterEqual(len(keepalives), 4)
+                        self.assertTrue(
+                            all(f == {"type": "keepalive"} for f in keepalives)
+                        )
+                    else:
+                        self.assertEqual(keepalives, [])
+
+    async def test_the_first_keepalive_goes_out_at_once(self):
+        with patch("slate.voice.session.LINK_KEEPALIVE_SECONDS", 60):
+            session, incoming = self.serving(Hello(type="hello", keepalive=True))
+            serving = asyncio.create_task(session.serve())
+            await asyncio.sleep(0.05)
+            self.assertEqual(self.frames(session), [{"type": "keepalive"}])
+            await incoming.put({"type": "websocket.disconnect"})
+            async with asyncio.timeout(1):
+                await serving
+
+    async def test_keepalives_stop_when_the_session_closes(self):
+        with patch("slate.voice.session.LINK_KEEPALIVE_SECONDS", 0.01):
+            session, incoming = self.serving(Hello(type="hello", keepalive=True))
+            serving = asyncio.create_task(session.serve())
+            await asyncio.sleep(0.05)
+            await incoming.put({"type": "websocket.disconnect"})
+            async with asyncio.timeout(1):
+                await serving
+            sent = session.socket.send_text.await_count
+            await asyncio.sleep(0.1)
+        self.assertTrue(session.closed)
+        self.assertGreater(sent, 0)
+        self.assertEqual(session.socket.send_text.await_count, sent)
+        self.assertEqual(session.spawned, set())
+
+    async def test_a_send_failure_ends_keepalives_quietly(self):
+        with patch("slate.voice.session.LINK_KEEPALIVE_SECONDS", 0.01):
+            session, incoming = self.serving(Hello(type="hello", keepalive=True))
+            session.socket.send_text.side_effect = WebSocketDisconnect(1006)
+            with self.assertLogs("slate.voice.session", "INFO") as logs:
+                task = session.spawn(session.send_link_keepalives())
+                async with asyncio.timeout(1):
+                    await task
+            await session.close()
+        self.assertEqual(session.socket.send_text.await_count, 1)
+        self.assertIn("slate.voice.keepalive: stopped", logs.output[0])
+
+    def test_hello_keepalive_is_a_strict_bool_and_defaults_off(self):
+        self.assertFalse(Hello(type="hello").keepalive)
+        self.assertTrue(
+            Hello.model_validate_json('{"type":"hello","keepalive":true}').keepalive
+        )
+        for value in ('"true"', "1", "null"):
+            with self.subTest(value=value), self.assertRaises(ValidationError):
+                Hello.model_validate_json(f'{{"type":"hello","keepalive":{value}}}')
 
 
 class VoiceStreamingTests(unittest.IsolatedAsyncioTestCase):

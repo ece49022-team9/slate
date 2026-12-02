@@ -179,6 +179,11 @@ static constexpr int CLOSE_REFUSED = 4403;
 static unsigned long finish_at, error_at, turn_heard_at, end_at;
 static size_t reply_bytes;
 static constexpr unsigned long TURN_SILENCE_MS = 120000;
+static constexpr uint32_t LINK_SILENCE_MS = 15000;
+static constexpr int LINK_DRAIN_POLLS = 32;
+static constexpr uint32_t EVENT_DRAIN_MS = 250;
+static uint32_t service_heard_at;
+static bool link_keepalive_heard;
 static constexpr unsigned long END_TAIL_MS = 50;
 static constexpr unsigned long DRAIN_LIMIT_MS = 10000;
 static constexpr size_t DELIVERY_ID_MAX = 64;
@@ -650,6 +655,12 @@ static void receive_text(uint8_t* payload, size_t length) {
     return;
   }
   const char* type = document["type"] | "";
+  if (!strcmp(type, "keepalive")) {
+    const char* keepalive_turn = document["turn_id"] | "";
+    if (!*keepalive_turn) link_keepalive_heard = true;
+    else if (active_turn && turn_id == keepalive_turn) turn_heard_at = millis();
+    return;
+  }
   if (!strcmp(type, "setup")) {
     console_line("slate.cloud: the service asked to open setup");
     setup_requested = true;
@@ -801,6 +812,8 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     retry_ms = 1000;
     connected_at = millis();
     socket.setReconnectInterval(retry_ms);
+    service_heard_at = millis();
+    link_keepalive_heard = false;
     console_line("slate.cloud: connected");
     JsonDocument hello;
     hello["type"] = "hello";
@@ -808,6 +821,7 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     hello["rate"] = MIC_SAMPLE_HZ;
     hello["speaker_rate"] = SPEAKER_RATE;
     hello["speaker_buffer_ms"] = speaker_buffer_ms();
+    hello["keepalive"] = true;
 #ifdef SLATE_BOARD_S3
     hello["codec"] = "opus";
 #endif
@@ -837,9 +851,11 @@ static void socket_event(WStype_t type, uint8_t* payload, size_t length) {
     retry_ms = min(retry_ms * 2, 30000UL);
     if (interrupted) slate_request_remote_state(IDLE);
   } else if (type == WStype_TEXT) {
+    service_heard_at = millis();
     receive_text(payload, length);
     if (!revoked_heard) link_unproven = false;
   } else if (type == WStype_BIN) {
+    service_heard_at = millis();
     if (live.load()) {
       note_reply_audio();
       speaker_play(payload, length);
@@ -2093,10 +2109,24 @@ static void cloud_task(void* starter) {
         if (!configured) console_line("slate.cloud: invalid URL");
       }
       if (configured) socket.poll();
+      for (int i = 0; i < LINK_DRAIN_POLLS && connected && link_keepalive_heard &&
+                      millis() - service_heard_at >= LINK_SILENCE_MS;
+           ++i) {
+        socket.poll();
+      }
+      if (connected && link_keepalive_heard && millis() - service_heard_at >= LINK_SILENCE_MS) {
+        console_printf("slate.cloud: no frame from the service for %lu s; reconnecting\n",
+                       static_cast<unsigned long>((millis() - service_heard_at) / 1000));
+        link_keepalive_heard = false;
+        socket.disconnect();
+      }
     } else if (connected) {
       socket.disconnect();
     }
-    while (xQueueReceive(events, &event, 0) == pdTRUE) {
+    uint32_t drain_started = millis();
+    bool drain_cut = false;
+    while (!(drain_cut = millis() - drain_started >= EVENT_DRAIN_MS) &&
+           xQueueReceive(events, &event, 0) == pdTRUE) {
       if (!connected) continue;
       if (event.answer) {
         answer_approval(event.answer == 1);
@@ -2144,7 +2174,8 @@ static void cloud_task(void* starter) {
         drop_turn();
       }
     }
-    if (end_at && int32_t(millis() - end_at) >= 0) {
+    drain_cut = drain_cut && uxQueueMessagesWaiting(events) > 0;
+    if (end_at && !drain_cut && int32_t(millis() - end_at) >= 0) {
       end_at = 0;
       recording = false;
       turn_heard_at = millis();
