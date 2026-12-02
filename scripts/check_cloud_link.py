@@ -706,6 +706,12 @@ async def offline(realtime: bool) -> None:
                     bench.link.type("1")
                     cut = (await receive(socket, "start"))["turn_id"]
                     await socket.send(json.dumps({"type": "turn", "turn_id": cut}))
+                    offline = asyncio.create_task(
+                        bench.link.wait_for("slate.cloud.link: no cloud", seconds=10)
+                    )
+                    idle = asyncio.create_task(
+                        bench.link.wait_for("slate.state: 0", seconds=10)
+                    )
                     await socket.close()
                     print(
                         await line(
@@ -713,9 +719,10 @@ async def offline(realtime: bool) -> None:
                             f"slate.outcome: interrupted {cut} cloud link lost",
                         )
                     )
-                    await line(bench.link, "slate.state: 0")
-                    await bench.sleep(0.1)
+                    await offline
                     await shows(bench, 0, {0xF800})
+                    await idle
+                    await bench.sleep(0.1)
                     await shows(bench, 1, {0xFD20})
                     async with asyncio.timeout(30):
                         socket = await sockets.get()
