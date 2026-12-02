@@ -17,6 +17,8 @@ from slate.agent import create_agent, create_task_agent
 from slate.device import router as device_router
 from slate.health import router as health_router
 from slate.home import Places
+from slate.memory.drive import MemoryDrive, default_drive_path
+from slate.memory.routes import router as memory_router
 from slate.tasks.routes import router as tasks_router
 from slate.tasks.service import Tasks
 from slate.tasks.store import open_audit_store, open_store
@@ -46,6 +48,7 @@ async def lifespan(app: FastAPI):
     app.state.events = EventBus()
     app.state.devices = Devices.from_environment()
     app.state.places = Places()
+    app.state.memory = MemoryDrive(default_drive_path())
     app.state.tasks = Tasks.from_store(
         open_store(),
         create_task_agent,
@@ -87,6 +90,7 @@ app.include_router(device_router, prefix="/api")
 app.include_router(tasks_router, prefix="/api")
 app.include_router(warm_router, prefix="/api")
 app.include_router(access_router, prefix="/api")
+app.include_router(memory_router, prefix="/api")
 
 
 def preferred_encoding(scope: dict, available: tuple[str, ...]) -> str | None:

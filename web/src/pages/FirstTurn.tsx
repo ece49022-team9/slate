@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, type Device, type Turn } from '../api.ts'
+import { type Device, type Turn } from '../api.ts'
+import { api } from '../deviceApi.ts'
 import { events } from '../events.ts'
 import type { VoiceConnection, VoiceState } from '../voice.ts'
 

@@ -23,6 +23,8 @@ from slate import relay, serving
 from slate.agent import runtime
 from slate.agent.agent import Agent
 from slate.board import ROOT
+from slate.memory.dream import run_dream
+from slate.memory.drive import MemoryDrive
 from slate.stack import APP, SETTINGS
 
 logger = logging.getLogger("slate.cloud")
@@ -33,6 +35,7 @@ HOME = "/root/hermes-home"
 SAVED = Path(DATA) / "hermes"
 SAVE_SECONDS = 300
 DEVICES = Path(DATA) / "slate/devices.json"
+MEMORY = Path(DATA) / "slate/memory"
 DEVICES_COMMIT_SECONDS = 2
 KEPT_FILES = ("auth.json", "SOUL.md")
 KEPT_DIRS = ("memories", "sessions", "skills", "cron", "kanban", "pairing", "hooks")
@@ -82,6 +85,7 @@ image = (
                 "SLATE_TIME_ZONE", "America/Indiana/Indianapolis"
             ),
             "SLATE_DEVICES": f"file:{DEVICES}",
+            "SLATE_MEMORY_DRIVE": str(MEMORY),
             "SLATE_WEB": "/opt/slate/web",
             "SLATE_HERMES_HOME": HOME,
             "HERMES_ALLOW_ROOT_GATEWAY": "1",
@@ -152,17 +156,37 @@ def save() -> None:
     logger.info("slate.cloud: saved Hermes state to the volume")
 
 
+def memory_fingerprint() -> tuple:
+    tracked = (
+        MEMORY / ".git/HEAD",
+        MEMORY / ".git/refs/heads/main",
+        MEMORY / ".slate/dreams.jsonl",
+        MEMORY / ".slate/usage.json",
+    )
+    marks = [path.stat().st_mtime_ns if path.exists() else None for path in tracked]
+    conv_dir = MEMORY / ".slate/conversations"
+    if conv_dir.is_dir():
+        conv_marks = [p.stat().st_mtime_ns for p in sorted(conv_dir.glob("*.jsonl"))]
+        marks.append(max(conv_marks) if conv_marks else None)
+    else:
+        marks.append(None)
+    return tuple(marks)
+
+
 def keep_devices(stopping: threading.Event) -> None:
     committed = None
+    committed_memory = None
     while not stopping.wait(DEVICES_COMMIT_SECONDS):
         try:
             changed = DEVICES.stat().st_mtime_ns if DEVICES.exists() else None
-            if changed != committed:
+            mem_changed = memory_fingerprint()
+            if changed != committed or mem_changed != committed_memory:
                 state.commit()
                 committed = changed
-                logger.info("slate.cloud: committed linked devices to the volume")
+                committed_memory = mem_changed
+                logger.info("slate.cloud: committed devices and memory to the volume")
         except Exception:
-            logger.exception("slate.cloud: could not commit linked devices")
+            logger.exception("slate.cloud: could not commit devices and memory")
 
 
 def keep_saving(stopping: threading.Event) -> None:
@@ -297,6 +321,46 @@ class Slate:
                 logger.error("slate.cloud: pid %s ignored SIGTERM", process.pid)
                 process.kill()
         save()
+
+
+@app.function(
+    image=image,
+    volumes={DATA: state},
+    secrets=[modal.Secret.from_name(SECRET)],
+    schedule=modal.Cron("0 9 * * *"),
+    timeout=600,
+)
+def nightly_dream() -> dict:
+    logging.basicConfig(level=logging.INFO)
+    public_url = os.environ.get("SLATE_PUBLIC_URL", "").rstrip("/")
+    owner_key = os.environ.get("SLATE_OWNER_KEY", "")
+    if public_url and owner_key:
+        req = urllib.request.Request(
+            f"{public_url}/api/memory/dream",
+            data=json.dumps({}).encode("utf-8"),
+            method="POST",
+            headers={
+                "Authorization": f"Bearer {owner_key}",
+                "Content-Type": "application/json",
+            },
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=300) as response:
+                result = json.loads(response.read().decode("utf-8"))
+            logger.info("slate.cloud: nightly dream via service: %s", result.get("id"))
+            return result
+        except Exception:
+            logger.warning(
+                "slate.cloud: nightly dream HTTP trigger failed; running on volume",
+                exc_info=True,
+            )
+    state.reload()
+    drive = MemoryDrive(MEMORY)
+    state_db = SAVED / "state.db"
+    result = run_dream(drive, state_db=state_db if state_db.is_file() else None)
+    state.commit()
+    logger.info("slate.cloud: nightly dream completed directly: %s", result.get("id"))
+    return result
 
 
 def local_settings() -> dict:

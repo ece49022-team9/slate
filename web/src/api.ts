@@ -159,32 +159,14 @@ export async function bootstrapFrom(pending: Promise<Response | Error>): Promise
   return checkBootstrap(await interpret<unknown>('GET', '/bootstrap', settled))
 }
 
-export const api = {
-  owner: () => call<{ signed_in: boolean }>('GET', '/owner'),
-  bootstrap: async () => checkBootstrap(await call<unknown>('GET', '/bootstrap')),
-  signIn: (invite: string) => call<void>('POST', '/owner/session', { invite }),
-  signOut: () => call<void>('DELETE', '/owner/session'),
-  service: () => call<{ origin: string }>('GET', '/service'),
-  devices: () => call<Device[]>('GET', '/devices'),
-  device: (id: string) => call<Device>('GET', `/devices/${id}`),
-  register: (verifier: string, hardwareId: string, name: string, replace = false) =>
-    call<Device>('POST', '/devices', { verifier, hardware_id: hardwareId, name, replace }),
-  createClaim: () => call<Claim>('POST', '/devices/claims'),
-  claim: (id: string) => call<ClaimStatus>('GET', `/devices/claims/${id}`),
-  confirmClaim: (id: string) => call<Device>('POST', `/devices/claims/${id}/confirm`),
-  cancelClaim: (id: string) => call<void>('DELETE', `/devices/claims/${id}`),
-  redeemClaim: (code: string, verifier: string, hardwareId: string, name: string) =>
-    call<{ status: 'claimed' | 'needs_replace'; device_id?: string }>('POST', '/devices/claim', {
-      code,
-      verifier,
-      hardware_id: hardwareId,
-      name,
-    }),
-  rename: (id: string, name: string) => call<Device>('PATCH', `/devices/${id}`, { name }),
-  forget: (id: string) => call<void>('DELETE', `/devices/${id}`),
-  reopenSetup: (id: string) => call<{ state: string }>('POST', `/devices/${id}/setup`),
-  turn: (id: string) => call<Turn>('GET', `/devices/${id}/turn`),
-  eduroam: (realm: string) => call<Eduroam>('GET', `/wifi/eduroam?realm=${encodeURIComponent(realm)}`),
-  institutions: (search: string) => call<{ institutions: Institution[] }>('GET', `/wifi/eduroam?search=${encodeURIComponent(search)}`),
-  institution: (id: string) => call<Eduroam>('GET', `/wifi/eduroam?institution=${encodeURIComponent(id)}`),
+export async function bootstrap(): Promise<Bootstrap> {
+  return checkBootstrap(await call<unknown>('GET', '/bootstrap'))
+}
+
+export function signIn(invite: string): Promise<void> {
+  return call<void>('POST', '/owner/session', { invite })
+}
+
+export function listDevices(): Promise<Device[]> {
+  return call<Device[]>('GET', '/devices')
 }

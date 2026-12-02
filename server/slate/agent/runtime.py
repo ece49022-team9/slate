@@ -17,6 +17,7 @@ SOURCE = ROOT / ".local/hermes"
 PROFILE = Path(os.environ.get("SLATE_HERMES_HOME", ROOT / ".local/hermes-home"))
 CONFIG = ROOT / "experiments/agent.toml"
 GUARD = ROOT / "hermes/slate-guard"
+MEMORY_PLUGIN = ROOT / "hermes/slate-memory"
 DELEGATION = ROOT / "hermes/slate-delegation"
 SEARCH_PLUGIN = ROOT / "hermes/slate-search"
 GUARD_HOOK_SECONDS = 600
@@ -97,6 +98,12 @@ def configure_tools(config: dict) -> None:
         if plugin not in enabled:
             enabled.append(plugin)
     config.setdefault("delegation", {}).update(SUBAGENTS)
+    memory_cfg = config.setdefault("memory", {})
+    memory_cfg["provider"] = "slate-memory"
+    memory_cfg.setdefault("memory_enabled", True)
+    memory_cfg.setdefault("user_profile_enabled", True)
+    if drive_path := os.getenv("SLATE_MEMORY_DRIVE"):
+        plugins.setdefault("slate-memory", {})["drive_path"] = drive_path
     server = config.setdefault("mcp_servers", {}).setdefault("slate-device", {})
     server.update({"command": sys.executable, "args": ["-m", "slate.agent.device_mcp"]})
     env = server.setdefault("env", {})
@@ -145,6 +152,15 @@ def install_guard() -> None:
     shutil.copyfile(ROOT / "server/slate/agent/search_cap.py", search / "cap.py")
 
 
+def install_memory_provider(profile: Path | None = None) -> None:
+    target = (profile or PROFILE) / "plugins/slate-memory"
+    target.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(MEMORY_PLUGIN / "plugin.yaml", target / "plugin.yaml")
+    shutil.copyfile(MEMORY_PLUGIN / "__init__.py", target / "__init__.py")
+    for name in ("drive.py", "extract.py", "dream.py"):
+        shutil.copyfile(ROOT / "server/slate/memory" / name, target / name)
+
+
 def install_delegation() -> None:
     target = PROFILE / "plugins/slate-delegation"
     target.mkdir(parents=True, exist_ok=True)
@@ -171,6 +187,7 @@ def write_profile(key: str, host: str = "127.0.0.1") -> None:
     }
     configure_tools(config)
     install_guard()
+    install_memory_provider()
     install_delegation()
     path.write_text(json.dumps(config, indent=2))
 

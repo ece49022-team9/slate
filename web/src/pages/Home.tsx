@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { api, NetworkError, type Device } from '../api.ts'
+import { listDevices, NetworkError, type Device } from '../api.ts'
 import { events } from '../events.ts'
 import { readCachedDevices, writeCachedDevices, type PwaState } from '../pwa.ts'
 import { Label } from '../ui/Label.tsx'
@@ -18,7 +18,7 @@ export function Home({ offline, pwaState, initialDevices, bootReady = true }: { 
   useEffect(() => {
     if (!bootReady) return
     let live = true
-    const load = () => api.devices()
+    const load = () => listDevices()
       .then(found => {
         if (!live) return
         writeCachedDevices(found)
