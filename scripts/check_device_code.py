@@ -15,6 +15,18 @@ from slate.agent.code_mode import (
 from slate.breadboard import breadboard, build_image
 from slate.device import DeviceSDK, FirmwareDevice, router
 
+
+class Voice:
+    def __init__(self) -> None:
+        self.current = None
+
+    def by_scope(self, scope: str):
+        session = self.current
+        if session is None or session.turn.scope != scope:
+            return None
+        return session
+
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -130,7 +142,7 @@ async def verify(bench, voice, device_url):
 
 
 async def run():
-    voice = SimpleNamespace(current=None)
+    voice = Voice()
     async with breadboard() as bench, device_http(voice) as device_url:
         await verify(bench, voice, device_url)
     print(

@@ -59,6 +59,7 @@ async def lifespan(app: FastAPI):
         audits=open_audit_store(),
         events=app.state.events,
     )
+    app.state.tasks.removed = app.state.devices.removed
     await app.state.tasks.start()
     app.state.weather = Weather()
     app.state.voice = VoiceSessions(

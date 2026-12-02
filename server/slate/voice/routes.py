@@ -72,8 +72,7 @@ async def require_current(request: Request) -> Principal:
     found = await require_device(request)
     if found.kind in ("owner", "bench"):
         return found
-    session = request.app.state.voice.current
-    if session is None or session.closed or session.device_id != found.device_id:
+    if request.app.state.voice.session(found.device_id) is None:
         raise HTTPException(
             403, "Only the owner, the operator or the connected Slate can do this"
         )
@@ -95,9 +94,15 @@ async def engines(request: Request) -> dict[str, str]:
 
 
 @router.get("/voice/reports")
-async def reports(request: Request) -> dict[str, dict]:
-    await require_current(request)
-    session = request.app.state.voice.current
+async def reports(request: Request, device_id: str | None = None) -> dict[str, dict]:
+    found = await require_current(request)
+    voice = request.app.state.voice
+    if found.kind == "device":
+        session = voice.session(found.device_id)
+    elif device_id is not None:
+        session = voice.session(device_id)
+    else:
+        session = voice.newest()
     if session is None:
         return {}
     found = dict(session.reports)
@@ -135,8 +140,7 @@ async def device_socket(socket: WebSocket) -> None:
     if found.device_id is not None and await socket.app.state.devices.revoked(token):
         await tell_removed(socket)
         return
-    session = await socket.app.state.voice.connect(socket, hello)
-    session.device_id = found.device_id
+    session = await socket.app.state.voice.connect(socket, hello, found.device_id)
     session.verifier = digest(token) if found.device_id is not None else None
     if found.device_id is not None and await socket.app.state.devices.revoked(token):
         await tell_removed(socket)

@@ -182,6 +182,9 @@ class Devices:
         record = await self.store.get(f"device:{device_id}")
         return None if record is None else record.get("verifier")
 
+    async def removed(self, device_id: str) -> bool:
+        return await self.device(device_id) is None
+
     async def list(self) -> list[dict]:
         found = []
         for key, record in await self.store.items("device:"):

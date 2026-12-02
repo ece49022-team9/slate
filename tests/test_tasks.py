@@ -1121,7 +1121,7 @@ class KeepAliveTests(unittest.IsolatedAsyncioTestCase):
             patch("slate.tasks.service.TOUCH_SECONDS", 1800),
         ):
             await tasks.start()
-            self.assertIsNone(tasks.connection)
+            self.assertEqual(tasks.connections, {})
             self.assertEqual(store.used[key], clock.now)
             for _ in range(3):
                 clock.now += 3600
@@ -1755,13 +1755,13 @@ class TaskServiceTests(unittest.IsolatedAsyncioTestCase):
         first.quiet = 0.0
         tasks.connect(first)
         await tasks.deliver_all()
-        old = tasks.connection
+        old = tasks.connections[None]
         self.assertIsNotNone(old.waking)
         tasks.connect(Listener())
         self.assertIsNone(old.waking)
         tasks.wake_after(old, 0.01)
         self.assertIsNone(old.waking)
-        current = tasks.connection
+        current = tasks.connections[None]
         tasks.wake_after(current, 5)
         self.assertIsNotNone(current.waking)
         tasks.disconnect(current.listener)
