@@ -17,6 +17,7 @@ const loadDemo = () => import('./setup/demo.ts')
 const Setup = lazy(() => import('./pages/Setup.tsx').then(m => ({ default: m.Setup })))
 const DevicePage = lazy(() => import('./pages/DevicePage.tsx').then(m => ({ default: m.DevicePage })))
 const Memory = lazy(() => import('./pages/Memory.tsx').then(m => ({ default: m.Memory })))
+const Vault = lazy(() => import('./pages/Vault.tsx').then(m => ({ default: m.Vault })))
 const Account = lazy(() => import('./pages/Account.tsx').then(m => ({ default: m.Account })))
 const SignIn = lazy(() => import('./pages/SignIn.tsx').then(m => ({ default: m.SignIn })))
 const BrowserLive = lazy(() => import('./browser/BrowserLive.tsx').then(m => ({ default: m.BrowserLive })))
@@ -35,6 +36,7 @@ type Route =
   | { page: 'home' }
   | { page: 'setup' }
   | { page: 'memory' }
+  | { page: 'vault' }
   | { page: 'browser' }
   | { page: 'account' }
   | { page: 'device'; id: string }
@@ -45,7 +47,7 @@ function routeFromLocation(): Route {
   const s = location.hash.replace(/^#\/?/, '').split('?')[0] || (location.pathname.replace(/^\/+/, '').startsWith('dev') ? location.pathname.replace(/^\/+/, '') : '')
   const [a, b, c] = s.split('/').filter(Boolean)
   if (a === 'dev') return { page: 'dev', tool: b === 'bench' ? 'bench' : 'hub' }
-  if (a === 'setup' || a === 'memory' || a === 'browser' || a === 'account') return { page: a }
+  if (a === 'setup' || a === 'memory' || a === 'vault' || a === 'browser' || a === 'account') return { page: a }
   if (a === 'device' && b) return c === 'wifi' ? { page: 'wifi', id: b } : { page: 'device', id: b }
   return { page: 'home' }
 }
@@ -54,6 +56,7 @@ const titles: Record<Route['page'], string> = {
   home: 'Slate',
   setup: 'Set up Slate',
   memory: 'Memory',
+  vault: 'Vault',
   browser: 'Live browser',
   account: 'Account',
   device: 'Slate',
@@ -240,6 +243,7 @@ export default function App() {
             <nav style={{ flexWrap: 'wrap', justifyContent: 'flex-end' }}>
               <a href="#/" aria-current={where.page === 'home' ? 'page' : undefined}>Slates</a>
               <a href="#/memory" aria-current={where.page === 'memory' ? 'page' : undefined}>Memory</a>
+              <a href="#/vault" aria-current={where.page === 'vault' ? 'page' : undefined}>Vault</a>
               <a href="#/account" aria-current={where.page === 'account' ? 'page' : undefined}>Account</a>
               <button
                 type="button"
@@ -274,6 +278,7 @@ export default function App() {
           )}
           {signedInView && where.page === 'setup' && <Setup key="setup" offline={offline} />}
           {signedInView && where.page === 'memory' && <Memory offline={offline} />}
+          {signedInView && where.page === 'vault' && <Vault offline={offline} />}
           {signedInView && where.page === 'browser' && <BrowserLive offline={offline} />}
           {signedInView && where.page === 'account' && <Account offline={offline} onSignOut={handleSignOut} />}
           {signedInView && where.page === 'wifi' && <Setup key={`wifi-${where.id}`} deviceId={where.id} offline={offline} />}

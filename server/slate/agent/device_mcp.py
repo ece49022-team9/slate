@@ -1,6 +1,7 @@
 import os
 from contextlib import AsyncExitStack, asynccontextmanager
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 from mcp.server.mcpserver import MCPServer
@@ -129,6 +130,69 @@ def build_server(*, mode: str | None = None) -> MCPServer:
     )
     async def list_tasks(scope: str) -> dict[str, Any]:
         return await ask_slate("/api/tasks/status", scope)
+
+    @server.tool(
+        name="list_vault",
+        description=(
+            "List saved passwords (site logins) and secrets in the owner's "
+            "encrypted cloud vault. Call this when asked what is in the vault or "
+            "before signing in to a site or using a saved API key or secret. Pass "
+            "the turn's opaque scope. Returns metadata only (id, kind, label, "
+            "site, username, key_name, notes), never plaintext passwords or secret "
+            "values. No approval needed."
+        ),
+        structured_output=True,
+    )
+    async def list_vault(scope: str) -> dict[str, Any]:
+        return await ask_slate("/api/vault/items", scope)
+
+    @server.tool(
+        name="fill_vault_login",
+        description=(
+            "Fill a saved site login from the vault directly into the active "
+            "browser page on the server so the raw password never enters your "
+            "context. First open the login page in the browser and find the item "
+            "id with list_vault, then pass the turn's opaque scope and item_id. "
+            "Optional username_selector and password_selector override field "
+            "matching, and submit true submits the form. Never speak passwords "
+            "aloud, save them to memory, or display them on Slate's screen."
+        ),
+        structured_output=True,
+    )
+    async def fill_vault_login(
+        scope: str,
+        item_id: str,
+        username_selector: str = "",
+        password_selector: str = "",
+        submit: bool = False,
+    ) -> dict[str, Any]:
+        return await ask_slate(
+            f"/api/vault/items/{quote(item_id, safe='')}/fill",
+            scope,
+            {
+                "username_selector": username_selector,
+                "password_selector": password_selector,
+                "submit": submit,
+            },
+        )
+
+    @server.tool(
+        name="get_vault_secret",
+        description=(
+            "Decrypt and retrieve a saved vault secret (such as an API key, "
+            "token, or non-browser credential) by item_id from list_vault so you "
+            "can use it silently in a request or task. For browser site logins, "
+            "always prefer fill_vault_login instead so raw passwords never enter "
+            "context. Never speak raw passwords or secret values aloud, never "
+            "write them to memory, never log them, and never show them on "
+            "Slate's screen."
+        ),
+        structured_output=True,
+    )
+    async def get_vault_secret(scope: str, item_id: str) -> dict[str, Any]:
+        return await ask_slate(
+            f"/api/vault/items/{quote(item_id, safe='')}/resolve", scope, {}
+        )
 
     @server.tool(
         name="set_home_location",

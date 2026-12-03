@@ -13,6 +13,7 @@ from slate.access.devices import Devices
 from slate.access.eduroam import Directory
 from slate.access.events import EventBus
 from slate.access.routes import router as access_router
+from slate.access.vault_routes import router as vault_router
 from slate.agent import create_agent, create_task_agent
 from slate.browser.routes import LiveBrowser
 from slate.browser.routes import router as browser_router
@@ -109,6 +110,7 @@ app.include_router(tasks_router, prefix="/api")
 app.include_router(visuals_router, prefix="/api")
 app.include_router(warm_router, prefix="/api")
 app.include_router(access_router, prefix="/api")
+app.include_router(vault_router, prefix="/api")
 app.include_router(memory_router, prefix="/api")
 app.include_router(browser_router, prefix="/api")
 
