@@ -245,3 +245,5 @@ textarea:focus { outline: none; border-color: var(--ink); }
 .task-verify { color: var(--muted); font-size: 14px; line-height: 20px; }
 .task-detail { font-size: 15px; line-height: 21px; margin: 0 0 0.4rem; }
 @media (max-width: 640px) { .task-btn { padding: 14px 18px; } }
+
+.column.wide { max-width: 84rem; }

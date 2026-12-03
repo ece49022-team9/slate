@@ -14,6 +14,8 @@ from slate.access.eduroam import Directory
 from slate.access.events import EventBus
 from slate.access.routes import router as access_router
 from slate.agent import create_agent, create_task_agent
+from slate.browser.routes import LiveBrowser
+from slate.browser.routes import router as browser_router
 from slate.device import router as device_router
 from slate.health import router as health_router
 from slate.home import Places
@@ -78,7 +80,11 @@ async def lifespan(app: FastAPI):
         speak_stream,
     )
     await app.state.warm.start()
+    app.state.browser = LiveBrowser(events=app.state.events)
+    app.state.browser.on_hold.append(app.state.voice.show_browser_hold)
+    await app.state.browser.start()
     yield
+    await app.state.browser.close()
     await app.state.warm.close()
     await app.state.voice.close()
     await app.state.tasks.close()
@@ -104,6 +110,7 @@ app.include_router(visuals_router, prefix="/api")
 app.include_router(warm_router, prefix="/api")
 app.include_router(access_router, prefix="/api")
 app.include_router(memory_router, prefix="/api")
+app.include_router(browser_router, prefix="/api")
 
 
 def preferred_encoding(scope: dict, available: tuple[str, ...]) -> str | None:

@@ -22,6 +22,7 @@ const loadDemo = () => import('./setup/demo.ts')
 const Setup = lazy(() => loadSetup().then(m => ({ default: m.Setup })))
 const DevicePage = lazy(() => loadDevicePage().then(m => ({ default: m.DevicePage })))
 const Memory = lazy(() => loadMemory().then(m => ({ default: m.Memory })))
+const BrowserLive = lazy(() => import('./browser/BrowserLive.tsx').then(m => ({ default: m.BrowserLive })))
 const Bench = lazy(() => import('./pages/Bench.tsx').then(m => ({ default: m.Bench })))
 const DevHub = lazy(() => import('./pages/DevHub.tsx').then(m => ({ default: m.DevHub })))
 
@@ -37,6 +38,7 @@ type Route =
   | { page: 'home' }
   | { page: 'setup' }
   | { page: 'memory' }
+  | { page: 'browser' }
   | { page: 'device'; id: string }
   | { page: 'wifi'; id: string }
   | { page: 'dev'; tool: 'hub' | 'bench' }
@@ -49,6 +51,7 @@ function routeFromLocation(): Route {
   if (parts[0] === 'dev') return { page: 'dev', tool: parts[1] === 'bench' ? 'bench' : 'hub' }
   if (parts[0] === 'setup') return { page: 'setup' }
   if (parts[0] === 'memory') return { page: 'memory' }
+  if (parts[0] === 'browser') return { page: 'browser' }
   if (parts[0] === 'device' && parts[1]) return parts[2] === 'wifi' ? { page: 'wifi', id: parts[1] } : { page: 'device', id: parts[1] }
   return { page: 'home' }
 }
@@ -57,6 +60,7 @@ const titles: Record<Route['page'], string> = {
   home: 'Slate',
   setup: 'Set up Slate',
   memory: 'Memory',
+  browser: 'Live browser',
   device: 'Slate',
   wifi: 'Change Wi-Fi',
   dev: 'Slate Dev',
@@ -230,7 +234,7 @@ export default function App() {
           <Suspense fallback={null}>{where.tool === 'bench' ? <Bench /> : <DevHub />}</Suspense>
         </>
       ) : (
-      <div className="column">
+      <div className={where.page === 'browser' ? 'column wide' : 'column'}>
         <StatusBanners state={pwaState} fallback={fallback} onRetry={retry} />
         {(screen === 'sign_in' || screen === 'sign_in_offline' || screen === 'invite_waiting') && (
           <SignIn error={error} offline={offline} waiting={screen === 'invite_waiting'} onSignedIn={() => retry()} />
@@ -240,6 +244,7 @@ export default function App() {
         <Suspense fallback={null}>
           {signedInView && where.page === 'setup' && <Setup key="setup" offline={offline} />}
           {signedInView && where.page === 'memory' && <Memory offline={offline} />}
+          {signedInView && where.page === 'browser' && <BrowserLive offline={offline} />}
           {signedInView && where.page === 'wifi' && <Setup key={`wifi-${where.id}`} deviceId={where.id} offline={offline} />}
           {signedInView && where.page === 'device' && <DevicePage id={where.id} offline={offline} />}
         </Suspense>

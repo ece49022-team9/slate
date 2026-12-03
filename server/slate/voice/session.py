@@ -223,6 +223,8 @@ TOOL_LABELS = (
     ("clarify", "Asking you a question"),
 )
 WORKING_LABEL = "Working on it"
+BROWSER_HELD_LABEL = "You have the browser"
+BROWSER_BACK_LABEL = "Back on the page"
 TRIVIAL = ("", "ok", "okay", "done", "sure", "got it", "all set")
 PROFILE = os.getenv("SLATE_PROFILE") == "1"
 
@@ -2482,6 +2484,16 @@ class VoiceSessions:
                 except (WebSocketDisconnect, RuntimeError):
                     logger.info("Device %s socket was already gone", previous.id)
             return self.current
+
+    def show_browser_hold(self, held: bool) -> None:
+        session = self.current
+        if session is None or session.closed or session.turn is None:
+            return
+        label = BROWSER_HELD_LABEL if held else BROWSER_BACK_LABEL
+        logger.info("Device %s shows the browser hold: %s", session.id, label)
+        session.spawn(
+            session.publish(session.turn, "tool", tool="browser_hold", label=label)
+        )
 
     async def close(self) -> None:
         self.unhook()

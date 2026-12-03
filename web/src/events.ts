@@ -10,6 +10,7 @@ export type SlateEvent =
   | { type: 'settings'; device_id: string; volume: number; muted: boolean }
   | { type: 'approvals' }
   | { type: 'tasks' }
+  | { type: 'browser'; online: boolean; active: boolean; held: boolean; page: { title: string; url: string } | null }
   | { type: 'reconnect' }
 
 type Listener = (event: SlateEvent) => void

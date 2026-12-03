@@ -1,0 +1,53 @@
+.watch-live { margin: 0 0 1.25rem; }
+.watch-live .tile { background: var(--ink); color: var(--page); }
+.watch-live .tile:hover:not(:disabled) { background: var(--ink-soft); }
+.watch-live .tile .meta { color: var(--page); opacity: 0.7; overflow: hidden; text-overflow: ellipsis; max-width: 55%; }
+.watch-live .tile.held { background: var(--accent); color: #ffffff; }
+.watch-live .tile.held .meta { color: #ffffff; }
+.watch-live .tile.held .dot.bad { background: #ffffff; }
+.live-title { font-size: 32px; line-height: 36px; margin-bottom: 0.5rem; }
+.live-url { font-size: 15px; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 1.5rem; }
+.live-grid { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 24px; align-items: start; }
+.live-stage-wrap { position: relative; min-width: 0; }
+.live-stage { position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 20px; overflow: hidden; background: var(--tile); border: 2px solid transparent; transition: border-color 0.3s var(--ease); }
+.live-stage.held { border-color: var(--accent); }
+.live-stage.held canvas { touch-action: none; }
+.live-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; color: var(--muted); }
+.live-empty .mono { color: var(--muted); }
+.live-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
+.live-hint { color: var(--muted); font-size: 12px; }
+.live-keyboard { display: none; }
+.live.holding .live-title { color: var(--accent); }
+.live-feed h2 { margin-top: 0; }
+.live-feed ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: min(70vh, 40rem); overflow-y: auto; }
+.live-feed li button { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 44px; padding: 8px 14px; border: 0; border-radius: 14px; background: var(--tile); color: var(--ink); font: inherit; font-size: 15px; line-height: 20px; text-align: left; cursor: pointer; }
+.live-feed li button:disabled { cursor: default; opacity: 1; }
+.live-feed li button:hover:not(:disabled) { background: var(--tile-hover); }
+.live-feed li .mono { font-size: 11px; color: var(--muted); flex: none; }
+.live-feed li .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.live-feed li .meta { color: var(--muted); font-size: 13px; flex: none; }
+.live-feed li.yours button { background: transparent; border: 1px dashed var(--line); }
+.live-feed li.shown button { outline: 2px solid var(--ink); outline-offset: -2px; }
+.live-error { margin: 4px 14px 0; font-size: 13px; line-height: 18px; color: var(--danger-ink); }
+.live-still { position: absolute; inset: 0; bottom: auto; aspect-ratio: 16 / 10; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 20px; background: var(--page); border: 1px solid var(--line); box-shadow: 0 12px 40px var(--shadow); z-index: 2; }
+.live-still-bar { display: flex; align-items: center; gap: 12px; font-size: 15px; }
+.live-still-bar .mono { font-size: 11px; color: var(--muted); }
+.live-still-bar .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-still-bar .pill { min-height: 36px; padding: 6px 14px; }
+.live-still-frame { position: relative; flex: 1; min-height: 0; display: flex; align-items: flex-start; justify-content: center; }
+.live-still-frame img { display: block; max-width: 100%; max-height: 100%; border-radius: 10px; }
+.live-box { position: absolute; border: 2px solid var(--warn); border-radius: 4px; pointer-events: none; }
+.live-point { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: color-mix(in srgb, var(--warn) 55%, transparent); border: 2px solid var(--warn); pointer-events: none; }
+@media (max-width: 900px) {
+  .live-grid { grid-template-columns: minmax(0, 1fr); }
+  .live-feed ol { max-height: none; }
+}
+@media (hover: none) {
+  .live.holding .live-keyboard { display: inline-flex; }
+}
+@media (max-width: 640px) {
+  .live-title { font-size: 26px; line-height: 30px; }
+  .live-stage { border-radius: 14px; }
+  .live-still { aspect-ratio: auto; bottom: 0; }
+  .live-feed li button { font-size: 14px; line-height: 19px; padding: 8px 12px; }
+}

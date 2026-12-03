@@ -16,6 +16,7 @@ const SoundTiles = lazy(() => import('./SoundTiles.tsx').then(m => ({ default: m
 const TurnCard = lazy(() => import('../ui/TurnCard.tsx').then(m => ({ default: m.TurnCard })))
 const HomeStep = lazy(() => import('../setup/HomeStep.tsx').then(m => ({ default: m.HomeStep })))
 const RecentTasks = lazy(() => import('../tasks/RecentTasks.tsx').then(m => ({ default: m.RecentTasks })))
+const WatchLive = lazy(() => import('../browser/live.tsx').then(m => ({ default: m.WatchLive })))
 
 export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
   const [device, setDevice] = useState<Device | undefined>(() => readCachedDevices()?.devices.find(item => item.id === id))
@@ -159,6 +160,7 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
       ) : (
         <h1>{device.name}</h1>
       )}
+      <Suspense fallback={null}><WatchLive offline={offline} /></Suspense>
 
       <ul className="tiles">
         <Suspense fallback={null}><SoundTiles id={device.id} liveOnline={liveOnline} offline={offline} onError={setError} /></Suspense>
