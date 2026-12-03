@@ -13,8 +13,8 @@ import httpx
 
 logger = logging.getLogger("slate.visuals.sports")
 
-SITE = "https://site.api.espn.com/apis/site/v2/sports"
-STANDINGS = "https://site.api.espn.com/apis/v2/sports"
+SITE = "https://site.web.api.espn.com/apis/site/v2/sports"
+STANDINGS = "https://site.web.api.espn.com/apis/v2/sports"
 SOURCE = "ESPN"
 USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
