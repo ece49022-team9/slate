@@ -39,6 +39,7 @@ from slate.tasks.records import REQUEST_LIMIT, Approval, Task, TurnRecord
 from slate.tasks.service import Delivery, Scope, Tasks, short_title
 from slate.time_zone import device_time_zone
 from slate.visuals.preview import PICTURES as PREVIEWS
+from slate.visuals.preview import SCREEN_KINDS
 from slate.voice.addressed import elsewhere
 from slate.voice.audio import SAMPLE_BYTES, SAMPLE_RATE
 from slate.voice.client import (
@@ -872,6 +873,18 @@ class VoiceSession:
     def journal(self, turn: Turn, **changes: Any) -> None:
         if turn.record_id is None:
             return
+        if turn.card is not None and turn.card.get("kind") in SCREEN_KINDS:
+            task_id = changes.get("task_id") or turn.background_task
+            self.write_record(
+                turn,
+                self.tasks.save_card_screen(
+                    turn.card,
+                    PREVIEWS.blob(turn.id),
+                    task_id=task_id,
+                    record_id=turn.record_id,
+                ),
+            )
+            changes.setdefault("has_screen", True)
         self.write_record(turn, self.tasks.ledger.note_turn(turn.record_id, **changes))
 
     def write_record(self, turn: Turn, write: Coroutine[Any, Any, Any]) -> None:
@@ -1798,6 +1811,13 @@ class VoiceSession:
             why or "moved to the background",
             task.id,
         )
+        if turn.card is not None and turn.card.get("kind") in SCREEN_KINDS:
+            await self.tasks.save_card_screen(
+                turn.card,
+                PREVIEWS.blob(turn.id),
+                task_id=task.id,
+                record_id=turn.record_id,
+            )
         return task.id
 
     async def transcribe(self, turn: Turn) -> None:

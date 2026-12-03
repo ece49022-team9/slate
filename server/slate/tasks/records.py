@@ -81,6 +81,7 @@ class Task(Record):
     unconfirmed: int = 0
     spoken_at: float | None = None
     given_up_at: float | None = None
+    has_screen: bool = False
     history: list[Event] = Field(default_factory=list)
 
     @property
@@ -171,6 +172,7 @@ class TurnRecord(Record):
     command: str = ""
     acted: bool = False
     task_id: str | None = None
+    has_screen: bool = False
 
 
 class ApprovalAnswer(Record):

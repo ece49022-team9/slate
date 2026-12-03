@@ -17,6 +17,7 @@ export type RecentTask = {
   status: TaskStatus
   state: string
   summary: string
+  has_screen?: boolean
   verification: TaskVerification
   created_at: number
   ended_at: number
@@ -40,6 +41,10 @@ export type TaskHistoryResponse = {
 
 export const taskHistory = {
   list: () => call<TaskHistoryResponse>('GET', '/owner/tasks'),
+}
+
+export function taskScreenUrl(taskId: string): string {
+  return `/api/owner/tasks/${encodeURIComponent(taskId)}/screen.png`
 }
 
 export function statusLabel(status: TaskStatus): string {

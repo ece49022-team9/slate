@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { relativeTime, statusDot, statusLabel, taskHistory } from '../src/tasks/history.ts'
+import {
+  relativeTime,
+  statusDot,
+  statusLabel,
+  taskHistory,
+  taskScreenUrl,
+} from '../src/tasks/history.ts'
 
 test('taskHistory.list fetches the owner tasks endpoint without change header', async () => {
   const calls = []
@@ -61,4 +67,9 @@ test('relativeTime formats recent and older completion timestamps concisely', ()
   assert.equal(relativeTime(1_700_000_000 - 7200, nowMs), '2h ago')
   assert.equal(relativeTime(1_700_000_000 - 172800, nowMs), '2d ago')
   assert.equal(relativeTime(1_700_000_000 + 30, nowMs), 'Just now')
+})
+
+test('taskScreenUrl builds the owner task screen endpoint path', () => {
+  assert.equal(taskScreenUrl('t123'), '/api/owner/tasks/t123/screen.png')
+  assert.equal(taskScreenUrl('task with space'), '/api/owner/tasks/task%20with%20space/screen.png')
 })

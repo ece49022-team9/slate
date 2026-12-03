@@ -29,7 +29,9 @@ from slate.tasks.records import (
 )
 from slate.tasks.store import MemoryStore, Store
 from slate.time_zone import default_zone
-from slate.weather import Forecast
+from slate.visuals.preview import SCREEN_KINDS, screen_png
+from slate.visuals.saved_screens import SavedScreens, valid_id
+from slate.weather import Forecast, weather_card
 
 logger = logging.getLogger("slate.tasks")
 GATED_TOOL = re.compile(r"<([\w.-]+)>")
@@ -277,12 +279,14 @@ class Tasks:
         clock: Callable[[], float] = time.time,
         homes: Homes | None = None,
         events: EventBus | None = None,
+        screens: SavedScreens | None = None,
     ) -> None:
         self.ledger = ledger
         self.events = events
         self.agent_factory = agent_factory
         self.clock = clock
         self.homes = homes
+        self.screens = screens if screens is not None else SavedScreens.from_environment()
         self.scopes: dict[str, Scope] = {}
         self.live: dict[str, Live] = {}
         self.activity: dict[str, Activity] = {}
@@ -304,7 +308,11 @@ class Tasks:
 
     @classmethod
     def in_memory(cls, agent_factory: Callable[[], Agent]) -> "Tasks":
-        return cls(Ledger(MemoryStore()), agent_factory)
+        return cls(
+            Ledger(MemoryStore()),
+            agent_factory,
+            screens=SavedScreens.in_memory(),
+        )
 
     @classmethod
     def from_store(
@@ -314,9 +322,14 @@ class Tasks:
         homes: Homes | None = None,
         audits: Store | None = None,
         events: EventBus | None = None,
+        screens: SavedScreens | None = None,
     ) -> "Tasks":
         return cls(
-            Ledger(store, audits=audits), agent_factory, homes=homes, events=events
+            Ledger(store, audits=audits),
+            agent_factory,
+            homes=homes,
+            events=events,
+            screens=screens,
         )
 
     async def home(self) -> Place | None:
@@ -388,6 +401,7 @@ class Tasks:
             logger.exception("slate.tasks: could not report turn %s", record.id)
             return None
         await self.ledger.note_turn(record.id, state="reported", task_id=task.id)
+        await self.link_turn_screen(record.id, task.id)
         logger.warning(
             "slate.tasks: turn %s was cut off (%s); %s reports it: %s",
             record.id,
@@ -539,11 +553,94 @@ class Tasks:
             raise LedgerError("This turn or task has ended")
         entry.trace.claim(status, summary, evidence)
 
+    async def save_card_screen(
+        self,
+        card: dict,
+        blob: bytes | None = None,
+        *,
+        task_id: str | None = None,
+        record_id: str | None = None,
+    ) -> bool:
+        if card.get("kind") not in SCREEN_KINDS:
+            return False
+        targets = [item for item in (record_id, task_id) if item and valid_id(item)]
+        if not targets:
+            return False
+        png = await asyncio.to_thread(screen_png, card, blob)
+        if png is None:
+            return False
+        saved_any = False
+        for target in targets:
+            if await asyncio.to_thread(self.screens.save, target, png):
+                saved_any = True
+        if not saved_any:
+            return False
+        if task_id and valid_id(task_id):
+            try:
+                await self.ledger.mark_screen(task_id)
+            except Exception:
+                logger.warning(
+                    "slate.tasks: could not mark screen on task %s", task_id
+                )
+        if record_id and valid_id(record_id):
+            try:
+                await self.ledger.note_turn(record_id, has_screen=True)
+            except Exception:
+                logger.warning(
+                    "slate.tasks: could not mark screen on turn %s", record_id
+                )
+        return True
+
+    async def link_turn_screen(
+        self, record_id: str | None, task_id: str | None
+    ) -> bool:
+        if not record_id or not task_id:
+            return False
+        if self.screens.has(task_id):
+            try:
+                await self.ledger.mark_screen(task_id)
+            except Exception:
+                logger.warning(
+                    "slate.tasks: could not mark screen on task %s", task_id
+                )
+            return True
+        if not self.screens.has(record_id):
+            return False
+        copied = await asyncio.to_thread(self.screens.copy, record_id, task_id)
+        if not copied:
+            return False
+        try:
+            await self.ledger.mark_screen(task_id)
+        except Exception:
+            logger.warning("slate.tasks: could not mark screen on task %s", task_id)
+        return True
+
+    async def screen_for_task(self, task_id: str) -> bytes | None:
+        if not valid_id(task_id):
+            return None
+        png = await asyncio.to_thread(self.screens.load, task_id)
+        if png is not None:
+            return png
+        for record in await self.ledger.turns():
+            if record.task_id == task_id:
+                png = await asyncio.to_thread(self.screens.load, record.id)
+                if png is not None:
+                    return png
+        return None
+
     async def weather(self, token: str, forecast: Forecast) -> None:
         entry = self.scopes.get(token)
         if entry is None:
             raise LedgerError("This turn or task has ended")
         entry.weather.append(forecast)
+        card = weather_card(
+            entry.turn_id or entry.task_id or "weather", list(entry.weather)
+        )
+        if card is not None:
+            record_id = f"r{token}" if entry.kind == "turn" else None
+            await self.save_card_screen(
+                card, task_id=entry.task_id, record_id=record_id
+            )
         if entry.notice is not None and entry.kind == "turn":
             await entry.notice("weather", {"forecasts": list(entry.weather)})
 
@@ -552,6 +649,11 @@ class Tasks:
         if entry is None:
             raise LedgerError("This turn or task has ended")
         entry.visuals.append(card)
+        blob = getattr(bitmap, "blob", None) if bitmap is not None else None
+        record_id = f"r{token}" if entry.kind == "turn" else None
+        await self.save_card_screen(
+            card, blob, task_id=entry.task_id, record_id=record_id
+        )
         if entry.notice is None or entry.kind != "turn" or not entry.screen:
             logger.info(
                 "slate.tasks: kept a %s card off the screen for a %s scope",
@@ -663,6 +765,7 @@ class Tasks:
             await self.ledger.mark_spoken(task.id, f"{task.delivery_id}-0")
             return
         saved.set_result(task)
+        await self.link_turn_screen(f"r{scope}", task.id)
         prior = self.scopes.get(scope)
         self.open_scope(
             scope,
@@ -1409,6 +1512,11 @@ class Tasks:
 
     async def recent_history(self, limit: int = RECENT_KEPT) -> dict:
         all_tasks = await self.ledger.tasks()
+        turns = await self.ledger.turns()
+        turns_by_task: dict[str, list[str]] = {}
+        for record in turns:
+            if record.task_id:
+                turns_by_task.setdefault(record.task_id, []).append(record.id)
         active = [
             {
                 "id": task.id,
@@ -1443,6 +1551,10 @@ class Tasks:
                     if outcome.kind == "finished"
                     else speech.failure(outcome)
                 )
+            has_screen = self.screens.has(task.id) or any(
+                self.screens.has(record_id)
+                for record_id in turns_by_task.get(task.id, ())
+            )
             recent.append(
                 {
                     "id": task.id,
@@ -1452,6 +1564,7 @@ class Tasks:
                     "status": status,
                     "state": task.state,
                     "summary": summary,
+                    "has_screen": has_screen,
                     "verification": {
                         "status": status,
                         "result": verification_result(task),

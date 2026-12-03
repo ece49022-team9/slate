@@ -6,9 +6,19 @@ import {
   statusDot,
   statusLabel,
   taskHistory,
+  taskScreenUrl,
   type ActiveTask,
   type RecentTask,
 } from './history.ts'
+
+const STYLE = `.task-row-main { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; } .task-row-copy { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; flex: 1; } .task-thumb { flex: none; padding: 3px; border-radius: 9px; background: #0b0d11; border: 1px solid var(--line); box-shadow: 0 2px 8px var(--shadow); } .task-thumb img { display: block; width: 39px; height: 52px; aspect-ratio: 3 / 4; image-rendering: pixelated; border-radius: 6px; } .task-screen { margin: 0.75rem 0 0.85rem; padding: 10px; width: fit-content; max-width: 100%; border-radius: 20px; background: #0b0d11; border: 1px solid var(--line); box-shadow: 0 4px 16px var(--shadow); } .task-screen img { display: block; width: 240px; max-width: 100%; height: auto; aspect-ratio: 3 / 4; image-rendering: pixelated; border-radius: 12px; }`
+
+if (typeof document !== 'undefined' && !document.getElementById('slate-task-screen')) {
+  const style = document.createElement('style')
+  style.id = 'slate-task-screen'
+  style.textContent = STYLE
+  document.head.append(style)
+}
 
 export function RecentTasks({ offline }: { offline: boolean }) {
   const [tasks, setTasks] = useState<RecentTask[] | undefined>(undefined)
@@ -16,6 +26,7 @@ export function RecentTasks({ offline }: { offline: boolean }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [expanded, setExpanded] = useState<string | null>(null)
+  const [missingScreens, setMissingScreens] = useState<Record<string, boolean>>({})
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
@@ -28,6 +39,7 @@ export function RecentTasks({ offline }: { offline: boolean }) {
           if (!live) return
           setTasks(found.tasks)
           setActive(found.active)
+          setMissingScreens({})
           setError('')
         })
         .catch(failure => {
@@ -51,6 +63,9 @@ export function RecentTasks({ offline }: { offline: boolean }) {
   }, [offline, attempt])
 
   const toggle = (id: string) => setExpanded(current => (current === id ? null : id))
+  const markScreenMissing = (id: string) => {
+    setMissingScreens(current => (current[id] ? current : { ...current, [id]: true }))
+  }
 
   return (
     <section aria-label="Recent tasks">
@@ -100,6 +115,8 @@ export function RecentTasks({ offline }: { offline: boolean }) {
         <ul className="tiles">
           {tasks.map(task => {
             const open = expanded === task.id
+            const showScreen = Boolean(task.has_screen) && !missingScreens[task.id]
+            const screenSrc = showScreen ? taskScreenUrl(task.id) : ''
             return (
               <li key={task.id} className="open">
                 <button
@@ -108,18 +125,48 @@ export function RecentTasks({ offline }: { offline: boolean }) {
                   aria-expanded={open}
                   onClick={() => toggle(task.id)}
                 >
-                  <span className="task-meta">
-                    <span className="mono status">
-                      <span aria-hidden="true" className={`dot ${statusDot(task.status)}`} />
-                      {statusLabel(task.status)}
+                  <span className="task-row-main">
+                    <span className="task-row-copy">
+                      <span className="task-meta">
+                        <span className="mono status">
+                          <span aria-hidden="true" className={`dot ${statusDot(task.status)}`} />
+                          {statusLabel(task.status)}
+                        </span>
+                        <span className="task-time">{relativeTime(task.ended_at)}</span>
+                      </span>
+                      <span className="task-title">{task.title}</span>
+                      <span className="task-verify">{task.verification.result}</span>
                     </span>
-                    <span className="task-time">{relativeTime(task.ended_at)}</span>
+                    {showScreen && !open && (
+                      <span className="task-thumb" aria-hidden="true">
+                        <img
+                          src={screenSrc}
+                          width={39}
+                          height={52}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          onError={() => markScreenMissing(task.id)}
+                        />
+                      </span>
+                    )}
                   </span>
-                  <span className="task-title">{task.title}</span>
-                  <span className="task-verify">{task.verification.result}</span>
                 </button>
                 {open && (
                   <div className="body task-body">
+                    {showScreen && (
+                      <figure className="task-screen">
+                        <img
+                          src={screenSrc}
+                          width={240}
+                          height={320}
+                          alt={`Slate screen for ${task.title}`}
+                          loading="lazy"
+                          decoding="async"
+                          onError={() => markScreenMissing(task.id)}
+                        />
+                      </figure>
+                    )}
                     {task.summary && <p className="task-detail">{task.summary}</p>}
                     {task.request && task.request !== task.title && (
                       <p className="hint">Request: {task.request}</p>

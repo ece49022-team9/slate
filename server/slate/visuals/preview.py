@@ -11,6 +11,7 @@ from slate.screen.screens import RESPOND, Scene, render
 
 logger = logging.getLogger("slate.visuals.preview")
 KEPT = 16
+SCREEN_KINDS = (*VISUAL_KINDS, "weather", "list", "answer")
 
 
 class Pictures:
@@ -31,19 +32,21 @@ PICTURES = Pictures()
 
 
 def screen_png(card: dict, blob: bytes | None) -> bytes | None:
-    if card.get("kind") not in VISUAL_KINDS:
+    kind = card.get("kind")
+    if kind not in SCREEN_KINDS:
         return None
-    shown = {"kind": card["kind"], **card.get("data", {})}
-    if card["kind"] == "image":
+    data = card.get("data", {})
+    if not isinstance(data, dict):
+        return None
+    shown = {"kind": kind, **data}
+    if kind == "image":
         if blob is None:
             return None
         shown["blob"] = blob
     try:
         canvas = render(replace(Scene(), state=RESPOND, content="card", card=shown))
-    except (KeyError, ValueError, IndexError) as error:
-        logger.error(
-            "slate.visuals.preview: could not draw a %s card: %r", card["kind"], error
-        )
+    except (KeyError, ValueError, IndexError, TypeError) as error:
+        logger.error("slate.visuals.preview: could not draw a %s card: %r", kind, error)
         return None
     buffer = io.BytesIO()
     Image.fromarray(rgb888(canvas.pixels())).save(buffer, "PNG")

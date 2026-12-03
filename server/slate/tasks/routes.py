@@ -3,7 +3,7 @@ import logging
 from datetime import datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -18,6 +18,7 @@ from slate.home import QUERY_LIMIT, PlaceError
 from slate.tasks.ledger import Ledger, LedgerError, MootError
 from slate.tasks.records import REQUEST_LIMIT, SUMMARY_LIMIT, TITLE_LIMIT, Approval
 from slate.tasks.service import RECENT_KEPT, Tasks
+from slate.visuals.saved_screens import valid_id
 from slate.voice.routes import require_current
 from slate.voice.session import tool_fields
 from slate.weather import Weather, WeatherError, for_agent
@@ -332,6 +333,20 @@ async def owner_tasks(request: Request, service: Service) -> dict:
         else RECENT_KEPT
     )
     return await service.recent_history(limit)
+
+
+@router.get("/owner/tasks/{task_id}/screen.png", dependencies=[Owner])
+async def owner_task_screen(task_id: str, service: Service) -> Response:
+    if not valid_id(task_id):
+        raise HTTPException(404, "No screen for this task")
+    png = await service.screen_for_task(task_id)
+    if png is None:
+        raise HTTPException(404, "No screen for this task")
+    return Response(
+        png,
+        media_type="image/png",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
 
 
 @router.get("/owner/approvals", dependencies=[Owner])

@@ -153,6 +153,15 @@ class Ledger:
             task.run_id = run_id
             await self.save(task, "run", run_id)
 
+    async def mark_screen(self, task_id: str) -> Task | None:
+        async with self.lock:
+            task = await self.task(task_id)
+            if task is None or task.has_screen:
+                return task
+            task = task.model_copy(update={"has_screen": True})
+            await self.store.put(f"task/{task.id}", task.model_dump(mode="json"))
+        return task
+
     async def finish(self, task_id: str, outcome: Outcome) -> Task:
         async with self.lock:
             task = await self.require(task_id)
