@@ -30,6 +30,7 @@ from slate.voice.session import VoiceSessions
 from slate.warm import Backend, Keeper
 from slate.warm_routes import router as warm_router
 from slate.weather import Weather
+from slate.web_config import load_runtime_web_config
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
@@ -48,6 +49,7 @@ PRELOAD_SCRIPTS = re.compile(r'<script[^>]+type="module"[^>]+src="([^"]+)"')
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    app.state.web_config = load_runtime_web_config()
     app.state.events = EventBus()
     app.state.devices = Devices.from_environment()
     app.state.places = Places()

@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://slate.ece49022.local/schemas/web-config.v1.schema.json",
+  "title": "Slate Web Application Configuration",
+  "description": "Version-controlled schema for the Slate web application runtime configuration.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "app_name",
+    "environment",
+    "api_base_path",
+    "public_url",
+    "web_dir",
+    "session",
+    "events",
+    "tasks",
+    "perf_budget"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "enum": ["1.0"]
+    },
+    "app_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "environment": {
+      "type": "string",
+      "enum": ["development", "staging", "production"]
+    },
+    "api_base_path": {
+      "type": "string",
+      "pattern": "^/[a-zA-Z0-9/_-]+$"
+    },
+    "public_url": {
+      "type": "string",
+      "pattern": "^https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[^?\\s#]*)?$"
+    },
+    "web_dir": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "session": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cookie_name",
+        "max_age_seconds",
+        "same_site",
+        "require_request_header"
+      ],
+      "properties": {
+        "cookie_name": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+        },
+        "max_age_seconds": {
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 31536000
+        },
+        "same_site": {
+          "type": "string",
+          "enum": ["strict", "lax"]
+        },
+        "require_request_header": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9-]{1,64}$"
+        }
+      }
+    },
+    "events": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ping_interval_seconds",
+        "reconnect_max_ms"
+      ],
+      "properties": {
+        "ping_interval_seconds": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 300
+        },
+        "reconnect_max_ms": {
+          "type": "integer",
+          "minimum": 500,
+          "maximum": 120000
+        }
+      }
+    },
+    "tasks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "recent_history_limit",
+        "allowed_states"
+      ],
+      "properties": {
+        "recent_history_limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "allowed_states": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["pending", "successful", "failed", "unverified"]
+          }
+        }
+      }
+    },
+    "perf_budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entry_js_raw_bytes",
+        "entry_js_br_bytes",
+        "initial_wire_bytes"
+      ],
+      "properties": {
+        "entry_js_raw_bytes": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 500000
+        },
+        "entry_js_br_bytes": {
+          "type": "integer",
+          "minimum": 500,
+          "maximum": 200000
+        },
+        "initial_wire_bytes": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 500000
+        }
+      }
+    }
+  }
+}
