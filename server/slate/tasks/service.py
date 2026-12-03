@@ -19,6 +19,7 @@ from slate.tasks.ledger import MOOT_WHY, Ledger, LedgerError, MootError, digest
 from slate.tasks.records import (
     REQUEST_LIMIT,
     TITLE_LIMIT,
+    UNVERIFIED_REASONS,
     Approval,
     ApprovalAnswer,
     Job,
@@ -436,6 +437,10 @@ class Tasks:
         if self.events is not None:
             self.events.publish({"type": "approvals"})
 
+    def tasks_changed(self) -> None:
+        if self.events is not None:
+            self.events.publish({"type": "tasks"})
+
     def connect(self, listener: Listener) -> None:
         if self.connection is not None:
             self.connection.rest()
@@ -797,6 +802,7 @@ class Tasks:
         while True:
             try:
                 await self.ledger.finish(task_id, outcome)
+                self.tasks_changed()
                 return
             except asyncio.CancelledError:
                 raise
@@ -1400,6 +1406,100 @@ class Tasks:
             ],
             "recent": recent,
         }
+
+    async def recent_history(self, limit: int = RECENT_KEPT) -> dict:
+        all_tasks = await self.ledger.tasks()
+        active = [
+            {
+                "id": task.id,
+                "title": task.title,
+                "request": task.request,
+                "kind": task.kind,
+                "status": task.status,
+                "state": task.state,
+                "created_at": task.created_at,
+                "updated_at": task.updated_at,
+            }
+            for task in sorted(
+                (task for task in all_tasks if not task.terminal),
+                key=lambda task: (task.created_at, task.id),
+                reverse=True,
+            )
+        ]
+        recent = []
+        for task in sorted(
+            (task for task in all_tasks if task.terminal and task.outcome is not None),
+            key=lambda task: (ended_at(task), task.updated_at, task.id),
+            reverse=True,
+        ):
+            outcome = task.outcome
+            if outcome is None:
+                continue
+            status = task.status
+            summary = outcome.summary.strip()
+            if not summary:
+                summary = (
+                    "Completed."
+                    if outcome.kind == "finished"
+                    else speech.failure(outcome)
+                )
+            recent.append(
+                {
+                    "id": task.id,
+                    "title": task.title,
+                    "request": task.request,
+                    "kind": task.kind,
+                    "status": status,
+                    "state": task.state,
+                    "summary": summary,
+                    "verification": {
+                        "status": status,
+                        "result": verification_result(task),
+                        "reason": outcome.reason,
+                        "evidence": outcome.evidence,
+                    },
+                    "created_at": task.created_at,
+                    "ended_at": ended_at(task),
+                }
+            )
+            if len(recent) >= limit:
+                break
+        return {"tasks": recent, "active": active}
+
+
+def verification_result(task: Task) -> str:
+    outcome = task.outcome
+    if outcome is None:
+        return "Pending execution."
+    if outcome.kind == "finished":
+        if outcome.evidence:
+            return f"Verified against tool output: {outcome.evidence}"
+        if task.read_only:
+            return "Verified read-only result."
+        return "Verified completed."
+    if outcome.kind == "unverified":
+        if outcome.reason == "no_evidence":
+            return (
+                "Tool output did not confirm the reported evidence. Outcome unverified."
+            )
+        if outcome.reason in speech.REASONS:
+            reason = speech.REASONS[outcome.reason]
+            return f"{reason[0].upper()}{reason[1:]}. Outcome unverified."
+        return "Outcome could not be verified."
+    if outcome.kind == "interrupted":
+        if outcome.reason in UNVERIFIED_REASONS:
+            return "Interrupted after action started. Outcome could not be verified."
+        if outcome.reason == "approval_restart":
+            return "Interrupted while waiting for approval. Nothing was done."
+        if outcome.reason == "cancel":
+            return "Cancelled before completion."
+        return "Interrupted before completion."
+    if outcome.reason == "reported_failure":
+        return "Task reported failure."
+    if outcome.reason in speech.REASONS:
+        reason = speech.REASONS[outcome.reason]
+        return f"{reason[0].upper()}{reason[1:]}."
+    return "Task failed."
 
 
 def stepped(activity: Activity | None, label: Callable[[str], str]) -> str | None:

@@ -17,7 +17,7 @@ from slate.agent.agent import agent_key
 from slate.home import QUERY_LIMIT, PlaceError
 from slate.tasks.ledger import Ledger, LedgerError, MootError
 from slate.tasks.records import REQUEST_LIMIT, SUMMARY_LIMIT, TITLE_LIMIT, Approval
-from slate.tasks.service import Tasks
+from slate.tasks.service import RECENT_KEPT, Tasks
 from slate.voice.routes import require_current
 from slate.voice.session import tool_fields
 from slate.weather import Weather, WeatherError, for_agent
@@ -321,6 +321,17 @@ async def decide(
         logger.warning("Approval %s did not reach the agent: %r", request_id, error)
         raise HTTPException(502, "The agent did not take the approval") from error
     return approval.model_dump(mode="json")
+
+
+@router.get("/owner/tasks", dependencies=[Owner])
+async def owner_tasks(request: Request, service: Service) -> dict:
+    web_config = getattr(request.app.state, "web_config", None)
+    limit = (
+        web_config["tasks"]["recent_history_limit"]
+        if isinstance(web_config, dict)
+        else RECENT_KEPT
+    )
+    return await service.recent_history(limit)
 
 
 @router.get("/owner/approvals", dependencies=[Owner])

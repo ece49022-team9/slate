@@ -7,6 +7,7 @@ OutcomeKind = Literal["finished", "failed", "interrupted", "unverified"]
 TaskState = Literal[
     "accepted", "running", "finished", "failed", "interrupted", "unverified"
 ]
+TrackedTaskState = Literal["pending", "successful", "failed", "unverified"]
 ApprovalState = Literal[
     "pending", "deciding", "approved", "denied", "expired", "cancelled"
 ]
@@ -14,6 +15,10 @@ DisplayKind = Literal["completed", "unsuccessful", "unable_to_continue", "interr
 TurnRecordState = Literal["running", "answered", "cancelled", "handed_off", "reported"]
 AnswerVia = Literal["voice", "button", "web", "console"]
 TERMINAL: tuple[str, ...] = ("finished", "failed", "interrupted", "unverified")
+UNVERIFIED_REASONS: tuple[str, ...] = (
+    "restart_after_action",
+    "turn_restart_after_action",
+)
 UNABLE = (
     "approval_denied",
     "approval_expired",
@@ -81,6 +86,26 @@ class Task(Record):
     @property
     def terminal(self) -> bool:
         return self.state in TERMINAL
+
+    @property
+    def status(self) -> TrackedTaskState:
+        return tracked_state(self.state, self.outcome)
+
+
+def tracked_state(state: TaskState, outcome: Outcome | None = None) -> TrackedTaskState:
+    if state in ("accepted", "running"):
+        return "pending"
+    if state == "finished":
+        return "successful"
+    if state == "unverified":
+        return "unverified"
+    if (
+        state == "interrupted"
+        and outcome is not None
+        and outcome.reason in UNVERIFIED_REASONS
+    ):
+        return "unverified"
+    return "failed"
 
 
 class Job(Record):
