@@ -152,6 +152,9 @@ void setup() {
 #ifdef SLATE_BOARD_S3
   pinMode(CONSOLE_BOOT, INPUT_PULLUP);
 #endif
+#if defined(SLATE_PCB) && !POWER_ENABLED
+  pinMode(POWER_SENSE, INPUT_PULLUP);
+#endif
 #ifdef SLATE_TFT
   console_line("slate.boot: Send 0-6 to change state, l/r/m to pick a mic, a/x to stream audio, t to test speaker, e to measure speaker echo at the mic, p/h/j/d for button press/hold/release/double, c to toggle a live call, y or n to answer an approval, z to clear the display, b for TFT color bars, k for the next TFT SPI clock, u to turn the TFT upside down, v to send the screen as an image"
 #ifdef SLATE_WAKE
@@ -228,6 +231,55 @@ static void read_buttons() {
 #ifdef SLATE_HAPTICS
     haptics_cue(HapticCue::POWER_COUNTDOWN);
 #endif
+  }
+#elif defined(SLATE_PCB)
+  static ButtonGesture border;
+  static bool border_setup_fired = false;
+  static bool border_setup_warned = false;
+  static bool border_double_pending = false;
+  static bool border_triple_armed = false;
+  static uint32_t border_double_at = 0;
+  static constexpr uint32_t TRIPLE_WINDOW_MS = 350;
+  if (border.step(digitalRead(POWER_SENSE) == LOW, now, event)) {
+    console_printf("slate.button: power %s\n", turn_event_name(event));
+    if (event == TurnEvent::DOUBLE) {
+      border_double_pending = true;
+      border_triple_armed = false;
+      border_double_at = now;
+    } else if (border_double_pending && !border_triple_armed && event == TurnEvent::DOWN &&
+               uint32_t(now - border_double_at) <= TRIPLE_WINDOW_MS) {
+      border_triple_armed = true;
+    } else if (border_double_pending && border_triple_armed && event == TurnEvent::PRESS) {
+      border_double_pending = false;
+      border_triple_armed = false;
+      console_line("slate.button: power TRIPLE -> live call");
+      cloud_toggle_live();
+    } else {
+      if (border_double_pending) {
+        border_double_pending = false;
+        border_triple_armed = false;
+        slate_event(TurnEvent::DOUBLE);
+      }
+      if (!(border_setup_fired && event == TurnEvent::RELEASE)) slate_event(event);
+    }
+  } else if (border_double_pending && !border_triple_armed &&
+             uint32_t(now - border_double_at) >= TRIPLE_WINDOW_MS) {
+    border_double_pending = false;
+    slate_event(TurnEvent::DOUBLE);
+  }
+  if (!border.down()) border_setup_fired = border_setup_warned = false;
+  if (border.down() && !border_setup_warned && border.held_ms(now) >= SETUP_HOLD_MS - 2000 &&
+      !slate_turn_heard() && !cloud_approval_pending()) {
+    border_setup_warned = true;
+    display_set_hint(DisplayHint::SETUP);
+    console_line("slate.button: keep holding 2 more seconds to reopen setup");
+  }
+  if (border.down() && !border_setup_fired && border.held_ms(now) >= SETUP_HOLD_MS &&
+      !slate_turn_heard() && !cloud_approval_pending()) {
+    border_setup_fired = true;
+    console_line("slate.button: border switch held 5 s without speech; reopening setup");
+    slate_event(TurnEvent::RELEASE);
+    cloud_provision("setup");
   }
 #endif
 }

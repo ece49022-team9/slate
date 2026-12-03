@@ -8,7 +8,7 @@
 
 static SemaphoreHandle_t lock;
 static StreamBufferHandle_t buffer;
-static MicChannel selected = MicChannel::LEFT;
+static MicChannel selected = MicChannel::RIGHT;
 static bool listening;
 static float previous_input;
 static float previous_output;
