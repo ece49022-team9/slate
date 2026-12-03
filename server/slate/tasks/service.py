@@ -128,6 +128,7 @@ class Scope:
     turn_id: str | None = None
     task_id: str | None = None
     device_id: str | None = None
+    session_id: str | None = None
     place: Place | None = None
     weather: list[Forecast] = field(default_factory=list)
     screen: bool = False
@@ -657,8 +658,19 @@ class Tasks:
             await self.ledger.mark_spoken(task.id, f"{task.delivery_id}-0")
             return
         saved.set_result(task)
+        prior = self.scopes.get(scope)
         self.open_scope(
-            scope, Scope(kind="turn", trace=trace, turn_id=turn_id, task_id=task.id)
+            scope,
+            Scope(
+                kind="turn",
+                trace=trace,
+                turn_id=turn_id,
+                task_id=task.id,
+                device_id=prior.device_id if prior is not None else None,
+                session_id=prior.session_id if prior is not None else None,
+                place=prior.place if prior is not None else None,
+                screen=prior.screen if prior is not None else False,
+            ),
         )
         logger.info(
             "slate.tasks: %s carries turn %s in the background", task.id, turn_id

@@ -1,4 +1,5 @@
 import asyncio
+import hmac
 import json
 import logging
 from typing import Literal
@@ -13,7 +14,13 @@ from fastapi import (
 from fastapi.requests import HTTPConnection
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from slate.access.devices import OWNER_COOKIE, Principal, digest
+from slate.access.devices import (
+    OWNER_COOKIE,
+    Principal,
+    SessionBindingError,
+    digest,
+    verify_session_binding,
+)
 from slate.access.routes import Owner, Registry, session_of
 from slate.voice.client import STT, TTS
 from slate.voice.session import Hello
@@ -100,6 +107,33 @@ async def require_device(request: Request) -> Principal:
     found = await principal(request, token if scheme.lower() == "bearer" else "")
     if found is None:
         raise HTTPException(401, "Send the device token as a bearer token")
+    session = request.app.state.voice.current
+    if session is not None and session.closed:
+        session = None
+    if found.kind == "device":
+        bound_device_id = found.device_id
+        bound_session_id = (
+            session.id
+            if session is not None and session.device_id == found.device_id
+            else None
+        )
+    else:
+        bound_device_id = session.device_id if session is not None else None
+        bound_session_id = session.id if session is not None else None
+    try:
+        verify_session_binding(
+            request,
+            bound_device_id=bound_device_id,
+            bound_session_id=bound_session_id,
+        )
+    except SessionBindingError as error:
+        logger.warning(
+            "Rejected device HTTP request on %s (%s): %s",
+            request.url.path,
+            error.code,
+            error,
+        )
+        raise HTTPException(403, str(error)) from error
     return found
 
 
@@ -172,6 +206,16 @@ async def device_socket(socket: WebSocket) -> None:
         logger.warning("Rejected device socket: %s", reason.lower())
         await refuse(socket, protocol, reason)
         return
+    try:
+        verify_session_binding(
+            socket,
+            bound_device_id=found.device_id,
+            bound_session_id=None,
+        )
+    except SessionBindingError as error:
+        logger.warning("Rejected device socket (%s): %s", error.code, error)
+        await refuse(socket, protocol, str(error))
+        return
     await socket.accept(subprotocol=protocol)
     message = await socket.receive()
     if message["type"] == "websocket.disconnect":
@@ -185,12 +229,36 @@ async def device_socket(socket: WebSocket) -> None:
         logger.warning("Rejected device socket: invalid hello: %s", error)
         await socket.close(BAD_HELLO, "Send hello first")
         return
+    if hello.device_id is not None and (
+        found.device_id is None
+        or not hmac.compare_digest(hello.device_id, found.device_id)
+    ):
+        reason = "Device identity does not match authenticated session"
+        logger.warning("Rejected device socket hello: %s", reason)
+        await socket.send_text(
+            json.dumps(
+                {"type": "error", "code": "identity_mismatch", "message": reason}
+            )
+        )
+        await socket.close(REFUSED, reason)
+        return
+    if hello.session_id is not None:
+        reason = "Session identifier does not match authenticated session"
+        logger.warning("Rejected device socket hello: %s", reason)
+        await socket.send_text(
+            json.dumps({"type": "error", "code": "session_mismatch", "message": reason})
+        )
+        await socket.close(REFUSED, reason)
+        return
     if found.device_id is not None and await socket.app.state.devices.revoked(token):
         await tell_removed(socket)
         return
-    session = await socket.app.state.voice.connect(socket, hello)
-    session.device_id = found.device_id
-    session.verifier = digest(token) if found.device_id is not None else None
+    session = await socket.app.state.voice.connect(
+        socket,
+        hello,
+        device_id=found.device_id,
+        verifier=digest(token) if found.device_id is not None else None,
+    )
     if found.device_id is not None and await socket.app.state.devices.revoked(token):
         await tell_removed(socket)
         await session.close()

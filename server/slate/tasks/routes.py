@@ -7,7 +7,11 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from slate.access.devices import DeviceError
+from slate.access.devices import (
+    DeviceError,
+    SessionBindingError,
+    verify_session_binding,
+)
 from slate.access.routes import Owner, save_home
 from slate.agent.agent import agent_key
 from slate.home import QUERY_LIMIT, PlaceError
@@ -112,11 +116,29 @@ def weather(request: Request) -> Weather:
 
 
 def scope(
+    request: Request,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
 ) -> str:
     if credentials is None:
         raise HTTPException(401, "Send the turn scope as a bearer token")
-    return credentials.credentials
+    token = credentials.credentials
+    entry = request.app.state.tasks.scope(token)
+    if entry is not None:
+        try:
+            verify_session_binding(
+                request,
+                bound_device_id=entry.device_id,
+                bound_session_id=entry.session_id,
+            )
+        except SessionBindingError as error:
+            logger.warning(
+                "Rejected scoped request on %s (%s): %s",
+                request.url.path,
+                error.code,
+                error,
+            )
+            raise HTTPException(403, str(error)) from error
+    return token
 
 
 def hermes(

@@ -18,6 +18,7 @@ from opuslib_next import Decoder, OpusError
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 
 from slate import stopping
+from slate.access.devices import verify_frame_binding
 from slate.access.events import EventBus, ObservableLatest
 from slate.agent import create_agent, create_task_agent
 from slate.device import (
@@ -220,6 +221,8 @@ class Hello(BaseModel):
     keepalive: StrictBool = False
     mcu: str | None = Field(default=None, max_length=32)
     cards: int = Field(default=1, ge=1, le=99)
+    device_id: str | None = Field(default=None, max_length=64)
+    session_id: str | None = Field(default=None, max_length=64)
 
     @model_validator(mode="after")
     def opus_rate(self) -> "Hello":
@@ -282,6 +285,8 @@ class VoiceSession:
         latest: dict[str | None, tuple[str, dict]] | None = None,
         homes: Homes | None = None,
         weather: Weather | None = None,
+        device_id: str | None = None,
+        verifier: str | None = None,
     ) -> None:
         self.socket = socket
         self.homes = homes
@@ -298,8 +303,8 @@ class VoiceSession:
         self.send_timing = hello.profile
         self.reports: dict[str, dict] = {}
         self.id = uuid4().hex
-        self.device_id: str | None = None
-        self.verifier: str | None = None
+        self.device_id: str | None = device_id
+        self.verifier: str | None = verifier
         self.agent = create_agent()
         self.rate = hello.rate
         self.speaker_rate = hello.speaker_rate
@@ -438,6 +443,32 @@ class VoiceSession:
             await self.abort(str(error))
 
     async def control(self, message: dict) -> None:
+        if not isinstance(message, dict):
+            logger.warning("Ignored non-object device message on session %s", self.id)
+            return
+        mismatch = verify_frame_binding(
+            message,
+            bound_device_id=self.device_id,
+            bound_session_id=self.id,
+        )
+        if mismatch is not None:
+            code, reason = mismatch
+            logger.warning(
+                "Rejected frame %r on session %s (%s): %s",
+                message.get("type"),
+                self.id,
+                code,
+                reason,
+            )
+            error_frame: dict[str, Any] = {
+                "type": "error",
+                "code": code,
+                "message": reason,
+            }
+            if isinstance(message.get("turn_id"), str):
+                error_frame["turn_id"] = message["turn_id"]
+            await self.send(error_frame)
+            return
         kind = message.get("type")
         if kind == "start":
             await self.start_turn(device_turn(message), device_origin(message))
@@ -1561,6 +1592,7 @@ class VoiceSession:
                 notice=notice,
                 turn_id=turn.id,
                 device_id=self.device_id,
+                session_id=self.id,
                 place=place,
                 screen=self.visuals,
             ),
@@ -2086,6 +2118,7 @@ class VoiceSession:
                 notice=notice,
                 turn_id=turn.id,
                 device_id=self.device_id,
+                session_id=self.id,
                 place=place,
                 screen=self.visuals,
             ),
@@ -2358,12 +2391,26 @@ class VoiceSessions:
         if session is not None:
             await session.stopping_notice()
 
-    async def connect(self, socket: WebSocket, hello: Hello) -> VoiceSession:
+    async def connect(
+        self,
+        socket: WebSocket,
+        hello: Hello,
+        *,
+        device_id: str | None = None,
+        verifier: str | None = None,
+    ) -> VoiceSession:
         async with self.lock:
             previous, self.current = (
                 self.current,
                 VoiceSession(
-                    socket, hello, self.tasks, self.latest, self.homes, self.weather
+                    socket,
+                    hello,
+                    self.tasks,
+                    self.latest,
+                    self.homes,
+                    self.weather,
+                    device_id=device_id,
+                    verifier=verifier,
                 ),
             )
             if previous is not None and not previous.closed:

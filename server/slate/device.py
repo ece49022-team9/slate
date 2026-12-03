@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from slate.access.devices import SessionBindingError, verify_session_binding
 from slate.link import Link
 
 logger = logging.getLogger("slate.device")
@@ -342,10 +343,25 @@ def scoped_device(
     session = request.app.state.voice.current
     if (
         session is None
+        or session.closed
         or session.turn is None
         or not hmac.compare_digest(session.turn.scope.encode(), scope.encode())
     ):
         raise HTTPException(409, "This device turn has ended")
+    try:
+        verify_session_binding(
+            request,
+            bound_device_id=session.device_id,
+            bound_session_id=session.id,
+        )
+    except SessionBindingError as error:
+        logger.warning(
+            "Rejected scoped device command on %s (%s): %s",
+            request.url.path,
+            error.code,
+            error,
+        )
+        raise HTTPException(403, str(error)) from error
     return session.device_sdk(session.turn)
 
 

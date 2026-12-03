@@ -24,6 +24,8 @@ CLAIM_ID = re.compile(r"[0-9a-f]{16}")
 NAME = re.compile(r"[ -~]{1,32}")
 BENCH_HOME = "bench:home"
 OWNER_COOKIE = "slate_owner"
+DEVICE_ID_HEADER = "x-slate-device-id"
+SESSION_ID_HEADER = "x-slate-session-id"
 
 
 def digest(secret: str) -> str:
@@ -51,6 +53,101 @@ class DeviceError(Exception):
     def __init__(self, status: int, message: str) -> None:
         super().__init__(message)
         self.status = status
+
+
+class SessionBindingError(DeviceError):
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(403, message)
+        self.code = code
+
+
+def claimed_identifier(
+    connection: object, header_name: str, query_name: str
+) -> tuple[bool, str | None]:
+    headers = getattr(connection, "headers", None)
+    query_params = getattr(connection, "query_params", None)
+    has_header = headers is not None and header_name in headers
+    has_query = query_params is not None and query_name in query_params
+    if not has_header and not has_query:
+        return False, None
+    header_value = headers.get(header_name) if has_header else None
+    query_value = query_params.get(query_name) if has_query else None
+    if has_header and has_query:
+        if header_value is None or query_value is None:
+            return True, ""
+        if not hmac.compare_digest(header_value, query_value):
+            return True, ""
+        return True, header_value
+    return True, header_value if has_header else query_value
+
+
+def verify_session_binding(
+    connection: object,
+    *,
+    bound_device_id: str | None,
+    bound_session_id: str | None,
+) -> None:
+    has_device, claimed_device = claimed_identifier(
+        connection, DEVICE_ID_HEADER, "device_id"
+    )
+    if has_device:
+        if (
+            not isinstance(claimed_device, str)
+            or not claimed_device
+            or bound_device_id is None
+            or not hmac.compare_digest(claimed_device, bound_device_id)
+        ):
+            raise SessionBindingError(
+                "identity_mismatch",
+                "Device identity does not match authenticated session",
+            )
+    has_session, claimed_session = claimed_identifier(
+        connection, SESSION_ID_HEADER, "session_id"
+    )
+    if has_session:
+        if (
+            not isinstance(claimed_session, str)
+            or not claimed_session
+            or bound_session_id is None
+            or not hmac.compare_digest(claimed_session, bound_session_id)
+        ):
+            raise SessionBindingError(
+                "session_mismatch",
+                "Session identifier does not match authenticated session",
+            )
+
+
+def verify_frame_binding(
+    message: dict,
+    *,
+    bound_device_id: str | None,
+    bound_session_id: str | None,
+) -> tuple[str, str] | None:
+    if "device_id" in message and message["device_id"] is not None:
+        claimed_device = message["device_id"]
+        if (
+            not isinstance(claimed_device, str)
+            or not claimed_device
+            or bound_device_id is None
+            or not hmac.compare_digest(claimed_device, bound_device_id)
+        ):
+            return (
+                "identity_mismatch",
+                "Device identity does not match authenticated session",
+            )
+    if "session_id" in message and message["session_id"] is not None:
+        claimed_session = message["session_id"]
+        if (
+            not isinstance(claimed_session, str)
+            or not claimed_session
+            or bound_session_id is None
+            or not hmac.compare_digest(claimed_session, bound_session_id)
+        ):
+            return (
+                "session_mismatch",
+                "Session identifier does not match authenticated session",
+            )
+    return None
 
 
 @dataclass(frozen=True)
