@@ -9,6 +9,7 @@ export type SlateEvent =
   | { type: 'turn'; device_id: string; turn_id: string; transcript: string; reply: string; online: boolean; card?: TurnCard }
   | { type: 'settings'; device_id: string; volume: number; muted: boolean }
   | { type: 'approvals' }
+  | { type: 'tasks' }
   | { type: 'reconnect' }
 
 type Listener = (event: SlateEvent) => void

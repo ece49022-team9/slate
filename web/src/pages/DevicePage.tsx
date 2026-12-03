@@ -15,6 +15,7 @@ import { present, seen } from '../seen.ts'
 const SoundTiles = lazy(() => import('./SoundTiles.tsx').then(m => ({ default: m.SoundTiles })))
 const TurnCard = lazy(() => import('../ui/TurnCard.tsx').then(m => ({ default: m.TurnCard })))
 const HomeStep = lazy(() => import('../setup/HomeStep.tsx').then(m => ({ default: m.HomeStep })))
+const RecentTasks = lazy(() => import('../tasks/RecentTasks.tsx').then(m => ({ default: m.RecentTasks })))
 
 export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
   const [device, setDevice] = useState<Device | undefined>(() => readCachedDevices()?.devices.find(item => item.id === id))
@@ -174,6 +175,7 @@ export function DevicePage({ id, offline }: { id: string; offline: boolean }) {
           <Suspense fallback={null}><TurnCard card={turn.card} screen={`/api/devices/${device.id}/turn/screen.png?turn=${encodeURIComponent(turn.turn_id ?? '')}`} /></Suspense>
         </>
       )}
+      <Suspense fallback={null}><RecentTasks offline={offline} /></Suspense>
       {confirming && (
         <>
           <p className="quiet" style={{ marginTop: '2rem' }}>{device.name} stops working with your account at once. If it’s online, it forgets its key and waits to be set up again. Its Wi-Fi stays saved.</p>

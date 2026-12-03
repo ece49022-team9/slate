@@ -8,6 +8,7 @@ import { InstallPrompt } from '../ui/PwaBar.tsx'
 import { present, seen } from '../seen.ts'
 
 const Approvals = lazy(() => import('../approvals/Approvals.tsx').then(m => ({ default: m.Approvals })))
+const RecentTasks = lazy(() => import('../tasks/RecentTasks.tsx').then(m => ({ default: m.RecentTasks })))
 
 export function Home({ offline, pwaState, initialDevices, bootReady = true }: { offline: boolean; pwaState: PwaState; initialDevices?: Device[]; bootReady?: boolean }) {
   const [liveDevices, setLiveDevices] = useState<Device[] | undefined>(undefined)
@@ -102,6 +103,7 @@ export function Home({ offline, pwaState, initialDevices, bootReady = true }: { 
         ))}
       </ul>
       <div className="actions"><button type="button" className="pill" disabled={offline} onClick={() => { location.hash = '#/setup' }}>Set up another Slate</button></div>
+      <Suspense fallback={null}><RecentTasks offline={offline} /></Suspense>
       {error && <p className="error" role="alert">{error}</p>}
       <InstallPrompt state={pwaState} />
     </>

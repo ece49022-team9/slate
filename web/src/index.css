@@ -17,6 +17,7 @@
   --danger-solid: #c92a14;
   --good: #1f9d55;
   --good-ink: #13733c;
+  --warn: #d97706;
   --off: #b5b5b5;
   --signal-off: rgba(0, 0, 0, 0.16);
   --shadow: rgba(0, 0, 0, 0.08);
@@ -49,6 +50,7 @@
     --danger-solid: #d93822;
     --good: #2ec26b;
     --good-ink: #4ade80;
+    --warn: #f59e0b;
     --off: #525252;
     --signal-off: rgba(255, 255, 255, 0.22);
     --shadow: rgba(0, 0, 0, 0.45);
@@ -87,6 +89,7 @@ h2 { margin: 3rem 0 1rem; font-size: 20px; line-height: 22px; font-weight: 500; 
 .dot.working { background: var(--accent); animation: pulse 1.4s var(--ease) infinite; }
 .dot.good { background: var(--good); }
 .dot.bad { background: var(--accent); }
+.dot.warn { background: var(--warn); }
 .dot.off { background: var(--off); }
 @keyframes pulse { 50% { opacity: 0.35; } }
 
@@ -232,3 +235,13 @@ textarea:focus { outline: none; border-color: var(--ink); }
 .mem-sub { margin: 0.75rem 0 0.25rem; font-family: 'Fragment Mono', ui-monospace, monospace; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
 .mem-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 1rem 0 1.25rem; }
 .mem-toolbar input { flex: 1 1 12rem; }
+.task-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin: 3rem 0 1rem; }
+.task-head h2 { margin: 0; }
+.task-btn { align-items: flex-start; flex-direction: column; gap: 0.3rem; padding: 16px 24px; }
+.task-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; }
+.task-time { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.task-title, .task-verify, .task-detail { overflow-wrap: anywhere; }
+.task-title { font-size: 17px; line-height: 22px; }
+.task-verify { color: var(--muted); font-size: 14px; line-height: 20px; }
+.task-detail { font-size: 15px; line-height: 21px; margin: 0 0 0.4rem; }
+@media (max-width: 640px) { .task-btn { padding: 14px 18px; } }
