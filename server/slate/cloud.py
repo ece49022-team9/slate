@@ -97,6 +97,7 @@ image = (
     )
     .add_local_dir(runtime.SOURCE / "hermes_cli/web_dist", WEB_DIST)
     .add_local_dir(ROOT / "server/slate", "/opt/slate/server/slate")
+    .add_local_dir(ROOT / "firmware/fonts", "/opt/slate/firmware/fonts")
     .add_local_dir(ROOT / "web/dist", "/opt/slate/web")
     .add_local_dir(ROOT / "hermes", "/opt/slate/hermes")
     .add_local_file(

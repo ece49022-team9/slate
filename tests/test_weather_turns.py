@@ -141,8 +141,7 @@ class SpokenWeatherTurnTests(unittest.TestCase):
             use_recorded_weather(client)
             events = spoken_turn(client)
         cards = [event for event in events if event["type"] == "card"]
-        self.assertEqual([card["kind"] for card in cards], ["weather", "weather"])
-        self.assertEqual(cards[0]["data"], cards[1]["data"])
+        self.assertEqual([card["kind"] for card in cards], ["weather"])
 
     def test_two_places_end_on_one_list_card(self):
         agent = AsksWeather(places=("San Francisco, CA", "Paris, France"))
@@ -151,13 +150,13 @@ class SpokenWeatherTurnTests(unittest.TestCase):
             events = spoken_turn(client)
             latest = client.app.state.voice.latest[None][1]
         cards = [event for event in events if event["type"] == "card"]
-        self.assertEqual([card["kind"] for card in cards], ["weather", "list"])
+        self.assertEqual([card["kind"] for card in cards], ["list"])
         self.assertEqual(
-            [item["title"] for item in cards[1]["data"]["items"]],
+            [item["title"] for item in cards[-1]["data"]["items"]],
             ["San Francisco", "Paris"],
         )
         self.assertTrue(all(verdict(card) == "show" for card in cards))
-        self.assertEqual(latest["card"], cards[1])
+        self.assertEqual(latest["card"], cards[-1])
 
     def test_a_place_the_service_does_not_know_sends_no_card(self):
         agent = AsksWeather(places=("Qqqzz",), reply="I couldn't find that place.")

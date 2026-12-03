@@ -788,6 +788,8 @@ class VoiceSession:
         turn: Turn,
         say: Callable[[str], Coroutine],
         ask: Callable[[str], Coroutine] | None = None,
+        *,
+        defer_cards: bool = False,
     ):
         async def notice(kind: str, detail: dict) -> None:
             if self.turn is not turn:
@@ -797,10 +799,12 @@ class VoiceSession:
                 await say(detail["text"])
             elif kind == "weather":
                 await self.show_card(
-                    turn, weather_card(turn.screen_id, detail["forecasts"])
+                    turn,
+                    weather_card(turn.screen_id, detail["forecasts"]),
+                    defer=defer_cards,
                 )
             elif kind == "card":
-                await self.show_visual(turn, turn.screen_id, detail)
+                await self.show_visual(turn, turn.screen_id, detail, defer=defer_cards)
             elif kind == "approval":
                 approval = detail["approval"]
                 self.journal(
@@ -1084,16 +1088,39 @@ class VoiceSession:
             where,
         )
 
-    async def show_card(self, turn: Turn, card: dict | None) -> None:
+    async def show_card(
+        self, turn: Turn, card: dict | None, *, defer: bool = False
+    ) -> None:
         if card is None or self.closed or self.turn is not turn:
             return
         turn.card = card
+        if defer:
+            turn.pending_card = card
+            logger.info(
+                "Buffered %s card for %s until reply audio starts",
+                card["kind"],
+                card["turn_id"],
+            )
+            return
+        turn.pending_card = None
         await self.send(card)
         logger.info(
             "Sent device %s a %s card for %s", self.id, card["kind"], card["turn_id"]
         )
 
-    async def show_visual(self, turn: Turn, turn_id: str, detail: dict) -> None:
+    async def flush_card(self, turn: Turn) -> None:
+        card = turn.pending_card
+        if card is None or self.closed or self.turn is not turn:
+            return
+        turn.pending_card = None
+        await self.send(card)
+        logger.info(
+            "Sent device %s a %s card for %s", self.id, card["kind"], card["turn_id"]
+        )
+
+    async def show_visual(
+        self, turn: Turn, turn_id: str, detail: dict, *, defer: bool = False
+    ) -> None:
         card = detail["card"]
         message = {
             "type": "card",
@@ -1125,7 +1152,7 @@ class VoiceSession:
             await self.send(chunk)
         if bitmap is not None:
             PREVIEWS.keep(turn.id, bitmap.blob)
-        await self.show_card(turn, message)
+        await self.show_card(turn, message, defer=defer)
 
     async def show_screen(self, turn: Turn, answer: str) -> str:
         _, marker, block = answer.partition(SPOKEN_END)
@@ -1194,13 +1221,17 @@ class VoiceSession:
     async def voice(
         self,
         turn: Turn,
-        queue: asyncio.Queue[str | None],
+        queue: asyncio.Queue[str | tuple[str, bool] | None],
         tts_timing: list,
     ) -> None:
-        audio: asyncio.Queue[bytes | None] = asyncio.Queue()
+        audio: asyncio.Queue[tuple[bytes, bool] | None] = asyncio.Queue()
 
         async def synthesize() -> None:
-            while (piece := await queue.get()) is not None:
+            while (item := await queue.get()) is not None:
+                if isinstance(item, tuple):
+                    piece, is_answer = item
+                else:
+                    piece, is_answer = item, True
                 timing = {} if self.profile else None
                 if timing is not None:
                     tts_timing.append(timing)
@@ -1209,14 +1240,19 @@ class VoiceSession:
                     async with aclosing(speak_stream(piece, timings=timing)) as stream:
                         async for pcm in stream:
                             turn.timing.mark("tts_first_audio")
-                            await audio.put(pcm)
+                            await audio.put((pcm, is_answer))
                             turn.timing.mark("reply_first_enqueue")
             turn.timing.mark("tts_completed")
             await audio.put(None)
 
         async def playback() -> None:
-            while (pcm := await audio.get()) is not None:
+            while (item := await audio.get()) is not None:
+                pcm, is_answer = item
+                if is_answer and turn.pending_card is not None:
+                    await self.flush_card(turn)
                 await self.play(pcm, lambda: self.turn is turn)
+            if turn.pending_card is not None:
+                await self.flush_card(turn)
             if self.turn is turn:
                 await self.send_audio(self.for_speaker(b"", last=True))
             await self.wait_for_playout()
@@ -1251,7 +1287,7 @@ class VoiceSession:
         deadline = loop.time() + HANDOFF_SECONDS
         card_deadline = loop.time() + CARD_GRACE_SECONDS
         drawing: set[str] = set()
-        queue: asyncio.Queue[str | None] = asyncio.Queue()
+        queue: asyncio.Queue[str | tuple[str, bool] | None] = asyncio.Queue()
         agent = self.agent
         trace = turn.trace
         told: list[str] = []
@@ -1315,7 +1351,7 @@ class VoiceSession:
             spoken = ""
             speaking = True
 
-        notice = self.turn_notices(turn, say, ask)
+        notice = self.turn_notices(turn, say, ask, defer_cards=True)
         parked = asyncio.Event()
         runs: list[asyncio.Task] = []
 
@@ -1376,7 +1412,7 @@ class VoiceSession:
             turn.timing.mark("reply_text_published")
             turn.timing.mark("preamble_spoken")
             for piece in pieces(sentence):
-                await queue.put(piece)
+                await queue.put((piece, False))
 
         async def progress(event: dict) -> None:
             async with gate:
@@ -1476,19 +1512,27 @@ class VoiceSession:
                 waiter.cancel()
             if parked.is_set():
                 return False
-            if drawing and not run.done():
+            waiting_visual = bool(drawing) or turn.card is not None or turn.pending_card is not None
+            if waiting_visual and not run.done():
                 logger.info(
-                    "Turn %s waits past the handoff for %s to reach the screen",
+                    "Turn %s waits past the handoff for %s to finish speaking",
                     turn.id,
-                    ", ".join(sorted(drawing)),
+                    ", ".join(sorted(drawing)) if drawing else (turn.card or {}).get("kind", "card"),
                 )
-            while drawing and not run.done() and loop.time() < card_deadline:
+            while (
+                (drawing or turn.card is not None or turn.pending_card is not None)
+                and not run.done()
+                and not parked.is_set()
+                and loop.time() < card_deadline
+            ):
                 await asyncio.wait({run}, timeout=0.05)
-            if run.done():
+            if parked.is_set() or run.done():
                 return False
             async with gate:
                 if spoke or run.done() or turn.background_task is not None:
                     return False
+                if turn.pending_card is not None:
+                    await self.flush_card(turn)
                 turn.background_task = await self.hand_off(
                     turn,
                     text,

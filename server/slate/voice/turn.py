@@ -36,6 +36,7 @@ class Turn:
         self.timing.mark("turn_started")
         self.trace = RunTrace()
         self.card: dict | None = None
+        self.pending_card: dict | None = None
         self.detail: str | None = None
         self.screen_id = self.id
 
