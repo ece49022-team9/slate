@@ -51,6 +51,11 @@ export type Bootstrap = {
   devices?: Device[]
 }
 
+export type AccountInfo = {
+  username: string | null
+  accounts: string[]
+}
+
 export class ApiError extends Error {
   readonly status: number
   constructor(status: number, message: string) {
@@ -123,7 +128,7 @@ export async function interpret<T>(method: string, path: string, response: Respo
   const body = await readJson(response)
   if (!body.ok || !fromService(body.value)) throw unreachable(method, path, response, 'error without the service error shape')
   notifyNetwork(true)
-  if (response.status === 401 && path !== '/owner/session' && typeof window !== 'undefined') window.dispatchEvent(new Event('slate-signed-out'))
+  if (response.status === 401 && path !== '/owner/session' && path !== '/owner/login' && typeof window !== 'undefined') window.dispatchEvent(new Event('slate-signed-out'))
   const detail = body.value.detail
   throw new ApiError(response.status, typeof detail === 'string' ? detail : response.statusText)
 }
@@ -167,6 +172,22 @@ export async function bootstrap(): Promise<Bootstrap> {
 
 export function signIn(invite: string): Promise<void> {
   return call<void>('POST', '/owner/session', { invite })
+}
+
+export function signInPassword(username: string, password: string): Promise<void> {
+  return call<void>('POST', '/owner/login', { username, password })
+}
+
+export function signOut(): Promise<void> {
+  return call<void>('DELETE', '/owner/session')
+}
+
+export function getAccount(): Promise<AccountInfo> {
+  return call<AccountInfo>('GET', '/owner/account')
+}
+
+export function saveAccount(username: string, password: string): Promise<{ username: string }> {
+  return call<{ username: string }>('POST', '/owner/account', { username, password })
 }
 
 export function listDevices(): Promise<Device[]> {

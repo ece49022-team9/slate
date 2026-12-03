@@ -757,3 +757,246 @@ class WebAppTests(unittest.TestCase):
                 self.assertEqual(page.headers["cache-control"], "no-cache")
                 asset = client.get("/assets/index-abc.js")
                 self.assertIn("immutable", asset.headers["cache-control"])
+
+
+class PasswordAccountTests(unittest.TestCase):
+    def test_unauthenticated_account_management_and_missing_csrf_header_are_rejected(
+        self,
+    ):
+        with service() as client:
+            self.assertEqual(client.get("/api/owner/account").status_code, 401)
+            created = client.post(
+                "/api/owner/account",
+                json={"username": "alice@example.com", "password": "correct-horse-99"},
+                headers=CHANGE,
+            )
+            self.assertEqual(created.status_code, 401)
+            no_header = client.post(
+                "/api/owner/login",
+                json={"username": "alice@example.com", "password": "correct-horse-99"},
+            )
+            self.assertEqual(no_header.status_code, 403)
+            signed_in(client)
+            no_header_account = client.post(
+                "/api/owner/account",
+                json={"username": "alice@example.com", "password": "correct-horse-99"},
+            )
+            self.assertEqual(no_header_account.status_code, 403)
+
+    def test_weak_password_and_invalid_username_are_rejected_with_400(self):
+        with service() as client:
+            signed_in(client)
+            for username, password in (
+                ("ab", "valid-pass-123"),
+                ("a" * 65, "valid-pass-123"),
+                ("bad user", "valid-pass-123"),
+                ("bad/name", "valid-pass-123"),
+                ("alice@example.com", "short7!"),
+                ("alice@example.com", ""),
+                ("alice@example.com", "x" * 129),
+            ):
+                with self.subTest(username=username, password_len=len(password)):
+                    response = client.post(
+                        "/api/owner/account",
+                        json={"username": username, "password": password},
+                        headers=CHANGE,
+                    )
+                    self.assertEqual(response.status_code, 400)
+                    self.assertIsInstance(response.json()["detail"], str)
+
+    def test_account_stores_salted_scrypt_hash_and_never_plaintext_password(self):
+        secret_pw = "Tr0ub4dor&3-slate!"
+        with tempfile.TemporaryDirectory() as directory:
+            store_path = Path(directory) / "devices.json"
+            with (
+                patch.dict(
+                    os.environ,
+                    {
+                        "SLATE_DEVICE_TOKEN": BENCH,
+                        "SLATE_DEVICES": f"file:{store_path}",
+                        "SLATE_PUBLIC_URL": "",
+                    },
+                ),
+                TestClient(app, base_url="https://slate.test") as client,
+            ):
+                client.app.state.voice.weather = None
+                signed_in(client)
+                with self.assertLogs("slate.devices", level="INFO") as logs:
+                    saved = client.post(
+                        "/api/owner/account",
+                        json={
+                            "username": "  Alice@Example.com ",
+                            "password": secret_pw,
+                        },
+                        headers=CHANGE,
+                    )
+                self.assertEqual(saved.status_code, 200, saved.text)
+                self.assertEqual(saved.json(), {"username": "alice@example.com"})
+                for line in logs.output:
+                    self.assertNotIn(secret_pw, line)
+                raw_text = store_path.read_text()
+                self.assertNotIn(secret_pw, raw_text)
+                record = json.loads(raw_text)["account:alice@example.com"]
+                self.assertEqual(record["username"], "alice@example.com")
+                self.assertIsInstance(record["updated_at"], float)
+                salt = bytes.fromhex(record["salt"])
+                self.assertEqual(len(salt), 16)
+                expected_hash = hashlib.scrypt(
+                    secret_pw.encode("utf-8"),
+                    salt=salt,
+                    n=16384,
+                    r=8,
+                    p=1,
+                    dklen=32,
+                ).hex()
+                self.assertEqual(record["hash"], expected_hash)
+                restarted = Devices(FileStore(store_path))
+                restarted_session = asyncio.run(
+                    restarted.sign_in_password("alice@example.com", secret_pw)
+                )
+                self.assertTrue(asyncio.run(restarted.owner(restarted_session)))
+
+    def test_password_login_cookie_protected_routes_and_sign_out_invalidation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with (
+                patch.dict(
+                    os.environ,
+                    {
+                        "SLATE_DEVICE_TOKEN": BENCH,
+                        "SLATE_DEVICES": "memory",
+                        "SLATE_MEMORY_DRIVE": str(Path(directory) / "memory"),
+                        "SLATE_PUBLIC_URL": "",
+                    },
+                ),
+                TestClient(app, base_url="https://slate.test") as client,
+            ):
+                client.app.state.voice.weather = None
+                signed_in(client)
+                self.assertEqual(
+                    client.get("/api/owner").json(),
+                    {"signed_in": True, "username": None},
+                )
+                client.post(
+                    "/api/owner/account",
+                    json={"username": "zoe@example.com", "password": "zoe-password-1"},
+                    headers=CHANGE,
+                )
+                client.post(
+                    "/api/owner/account",
+                    json={
+                        "username": "Alice@Example.com",
+                        "password": "alice-password-1",
+                    },
+                    headers=CHANGE,
+                )
+                self.assertEqual(
+                    client.get("/api/owner/account").json(),
+                    {
+                        "username": None,
+                        "accounts": ["alice@example.com", "zoe@example.com"],
+                    },
+                )
+
+                client.delete("/api/owner/session")
+                self.assertEqual(client.get("/api/owner").json(), {"signed_in": False})
+                self.assertEqual(client.get("/api/devices").status_code, 401)
+                self.assertEqual(client.get("/api/owner/tasks").status_code, 401)
+                self.assertEqual(client.get("/api/memory").status_code, 401)
+
+                wrong_pw = client.post(
+                    "/api/owner/login",
+                    json={
+                        "username": "alice@example.com",
+                        "password": "wrong-password-1",
+                    },
+                    headers=CHANGE,
+                )
+                self.assertEqual(wrong_pw.status_code, 401)
+                self.assertEqual(
+                    wrong_pw.json()["detail"], "Incorrect username or password"
+                )
+
+                unknown_user = client.post(
+                    "/api/owner/login",
+                    json={
+                        "username": "nobody@example.com",
+                        "password": "alice-password-1",
+                    },
+                    headers=CHANGE,
+                )
+                self.assertEqual(unknown_user.status_code, 401)
+                self.assertEqual(
+                    unknown_user.json()["detail"], "Incorrect username or password"
+                )
+
+                logged_in = client.post(
+                    "/api/owner/login",
+                    json={
+                        "username": " ALICE@EXAMPLE.COM ",
+                        "password": "alice-password-1",
+                    },
+                    headers=CHANGE,
+                )
+                self.assertEqual(logged_in.status_code, 204)
+                cookie_header = logged_in.headers["set-cookie"].lower()
+                for part in ("httponly", "secure", "samesite=strict", "path=/api"):
+                    self.assertIn(part, cookie_header)
+                session_cookie = client.cookies.get("slate_owner")
+                self.assertTrue(session_cookie)
+
+                self.assertEqual(
+                    client.get("/api/owner").json(),
+                    {"signed_in": True, "username": "alice@example.com"},
+                )
+                self.assertEqual(
+                    client.get("/api/owner/account").json(),
+                    {
+                        "username": "alice@example.com",
+                        "accounts": ["alice@example.com", "zoe@example.com"],
+                    },
+                )
+                self.assertEqual(client.get("/api/devices").status_code, 200)
+                self.assertEqual(client.get("/api/owner/tasks").status_code, 200)
+                self.assertEqual(client.get("/api/memory").status_code, 200)
+
+                updated = client.post(
+                    "/api/owner/account",
+                    json={
+                        "username": "alice@example.com",
+                        "password": "alice-password-2",
+                    },
+                    headers=CHANGE,
+                )
+                self.assertEqual(updated.status_code, 200)
+
+                signed_out = client.delete("/api/owner/session")
+                self.assertEqual(signed_out.status_code, 204)
+                self.assertEqual(client.get("/api/devices").status_code, 401)
+                self.assertEqual(client.get("/api/owner/tasks").status_code, 401)
+                self.assertEqual(client.get("/api/memory").status_code, 401)
+                self.assertEqual(client.get("/api/owner/account").status_code, 401)
+
+                client.cookies.set("slate_owner", session_cookie)
+                self.assertEqual(client.get("/api/devices").status_code, 401)
+                client.cookies.clear()
+
+                old_pw = client.post(
+                    "/api/owner/login",
+                    json={
+                        "username": "alice@example.com",
+                        "password": "alice-password-1",
+                    },
+                    headers=CHANGE,
+                )
+                self.assertEqual(old_pw.status_code, 401)
+
+                new_pw = client.post(
+                    "/api/owner/login",
+                    json={
+                        "username": "alice@example.com",
+                        "password": "alice-password-2",
+                    },
+                    headers=CHANGE,
+                )
+                self.assertEqual(new_pw.status_code, 204)
+                self.assertEqual(client.get("/api/devices").status_code, 200)

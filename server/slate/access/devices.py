@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import hmac
 import logging
@@ -22,6 +23,14 @@ HARDWARE_ID = re.compile(r"[0-9a-f]{12}")
 DEVICE_ID = re.compile(r"[0-9a-f]{16}")
 CLAIM_ID = re.compile(r"[0-9a-f]{16}")
 NAME = re.compile(r"[ -~]{1,32}")
+USERNAME = re.compile(r"[a-zA-Z0-9._@+-]{3,64}")
+PASSWORD_MIN = 8
+PASSWORD_MAX = 128
+SCRYPT_N = 16384
+SCRYPT_R = 8
+SCRYPT_P = 1
+SCRYPT_DKLEN = 32
+DUMMY_SALT = b"\x00" * 16
 BENCH_HOME = "bench:home"
 OWNER_COOKIE = "slate_owner"
 DEVICE_ID_HEADER = "x-slate-device-id"
@@ -30,6 +39,31 @@ SESSION_ID_HEADER = "x-slate-session-id"
 
 def digest(secret: str) -> str:
     return hashlib.sha256(secret.encode()).hexdigest()
+
+
+def normalize_username(username: str) -> str:
+    normalized = username.strip().lower()
+    if not USERNAME.fullmatch(normalized):
+        raise DeviceError(
+            400, "Usernames must be 3 to 64 letters, numbers, or . _ @ + -"
+        )
+    return normalized
+
+
+def validate_password(password: str) -> None:
+    if not PASSWORD_MIN <= len(password) <= PASSWORD_MAX:
+        raise DeviceError(400, "Passwords must be 8 to 128 characters")
+
+
+def hash_password(password: str, salt: bytes) -> str:
+    return hashlib.scrypt(
+        password.encode("utf-8"),
+        salt=salt,
+        n=SCRYPT_N,
+        r=SCRYPT_R,
+        p=SCRYPT_P,
+        dklen=SCRYPT_DKLEN,
+    ).hex()
 
 
 def shown_home(value: object) -> dict | None:
@@ -202,15 +236,90 @@ class Devices:
         logger.info("slate.devices: owner signed in with a setup link")
         return session
 
-    async def owner(self, session: str | None) -> bool:
+    async def owner_session(self, session: str | None) -> dict | None:
         if not session or len(session) > 128:
-            return False
+            return None
         record = await self.store.get(f"owner:{digest(session)}")
-        return (
-            record is not None
-            and not record.get("signed_out_at")
-            and record.get("expires_at", 0) > self.clock()
+        if (
+            record is None
+            or record.get("signed_out_at")
+            or record.get("expires_at", 0) <= self.clock()
+        ):
+            return None
+        return record
+
+    async def owner(self, session: str | None) -> bool:
+        return await self.owner_session(session) is not None
+
+    async def owner_username(self, session: str | None) -> str | None:
+        record = await self.owner_session(session)
+        if record is None:
+            return None
+        username = record.get("username")
+        return username if isinstance(username, str) and username else None
+
+    async def set_account(self, username: str, password: str) -> str:
+        normalized = normalize_username(username)
+        validate_password(password)
+        salt = secrets.token_bytes(16)
+        derived = await asyncio.to_thread(hash_password, password, salt)
+        await self.store.put(
+            f"account:{normalized}",
+            {
+                "username": normalized,
+                "salt": salt.hex(),
+                "hash": derived,
+                "updated_at": self.clock(),
+            },
         )
+        logger.info("slate.devices: account credentials saved for %s", normalized)
+        return normalized
+
+    async def list_accounts(self) -> list[str]:
+        found = []
+        for key, record in await self.store.items("account:"):
+            username = record.get("username") if isinstance(record, dict) else None
+            found.append(
+                username
+                if isinstance(username, str) and username
+                else key.removeprefix("account:")
+            )
+        return sorted(found)
+
+    async def sign_in_password(self, username: str, password: str) -> str:
+        normalized = username.strip().lower()
+        record = (
+            await self.store.get(f"account:{normalized}")
+            if USERNAME.fullmatch(normalized)
+            else None
+        )
+        if not password or len(password) > PASSWORD_MAX or record is None:
+            await asyncio.to_thread(
+                hash_password,
+                password if len(password) <= PASSWORD_MAX else "",
+                DUMMY_SALT,
+            )
+            raise DeviceError(401, "Incorrect username or password")
+        try:
+            salt = bytes.fromhex(record["salt"])
+            expected = record["hash"]
+        except (KeyError, TypeError, ValueError) as error:
+            await asyncio.to_thread(hash_password, password, DUMMY_SALT)
+            raise DeviceError(401, "Incorrect username or password") from error
+        actual = await asyncio.to_thread(hash_password, password, salt)
+        if not isinstance(expected, str) or not hmac.compare_digest(actual, expected):
+            raise DeviceError(401, "Incorrect username or password")
+        session = secrets.token_urlsafe(32)
+        await self.store.put(
+            f"owner:{digest(session)}",
+            {
+                "username": normalized,
+                "created_at": self.clock(),
+                "expires_at": self.clock() + SESSION_SECONDS,
+            },
+        )
+        logger.info("slate.devices: owner signed in with password for %s", normalized)
+        return session
 
     async def sign_out(self, session: str) -> None:
         key = f"owner:{digest(session)}"

@@ -1,8 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { bootstrap, bootstrapFrom, signIn, type Bootstrap, type Device } from './api.ts'
+import { bootstrap, bootstrapFrom, NetworkError, signIn, signOut, type Bootstrap, type Device } from './api.ts'
 import { decideSession, probeOf, Reconnector, screenFor, type Outcome } from './connection.ts'
 import { Home } from './pages/Home.tsx'
-import { SignIn } from './pages/SignIn.tsx'
 import {
   pwa,
   readCachedAuthState,
@@ -14,14 +13,12 @@ import {
 } from './pwa.ts'
 import { StatusBanners } from './ui/PwaBar.tsx'
 
-const loadSetup = () => import('./pages/Setup.tsx')
-const loadDevicePage = () => import('./pages/DevicePage.tsx')
-const loadMemory = () => import('./pages/Memory.tsx')
 const loadDemo = () => import('./setup/demo.ts')
-
-const Setup = lazy(() => loadSetup().then(m => ({ default: m.Setup })))
-const DevicePage = lazy(() => loadDevicePage().then(m => ({ default: m.DevicePage })))
-const Memory = lazy(() => loadMemory().then(m => ({ default: m.Memory })))
+const Setup = lazy(() => import('./pages/Setup.tsx').then(m => ({ default: m.Setup })))
+const DevicePage = lazy(() => import('./pages/DevicePage.tsx').then(m => ({ default: m.DevicePage })))
+const Memory = lazy(() => import('./pages/Memory.tsx').then(m => ({ default: m.Memory })))
+const Account = lazy(() => import('./pages/Account.tsx').then(m => ({ default: m.Account })))
+const SignIn = lazy(() => import('./pages/SignIn.tsx').then(m => ({ default: m.SignIn })))
 const BrowserLive = lazy(() => import('./browser/BrowserLive.tsx').then(m => ({ default: m.BrowserLive })))
 const Bench = lazy(() => import('./pages/Bench.tsx').then(m => ({ default: m.Bench })))
 const DevHub = lazy(() => import('./pages/DevHub.tsx').then(m => ({ default: m.DevHub })))
@@ -39,20 +36,17 @@ type Route =
   | { page: 'setup' }
   | { page: 'memory' }
   | { page: 'browser' }
+  | { page: 'account' }
   | { page: 'device'; id: string }
   | { page: 'wifi'; id: string }
   | { page: 'dev'; tool: 'hub' | 'bench' }
 
 function routeFromLocation(): Route {
-  const rawHash = location.hash.replace(/^#\/?/, '').split('?')[0]
-  const rawPath = location.pathname.replace(/^\/+/, '')
-  const source = rawHash || (rawPath.startsWith('dev') ? rawPath : '')
-  const parts = source.split('/').filter(Boolean)
-  if (parts[0] === 'dev') return { page: 'dev', tool: parts[1] === 'bench' ? 'bench' : 'hub' }
-  if (parts[0] === 'setup') return { page: 'setup' }
-  if (parts[0] === 'memory') return { page: 'memory' }
-  if (parts[0] === 'browser') return { page: 'browser' }
-  if (parts[0] === 'device' && parts[1]) return parts[2] === 'wifi' ? { page: 'wifi', id: parts[1] } : { page: 'device', id: parts[1] }
+  const s = location.hash.replace(/^#\/?/, '').split('?')[0] || (location.pathname.replace(/^\/+/, '').startsWith('dev') ? location.pathname.replace(/^\/+/, '') : '')
+  const [a, b, c] = s.split('/').filter(Boolean)
+  if (a === 'dev') return { page: 'dev', tool: b === 'bench' ? 'bench' : 'hub' }
+  if (a === 'setup' || a === 'memory' || a === 'browser' || a === 'account') return { page: a }
+  if (a === 'device' && b) return c === 'wifi' ? { page: 'wifi', id: b } : { page: 'device', id: b }
   return { page: 'home' }
 }
 
@@ -61,6 +55,7 @@ const titles: Record<Route['page'], string> = {
   setup: 'Set up Slate',
   memory: 'Memory',
   browser: 'Live browser',
+  account: 'Account',
   device: 'Slate',
   wifi: 'Change Wi-Fi',
   dev: 'Slate Dev',
@@ -85,6 +80,7 @@ export default function App() {
   const [invitePending, setInvitePending] = useState(false)
   const [bootDevices, setBootDevices] = useState<Device[] | undefined>(undefined)
   const [bootReady, setBootReady] = useState(false)
+  const [signingOut, setSigningOut] = useState(false)
   const [error, setError] = useState('')
   const [where, setWhere] = useState(() => routeFromLocation())
   const [pwaState, setPwaState] = useState<PwaState>(pwa.state)
@@ -197,11 +193,35 @@ export default function App() {
     }
   }, [checkSession, isDev])
 
+  const handleSignOut = useCallback(async () => {
+    setSigningOut(true)
+    setError('')
+    try {
+      await signOut()
+      sessionGen.current += 1
+      writeCachedSignedIn(false)
+      setSignedIn(false)
+      setInvitePending(false)
+      setBootDevices(undefined)
+      setBootReady(true)
+      history.replaceState(null, '', `${location.pathname}${location.search}#/`)
+      setWhere({ page: 'home' })
+    } catch (failure) {
+      setError(
+        failure instanceof NetworkError
+          ? 'Could not sign out because the connection dropped.'
+          : (failure as Error).message,
+      )
+    } finally {
+      setSigningOut(false)
+    }
+  }, [])
+
   const offline = !pwaState.online || !pwaState.reachable
   const screen = screenFor({ signedIn, invitePending, error }, bootReady, offline)
   const signedInView = screen === 'signed_in'
   const fallback = screen === 'sign_in_offline'
-    ? 'Open your setup link once you reconnect.'
+    ? 'Sign in once you reconnect.'
     : signedInView ? 'Live status and changes return once you reconnect.' : ''
   const retry = () => reconnector.current?.kick()
 
@@ -217,9 +237,19 @@ export default function App() {
           </nav>
         ) : (
           signedInView && (
-            <nav>
+            <nav style={{ flexWrap: 'wrap', justifyContent: 'flex-end' }}>
               <a href="#/" aria-current={where.page === 'home' ? 'page' : undefined}>Slates</a>
               <a href="#/memory" aria-current={where.page === 'memory' ? 'page' : undefined}>Memory</a>
+              <a href="#/account" aria-current={where.page === 'account' ? 'page' : undefined}>Account</a>
+              <button
+                type="button"
+                className="text"
+                style={{ textDecoration: 'none', padding: 0, textTransform: 'inherit', letterSpacing: 'inherit' }}
+                disabled={offline || signingOut}
+                onClick={() => void handleSignOut()}
+              >
+                {signingOut ? 'Signing out...' : 'Sign out'}
+              </button>
             </nav>
           )
         )}
@@ -236,15 +266,16 @@ export default function App() {
       ) : (
       <div className={where.page === 'browser' ? 'column wide' : 'column'}>
         <StatusBanners state={pwaState} fallback={fallback} onRetry={retry} />
-        {(screen === 'sign_in' || screen === 'sign_in_offline' || screen === 'invite_waiting') && (
-          <SignIn error={error} offline={offline} waiting={screen === 'invite_waiting'} onSignedIn={() => retry()} />
-        )}
         {signedInView && error && <p className="error" role="alert">{error}</p>}
         {signedInView && where.page === 'home' && <Home offline={offline} pwaState={pwaState} initialDevices={bootDevices} bootReady={bootReady} />}
         <Suspense fallback={null}>
+          {(screen === 'sign_in' || screen === 'sign_in_offline' || screen === 'invite_waiting') && (
+            <SignIn error={error} offline={offline} waiting={screen === 'invite_waiting'} onSignedIn={() => retry()} />
+          )}
           {signedInView && where.page === 'setup' && <Setup key="setup" offline={offline} />}
           {signedInView && where.page === 'memory' && <Memory offline={offline} />}
           {signedInView && where.page === 'browser' && <BrowserLive offline={offline} />}
+          {signedInView && where.page === 'account' && <Account offline={offline} onSignOut={handleSignOut} />}
           {signedInView && where.page === 'wifi' && <Setup key={`wifi-${where.id}`} deviceId={where.id} offline={offline} />}
           {signedInView && where.page === 'device' && <DevicePage id={where.id} offline={offline} />}
         </Suspense>

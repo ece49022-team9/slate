@@ -40,6 +40,11 @@ class SignIn(Body):
     invite: str = Field(max_length=4096)
 
 
+class PasswordCredentials(Body):
+    username: str = Field(max_length=256)
+    password: str = Field(max_length=1024)
+
+
 class Register(Body):
     verifier: str = Field(min_length=64, max_length=64)
     hardware_id: str = Field(min_length=12, max_length=12)
@@ -158,14 +163,7 @@ async def invite(request: Request, registry: Registry) -> dict:
     return {"link": f"{service_url(request)}/#invite={code}"}
 
 
-@router.post("/owner/session", status_code=204, response_class=Response)
-async def sign_in(body: SignIn, request: Request, registry: Registry) -> Response:
-    if request.headers.get(REQUEST_HEADER) != "1":
-        raise HTTPException(403, "Send X-Slate-Request: 1 with changes")
-    try:
-        session = await registry.sign_in(body.invite)
-    except DeviceError as error:
-        raise failed(error) from error
+def owner_session_response(request: Request, session: str) -> Response:
     response = Response(status_code=204)
     response.set_cookie(
         OWNER_COOKIE,
@@ -179,9 +177,57 @@ async def sign_in(body: SignIn, request: Request, registry: Registry) -> Respons
     return response
 
 
+@router.post("/owner/session", status_code=204, response_class=Response)
+async def sign_in(body: SignIn, request: Request, registry: Registry) -> Response:
+    if request.headers.get(REQUEST_HEADER) != "1":
+        raise HTTPException(403, "Send X-Slate-Request: 1 with changes")
+    try:
+        session = await registry.sign_in(body.invite)
+    except DeviceError as error:
+        raise failed(error) from error
+    return owner_session_response(request, session)
+
+
+@router.post("/owner/login", status_code=204, response_class=Response)
+async def login(
+    body: PasswordCredentials, request: Request, registry: Registry
+) -> Response:
+    if request.headers.get(REQUEST_HEADER) != "1":
+        raise HTTPException(403, "Send X-Slate-Request: 1 with changes")
+    try:
+        session = await registry.sign_in_password(body.username, body.password)
+    except DeviceError as error:
+        raise failed(error) from error
+    return owner_session_response(request, session)
+
+
+@router.get("/owner/account", dependencies=[Owner])
+async def get_account(request: Request, registry: Registry) -> dict:
+    return {
+        "username": await registry.owner_username(request.cookies.get(OWNER_COOKIE)),
+        "accounts": await registry.list_accounts(),
+    }
+
+
+@router.post("/owner/account", dependencies=[Owner])
+async def save_account(body: PasswordCredentials, registry: Registry) -> dict:
+    try:
+        normalized = await registry.set_account(body.username, body.password)
+    except DeviceError as error:
+        raise failed(error) from error
+    return {"username": normalized}
+
+
 @router.get("/owner")
 async def whoami(request: Request, registry: Registry) -> dict:
-    return {"signed_in": await registry.owner(request.cookies.get(OWNER_COOKIE))}
+    record = await registry.owner_session(request.cookies.get(OWNER_COOKIE))
+    if record is None:
+        return {"signed_in": False}
+    username = record.get("username")
+    return {
+        "signed_in": True,
+        "username": username if isinstance(username, str) and username else None,
+    }
 
 
 async def build_bootstrap(request: Request, registry: Devices) -> dict:

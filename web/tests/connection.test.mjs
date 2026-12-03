@@ -307,3 +307,39 @@ test('every setup step offline gets one plain hint that never says signed out', 
   assert.match(offlineHintFor({ name: 'hotspot' }, false), /Slate’s Wi-Fi/)
   assert.match(offlineHintFor({ name: 'reaching', network: 'Home' }, false), /joining Home/)
 })
+
+test('401 from /owner/login and /owner/session does not emit slate-signed-out while protected routes do', async () => {
+  const dispatched = []
+  const previousWindow = globalThis.window
+  globalThis.window = {
+    dispatchEvent(event) {
+      dispatched.push(event.type)
+      return true
+    },
+  }
+  try {
+    await assert.rejects(
+      interpret('POST', '/owner/login', json(401, { detail: 'Incorrect username or password' })),
+      error => error instanceof ApiError && error.status === 401 && error.message === 'Incorrect username or password',
+    )
+    assert.ok(!dispatched.includes('slate-signed-out'))
+
+    dispatched.length = 0
+    await assert.rejects(
+      interpret('POST', '/owner/session', json(401, { detail: 'That setup link is not valid' })),
+      error => error instanceof ApiError && error.status === 401,
+    )
+    assert.ok(!dispatched.includes('slate-signed-out'))
+
+    dispatched.length = 0
+    await assert.rejects(
+      interpret('GET', '/devices', json(401, { detail: 'Open your Slate setup link to sign in' })),
+      error => error instanceof ApiError && error.status === 401,
+    )
+    assert.ok(dispatched.includes('slate-signed-out'))
+  } finally {
+    if (previousWindow === undefined) delete globalThis.window
+    else globalThis.window = previousWindow
+  }
+})
+
