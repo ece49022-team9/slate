@@ -10,7 +10,7 @@ from typing import Literal
 import httpx
 
 logger = logging.getLogger("slate.tasks.answers")
-MODEL = "gpt-4.1-mini"
+MODEL = "gpt-6-luna"
 URL = "https://api.openai.com/v1/chat/completions"
 SURE = 0.9
 MODEL_SECONDS = 4.0
@@ -121,8 +121,8 @@ async def classify(question: str, words: str) -> dict[str, float]:
         headers={"Authorization": f"Bearer {key}"},
         json={
             "model": MODEL,
-            "temperature": 0,
-            "max_tokens": 1,
+            "reasoning_effort": "none",
+            "max_completion_tokens": 16,
             "logprobs": True,
             "top_logprobs": 5,
             "messages": [
