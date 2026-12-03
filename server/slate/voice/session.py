@@ -109,7 +109,15 @@ CARD_TOOLS = (
 )
 GLANCE_SECONDS = 1800
 GLANCE_REFRESH_SECONDS = 900
+GOOGLE_READS = (
+    "calendar_events",
+    "calendar_free_times",
+    "gmail_search",
+    "gmail_read",
+    "gmail_find_address",
+)
 READ_TOOLS = (
+    *GOOGLE_READS,
     "web_search",
     "web_extract",
     "read_file",
@@ -165,6 +173,15 @@ VISUAL_LABELS = {
 TOOL_LABELS = (
     *VISUAL_LABELS.items(),
     ("get_weather", "Checking the forecast"),
+    ("calendar_events", "Checking your calendar"),
+    ("calendar_free_times", "Checking your calendar"),
+    ("calendar_add_event", "Adding to your calendar"),
+    ("calendar_change_event", "Changing your calendar"),
+    ("calendar_delete_event", "Removing from your calendar"),
+    ("gmail_search", "Checking your email"),
+    ("gmail_read", "Reading your email"),
+    ("gmail_find_address", "Looking up their address"),
+    ("gmail_send", "Sending email"),
     ("web_search", "Searching the web"),
     ("web_extract", "Reading a webpage"),
     ("browser_navigate", "Opening a webpage"),

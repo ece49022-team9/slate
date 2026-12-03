@@ -1,6 +1,7 @@
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import date
 from urllib.parse import urlsplit
 
 CLICK_WORDS = re.compile(
@@ -90,6 +91,25 @@ READS = (
 )
 READ_PREFIXES = ("get", "list", "search", "read", "fetch", "query", "describe")
 CONNECTION_READS = ("list", "search", "status", "discover", "describe", "help")
+GOOGLE_TOOLS = ("mcp__slate_google__", "mcp_slate_google_")
+GOOGLE_READS = (
+    "calendar_events",
+    "calendar_free_times",
+    "gmail_search",
+    "gmail_read",
+    "gmail_find_address",
+)
+WEEKDAY_NAMES = (
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+)
+SUMMARY_CHARS = 140
+RELATIVE_DAYS = ("today", "tomorrow", "tonight")
 
 Browser = Callable[[str | None], tuple[str, str]]
 
@@ -293,9 +313,112 @@ def cdp_decision(tool: str, args: dict, browser: Browser) -> Decision:
     return Decision(tool, method[:60])
 
 
+def short(text: object, limit: int = 60) -> str:
+    said = " ".join(str(text or "").split())
+    return said if len(said) <= limit else said[: limit - 3].rstrip() + "..."
+
+
+def spoken_clock(value: object) -> str:
+    match = re.fullmatch(
+        r"(\d{1,2})(?::(\d{2}))?\s*(am|pm)?", str(value or "").strip().lower()
+    )
+    if not match:
+        return short(value, 20)
+    hour, minute, half = int(match[1]), int(match[2] or 0), match[3]
+    if half == "pm" and hour < 12:
+        hour += 12
+    if half == "am" and hour == 12:
+        hour = 0
+    shown = f"{hour % 12 or 12}{f':{minute:02d}' if minute else ''}"
+    return f"{shown} {'AM' if hour < 12 else 'PM'}"
+
+
+def spoken_date(value: object) -> str:
+    said = short(value, 20)
+    match = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", said)
+    if not match:
+        return said
+    on = date(int(match[1]), int(match[2]), int(match[3]))
+    return f"{WEEKDAY_NAMES[on.weekday()]}, {on.strftime('%B')} {on.day}"
+
+
+def recipients(value: object) -> list[str]:
+    if isinstance(value, list | tuple):
+        return [short(entry, 80) for entry in value if str(entry).strip()]
+    return [
+        short(part, 80) for part in re.split(r"[,;]", str(value or "")) if part.strip()
+    ]
+
+
+def email_decision(tool: str, args: dict) -> Decision:
+    to = recipients(args.get("to"))
+    copied = recipients(args.get("cc"))
+    name = short(args.get("to_name"), 40)
+    address = ", ".join(to) or "nobody"
+    who = f"{name} at {address}" if name and len(to) == 1 else address
+    if copied:
+        who += f", copying {', '.join(copied)}"
+    subject = short(args.get("subject"), 80) or "no subject"
+    ask = f"Send email to {who}: {subject}"
+    if summary := short(args.get("summary"), SUMMARY_CHARS):
+        ask += f". It says {summary.rstrip('.')}"
+    return Decision(tool, short(subject), "", ask)
+
+
+def event_decision(tool: str, name: str, args: dict) -> Decision:
+    title = short(args.get("title"), 60) or "an event"
+    if name == "calendar_delete_event":
+        ask = f"Delete calendar event {title}"
+    elif name == "calendar_change_event":
+        changes = []
+        if new_title := short(args.get("new_title"), 60):
+            changes.append(f"rename it {new_title}")
+        if args.get("day") or args.get("start"):
+            when = " ".join(
+                part
+                for part in (
+                    spoken_date(args.get("day")) if args.get("day") else "",
+                    f"at {spoken_clock(args.get('start'))}"
+                    if args.get("start")
+                    else "",
+                )
+                if part
+            )
+            changes.append(f"move it to {when}")
+        if args.get("duration_minutes"):
+            changes.append(f"make it {int(args['duration_minutes'])} minutes")
+        ask = f"Change calendar event {title}: {', '.join(changes) or 'no change'}"
+    else:
+        on = spoken_date(args.get("day"))
+        joined = "" if on.lower() in RELATIVE_DAYS else "on "
+        ask = (
+            f"Add calendar event {title} {joined}{on} at "
+            f"{spoken_clock(args.get('start'))}"
+        )
+    guests = recipients(args.get("attendees"))
+    if guests:
+        ask += f", inviting {', '.join(guests)}"
+    return Decision(tool, title, "", ask)
+
+
+def google_decision(tool: str, args: dict) -> Decision:
+    name = tool
+    for prefix in GOOGLE_TOOLS:
+        name = name.removeprefix(prefix)
+    if name in GOOGLE_READS:
+        return Decision(tool)
+    if name == "gmail_send":
+        return email_decision(tool, args)
+    if name.startswith("calendar_"):
+        return event_decision(tool, name, args)
+    return Decision(tool, name, "", f"Run {words(name) or name}")
+
+
 def decide(tool: str, args: dict, browser: Browser) -> Decision:
     if tool.startswith(OWN_TOOLS):
         return Decision(tool)
+    if tool.startswith(GOOGLE_TOOLS):
+        return google_decision(tool, args)
     if tool == "browser_navigate":
         return Decision(tool, "", site(str(args.get("url", ""))))
     if tool == "browser_cdp":

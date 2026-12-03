@@ -43,6 +43,7 @@ KEPT_DATABASES = ("state.db", "kanban.db", "response_store.db", "shared-state.db
 LOCAL = SETTINGS
 SECRET = f"{APP}-cloud"
 LEDGER = f"{APP}-ledger"
+GOOGLE_SECRET = "slate-google"
 DASHBOARD_PORT = 9119
 DASHBOARD_USER = "slate"
 WEB_DIST = "/opt/hermes-web"
@@ -233,7 +234,7 @@ async def warm_up() -> None:
 @app.cls(
     image=image,
     volumes={DATA: state},
-    secrets=[modal.Secret.from_name(SECRET)],
+    secrets=[modal.Secret.from_name(SECRET), modal.Secret.from_name(GOOGLE_SECRET)],
     min_containers=1,
     max_containers=1,
     nonpreemptible=True,
@@ -327,7 +328,7 @@ class Slate:
 @app.function(
     image=image,
     volumes={DATA: state},
-    secrets=[modal.Secret.from_name(SECRET)],
+    secrets=[modal.Secret.from_name(SECRET), modal.Secret.from_name(GOOGLE_SECRET)],
     schedule=modal.Cron("0 9 * * *"),
     timeout=600,
 )

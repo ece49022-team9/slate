@@ -19,6 +19,13 @@ CLICK = re.compile(
 PAYMENT_PAGE = re.compile(r"^Submit a checkout or payment page \((?P<url>[^)]*)\)$")
 FORM = re.compile(r"^Submit a form on (?P<url>\S+)$")
 SEND_TO = re.compile(r"^Send a message to (?P<who>.+)$")
+EMAIL = re.compile(
+    r"^Send email to (?P<who>.+?): (?P<subject>.+?)(?:\. It says (?P<summary>.+))?$"
+)
+CALENDAR = re.compile(r"^(?P<verb>Add|Change|Delete) calendar event (?P<rest>.+)$")
+EMAIL_STAKES = "This sends it as you."
+INVITE_STAKES = "Google emails the invitation as you."
+CALENDAR_STAKES = "This changes your calendar."
 RUN = re.compile(r"^(?P<verb>Run|Use) (?P<name>.+?)(?:, which may (?P<why>.+))?$")
 SPENDS = re.compile(
     r"\b(spend|money|pay|payment|purchase|buy|checkout|check out|order|card|bill|"
@@ -175,6 +182,15 @@ def approval_parts(command: str) -> tuple[str, str, str]:
         return "submit a form", site(match["url"]), stakes(command)
     if command == "Enter a payment card number":
         return "enter your payment card number", "", stakes(command)
+    if match := EMAIL.match(command):
+        action = f"email {match['who']}, subject {match['subject']}"
+        if summary := match["summary"]:
+            action += f", saying {summary[:1].lower()}{summary[1:]}"
+        return action, "", EMAIL_STAKES
+    if match := CALENDAR.match(command):
+        action = f"{match['verb'].lower()} the calendar event {match['rest']}"
+        risk = INVITE_STAKES if ", inviting " in command else CALENDAR_STAKES
+        return action, "", risk
     if match := SEND_TO.match(command):
         return f"send a message to {match['who']}", "", stakes(command)
     if match := RUN.match(command):

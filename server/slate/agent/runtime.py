@@ -41,7 +41,13 @@ TOOLSETS = [
     "delegation",
     "connections",
     "mcp-slate-device",
+    "mcp-slate-google",
 ]
+GOOGLE_ENV = (
+    "SLATE_GOOGLE_CLIENT_ID",
+    "SLATE_GOOGLE_CLIENT_SECRET",
+    "SLATE_GOOGLE_REFRESH_TOKEN",
+)
 SUBAGENTS = {
     "max_concurrent_children": 4,
     "max_spawn_depth": 1,
@@ -119,6 +125,12 @@ def configure_tools(config: dict) -> None:
     ):
         if value := os.getenv(name):
             env[name] = value
+    google = config["mcp_servers"].setdefault("slate-google", {})
+    google.update({"command": sys.executable, "args": ["-m", "slate.agent.google_mcp"]})
+    google["env"] = {name: f"${{{name}}}" for name in GOOGLE_ENV}
+    for name in ("PYTHONPATH", "SLATE_TIME_ZONE"):
+        if value := os.getenv(name):
+            google["env"][name] = value
     config.setdefault("tools", {}).setdefault("tool_search", {})["enabled"] = "off"
     if profile := os.getenv("MODAL_PROFILE"):
         server["env"]["MODAL_PROFILE"] = profile

@@ -1,4 +1,4 @@
-.PHONY: setup check web cloud-setup cloud-deploy setup-link home warm warm-status cloud-logs voice-deploy voice-check dashboard demo browser-view agent-setup agent-login agent agent-check browser browser-stop board firmware flash monitor pcb-check pins hear provision pair bench sim-setup sim sim-check sim-tft-check sim-voice screenshot device-code-check profile eval
+.PHONY: setup check web cloud-setup cloud-deploy google-login setup-link home warm warm-status cloud-logs voice-deploy voice-check dashboard demo browser-view agent-setup agent-login agent agent-check browser browser-stop board firmware flash monitor pcb-check pins hear provision pair bench sim-setup sim sim-check sim-tft-check sim-voice screenshot device-code-check profile eval
 
 FIRMWARE_ENV ?= slate-s3-voice-test
 MODAL_PROFILE ?= sudarshan-1
@@ -53,6 +53,9 @@ warm:
 
 warm-status:
 	$(MODAL) uv run python -m slate.warm status
+
+google-login:
+	$(MODAL) uv run python -m slate.google_login
 
 setup-link:
 	$(MODAL) uv run python -m slate.cloud setup-link
