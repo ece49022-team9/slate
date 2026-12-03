@@ -8,7 +8,11 @@ import sys
 import httpx
 
 RESULT = "__slate_result__"
-OPERATIONS = {"set_orb": "POST", "show_text": "POST", "status": "GET"}
+OPERATIONS = {
+    "set_orb": "POST",
+    "show_text": "POST",
+    "status": "GET",
+}
 
 
 class DeviceError(Exception):

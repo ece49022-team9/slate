@@ -12,10 +12,10 @@ spec.loader.exec_module(module)
 
 
 class SpeakerTests(unittest.TestCase):
-    def tone(self, frequency=440, amplitude=20000, right=True):
+    def tone(self, frequency=module.FREQUENCY, amplitude=module.AMPLITUDE, right=True):
         return b"".join(
             struct.pack("<hh", sample, sample if right else 0)
-            for i in range(16000)
+            for i in range(module.TONE_FRAMES)
             for sample in [
                 int(amplitude * math.sin(2 * math.pi * frequency * i / 16000))
             ]
@@ -23,8 +23,14 @@ class SpeakerTests(unittest.TestCase):
 
     def test_valid_tone_with_dma_startup_silence(self):
         frames, rms = module.check_tone(bytes(2048) + self.tone())
-        self.assertEqual(frames, 15999)
-        self.assertAlmostEqual(rms, 20000 / math.sqrt(2), delta=1)
+        self.assertEqual(frames, module.TONE_FRAMES - 1)
+        self.assertAlmostEqual(rms, module.AMPLITUDE / math.sqrt(2), delta=1)
+
+    def test_constants_match_the_firmware_test_tone(self):
+        self.assertEqual(module.RATE, 16000)
+        self.assertEqual(module.FREQUENCY, 440)
+        self.assertEqual(module.AMPLITUDE, 2000)
+        self.assertEqual(module.TONE_FRAMES, 8000)
 
     def test_rejects_missing_silent_truncated_or_incorrect_output(self):
         for pcm in (
@@ -33,7 +39,8 @@ class SpeakerTests(unittest.TestCase):
             b"\x01",
             self.tone()[:4000],
             self.tone(frequency=880),
-            self.tone(amplitude=10000),
+            self.tone(amplitude=module.AMPLITUDE // 2),
+            self.tone(amplitude=module.AMPLITUDE * 10),
             self.tone(right=False),
         ):
             with self.subTest(size=len(pcm)), self.assertRaises(ValueError):
@@ -137,7 +144,9 @@ class SpeakerSocketTests(unittest.TestCase):
 
         @asynccontextmanager
         async def lifespan(app):
-            app.state.bench = SimpleNamespace(speaker_listeners=listeners)
+            app.state.simulator = SimpleNamespace(
+                listeners=listeners, bench=SimpleNamespace(speaker_listeners=listeners)
+            )
             yield
 
         with patch.object(app.router, "lifespan_context", lifespan):
@@ -166,7 +175,7 @@ class BufferedSpeakerTestTests(unittest.IsolatedAsyncioTestCase):
 
         async def emit():
             # Ignore leading silence and collect the entire tone despite gaps.
-            for packet in (bytes(512), tone[:512], tone[512:], bytes(16000)):
+            for packet in (bytes(512), tone[:512], tone[512:], bytes(80_000)):
                 await asyncio.sleep(0.01)
                 for queue in listeners:
                     queue.put_nowait(packet)
@@ -179,10 +188,12 @@ class BufferedSpeakerTestTests(unittest.IsolatedAsyncioTestCase):
             speaker_listeners=listeners, link=SimpleNamespace(type=send)
         )
         request = SimpleNamespace(
-            app=SimpleNamespace(state=SimpleNamespace(bench=bench))
+            app=SimpleNamespace(
+                state=SimpleNamespace(simulator=SimpleNamespace(bench=bench))
+            )
         )
         response = await speaker_test(request)
-        self.assertEqual(response.body, tone + bytes(16000))
+        self.assertEqual(response.body, (tone + bytes(80_000))[:80_000])
         self.assertEqual(sent, ["t"])
         self.assertEqual(listeners, set())
         self.assertFalse(bench.speaker_testing)
@@ -199,7 +210,9 @@ class BufferedSpeakerTestTests(unittest.IsolatedAsyncioTestCase):
             speaker_listeners=set(), link=SimpleNamespace(type=lambda text: None)
         )
         request = SimpleNamespace(
-            app=SimpleNamespace(state=SimpleNamespace(bench=bench))
+            app=SimpleNamespace(
+                state=SimpleNamespace(simulator=SimpleNamespace(bench=bench))
+            )
         )
         pending = asyncio.create_task(speaker_test(request))
         await asyncio.sleep(0)

@@ -1,15 +1,32 @@
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
+from typing import Any
 from uuid import uuid4
 
+from slate.tasks.judge import RunTrace
 from slate.voice.audio import MAX_AUDIO_SECONDS, SAMPLE_BYTES, SAMPLE_RATE
 from slate.voice.timing import Timeline
 
 
 class Turn:
-    def __init__(self, *, announcement: bool = False) -> None:
-        self.id = uuid4().hex
+    def __init__(
+        self,
+        *,
+        announcement: bool = False,
+        id: str | None = None,
+        origin: str | None = None,
+    ) -> None:
+        self.id = id or uuid4().hex
         self.announcement = announcement
+        self.origin = origin
+        self.said = ""
+        self.hint: str | None = None
+        self.background_task: str | None = None
+        self.parked: Any = None
+        self.park: Callable[..., Awaitable[bool]] | None = None
+        self.answer_for: str | None = None
+        self.delivery_id: str | None = None
+        self.record_id: str | None = None
         self.scope = uuid4().hex
         self.audio: asyncio.Queue[bytes | None] = asyncio.Queue()
         self.receiving = True
@@ -17,6 +34,11 @@ class Turn:
         self.received = 0
         self.timing = Timeline()
         self.timing.mark("turn_started")
+        self.trace = RunTrace()
+        self.card: dict | None = None
+        self.pending_card: dict | None = None
+        self.detail: str | None = None
+        self.screen_id = self.id
 
     def push(self, pcm: bytes) -> None:
         if not self.receiving:

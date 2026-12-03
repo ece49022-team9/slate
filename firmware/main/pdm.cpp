@@ -1,4 +1,7 @@
+#include <Arduino.h>
 #include <atomic>
+#include <math.h>
+#include "console.h"
 #include "driver/gpio.h"
 #include "driver/i2s_pdm.h"
 #include "esp_log.h"
@@ -8,10 +11,52 @@
 #include "mic.h"
 #include "pdm.h"
 #include "perf.h"
+#ifdef SLATE_WAKE
+#include "wake.h"
+#endif
 
 static i2s_chan_handle_t receiver;
 static std::atomic<bool> stop_requested{false};
 static std::atomic<bool> stopped{false};
+
+struct Level {
+  int16_t low = INT16_MAX;
+  int16_t high = INT16_MIN;
+  double sum = 0;
+  double squares = 0;
+};
+
+static constexpr unsigned CHECK_SKIP_FRAMES = MIC_SAMPLE_HZ / 10;
+static constexpr unsigned CHECK_FRAMES = MIC_SAMPLE_HZ / 2;
+
+static void describe(char* text, size_t size, const char* name, const Level& level) {
+  double mean = level.sum / CHECK_FRAMES;
+  double spread = sqrt(fmax(0.0, level.squares / CHECK_FRAMES - mean * mean));
+  snprintf(text, size, "%s min=%d max=%d ac_rms=%.1f %s", name, level.low, level.high, spread,
+           level.low == level.high ? "flat" : "moving");
+}
+
+static void check_levels(const int16_t* stereo, size_t frames) {
+  static unsigned seen;
+  static Level levels[2];
+  for (size_t i = 0; i < frames && seen < CHECK_SKIP_FRAMES + CHECK_FRAMES; ++i, ++seen) {
+    if (seen < CHECK_SKIP_FRAMES) continue;
+    for (int side = 0; side < 2; ++side) {
+      int16_t sample = stereo[2 * i + side];
+      Level& level = levels[side];
+      if (sample < level.low) level.low = sample;
+      if (sample > level.high) level.high = sample;
+      level.sum += sample;
+      level.squares += double(sample) * sample;
+    }
+    if (seen + 1 == CHECK_SKIP_FRAMES + CHECK_FRAMES) {
+      char left[96], right[96];
+      describe(left, sizeof(left), "left", levels[0]);
+      describe(right, sizeof(right), "right", levels[1]);
+      console_printf("slate.mic.check: %s, %s\n", left, right);
+    }
+  }
+}
 
 static void capture(void*) {
   int16_t samples[MIC_FRAME_SAMPLES * 2];
@@ -23,17 +68,21 @@ static void capture(void*) {
     if (error != ESP_OK || bytes == 0 || bytes % 4 != 0) {
       ESP_LOGE("slate.pdm", "Capture failed: %s, %u bytes", esp_err_to_name(error), unsigned(bytes));
       mic_set_state(SLATE_ERROR);
-      slate_request_state(SLATE_ERROR);
+      slate_request_state_unless_muted(SLATE_ERROR);
       vTaskDelay(pdMS_TO_TICKS(20));
       continue;
     }
+    check_levels(samples, bytes / 4);
     int64_t started = esp_timer_get_time();
     bool accepted = mic_submit(samples, bytes / 4);
     perf_time(PerfTimer::AUDIO, uint32_t(esp_timer_get_time() - started));
+#ifdef SLATE_WAKE
+    wake_submit(samples, bytes / 4);
+#endif
     perf_stack(PerfTask::PDM);
     if (!accepted) {
       mic_set_state(SLATE_ERROR);
-      slate_request_state(SLATE_ERROR);
+      slate_request_state_unless_muted(SLATE_ERROR);
     }
   }
   esp_err_t error = i2s_channel_disable(receiver);
@@ -89,4 +138,6 @@ void pdm_start() {
     return;
   }
   ESP_LOGI("slate.pdm", "Capturing left/right PCM at %u Hz", MIC_SAMPLE_HZ);
+  console_printf("slate.pdm: I2S0 PDM capture on CLK=%d DATA=%d at %u Hz\n", MIC_CLK, MIC_DATA,
+                MIC_SAMPLE_HZ);
 }

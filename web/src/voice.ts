@@ -2,6 +2,7 @@ export type VoiceState = 'offline' | 'connecting' | 'ready' | 'starting' | 'reco
 export type Approval = { run_id: string; request_id: string; command: string }
 export type CallState = 'idle' | 'connecting' | 'live'
 export type Call = { state: CallState; heard: string; said: string }
+export type Endpoint = { url: string; token?: string }
 
 type VoiceEvent = {
   type: string
@@ -54,6 +55,13 @@ class Microphone extends AudioWorkletProcessor {
 registerProcessor('slate-microphone', Microphone)
 `
 
+export function closeMessage(code?: number): string {
+  if (code === 4403) return 'This browser is not signed in to your Slate service. Open your setup link to sign in again.'
+  if (code === 4401) return 'This Slate was removed from your account. Set it up again to keep using it.'
+  if (code === 4400) return 'The Slate service did not accept this connection. Reload the page and connect again.'
+  return 'Session ended. Connect again to continue.'
+}
+
 export class VoiceConnection {
   private socket?: WebSocket
   private context?: AudioContext
@@ -82,6 +90,7 @@ export class VoiceConnection {
   private onError: (message: string) => void
   private onAgent: (tool: string, approval?: Approval) => void
   private onCall: (call: Call) => void
+  private endpoint?: Endpoint
 
   constructor(
     onState: (state: VoiceState) => void,
@@ -91,7 +100,9 @@ export class VoiceConnection {
     onError: (message: string) => void,
     onAgent: (tool: string, approval?: Approval) => void,
     onCall: (call: Call) => void = () => {},
+    endpoint?: Endpoint,
   ) {
+    this.endpoint = endpoint
     this.onState = onState
     this.onTranscript = onTranscript
     this.onReply = onReply
@@ -104,11 +115,10 @@ export class VoiceConnection {
   async connect(): Promise<void> {
     this.onState('connecting')
     try {
-      const base = import.meta.env?.VITE_SLATE_URL
-      const token = import.meta.env?.VITE_SLATE_DEVICE_TOKEN
-      if (!base || !token) throw new Error('Set VITE_SLATE_URL and VITE_SLATE_DEVICE_TOKEN to connect to Slate.')
-      const url = new URL(`${base.replace(/\/$/, '')}/api/device/socket`)
-      if (url.protocol !== 'wss:' && url.protocol !== 'ws:') throw new Error('VITE_SLATE_URL must use wss:// or ws://.')
+      const endpoint = this.endpoint ?? { url: `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/device/socket` }
+      const url = new URL(endpoint.url)
+      if (url.protocol !== 'wss:' && url.protocol !== 'ws:') throw new Error('The Slate socket address must use wss:// or ws://.')
+      const token = endpoint.token
       const context = this.context = new AudioContext({ sampleRate: rate })
       context.onstatechange = () => {
         if (!this.closed) this.onPlayback(context.state !== 'running')
@@ -149,7 +159,7 @@ export class VoiceConnection {
       }
       this.source.connect(this.worklet)
       this.worklet.connect(context.destination)
-      const socket = this.socket = new WebSocket(url.toString(), ['slate', token])
+      const socket = this.socket = token ? new WebSocket(url.toString(), ['slate', token]) : new WebSocket(url.toString())
       socket.binaryType = 'arraybuffer'
       socket.onmessage = ({ data }) => this.receive(data)
       await new Promise<void>((resolve, reject) => {
@@ -163,12 +173,13 @@ export class VoiceConnection {
             reject(error)
           }
         }
-        const ended = () => {
-          reject(new Error('Session ended. Connect again to continue.'))
-          if (!this.closed) void this.fail(new Error('Session ended. Connect again to continue.'))
+        const ended = (event?: { code?: number }) => {
+          const error = new Error(closeMessage(event?.code))
+          reject(error)
+          if (!this.closed) void this.fail(error)
         }
         socket.onclose = ended
-        socket.onerror = ended
+        socket.onerror = () => ended()
       })
       this.opening = undefined
       if (!this.closed) this.onState('ready')

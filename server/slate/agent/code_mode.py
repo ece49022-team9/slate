@@ -11,6 +11,7 @@ import modal
 from pydantic_monty import AsyncMonty, ClassInstance, CollectStreams
 
 from slate.device import DeviceStatus, OrbRequest, TextRequest
+from slate.plain_text import for_screen
 
 logger = logging.getLogger("slate.agent.code_mode")
 RUNNER_PATH = "/opt/slate/runner.py"
@@ -22,6 +23,7 @@ SANDBOX_IMAGE = (
 DEVICE_STUBS = """from typing import TypedDict
 class DeviceReceipt(TypedDict):
     request_id: str
+    ok: bool
     operation: str
     revision: int
     state: int
@@ -72,7 +74,7 @@ class DeviceClient:
         return await self._request(scope, "set_orb", request.model_dump(mode="json"))
 
     async def show_text(self, scope: str, text: str) -> dict:
-        request = TextRequest(text=text)
+        request = TextRequest(text=for_screen(text))
         return await self._request(scope, "show_text", request.model_dump(mode="json"))
 
     async def get_status(self, scope: str) -> dict:
@@ -288,7 +290,11 @@ class MontyExecutor:
                         self.bound = ScopedDevice(self.device, scope, self.max_calls)
                         self.wrapper = ClassInstance(
                             self.bound,
-                            allowed_methods={"set_orb", "show_text", "get_status"},
+                            allowed_methods={
+                                "set_orb",
+                                "show_text",
+                                "get_status",
+                            },
                         )
                     self.bound.calls = calls
                     self.bound.active = True

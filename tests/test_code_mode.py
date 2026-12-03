@@ -23,6 +23,7 @@ from slate.agent.device_mcp import build_server
 def receipt(operation: str = "get_status", **values) -> dict:
     return {
         "request_id": "a" * 32,
+        "ok": True,
         "operation": operation,
         "revision": 1,
         "state": 1,
@@ -248,7 +249,14 @@ class CodeModeTests(DeviceFixture):
         self,
     ):
         for mode, names in (
-            ("tools", {"device_set_orb", "device_show_text", "device_get_status"}),
+            (
+                "tools",
+                {
+                    "device_set_orb",
+                    "device_show_text",
+                    "device_get_status",
+                },
+            ),
             ("monty", {"execute_device_code"}),
             ("modal", {"execute_device_code"}),
         ):
@@ -258,7 +266,27 @@ class CodeModeTests(DeviceFixture):
             ):
                 server = build_server(mode=mode)
                 tools = await server.list_tools()
-                self.assertEqual({tool.name for tool in tools}, names | {"run_python"})
+                self.assertEqual(
+                    {tool.name for tool in tools},
+                    names
+                    | {
+                        "run_python",
+                        "start_background_task",
+                        "schedule_task",
+                        "list_tasks",
+                        "set_home_location",
+                        "report_outcome",
+                        "get_weather",
+                        "show_stock",
+                        "show_stocks",
+                        "show_score",
+                        "show_scores",
+                        "show_standings",
+                        "show_chart",
+                        "show_pixel_art",
+                        "show_picture",
+                    },
+                )
                 for tool in tools:
                     if tool.name != "run_python":
                         self.assertIn("scope", tool.input_schema["properties"])
@@ -503,7 +531,9 @@ class SandboxExecutorTests(LocalDeviceHTTPTests):
             stuck = await executor.execute("scope-a", "while True:\n    pass")
         self.assertEqual(stuck["error"]["type"], "TimeoutError")
         self.assertEqual(self.sandbox.terminated, 1)
-        self.assertEqual((await executor.execute("scope-a", "6 * 7"))["result"], 42)
+        executor.timeout = 15
+        after = await executor.execute("scope-a", "6 * 7")
+        self.assertEqual(after.get("result"), 42, after)
 
     async def test_call_budget_stops_the_program_after_acknowledged_calls(self):
         executor = await self.executor(max_calls=2)

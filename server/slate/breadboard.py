@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import math
 import os
 import signal
@@ -10,24 +11,29 @@ import time
 from array import array
 from collections import Counter, deque
 from collections.abc import AsyncIterator, Callable
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from slate.bluetooth import Bluetooth
 from slate.board import BOARD, ROOT, load
 from slate.link import BAUD, Link
+from slate.st7789 import Faults, St7789
 from slate.voice.device import CLOUD, cloud, socket_url
 
-QEMU = Path(
-    os.environ.get(
-        "SLATE_QEMU", Path.home() / "esp/qemu-slate/build/qemu-system-xtensa"
-    )
-)
+PATCH = ROOT / "sim/qemu.patch"
+
+
+def qemu_build(patch: Path = PATCH) -> Path:
+    digest = hashlib.sha256(patch.read_bytes()).hexdigest()[:12]
+    return Path.home() / f"esp/qemu-slate-{digest}/build/qemu-system-xtensa"
+
+
+QEMU = Path(os.environ.get("SLATE_QEMU", qemu_build()))
 BUILD = ROOT / "firmware/.pio/build/sim"
 BOOT_APP = (
-    Path.home()
-    / ".platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin"
+    Path(os.environ.get("PLATFORMIO_CORE_DIR", Path.home() / ".platformio"))
+    / "packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin"
 )
 IMAGE = ROOT / ".local/board-flash.bin"
 SERIAL = ROOT / ".local/board-serial.log"
@@ -36,6 +42,35 @@ WIDTH = HEIGHT = 128
 TICK_NS = 1_000_000
 LEAD_MS = 200
 SETTLE = 5
+STALL_SECONDS = 30
+
+
+def stale_qemu(qemu: Path = QEMU, patch: Path = PATCH) -> str | None:
+    checkout = qemu.parent.parent
+    if not (checkout / ".git").exists():
+        return None
+    applied = subprocess.run(
+        ["git", "-C", str(checkout), "apply", "--reverse", "--check", str(patch)],
+        capture_output=True,
+    )
+    if applied.returncode:
+        return (
+            f"slate.breadboard: {checkout} does not carry the current "
+            "sim/qemu.patch; run make sim-setup and unset SLATE_QEMU, which "
+            f"builds and uses {qemu_build(patch)}"
+        )
+    sources = [
+        checkout / line.removeprefix("+++ b/")
+        for line in patch.read_text().splitlines()
+        if line.startswith("+++ b/")
+    ]
+    newest = max((path.stat().st_mtime for path in sources if path.exists()), default=0)
+    if qemu.stat().st_mtime < newest:
+        return (
+            f"slate.breadboard: {qemu} is older than its patched sources; "
+            f'run SLATE_QEMU_DIR="{checkout}" make sim-setup'
+        )
+    return None
 
 
 @dataclass
@@ -60,6 +95,8 @@ class Ssd1351:
     ram: bytearray = field(default_factory=lambda: bytearray(WIDTH * HEIGHT * 2))
     frames: deque[Frame] = field(default_factory=lambda: deque(maxlen=300))
     count: int = 0
+    width: int = WIDTH
+    height: int = HEIGHT
 
     def level(self, name: str) -> int:
         return self.levels.get(self.pins[name], 0)
@@ -115,8 +152,8 @@ class Breadboard:
     moves between ticks, and every input is sent in reply to a tick, so the same
     inputs give the same run."""
 
-    def __init__(self, oled: Ssd1351, slot: int, rate: int, realtime: bool):
-        self.oled = oled
+    def __init__(self, panel: Ssd1351 | St7789, slot: int, rate: int, realtime: bool):
+        self.panel = panel
         self.slot = slot
         self.realtime = realtime
         self.now = 0
@@ -140,6 +177,13 @@ class Breadboard:
         self.speaker_listeners: set[asyncio.Queue[bytes]] = set()
         self.speaker_pcm = bytearray()
         self.speaker_blocks: list[tuple[int, int]] = []
+        self.last_tick = time.monotonic()
+        self.failure: RuntimeError | None = None
+        self.closing = False
+
+    @property
+    def oled(self) -> Ssd1351 | St7789:
+        return self.panel
 
     async def wires(
         self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter
@@ -151,10 +195,10 @@ class Breadboard:
             if kind == b"G":
                 self.levels[payload[0]] = payload[1]
                 self.toggles[payload[0]] += 1
-                self.oled.pin(ns, payload[0], payload[1])
+                self.panel.pin(ns, payload[0], payload[1])
             elif kind == b"S":
                 self.spi_bytes += size
-                self.oled.spi(ns, payload)
+                self.panel.spi(ns, payload)
             elif kind == b"P":
                 self.capture_speaker(ns, payload)
             elif kind == b"H":
@@ -182,7 +226,21 @@ class Breadboard:
                     queue.get_nowait()
             queue.put_nowait(payload)
 
+    def fail(self, message: str) -> None:
+        if self.failure is not None or self.closing:
+            return
+        self.failure = RuntimeError(message)
+        print(message, file=sys.stderr, flush=True)
+        alarms, self.alarms = self.alarms, []
+        for _, callback in alarms:
+            callback()
+        for future in self.played:
+            if not future.done():
+                future.set_exception(self.failure)
+        self.played.clear()
+
     async def tick(self, ns: int) -> None:
+        self.last_tick = time.monotonic()
         self.now = ns
         self.link.feed(bytes(self.output))
         self.output.clear()
@@ -223,6 +281,9 @@ class Breadboard:
 
     def alarm(self, seconds: float, callback: Callable[[], None]) -> tuple:
         entry = (self.now + round(seconds * 1e9), callback)
+        if self.failure is not None:
+            asyncio.get_running_loop().call_soon(callback)
+            return entry
         self.alarms.append(entry)
         return entry
 
@@ -230,6 +291,8 @@ class Breadboard:
         future = asyncio.get_running_loop().create_future()
         self.alarm(seconds, lambda: future.done() or future.set_result(None))
         await future
+        if self.failure is not None:
+            raise self.failure
 
     @asynccontextmanager
     async def timeout(self, seconds: float) -> AsyncIterator[None]:
@@ -239,6 +302,8 @@ class Breadboard:
         try:
             yield
         except asyncio.CancelledError:
+            if expired and self.failure is not None:
+                raise self.failure from None
             if expired:
                 raise TimeoutError(f"slate.breadboard: waited {seconds}s") from None
             raise
@@ -252,6 +317,8 @@ class Breadboard:
         await self.play(struct.pack(f"<{len(stereo)}h", *stereo))
 
     async def play(self, stereo: bytes) -> None:
+        if self.failure is not None:
+            raise self.failure
         self.feed(stereo)
         future = asyncio.get_running_loop().create_future()
         self.played.append(future)
@@ -291,8 +358,15 @@ def tone(hz: float, amplitude: int, seconds: float, rate: int) -> list[int]:
     ]
 
 
+def image_path(environment: str) -> Path:
+    if environment == "sim":
+        return IMAGE
+    return IMAGE.with_name(f"board-flash-{environment}.bin")
+
+
 def build_image(environment: str = "sim") -> Path:
     build = BUILD.parent / environment
+    image = image_path(environment)
     subprocess.run(
         ["make", "firmware", f"FIRMWARE_ENV={environment}"], cwd=ROOT, check=True
     )
@@ -308,7 +382,7 @@ def build_image(environment: str = "sim") -> Path:
             "--pad-to-size",
             "4MB",
             "-o",
-            str(IMAGE),
+            str(image),
             "0x1000",
             str(build / "bootloader.bin"),
             "0x8000",
@@ -321,7 +395,7 @@ def build_image(environment: str = "sim") -> Path:
         check=True,
         stdout=subprocess.DEVNULL,
     )
-    return IMAGE
+    return image
 
 
 @asynccontextmanager
@@ -330,13 +404,30 @@ async def breadboard(
     boot_message: str = "slate.state: 0",
     connect_cloud: bool = True,
     provision_cloud: bool = True,
+    panel: str = "oled",
+    faults: Faults | None = None,
+    psram: bool | None = None,
+    environment: str | None = None,
+    portal_port: int | None = None,
 ) -> AsyncIterator[Breadboard]:
     if not QEMU.exists():
         raise RuntimeError(f"slate.breadboard: {QEMU} is missing; run make sim-setup")
+    if problem := stale_qemu():
+        raise RuntimeError(problem)
+    environment = environment or ("sim-tft" if panel == "tft" else "sim")
+    image = image_path(environment)
+    if not image.exists():
+        raise RuntimeError(
+            f"slate.breadboard: {image} is missing; run build_image({environment!r})"
+        )
     board, _ = load(BOARD.with_name("board-prototype.toml"))
     mic = board["device"]["mic"]
+    pins = board["device"][panel]["pins"]
+    model = St7789(pins, faults or Faults()) if panel == "tft" else Ssd1351(pins)
+    if psram is None:
+        psram = panel == "tft"
     bench = Breadboard(
-        Ssd1351(board["device"]["oled"]["pins"]),
+        model,
         ["left", "right"].index(mic["slot"]),
         mic["sample_hz"],
         realtime,
@@ -350,19 +441,40 @@ async def breadboard(
             try:
                 await bench.wires(reader, writer)
             except (asyncio.IncompleteReadError, ConnectionError):
-                return
+                bench.fail(
+                    "slate.breadboard: QEMU closed the wire connection at "
+                    f"{bench.now / 1e9:.3f}s emulated; see {QEMU_LOG}"
+                )
             finally:
                 writer.close()
+
+        async def watchdog() -> None:
+            while bench.failure is None:
+                await asyncio.sleep(1)
+                if process is not None and process.returncode is not None:
+                    bench.fail(
+                        f"slate.breadboard: QEMU exited with code {process.returncode} "
+                        f"at {bench.now / 1e9:.3f}s emulated; see {QEMU_LOG}"
+                    )
+                stalled = time.monotonic() - bench.last_tick
+                if stalled > STALL_SECONDS:
+                    bench.fail(
+                        f"slate.breadboard: QEMU sent no emulated tick for "
+                        f"{stalled:.0f}s of wall time at {bench.now / 1e9:.3f}s "
+                        f"emulated; see {QEMU_LOG}"
+                    )
 
         server = await asyncio.start_unix_server(connection, path)
         booted = asyncio.create_task(bench.link.wait_for(boot_message, 30))
         process = None
+        guard = asyncio.create_task(watchdog())
         try:
             with QEMU_LOG.open("w") as qemu_log:
                 process = await asyncio.create_subprocess_exec(
                     str(QEMU),
                     "-machine",
                     "esp32",
+                    *(["-m", "4M"] if psram else []),
                     "-nographic",
                     "-monitor",
                     "none",
@@ -371,9 +483,15 @@ async def breadboard(
                     "-seed",
                     "1",
                     "-nic",
-                    "user,model=open_eth" if connect_cloud else "none",
+                    (
+                        f"user,model=open_eth,hostfwd=tcp:127.0.0.1:{portal_port}-:80"
+                        if connect_cloud and portal_port
+                        else "user,model=open_eth"
+                        if connect_cloud
+                        else "none"
+                    ),
                     "-drive",
-                    f"file={IMAGE},if=mtd,format=raw",
+                    f"file={image},if=mtd,format=raw",
                     "-chardev",
                     f"socket,id=slate,path={path}",
                     "-serial",
@@ -412,10 +530,20 @@ async def breadboard(
                 bench.link.type(f"!cloud {socket_url(cloud_url)} {device_token}\n")
             yield bench
         finally:
+            bench.closing = True
+            guard.cancel()
             if process is not None and process.returncode is None:
-                os.killpg(process.pid, signal.SIGTERM)
-                await process.wait()
+                with suppress(ProcessLookupError):
+                    os.killpg(process.pid, signal.SIGTERM)
+                try:
+                    async with asyncio.timeout(5):
+                        await process.wait()
+                except TimeoutError:
+                    with suppress(ProcessLookupError):
+                        os.killpg(process.pid, signal.SIGKILL)
+                    await process.wait()
             booted.cancel()
+            await asyncio.gather(guard, return_exceptions=True)
             await asyncio.gather(booted, return_exceptions=True)
             for task in tasks:
                 task.cancel()

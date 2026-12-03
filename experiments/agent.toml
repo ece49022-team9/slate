@@ -48,7 +48,7 @@ reader_provider = "openai-codex"
 judge_model = "gpt-6.1-sol"
 rubric_sha256 = "ecce9c4c79dc89d99534ac17b383a5cbb5b9f0c69ee98adaf0684742e3d95251"
 judge_protocol = "pinned upstream evaluate_qa.py rubric through Responses; custom judge, not official leaderboard protocol"
-pilot_arms = ["session-search", "full-context", "no-memory"]
+pilot_arms = ["slate-memory", "session-search", "full-context", "no-memory"]
 selection_reason = "tests personal preferences, knowledge updates and abstention; V2 targets remembered web/enterprise workflows instead"
 
 [tracking]

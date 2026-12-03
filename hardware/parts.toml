@@ -39,6 +39,13 @@ supply_v = [3.0, 5.0]
 pins = { clk = "in", data = "in", cs = "in", dc = "in", reset = "in" }
 spi_max_hz = 4_500_000
 
+[part.st7789-4311]
+name = "Adafruit 4311 2.0 in 320x240 ST7789 IPS TFT"
+supply_v = [3.0, 5.0]
+pins = { clk = "in", data = "in", cs = "in", dc = "in", reset = "in", backlight = "in" }
+optional = ["backlight"]
+spi_max_hz = 62_500_000
+
 [part.mp34dt01]
 name = "MP34DT01-M PDM microphone"
 inventory = 2
@@ -74,6 +81,11 @@ strapping = { 0 = "download boot", 3 = "JTAG source", 45 = "flash voltage", 46 =
 name = "MAX98357A with shutdown"
 supply_v = [2.5, 5.5]
 pins = { bclk = "in", lrclk = "in", din = "in", sd = "in" }
+
+[part.slate-led]
+name = "Green status LED D1 to ground through 1.5 k"
+supply_v = [3.3, 3.3]
+pins = { status = "in" }
 
 [part.slate-reserved]
 name = "Uninitialized future peripherals"

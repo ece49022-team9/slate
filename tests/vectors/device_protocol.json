@@ -1,0 +1,927 @@
+{
+ "comment": "Shared device protocol vectors. The host build of firmware/main/device_command.cpp and slate.device.command_error both run these.",
+ "commands": [
+  {
+   "name": "set_orb within range",
+   "active_turn": "0123456789abcdef",
+   "expect": null,
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "set_orb",
+    "arguments": {
+     "color": "#0000ff",
+     "radius": 12
+    }
+   },
+   "display": {
+    "color": "#0000ff",
+    "radius": 12,
+    "text": ""
+   }
+  },
+  {
+   "name": "set_orb accepts uppercase hex at the top radius",
+   "active_turn": "0123456789abcdef",
+   "expect": null,
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "set_orb",
+    "arguments": {
+     "color": "#00FF80",
+     "radius": 45
+    }
+   },
+   "display": {
+    "color": "#00ff80",
+    "radius": 45,
+    "text": ""
+   }
+  },
+  {
+   "name": "set_orb accepts the bottom radius as an integer",
+   "active_turn": "0123456789abcdef",
+   "expect": null,
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "set_orb",
+    "arguments": {
+     "color": "#ff0000",
+     "radius": 10
+    }
+   },
+   "display": {
+    "color": "#ff0000",
+    "radius": 10,
+    "text": ""
+   }
+  },
+  {
+   "name": "set_orb accepts a fractional radius",
+   "active_turn": "0123456789abcdef",
+   "expect": null,
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "set_orb",
+    "arguments": {
+     "color": "#123456",
+     "radius": 27.5
+    }
+   },
+   "display": {
+    "color": "#123456",
+    "radius": 27.5,
+    "text": ""
+   }
+  },
+  {
+   "name": "set_orb rejects a radius just under 10",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "set_orb",
+    "arguments": {
+     "color": "#0000ff",
+     "radius": 9.99
+    }
+   }
+  },
+  {
+   "name": "set_orb rejects a radius just over 45",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "set_orb",
+    "arguments": {
+     "color": "#0000ff",
+     "radius": 45.01
+    }
+   }
+  },
+  {
+   "name": "set_orb rejects a radius written as a string",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "set_orb",
+    "arguments": {
+     "color": "#0000ff",
+     "radius": "20"
+    }
+   }
+  },
+  {
+   "name": "set_orb rejects a boolean radius",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "set_orb",
+    "arguments": {
+     "color": "#0000ff",
+     "radius": true
+    }
+   }
+  },
+  {
+   "name": "set_orb rejects a null radius",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "set_orb",
+    "arguments": {
+     "color": "#0000ff",
+     "radius": null
+    }
+   }
+  },
+  {
+   "name": "set_orb rejects an infinite radius",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "raw": "{\"type\":\"command\",\"request_id\":\"0123456789abcdef0123456789abcdef\",\"turn_id\":\"0123456789abcdef\",\"operation\":\"set_orb\",\"arguments\":{\"color\":\"#0000ff\",\"radius\":1e400}}"
+  },
+  {
+   "name": "set_orb rejects a five digit color",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "set_orb",
+    "arguments": {
+     "color": "#00ff8",
+     "radius": 20
+    }
+   }
+  },
+  {
+   "name": "set_orb rejects a color without the hash",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "set_orb",
+    "arguments": {
+     "color": "00ff80",
+     "radius": 20
+    }
+   }
+  },
+  {
+   "name": "set_orb rejects a non hex color",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "set_orb",
+    "arguments": {
+     "color": "#00ff8g",
+     "radius": 20
+    }
+   }
+  },
+  {
+   "name": "set_orb rejects a color with a trailing newline",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "set_orb",
+    "arguments": {
+     "color": "#00ff80\n",
+     "radius": 20
+    }
+   }
+  },
+  {
+   "name": "set_orb rejects a numeric color",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "set_orb",
+    "arguments": {
+     "color": 255,
+     "radius": 20
+    }
+   }
+  },
+  {
+   "name": "set_orb rejects an extra argument",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "set_orb",
+    "arguments": {
+     "color": "#00ff80",
+     "radius": 20,
+     "glow": 1
+    }
+   }
+  },
+  {
+   "name": "set_orb rejects a missing radius",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "set_orb",
+    "arguments": {
+     "color": "#00ff80"
+    }
+   }
+  },
+  {
+   "name": "set_orb rejects arguments given as a list",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "set_orb",
+    "arguments": [
+     "#00ff80",
+     20
+    ]
+   }
+  },
+  {
+   "name": "show_text accepts a short line",
+   "active_turn": "0123456789abcdef",
+   "expect": null,
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "show_text",
+    "arguments": {
+     "text": "Turn left on Oak Street"
+    }
+   },
+   "display": {
+    "color": "#ffffff",
+    "radius": 27,
+    "text": "Turn left on Oak Street"
+   }
+  },
+  {
+   "name": "show_text accepts empty text, which clears the screen",
+   "active_turn": "0123456789abcdef",
+   "expect": null,
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "show_text",
+    "arguments": {
+     "text": ""
+    }
+   },
+   "display": {
+    "color": "#ffffff",
+    "radius": 27,
+    "text": ""
+   }
+  },
+  {
+   "name": "show_text accepts exactly 64 characters",
+   "active_turn": "0123456789abcdef",
+   "expect": null,
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "show_text",
+    "arguments": {
+     "text": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    }
+   },
+   "display": {
+    "color": "#ffffff",
+    "radius": 27,
+    "text": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+   }
+  },
+  {
+   "name": "show_text accepts space and tilde, the printable ends",
+   "active_turn": "0123456789abcdef",
+   "expect": null,
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "show_text",
+    "arguments": {
+     "text": " ~ "
+    }
+   },
+   "display": {
+    "color": "#ffffff",
+    "radius": 27,
+    "text": " ~ "
+   }
+  },
+  {
+   "name": "show_text rejects 65 characters instead of truncating",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "show_text",
+    "arguments": {
+     "text": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    }
+   }
+  },
+  {
+   "name": "show_text rejects non ASCII instead of cleaning it",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "show_text",
+    "arguments": {
+     "text": "caf\u00e9"
+    }
+   }
+  },
+  {
+   "name": "show_text rejects a curly apostrophe instead of cleaning it",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "show_text",
+    "arguments": {
+     "text": "It\u2019s 54"
+    }
+   }
+  },
+  {
+   "name": "show_text rejects an embedded NUL",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "show_text",
+    "arguments": {
+     "text": "A\u0000B"
+    }
+   }
+  },
+  {
+   "name": "show_text rejects a tab",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "show_text",
+    "arguments": {
+     "text": "A\tB"
+    }
+   }
+  },
+  {
+   "name": "show_text rejects a newline",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "show_text",
+    "arguments": {
+     "text": "A\nB"
+    }
+   }
+  },
+  {
+   "name": "show_text rejects DEL",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "show_text",
+    "arguments": {
+     "text": "A\u007fB"
+    }
+   }
+  },
+  {
+   "name": "show_text rejects a number",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "show_text",
+    "arguments": {
+     "text": 5
+    }
+   }
+  },
+  {
+   "name": "show_text rejects an extra argument",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "show_text",
+    "arguments": {
+     "text": "A",
+     "size": 2
+    }
+   }
+  },
+  {
+   "name": "show_text rejects a missing text",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "show_text",
+    "arguments": {}
+   }
+  },
+  {
+   "name": "get_status takes no arguments",
+   "active_turn": "0123456789abcdef",
+   "expect": null,
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "get_status",
+    "arguments": {}
+   },
+   "display": {
+    "color": "#ffffff",
+    "radius": 27,
+    "text": ""
+   }
+  },
+  {
+   "name": "get_status rejects any argument",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "get_status",
+    "arguments": {
+     "verbose": true
+    }
+   }
+  },
+  {
+   "name": "get_status rejects missing arguments",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "get_status"
+   }
+  },
+  {
+   "name": "reset_orb is no longer a device command",
+   "active_turn": "0123456789abcdef",
+   "expect": "unsupported",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "reset_orb",
+    "arguments": {}
+   }
+  },
+  {
+   "name": "operations are case sensitive",
+   "active_turn": "0123456789abcdef",
+   "expect": "unsupported",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "SET_ORB",
+    "arguments": {
+     "color": "#0000ff",
+     "radius": 12
+    }
+   }
+  },
+  {
+   "name": "a numeric operation is unsupported",
+   "active_turn": "0123456789abcdef",
+   "expect": "unsupported",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": 5,
+    "arguments": {}
+   }
+  },
+  {
+   "name": "a missing operation is unsupported",
+   "active_turn": "0123456789abcdef",
+   "expect": "unsupported",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "arguments": {}
+   }
+  },
+  {
+   "name": "another turn's command is expired",
+   "active_turn": "0123456789abcdef",
+   "expect": "turn_expired",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "fedcba9876543210",
+    "operation": "set_orb",
+    "arguments": {
+     "color": "#0000ff",
+     "radius": 12
+    }
+   }
+  },
+  {
+   "name": "a command without a turn id is expired",
+   "active_turn": "0123456789abcdef",
+   "expect": "turn_expired",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "operation": "set_orb",
+    "arguments": {
+     "color": "#0000ff",
+     "radius": 12
+    }
+   }
+  },
+  {
+   "name": "a numeric turn id is expired",
+   "active_turn": "0123456789abcdef",
+   "expect": "turn_expired",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": 123,
+    "operation": "set_orb",
+    "arguments": {
+     "color": "#0000ff",
+     "radius": 12
+    }
+   }
+  },
+  {
+   "name": "no command runs when no turn is active",
+   "active_turn": "",
+   "expect": "turn_expired",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "get_status",
+    "arguments": {}
+   }
+  },
+  {
+   "name": "the turn is checked before the operation",
+   "active_turn": "0123456789abcdef",
+   "expect": "turn_expired",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "fedcba9876543210",
+    "operation": "reset_orb",
+    "arguments": {}
+   }
+  },
+  {
+   "name": "the turn is checked before the values",
+   "active_turn": "0123456789abcdef",
+   "expect": "turn_expired",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "fedcba9876543210",
+    "operation": "set_orb",
+    "arguments": {
+     "color": "#0000ff",
+     "radius": 99
+    }
+   }
+  },
+  {
+   "name": "the turn is checked before the request id",
+   "active_turn": "0123456789abcdef",
+   "expect": "turn_expired",
+   "message": {
+    "type": "command",
+    "request_id": "nope",
+    "turn_id": "fedcba9876543210",
+    "operation": "get_status",
+    "arguments": {}
+   }
+  },
+  {
+   "name": "turn ids are case sensitive",
+   "active_turn": "0123456789abcdef",
+   "expect": "turn_expired",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789ABCDEF",
+    "operation": "get_status",
+    "arguments": {}
+   }
+  },
+  {
+   "name": "an uppercase request id is invalid",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789ABCDEF0123456789ABCDEF",
+    "turn_id": "0123456789abcdef",
+    "operation": "get_status",
+    "arguments": {}
+   }
+  },
+  {
+   "name": "a short request id is invalid",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcde",
+    "turn_id": "0123456789abcdef",
+    "operation": "get_status",
+    "arguments": {}
+   }
+  },
+  {
+   "name": "a missing request id is invalid",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "turn_id": "0123456789abcdef",
+    "operation": "get_status",
+    "arguments": {}
+   }
+  },
+  {
+   "name": "the request id is checked before the operation",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "turn_id": "0123456789abcdef",
+    "operation": "reset_orb",
+    "arguments": {}
+   }
+  },
+  {
+   "name": "a turn id with a hidden NUL is expired",
+   "active_turn": "0123456789abcdef",
+   "expect": "turn_expired",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef\u0000x",
+    "operation": "get_status",
+    "arguments": {}
+   }
+  },
+  {
+   "name": "a request id with a hidden NUL is invalid",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef\u0000",
+    "turn_id": "0123456789abcdef",
+    "operation": "get_status",
+    "arguments": {}
+   }
+  },
+  {
+   "name": "an operation with a hidden NUL is unsupported",
+   "active_turn": "0123456789abcdef",
+   "expect": "unsupported",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "get_status\u0000x",
+    "arguments": {}
+   }
+  },
+  {
+   "name": "a color with a hidden NUL is invalid",
+   "active_turn": "0123456789abcdef",
+   "expect": "invalid_params",
+   "message": {
+    "type": "command",
+    "request_id": "0123456789abcdef0123456789abcdef",
+    "turn_id": "0123456789abcdef",
+    "operation": "set_orb",
+    "arguments": {
+     "color": "#ffffff\u0000",
+     "radius": 20
+    }
+   }
+  }
+ ],
+ "serial": [
+  {
+   "name": "status",
+   "line": "0123456789abcdef0123456789abcdef status",
+   "expect": null,
+   "health": true
+  },
+  {
+   "name": "orb",
+   "line": "0123456789abcdef0123456789abcdef orb 0000ff 12",
+   "expect": null,
+   "display": {
+    "color": "#0000ff",
+    "radius": 12,
+    "text": ""
+   }
+  },
+  {
+   "name": "orb out of range",
+   "line": "0123456789abcdef0123456789abcdef orb 0000ff 99",
+   "expect": "invalid_params"
+  },
+  {
+   "name": "orb reset is gone",
+   "line": "0123456789abcdef0123456789abcdef orb reset",
+   "expect": "invalid_params"
+  },
+  {
+   "name": "text",
+   "line": "0123456789abcdef0123456789abcdef text 41",
+   "expect": null,
+   "display": {
+    "color": "#ffffff",
+    "radius": 27,
+    "text": "A"
+   }
+  },
+  {
+   "name": "empty text",
+   "line": "0123456789abcdef0123456789abcdef text",
+   "expect": null,
+   "display": {
+    "color": "#ffffff",
+    "radius": 27,
+    "text": ""
+   }
+  },
+  {
+   "name": "65 characters",
+   "line": "0123456789abcdef0123456789abcdef text 4141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141",
+   "expect": "invalid_params"
+  },
+  {
+   "name": "DEL",
+   "line": "0123456789abcdef0123456789abcdef text 7f",
+   "expect": "invalid_params"
+  },
+  {
+   "name": "odd hex",
+   "line": "0123456789abcdef0123456789abcdef text 414",
+   "expect": "invalid_params"
+  },
+  {
+   "name": "status takes nothing",
+   "line": "0123456789abcdef0123456789abcdef status now",
+   "expect": "invalid_params"
+  },
+  {
+   "name": "unknown word",
+   "line": "0123456789abcdef0123456789abcdef glow 1",
+   "expect": "unsupported"
+  },
+  {
+   "name": "bad request id",
+   "line": "0123456789ABCDEF0123456789ABCDEF status",
+   "expect": "no_receipt"
+  },
+  {
+   "name": "a 34 character request id gets no receipt",
+   "line": "0123456789abcdef0123456789abcdefab status",
+   "expect": "no_receipt"
+  }
+ ],
+ "details": [
+  {
+   "text": "It's 54 degrees and sunny.",
+   "detail": "It's 54 degrees and sunny."
+  },
+  {
+   "text": "  Hello\nworld\t ",
+   "detail": "Hello world"
+  },
+  {
+   "text": "It\u2019s 54\u00b0 \u2014 sunny\u2026",
+   "detail": "It's 54 - sunny..."
+  },
+  {
+   "text": "Done \u2705",
+   "detail": "Done"
+  },
+  {
+   "text": "",
+   "detail": ""
+  },
+  {
+   "text": "Your flight to Boston leaves at 6:45 PM from gate B12. Boarding starts at 6:15 PM, so leave by 5.",
+   "detail": "Your flight to Boston leaves at 6:45 PM from gate B12."
+  },
+  {
+   "text": "Sure. The quarterly report covers revenue, churn, hiring, and the roadmap for next year.",
+   "detail": "Sure. The quarterly report covers revenue, churn, hiring, and..."
+  },
+  {
+   "text": "The quarterly report covers revenue churn hiring and the roadmap for next year",
+   "detail": "The quarterly report covers revenue churn hiring and the..."
+  },
+  {
+   "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "detail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx..."
+  },
+  {
+   "text": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "detail": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "text": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word ",
+   "detail": "word word word word word word word word word word word word..."
+  }
+ ]
+}

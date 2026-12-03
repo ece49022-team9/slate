@@ -8,7 +8,7 @@
 
 static SemaphoreHandle_t lock;
 static StreamBufferHandle_t buffer;
-static MicChannel selected = MicChannel::LEFT;
+static MicChannel selected = MicChannel::RIGHT;
 static bool listening;
 static float previous_input;
 static float previous_output;
@@ -29,9 +29,16 @@ bool mic_configure(MicChannel channel) {
   return accepted;
 }
 
+MicChannel mic_channel() {
+  xSemaphoreTake(lock, portMAX_DELAY);
+  MicChannel channel = selected;
+  xSemaphoreGive(lock);
+  return channel;
+}
+
 void mic_set_state(SlateState state) {
   xSemaphoreTake(lock, portMAX_DELAY);
-  bool next = state == SLATE_LISTEN;
+  bool next = state == SLATE_LISTEN || state == SLATE_FOLLOW;
   if ((next && !listening) || (!next && state != SLATE_TRANSCRIBE)) {
     xStreamBufferReset(buffer);
     previous_input = 0;

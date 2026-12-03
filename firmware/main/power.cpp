@@ -1,13 +1,16 @@
+#include "console.h"
 #include "power.h"
 #include <Arduino.h>
 #include <Wire.h>
 #include "board.h"
+#include "turn_machine.h"
 
 static constexpr uint8_t MAX17048_ADDR = 0x36;
 static constexpr uint32_t SAMPLE_MS = 5000;
 static constexpr uint32_t STALE_MS = 10000;
 static constexpr uint32_t DEBOUNCE_MS = 30;
-static constexpr uint32_t LONG_PRESS_MS = 2000;
+static constexpr uint32_t LONG_PRESS_MS = POWER_OFF_HOLD_MS;
+static constexpr uint32_t HOLD_PRESS_MS = APPROVE_HOLD_MS;
 
 static PowerStatus status;
 static bool started = false;
@@ -20,6 +23,9 @@ static bool stable_pressed = false;
 static bool button_armed = false;
 static uint32_t raw_changed_at = 0;
 static uint32_t press_at = 0;
+static PowerPress released = PowerPress::NONE;
+static bool approval_pending = false;
+static bool talking = false;
 
 static bool read_register(uint8_t reg, uint16_t& value) {
   Wire.beginTransmission(MAX17048_ADDR);
@@ -49,7 +55,7 @@ static void read_battery() {
     status.battery_voltage = float(vcell) * 0.000078125f;
     status.last_success_ms = millis();
   }
-  Serial.printf("power: valid=%u battery=%.1f%% voltage=%.3fV last_ok_ms=%lu\n",
+  console_printf("power: valid=%u battery=%.1f%% voltage=%.3fV last_ok_ms=%lu\n",
                 status.battery_valid, status.battery_percent, status.battery_voltage,
                 static_cast<unsigned long>(status.last_success_ms));
 }
@@ -68,11 +74,19 @@ static void read_button(uint32_t now) {
   }
   if (stable_pressed != raw_pressed) {
     stable_pressed = raw_pressed;
-    if (stable_pressed) press_at = now;
+    if (stable_pressed) {
+      press_at = now;
+    } else {
+      uint32_t held = now - press_at;
+      released = held < HOLD_PRESS_MS                     ? PowerPress::SHORT
+                 : held < LONG_PRESS_MS || approval_pending ? PowerPress::HOLD
+                                                            : PowerPress::NONE;
+    }
   }
-  if (stable_pressed && raw_pressed && uint32_t(now - press_at) >= LONG_PRESS_MS) {
+  if (stable_pressed && raw_pressed && !approval_pending && !talking &&
+      uint32_t(now - press_at) >= LONG_PRESS_MS) {
     shutdown_requested = true;
-    Serial.println("power: shutdown requested");
+    console_line("power: shutdown requested");
   }
 }
 
@@ -81,7 +95,7 @@ void power_start() {
   pinMode(POWER_HOLD, OUTPUT);
   digitalWrite(POWER_HOLD, HIGH);
   started = true;
-  pinMode(POWER_SENSE, INPUT);
+  pinMode(POWER_SENSE, INPUT_PULLUP);
   pinMode(POWER_FG_ALRT, INPUT);
   pinMode(POWER_CHG_STAT, INPUT);
   pinMode(POWER_PGOOD, INPUT);
@@ -110,6 +124,18 @@ bool power_update() {
   return shutdown_requested;
 }
 
+void power_set_approval(bool pending) { approval_pending = pending; }
+
+void power_set_talking(bool now) { talking = now; }
+
+bool power_button_down() { return POWER_ENABLED && started && stable_pressed && button_armed; }
+
+PowerPress power_take_press() {
+  PowerPress press = released;
+  released = PowerPress::NONE;
+  return press;
+}
+
 PowerStatus power_status() {
   PowerStatus result = status;
   result.battery_valid = result.battery_valid &&
@@ -121,5 +147,5 @@ void power_finish_shutdown() {
   if (!POWER_ENABLED || !started || !shutdown_requested || latch_released) return;
   digitalWrite(POWER_HOLD, LOW);
   latch_released = true;
-  Serial.println("power: latch released; staying stopped if external power remains");
+  console_line("power: latch released; staying stopped if external power remains");
 }

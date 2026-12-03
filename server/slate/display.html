@@ -23,6 +23,9 @@ svg .dim { fill: var(--dim); font-size: 11px; }
 .wire.high { opacity: .9; }
 @keyframes flow { to { stroke-dashoffset: -12; } }
 canvas { display: block; width: 100%; max-width: 384px; aspect-ratio: 1; image-rendering: pixelated; background: black; border-radius: 8px; border: 1px solid var(--line); }
+#panels { margin: 0 0 12px; }
+#issues { list-style: none; padding: 0; margin: 10px 0 0; font-size: 13px; color: #f0c674; }
+.row.hidden { display: none; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 button { padding: 8px 12px; border-radius: 8px; background: #1e2522; border: 1px solid #3a4540; color: inherit; cursor: pointer; font: inherit; font-size: 13px; }
 button:hover { background: #28312d; }
@@ -53,7 +56,13 @@ p { color: var(--dim); font-size: 13px; line-height: 1.55; margin: 12px 0 0; }
 </section>
 <section>
 <h2>Display</h2>
-<canvas id="screen" width="128" height="128" aria-label="SSD1351 panel"></canvas>
+<div class="row" id="panels" role="group" aria-label="Panel"></div>
+<canvas id="screen" width="128" height="128" aria-label="Panel"></canvas>
+<ul id="issues" aria-live="polite"></ul>
+<div class="row hidden" id="tft-keys">
+<button data-key="b">Color bars (b)</button>
+<button data-key="k">Next SPI clock (k)</button>
+</div>
 <div class="row" id="states"></div>
 <div class="row">
 <button id="tone">Send 440 Hz tone to mic</button>
@@ -70,16 +79,16 @@ p { color: var(--dim); font-size: 13px; line-height: 1.55; margin: 12px 0 0; }
 <section class="wide">
 <h2>Serial</h2>
 <pre id="console" aria-live="polite"></pre>
-<form id="keys"><input id="text" autocomplete="off" placeholder="0-5 state · l/r/m mic · a/x audio · t speaker"><button>Send</button></form>
+<form id="keys"><input id="text" autocomplete="off" placeholder="0-6 state · l/r/m mic · a/x audio · t speaker"><button>Send</button></form>
 </section>
 </main>
 <script>
-const NAMES = ['Idle', 'Listen', 'Mute', 'Transcribe', 'Respond', 'Error'];
-const COLORS = {oled: '#7fd1c7', mic: '#f0c674'};
+const NAMES = ['Idle', 'Listen', 'Mute', 'Transcribe', 'Respond', 'Error', 'Follow-up'];
+const COLORS = {oled: '#7fd1c7', tft: '#7fd1c7', mic: '#f0c674'};
 const svg = document.querySelector('#board');
 const error = document.querySelector('#error');
 const wires = [];
-let board, last, rate = 16000;
+let board, last, rate = 16000, panel;
 
 function node(tag, attrs, text) {
   const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -90,6 +99,8 @@ function node(tag, attrs, text) {
 }
 
 function draw() {
+  svg.replaceChildren();
+  wires.length = 0;
   const pins = board.devices.flatMap(device => Object.entries(device.pins).map(([pin, gpio]) => ({device, pin, gpio})));
   const gpios = [...new Set(pins.map(p => p.gpio))].sort((a, b) => a - b);
   const pitch = 26, top = 70;
@@ -134,7 +145,7 @@ function activity(status) {
     const toggled = last ? (status.toggles[wire.gpio] || 0) - (last.toggles[wire.gpio] || 0) : 0;
     const level = status.levels[wire.gpio];
     let active = toggled > 0;
-    if (wire.device === 'oled' && (wire.pin === 'clk' || wire.pin === 'data')) active = spi > 0;
+    if ((wire.device === 'oled' || wire.device === 'tft') && (wire.pin === 'clk' || wire.pin === 'data')) active = spi > 0;
     if (wire.device === 'mic') active = wire.pin === 'clk' ? status.state !== null : audio > 0;
     wire.path.classList.toggle('active', active);
     wire.path.classList.toggle('high', level === 1);
@@ -146,8 +157,12 @@ function activity(status) {
 async function poll() {
   try {
     const status = await (await fetch('/status', {cache: 'no-store'})).json();
-    document.querySelector('#clock').textContent =
-      `${(status.now / 1e9).toFixed(1)} s emulated · ${NAMES[status.state] ?? '…'} · ${status.fps} fps`;
+    if (status.panel !== panel) await loadBoard();
+    document.querySelector('#clock').textContent = status.simulator === 'running'
+      ? `${(status.now / 1e9).toFixed(1)} s emulated · ${NAMES[status.state] ?? '…'} · ${status.fps} fps`
+      : `${status.simulator[0].toUpperCase()}${status.simulator.slice(1)}…`;
+    document.querySelector('#issues').innerHTML = Object.entries(status.issues).map(([issue, count]) =>
+      `<li>Panel model: ${issue.replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;')} (${count}×)</li>`).join('');
     document.querySelectorAll('#states button').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.state) === status.state));
     const log = document.querySelector('#console');
     const atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 4;
@@ -161,15 +176,24 @@ async function poll() {
   setTimeout(poll, 200);
 }
 
-const context = document.querySelector('#screen').getContext('2d');
-const image = context.createImageData(128, 128);
+const screen = document.querySelector('#screen');
+const context = screen.getContext('2d');
+let image = context.createImageData(128, 128);
 let frameErrorReported = false;
 async function refresh() {
   try {
     const response = await fetch('/frame', {cache: 'no-store'});
-    if (response.ok) {
+    if (response.status === 200) {
       const data = new DataView(await response.arrayBuffer());
-      for (let i = 0; i < 128 * 128; i++) {
+      const width = data.getUint16(0, true), height = data.getUint16(2, true);
+      if (screen.width !== width || screen.height !== height) {
+        screen.width = width;
+        screen.height = height;
+        screen.style.aspectRatio = `${width} / ${height}`;
+        screen.style.maxWidth = width > height ? '640px' : height > width ? '300px' : '384px';
+        image = context.createImageData(width, height);
+      }
+      for (let i = 0; i < width * height; i++) {
         const color = data.getUint16(12 + i * 2, true);
         const r = color >> 11, g = (color >> 5) & 63, b = color & 31;
         image.data.set([(r << 3) | (r >> 2), (g << 2) | (g >> 4), (b << 3) | (b >> 2), 255], i * 4);
@@ -192,6 +216,31 @@ NAMES.forEach((name, state) => {
   document.querySelector('#states').append(button);
 });
 document.querySelector('#tone').onclick = () => fetch('/tone', {method: 'POST'});
+document.querySelectorAll('#tft-keys button').forEach(button => {
+  button.onclick = () => fetch('/serial', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text: button.dataset.key})});
+});
+
+async function loadBoard() {
+  board = await (await fetch('/board')).json();
+  panel = board.panel;
+  rate = board.devices.find(d => d.name === 'mic')?.settings.sample_hz ?? rate;
+  const panels = document.querySelector('#panels');
+  panels.replaceChildren(...Object.entries(board.panels).map(([name, label]) => {
+    const button = document.createElement('button');
+    button.textContent = label;
+    button.setAttribute('aria-pressed', String(name === panel));
+    button.onclick = async () => {
+      if (name === panel) return;
+      const response = await fetch(`/panel/${name}`, {method: 'POST'});
+      if (!response.ok) error.textContent = (await response.json()).detail;
+    };
+    return button;
+  }));
+  screen.setAttribute('aria-label', board.panels[panel]);
+  document.querySelector('#tft-keys').classList.toggle('hidden', panel !== 'tft');
+  last = null;
+  draw();
+}
 const speakerStatus = document.querySelector('#speaker-status');
 const enableSpeaker = document.querySelector('#enable-speaker');
 const muteSpeaker = document.querySelector('#mute-speaker');
@@ -406,9 +455,7 @@ document.querySelector('#mic').onclick = async event => {
 };
 
 (async () => {
-  board = await (await fetch('/board')).json();
-  rate = board.devices.find(d => d.name === 'mic')?.settings.sample_hz ?? rate;
-  draw();
+  await loadBoard();
   poll();
   refresh();
 })();

@@ -94,6 +94,23 @@ def summarize(timings: dict) -> dict[str, float | None]:
         if "client" in timings["stt"]
         else None,
     }
+    remotes = [segment.get("remote", {}) for segment in segments]
+    audio_ms = sum(remote.get("audio_seconds", 0) * 1000 for remote in remotes)
+    generate_ms = sum(remote.get("generate_ms", 0) for remote in remotes)
+    result["tts_segments"] = len(segments)
+    result["tts_audio_ms"] = audio_ms if remotes else None
+    result["tts_generate_ms"] = generate_ms if remotes else None
+    result["tts_realtime_factor"] = audio_ms / generate_ms if generate_ms else None
+    result["tts_first_segment_spawn_ms"] = milliseconds(
+        tts_client, "requested", "spawned"
+    )
+    tts_waited = (sm.get("tts_requested") or 0) >= (sm.get("agent_completed") or 0)
+    result["agent_completed_to_tts_request_ms"] = (
+        milliseconds(sm, "agent_completed", "tts_requested") if tts_waited else None
+    )
+    result["tts_request_before_agent_completed_ms"] = (
+        None if tts_waited else milliseconds(sm, "tts_requested", "agent_completed")
+    )
     result["end_to_stt_ms"] = milliseconds(server, "end", "stt_ready")
     result["end_to_agent_first_text_ms"] = milliseconds(
         server, "end", "agent_first_text"
@@ -181,9 +198,11 @@ async def run(args: argparse.Namespace) -> None:
         try:
             result = await simulate(args.input, profile=True)
             if not result.audio or not any(
-                value in result.reply.casefold() for value in ("12", "twelve")
+                value in result.reply.casefold() for value in args.expect
             ):
-                raise ValueError("Spoken fixture did not return twelve and audio")
+                raise ValueError(
+                    f"Spoken fixture did not return {args.expect} and audio"
+                )
             runtime = result.timings["agent_runtime"]
             if runtime["model"] != CONFIG["hermes"]["model"]:
                 raise ValueError("Profile model differs from the pinned comparison")
@@ -238,6 +257,11 @@ def main() -> None:
         "--input", type=Path, default=ROOT / ".local/agent-runs/spoken-input.wav"
     )
     parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument(
+        "--expect",
+        type=lambda text: [word.strip().casefold() for word in text.split(",")],
+        default=["12", "twelve"],
+    )
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error("repeats must be positive")

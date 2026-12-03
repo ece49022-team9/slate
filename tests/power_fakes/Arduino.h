@@ -7,6 +7,7 @@
 #include <vector>
 #define INPUT 1
 #define OUTPUT 2
+#define INPUT_PULLUP 5
 #define LOW 0
 #define HIGH 1
 extern uint32_t fake_now;
@@ -44,4 +45,7 @@ inline int xTaskCreate(void (*task)(void*), const char*, int, void*, int, void*)
   return pdPASS;
 }
 inline void vTaskDelete(void*) {}
+inline void vTaskDelay(unsigned) {}
+#define pdMS_TO_TICKS(ms) (ms)
+#define configASSERT(x) assert(x)
 extern FakeSerial Serial;

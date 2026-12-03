@@ -69,7 +69,7 @@ async def device_fixture():
 
         async def execute(command):
             commands.append(command)
-            return (await peer.execute(command)).model_dump()
+            return await peer.execute(command)
 
         session = SimpleNamespace(turn=turn)
         sdk = DeviceSDK(turn.scope, turn.id, execute, lambda: voice.current is session)

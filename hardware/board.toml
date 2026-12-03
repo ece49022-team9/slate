@@ -8,6 +8,15 @@ spi_hz = 16_000_000
 frame_hz = 33
 bus = "spi2"
 
+[device.tft]
+part = "st7789-4311"
+replaces = "oled"
+pins = { clk = 12, data = 11, cs = 10, dc = 14, reset = 21 }
+spi_hz = 26_666_666
+frame_hz = 33
+rotation = 0
+bus = "spi2"
+
 [device.mic]
 part = "mp34dt01"
 pins = { clk = 4, data = 5 }
@@ -17,6 +26,7 @@ sample_hz = 16_000
 [device.speaker]
 part = "max98357a-sd"
 pins = { bclk = 6, lrclk = 17, din = 15, sd = 16 }
+sd_drive = true
 
 [device.power]
 part = "slate-power"
@@ -24,6 +34,10 @@ enabled = false
 pins = { hold = 1, sense = 2, fg_alrt = 18, chg_stat = 40, pgood = 41 }
 i2c = { sda = 8, scl = 9 }
 bus = "i2c0"
+
+[device.led]
+part = "slate-led"
+pins = { status = 48 }
 
 [device.future]
 part = "slate-reserved"

@@ -15,6 +15,7 @@ from modal.exception import NotFoundError, SandboxTerminatedError
 
 from slate.agent.runtime import BROWSER as STATE
 from slate.agent.runtime import point_browser
+from slate.stack import APP
 
 logger = logging.getLogger("slate.browser")
 TAGS = {"slate": "browser"}
@@ -67,7 +68,7 @@ async def describe(sandbox: modal.Sandbox) -> dict:
 
 
 async def live() -> dict:
-    app = await modal.App.lookup.aio("slate-browser")
+    app = await modal.App.lookup.aio(f"{APP}-browser")
     async for sandbox in modal.Sandbox.list.aio(app_id=app.app_id, tags=TAGS):
         if await sandbox.poll.aio() is None:
             return await describe(sandbox)
@@ -78,7 +79,7 @@ async def start() -> None:
     os.umask(0o077)
     if STATE.exists():
         raise RuntimeError("Browser state already exists; run make browser-stop first")
-    app = await modal.App.lookup.aio("slate-browser", create_if_missing=True)
+    app = await modal.App.lookup.aio(f"{APP}-browser", create_if_missing=True)
     sandbox = await modal.Sandbox.create.aio(
         "python",
         "-m",

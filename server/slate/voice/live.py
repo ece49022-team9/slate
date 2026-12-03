@@ -5,6 +5,7 @@ import re
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import asdict, dataclass, field
+from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -13,6 +14,8 @@ from uuid import uuid4
 import numpy as np
 from openai import AsyncOpenAI
 
+from slate.home import CLOCK, live_clock
+from slate.tasks import answers, speech
 from slate.voice.audio import SAMPLE_RATE
 from slate.voice.timing import Timeline
 
@@ -53,14 +56,25 @@ WITHDRAWN = (
 QUEUED = "Update: that's queued behind the work that's running, and starts after it."
 NOT_HEARD = "Update: nothing was sent, since none of their words came through."
 FAILED = "Update: the work failed before it finished."
-ALLOWED = "Update: allowed, so it carries on."
 DECLINED = "Update: declined, so it won't do that."
-OK_DROPPED = "The OK was declined, since they said something else."
+APPROVED = "Update: allowed, so it carries on."
+NOT_HEARD_YET = "Update: that yes came before the question was asked, so ask it again: "
+OK_WAITING = (
+    "The OK is still waiting for a clear yes or no, or a press on Slate; nothing "
+    "was approved."
+)
 YES = re.compile(r"\b(yes|yeah|yep|sure|okay|ok|go ahead|do it|allow|fine)\b", re.I)
 NO = re.compile(r"\b(no|nope|don't|do not|stop|cancel|deny|decline)\b", re.I)
 ENDED = {"close_requested", "remote_hangup"}
+MOVED = "Where and when changed during this call. From now on:"
 Progress = Callable[[dict], Awaitable[None]]
 Delegate = Callable[[str, Progress], Awaitable[tuple[str, dict]]]
+
+
+def placed(situation: str) -> str:
+    if not situation:
+        return INSTRUCTIONS
+    return INSTRUCTIONS.rstrip() + "\n\nWhere and when:\n" + situation
 
 
 @dataclass
@@ -134,13 +148,13 @@ def rms(pcm: bytes) -> float:
 
 def outcome(reply: str) -> str:
     if len(reply) <= RESULT_CHARS:
-        return f"Update, finished: {reply}"
+        return f"Update, say this as is: {reply}"
     cut = reply[:RESULT_CHARS].rsplit(" ", 1)[0]
-    return f"Update, finished: {cut} (The details are on screen.)"
+    return f"Update, say this as is: {cut} (The details are on screen.)"
 
 
 def ok_question(command: str) -> str:
-    return f"Update, it asks your OK to run: {command}. Yes or no?"
+    return f"Update, ask this as is: {speech.question_for(command)}"
 
 
 def choice(words: str) -> str | None:
@@ -210,14 +224,22 @@ class LiveCall:
         self,
         *,
         delegate: Delegate,
-        approve: Callable[[str, str, str], Awaitable[None]],
+        approve: Callable[..., Awaitable[None]],
         speak: Callable[[bytes], None],
         send: Callable[[dict], Awaitable[None]],
         background: Callable[[], int] = lambda: 0,
         rate: int = SAMPLE_RATE,
         client: AsyncOpenAI | None = None,
+        situation: str = "",
+        zone: str | None = None,
+        now: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self.id = uuid4().hex
+        self.instructions = placed(situation)
+        self.now = now
+        self.zone = zone
+        self.situated = self.clock()
+        self.clocked = self.situated
         self.delegate = delegate
         self.approve = approve
         self.speak = speak
@@ -252,6 +274,10 @@ class LiveCall:
         self.working: str | None = None
         self.queued: list[str] = []
         self.ok: tuple[str, str] | None = None
+        self.ok_command = ""
+        self.ok_update: Update | None = None
+        self.ok_said: list[Words] = []
+        self.ok_heard_ms: int | None = None
         self.delegations: list[dict] = []
         self.updates: list[dict] = []
         self.notes: list[dict] = []
@@ -259,6 +285,15 @@ class LiveCall:
         self.tasks: set[asyncio.Task] = set()
         self.finished_seconds = 0.0
         self.session_seconds = 0.0
+
+    def clock(self) -> str:
+        return live_clock(self.zone, self.now()) if self.zone else ""
+
+    def tick(self) -> None:
+        clock = self.clock()
+        if clock and clock != self.clocked:
+            self.clocked = clock
+            self.think(f"{CLOCK} {clock}.", None)
 
     @property
     def seconds(self) -> float:
@@ -277,7 +312,7 @@ class LiveCall:
     def config(self) -> dict:
         session: dict[str, Any] = {
             "model": MODEL,
-            "instructions": INSTRUCTIONS,
+            "instructions": self.instructions,
             "audio": {
                 "format": {"type": "audio/pcm", "rate": self.rate},
                 "output": {"voice": VOICE},
@@ -291,7 +326,7 @@ class LiveCall:
     def media(self) -> dict:
         return {
             "model": MODEL,
-            "instructions": INSTRUCTIONS,
+            "instructions": self.instructions,
             "audio": {"output": {"voice": VOICE}},
             "delegation": {"type": "client"},
             "client": {
@@ -371,6 +406,7 @@ class LiveCall:
         if self.restarting:
             return
         self.restarting = True
+        self.clocked = self.situated
         self.finished_seconds += self.session_seconds
         self.session_seconds = 0.0
         self.spawn(self.connection.session.start(session=self.config()))
@@ -383,6 +419,17 @@ class LiveCall:
             event.attempt,
             event.max_attempts,
         )
+
+    def resituate(self, situation: str, zone: str | None = None) -> None:
+        self.instructions = placed(situation)
+        if zone is not None:
+            self.zone = zone
+            self.situated = self.clock()
+            self.clocked = self.situated
+        if self.connection is None:
+            return
+        logger.info("Call %s now has a new home in its instructions", self.id)
+        self.think(MOVED + "\n" + situation, None)
 
     def spawn(self, work: Awaitable[None]) -> None:
         task = asyncio.ensure_future(work)
@@ -457,6 +504,7 @@ class LiveCall:
                 part = Words("Slate", event.start_ms, event.end_ms, event.delta)
                 self.words.append(part)
                 self.core.say(part)
+                self.question_said(part)
                 await self.publish("said", text=event.delta)
             elif kind == "session.delegation.created":
                 if event.delegation.target == "client":
@@ -577,20 +625,29 @@ class LiveCall:
             self.say(NOT_HEARD, delegation_id, record)
             return
         if self.ok is not None:
-            run_id, request_id = self.ok
-            self.ok = None
-            answer = choice(words)
-            record["approval"] = answer or "deny"
-            try:
-                await self.approve(run_id, request_id, answer or "deny")
-            except ValueError as error:
-                logger.warning("Approval in call %s went nowhere: %s", self.id, error)
-            if answer:
-                self.say(
-                    ALLOWED if answer == "once" else DECLINED, delegation_id, record
-                )
+            question = speech.question_for(self.ok_command)
+            verdict = await answers.judge(question, words)
+            if verdict.choice is None and choice(words) == "deny":
+                verdict = answers.Verdict("deny", "phrase", 1.0, words)
+            heard = self.heard_whole_question(offset_ms)
+            if verdict.choice == "once" and not heard:
+                record["approval"] = "spoken yes before the question"
+                self.ask_ok(NOT_HEARD_YET + question, delegation_id, record)
                 return
-            self.think(OK_DROPPED, None)
+            if verdict.choice is not None:
+                run_id, request_id = self.ok
+                self.ok = None
+                record["approval"] = verdict.choice
+                try:
+                    await self.approve(run_id, request_id, verdict.choice, verdict)
+                except ValueError as error:
+                    logger.warning(
+                        "Approval in call %s went nowhere: %s", self.id, error
+                    )
+                done = APPROVED if verdict.choice == "once" else DECLINED
+                self.say(done, delegation_id, record)
+                return
+            self.think(OK_WAITING, None)
         if self.order.locked():
             self.say(QUEUED, delegation_id)
         self.queued.append(words)
@@ -624,8 +681,54 @@ class LiveCall:
             tool = event.get("tool") or "a tool"
             self.kept["progress"] = (f"{PROGRESS} using {tool}.", delegation_id)
         elif event["type"] == "approval.request":
-            self.ok = (event["run_id"], event["request_id"])
-            self.say(ok_question(event.get("command") or "a tool"), delegation_id)
+            self.put_ok(
+                event["run_id"],
+                event["request_id"],
+                event.get("command") or "use a tool",
+                delegation_id,
+            )
+
+    def put_ok(
+        self,
+        run_id: str,
+        request_id: str,
+        command: str,
+        delegation_id: str | None = None,
+    ) -> None:
+        self.ok = (run_id, request_id)
+        self.ok_command = command
+        self.ask_ok(ok_question(command), delegation_id)
+
+    def ask_ok(
+        self, text: str, delegation_id: str | None, record: dict | None = None
+    ) -> None:
+        self.ok_said = []
+        self.ok_heard_ms = None
+        self.ok_update = self.say(text, delegation_id, record)
+
+    def question_said(self, part: Words) -> None:
+        asked = self.ok_update
+        if self.ok is None or asked is None or not asked.given_ns:
+            return
+        if self.ok_heard_ms is not None:
+            return
+        self.ok_said.append(part)
+        said = " ".join("".join(each.text for each in self.ok_said).lower().split())
+        if "yes or no" in said:
+            self.ok_heard_ms = part.end_ms
+
+    def heard_whole_question(self, offset_ms: int) -> bool:
+        if self.ok_heard_ms is None or not self.ok_said:
+            return False
+        began = self.ok_said[0].start_ms
+        answer = [
+            part
+            for part in self.words
+            if part.role == "User" and began <= part.start_ms <= offset_ms
+        ]
+        return bool(answer) and all(
+            part.start_ms >= self.ok_heard_ms for part in answer
+        )
 
     def refresh(self) -> None:
         found = []
@@ -643,6 +746,7 @@ class LiveCall:
         kept, self.kept = self.kept, {}
         for text, delegation_id in kept.values():
             self.think(text, delegation_id)
+        self.tick()
 
     def think(self, text: str, delegation_id: str | None) -> None:
         if self.connection is None:
@@ -659,9 +763,11 @@ class LiveCall:
 
     def say(
         self, text: str, delegation_id: str | None = None, record: dict | None = None
-    ) -> None:
-        self.owed.append(Update(text, delegation_id, self.generation, record=record))
+    ) -> Update:
+        update = Update(text, delegation_id, self.generation, record=record)
+        self.owed.append(update)
         self.pace()
+        return update
 
     def interrupted(self) -> None:
         last = self.given

@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from datetime import UTC, datetime
 from time import monotonic_ns
 from uuid import uuid4
 
@@ -7,6 +8,7 @@ from openai import AsyncOpenAI, NotFoundError
 
 from slate.agent.agent import INSTRUCTIONS, Progress
 from slate.agent.runtime import settings
+from slate.home import Audience, Place, situation
 
 logger = logging.getLogger("slate.agent.managed")
 
@@ -50,6 +52,8 @@ class ManagedAgent:
         progress: Progress | None = None,
         *,
         device_context: str | None = None,
+        place: Place | None = None,
+        audience: Audience = "turn",
     ) -> str:
         requested = monotonic_ns()
         async with self.lock:
@@ -61,8 +65,11 @@ class ManagedAgent:
                 raise RuntimeError("This managed agent has closed")
             if not message.strip():
                 raise ValueError("Agent input must not be empty")
-            if device_context:
-                message = device_context + "\n\nUser request: " + message
+            if device_context or place is not None:
+                context = situation(place, datetime.now(UTC), audience)
+                if device_context:
+                    context += "\n\n" + device_context
+                message = context + "\n\nUser request: " + message
             if self._needs_cleanup:
                 await self._discard_session()
                 if self._needs_cleanup:

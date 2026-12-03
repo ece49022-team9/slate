@@ -5,8 +5,8 @@ import { test } from 'node:test'
 import { runInNewContext } from 'node:vm'
 
 const source = stripTypeScriptTypes(readFileSync(new URL('../src/voice.ts', import.meta.url), 'utf8'))
-  .replaceAll('import.meta.env', 'env')
   .replace('export class VoiceConnection', 'class VoiceConnection')
+  .replace('export function closeMessage', 'function closeMessage')
 
 const flush = async () => { for (let index = 0; index < 12; index++) await Promise.resolve() }
 
@@ -16,7 +16,7 @@ function deferred() {
   return { promise, resolve }
 }
 
-function setup({ env = { VITE_SLATE_URL: 'wss://slate.example/', VITE_SLATE_DEVICE_TOKEN: 'device-token' }, permission, resume } = {}) {
+function setup({ endpoint = { url: 'wss://slate.example/api/device/socket', token: 'device-token' }, location = { protocol: 'https:', host: 'console.example' }, permission, resume } = {}) {
   const events = [], sockets = [], contexts = [], worklets = [], logs = [], modules = new Map(), revoked = []
   const track = { enabled: true, stopped: false, stop() { this.stopped = true } }
   const microphone = { getTracks: () => [track], getAudioTracks: () => [track] }
@@ -29,7 +29,7 @@ function setup({ env = { VITE_SLATE_URL: 'wss://slate.example/', VITE_SLATE_DEVI
     open() { this.readyState = 1; this.onopen() }
     send(data) { this.sent.push(typeof data === 'string' ? JSON.parse(data) : data) }
     receive(data) { this.onmessage({ data: typeof data === 'string' || data instanceof ArrayBuffer ? data : JSON.stringify(data) }) }
-    close() { this.readyState = 3; this.onclose?.() }
+    close(code) { this.readyState = 3; this.onclose?.(code === undefined ? undefined : { code }) }
     error() { this.onerror() }
   }
   class Context {
@@ -85,7 +85,7 @@ function setup({ env = { VITE_SLATE_URL: 'wss://slate.example/', VITE_SLATE_DEVI
     static revokeObjectURL(url) { revoked.push(url) }
   }
   const VoiceConnection = runInNewContext(`${source}\nVoiceConnection`, {
-    env, WebSocket: Socket, AudioContext: Context, AudioWorkletNode: Worklet, URL: ModuleURL,
+    location, WebSocket: Socket, AudioContext: Context, AudioWorkletNode: Worklet, URL: ModuleURL,
     navigator: { mediaDevices: { getUserMedia: async options => {
       constraints = options
       return permission ? permission.promise : microphone
@@ -100,6 +100,8 @@ function setup({ env = { VITE_SLATE_URL: 'wss://slate.example/', VITE_SLATE_DEVI
     blocked => events.push(['playback', blocked]),
     text => events.push(['error', text]),
     (tool, approval) => events.push(['agent', tool, approval && { ...approval }]),
+    () => {},
+    endpoint,
   )
   return { client, events, sockets, contexts, worklets, track, microphone, logs, revoked, get constraints() { return constraints } }
 }
@@ -147,15 +149,29 @@ test('connect authenticates the device socket and sends the 24 kHz hello first',
   assert.equal(latestState(f), 'ready')
 })
 
-test('missing URL or token reports a clear configuration error before microphone access', async () => {
-  for (const env of [{}, { VITE_SLATE_URL: 'wss://slate.example' }, { VITE_SLATE_DEVICE_TOKEN: 'token' }]) {
-    const f = setup({ env })
-    await f.client.connect()
-    assert.ok(f.events.some(([kind, text]) => kind === 'error' && text.includes('VITE_SLATE_URL') && text.includes('VITE_SLATE_DEVICE_TOKEN')))
-    assert.equal(f.contexts.length, 0)
-    assert.equal(f.sockets.length, 0)
-    assert.equal(latestState(f), 'offline')
+test('without a token the socket opens on the page origin and relies on the owner cookie', async t => {
+  for (const [location, expected] of [
+    [{ protocol: 'https:', host: 'console.example' }, 'wss://console.example/api/device/socket'],
+    [{ protocol: 'http:', host: '127.0.0.1:5173' }, 'ws://127.0.0.1:5173/api/device/socket'],
+  ]) {
+    const f = setup({ endpoint: null, location })
+    const connecting = f.client.connect()
+    await flush()
+    f.sockets[0].open()
+    await connecting
+    t.after(() => f.client.disconnect())
+    assert.equal(f.sockets[0].url, expected)
+    assert.equal(f.sockets[0].protocols, undefined)
   }
+})
+
+test('a non websocket address reports a clear error before microphone access', async () => {
+  const f = setup({ endpoint: { url: 'https://slate.example/api/device/socket' } })
+  await f.client.connect()
+  assert.ok(f.events.some(([kind, text]) => kind === 'error' && text.includes('wss://')))
+  assert.equal(f.contexts.length, 0)
+  assert.equal(f.sockets.length, 0)
+  assert.equal(latestState(f), 'offline')
 })
 
 test('Talk waits for a turn, transmits only its microphone frames, then sends end', async t => {
@@ -401,6 +417,24 @@ test('display commands receive an explicit unsupported receipt', async t => {
   t.after(() => f.client.disconnect())
   f.socket.receive({ type: 'command', request_id: 'display', operation: 'render', arguments: {} })
   assert.deepEqual(f.socket.sent.at(-1), { type: 'receipt', request_id: 'display', error: 'This client has no display' })
+})
+
+test('a refused socket says why in plain words', async () => {
+  const cases = [
+    [4403, 'This browser is not signed in to your Slate service. Open your setup link to sign in again.'],
+    [4401, 'This Slate was removed from your account. Set it up again to keep using it.'],
+    [4400, 'The Slate service did not accept this connection. Reload the page and connect again.'],
+    [1000, 'Session ended. Connect again to continue.'],
+    [1011, 'Session ended. Connect again to continue.'],
+  ]
+  for (const [code, message] of cases) {
+    const f = await fixture()
+    f.socket.close(code)
+    await flush()
+    assert.ok(f.events.some(([kind, text]) => kind === 'error' && text === message), `${code}`)
+    assert.equal(latestState(f), 'offline')
+    assert.equal(f.track.stopped, true)
+  }
 })
 
 test('unexpected socket closure and error fail the connection with the reconnect message', async () => {

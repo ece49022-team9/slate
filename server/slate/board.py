@@ -1,4 +1,5 @@
 import argparse
+import re
 import sys
 import tomllib
 from dataclasses import dataclass
@@ -8,6 +9,11 @@ ROOT = Path(__file__).resolve().parents[2]
 PARTS = ROOT / "hardware/parts.toml"
 BOARD = ROOT / "hardware/board.toml"
 HEADER = ROOT / "firmware/main/board.h"
+PCB = ROOT / "hardware/ESP32_PRELIM_DESIGN.kicad_pcb"
+MODULE = "RF_Module:ESP32-S3-WROOM-1"
+NET = re.compile(r'\(net "([^"]*)"\)')
+FUNCTION = re.compile(r'\(pinfunction "(.+)_\d+"\)')
+NAMED_GPIO = {"TXD0": 43, "RXD0": 44, "USB_D-": 19, "USB_D+": 20}
 PDM_OVERSAMPLE = 64
 RINGING_CM = 10
 
@@ -31,8 +37,7 @@ def check(board: dict, parts: dict) -> list[Problem]:
     if mcu is None:
         return [Problem("error", "board", f"unknown MCU {board['mcu']}")]
     problems: list[Problem] = []
-    used: dict[int, str] = {}
-    shared: dict[int, tuple] = {}
+    used: dict[int, list[tuple[str, str, tuple | None]]] = {}
     for name, device in board["device"].items():
 
         def report(level: str, message: str, name: str = name) -> None:
@@ -46,7 +51,8 @@ def check(board: dict, parts: dict) -> list[Problem]:
         supply = board["supply_v"]
         if not low <= supply <= high:
             report("error", f"needs {low}-{high} V; board supplies {supply} V")
-        if set(device["pins"]) != set(part["pins"]):
+        optional = set(part.get("optional", []))
+        if not set(part["pins"]) - optional <= set(device["pins"]) <= set(part["pins"]):
             report("error", f"pins must be {sorted(part['pins'])}")
         for pin, gpio in (device["pins"] | device.get("i2c", {})).items():
             where = f"{pin} on GPIO{gpio}"
@@ -66,15 +72,26 @@ def check(board: dict, parts: dict) -> list[Problem]:
                 report("warning", f"{where}: boot pin; {reason}")
             bus = device.get("bus")
             share = (bus, pin) if bus and pin in {"clk", "data", "sda", "scl"} else None
-            if gpio in used and not (share and shared.get(gpio) == share):
-                report("error", f"{where}: already used by {used[gpio]}")
-            used[gpio] = f"{name}.{pin}"
-            shared[gpio] = share
+            for owner, owner_pin, owner_share in used.get(gpio, []):
+                replaced = board["device"][owner].get("replaces")
+                if share and owner_share == share:
+                    continue
+                if owner == device.get("replaces") or replaced == name:
+                    continue
+                report("error", f"{where}: already used by {owner}.{owner_pin}")
+                break
+            used.setdefault(gpio, []).append((name, pin, share))
         if device.get("spi_hz", 0) > part.get("spi_max_hz", float("inf")):
             report(
                 "warning",
                 f"SPI at {device['spi_hz'] / 1e6:g} MHz is above the datasheet limit "
                 f"of {part['spi_max_hz'] / 1e6:g} MHz; confirm on the bench",
+            )
+        if "rotation" in device and device["rotation"] not in (0, 2):
+            report(
+                "error",
+                f"rotation {device['rotation']} is landscape; "
+                "the enclosure is portrait, so use 0 or 2",
             )
         if "sample_hz" in device:
             clock = device["sample_hz"] * PDM_OVERSAMPLE
@@ -94,18 +111,70 @@ def check(board: dict, parts: dict) -> list[Problem]:
     return problems
 
 
-def header(board: dict) -> str:
+def pcb_gpio_nets(path: Path = PCB) -> dict[int, str]:
+    text = path.read_text()
+    start = text.find(f'\n\t(footprint "{MODULE}"')
+    if start < 0:
+        return {}
+    end = text.index("\n\t)\n", start)
+    nets = {}
+    for pad in text[start:end].split("\n\t\t(pad ")[1:]:
+        net, function = NET.search(pad), FUNCTION.search(pad)
+        if not net or not function:
+            continue
+        name = function.group(1)
+        gpio = int(name[2:]) if re.fullmatch(r"IO\d+", name) else NAMED_GPIO.get(name)
+        if gpio is not None:
+            nets[gpio] = net.group(1)
+    return nets
+
+
+def check_pcb(board: dict, nets: dict[int, str]) -> list[Problem]:
+    if not nets:
+        return [
+            Problem("error", "board", f"the PCB has no {MODULE} footprint to check")
+        ]
+    problems = []
+    assigned: dict[int, str] = {}
+    for name, device in board["device"].items():
+        for pin, gpio in (device["pins"] | device.get("i2c", {})).items():
+            assigned.setdefault(gpio, f"{name}.{pin}")
+            net = nets.get(gpio)
+            if net is None or net.startswith("unconnected-"):
+                problems.append(
+                    Problem(
+                        "error", name, f"{pin} on GPIO{gpio}: not routed on the PCB"
+                    )
+                )
+    for gpio, net in sorted(nets.items()):
+        if gpio not in assigned and not net.startswith("unconnected-"):
+            problems.append(
+                Problem(
+                    "error", "board", f"GPIO{gpio} is routed to {net} but not mapped"
+                )
+            )
+    return problems
+
+
+def header(board: dict, parts: dict) -> str:
     lines = [
         "#pragma once",
         f'constexpr char BOARD_MCU[] = "{board["mcu"]}";',
     ]
     for name, device in board["device"].items():
         prefix = name.upper()
-        for pin, gpio in (device["pins"] | device.get("i2c", {})).items():
+        pins = device["pins"] | device.get("i2c", {})
+        for pin in parts["part"][device["part"]].get("optional", []):
+            pins.setdefault(pin, -1)
+        for pin, gpio in pins.items():
             lines.append(f"constexpr int {prefix}_{pin.upper()} = {gpio};")
         for key, value in device.items():
-            if key.endswith("_hz"):
+            if key.endswith("_hz") or key == "rotation":
                 lines.append(f"constexpr unsigned {prefix}_{key.upper()} = {value};")
+            elif isinstance(value, bool) and key != "enabled":
+                lines.append(
+                    f"constexpr bool {prefix}_{key.upper()} = {str(value).lower()};"
+                )
     enabled = int(board["device"]["power"].get("enabled", False))
     lines.extend(
         ["#ifndef POWER_ENABLED", f"#define POWER_ENABLED {enabled}", "#endif"]
@@ -114,13 +183,13 @@ def header(board: dict) -> str:
 
 
 def generated_header() -> str:
-    final, _ = load()
+    final, parts = load()
     prototype, _ = load(BOARD.with_name("board-prototype.toml"))
     return (
         "#pragma once\n#ifdef SLATE_BOARD_S3\n"
-        + header(final)
+        + header(final, parts)
         + "#else\n"
-        + header(prototype)
+        + header(prototype, parts)
         + "#endif\n"
     )
 
@@ -133,7 +202,11 @@ def main() -> None:
     args = parser.parse_args()
     board, parts = load()
     prototype, _ = load(BOARD.with_name("board-prototype.toml"))
-    problems = check(board, parts) + check(prototype, parts)
+    problems = (
+        check(board, parts)
+        + check(prototype, parts)
+        + check_pcb(board, pcb_gpio_nets())
+    )
     for problem in problems:
         print(problem, file=sys.stderr)
     if any(problem.level == "error" for problem in problems):

@@ -1,7 +1,8 @@
 set -eo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-QEMU_DIR="${SLATE_QEMU_DIR:-$HOME/esp/qemu-slate}"
+PATCH_ID="$(python3 -c 'import hashlib, sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest()[:12])' "$ROOT/sim/qemu.patch")"
+QEMU_DIR="${SLATE_QEMU_DIR:-$HOME/esp/qemu-slate-$PATCH_ID}"
 TAG=esp-develop-9.2.2-20260417
 
 if [ ! -d "$QEMU_DIR" ]; then
@@ -14,7 +15,7 @@ elif git apply --check "$ROOT/sim/qemu.patch"; then
     git apply "$ROOT/sim/qemu.patch"
 else
     echo "slate.qemu: checkout has an older patch or conflicting changes." >&2
-    echo "Use a fresh checkout: SLATE_QEMU_DIR=\"\$HOME/esp/qemu-slate-speaker\" make sim-setup" >&2
+    echo "Use a fresh checkout: unset SLATE_QEMU_DIR so make sim-setup builds $HOME/esp/qemu-slate-$PATCH_ID" >&2
     exit 1
 fi
 if [ "$(uname -s)" = Darwin ]; then

@@ -21,6 +21,7 @@ class PowerFirmwareTests(unittest.TestCase):
         for mode, flags in {
             "disabled": [],
             "enabled": ["-DPOWER_ENABLED=1"],
+            "enabled-s3": ["-DPOWER_ENABLED=1", "-DSLATE_BOARD_S3"],
         }.items():
             binary = Path(cls.directory.name) / mode
             subprocess.run(
@@ -64,6 +65,7 @@ class PowerFirmwareTests(unittest.TestCase):
                     str(FAKES / "application_test.cpp"),
                     str(FIRMWARE / "main.cpp"),
                     str(FIRMWARE / "power.cpp"),
+                    str(FIRMWARE / "turn_machine.cpp"),
                     "-o",
                     str(binary),
                 ],
@@ -102,6 +104,10 @@ class PowerFirmwareTests(unittest.TestCase):
             "stale",
             "charger",
             "short",
+            "approval-long",
+            "talking",
+            "approval-short",
+            "hold",
             "long",
             "bounce",
             "release-edge",
@@ -109,14 +115,22 @@ class PowerFirmwareTests(unittest.TestCase):
             "wrap",
             "button-wrap",
         ):
-            with self.subTest(scenario=scenario):
-                self.run_scenario("enabled", scenario)
+            for mode in ("enabled", "enabled-s3"):
+                with self.subTest(scenario=scenario, board=mode):
+                    self.run_scenario(mode, scenario)
 
     def test_latch_released_once_after_request(self):
         self.run_scenario("enabled", "release")
+        self.run_scenario("enabled-s3", "release")
 
     def test_application_cleanup(self):
-        for scenario in ("success", "timeout", "producer", "speaker-failure"):
+        for scenario in (
+            "success",
+            "timeout",
+            "producer",
+            "speaker-failure",
+            "spoken-hold",
+        ):
             with self.subTest(scenario=scenario):
                 self.run_scenario("app-enabled", scenario)
 

@@ -1,0 +1,1023 @@
+{
+ "version": 2,
+ "line_max": 767,
+ "scan_max": 12,
+ "weak_rssi": -75,
+ "base64url": [
+  {
+   "bytes": "",
+   "text": ""
+  },
+  {
+   "bytes": "66",
+   "text": "Zg"
+  },
+  {
+   "bytes": "666f",
+   "text": "Zm8"
+  },
+  {
+   "bytes": "666f6f",
+   "text": "Zm9v"
+  },
+  {
+   "bytes": "666f6f62",
+   "text": "Zm9vYg"
+  },
+  {
+   "bytes": "666f6f6261",
+   "text": "Zm9vYmE"
+  },
+  {
+   "bytes": "666f6f626172",
+   "text": "Zm9vYmFy"
+  },
+  {
+   "bytes": "486f6d65",
+   "text": "SG9tZQ"
+  },
+  {
+   "bytes": "53756461727368616ee2809973206950686f6e65",
+   "text": "U3VkYXJzaGFu4oCZcyBpUGhvbmU"
+  },
+  {
+   "bytes": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+   "text": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
+  },
+  {
+   "bytes": "fffefd",
+   "text": "__79"
+  },
+  {
+   "bytes": "61206227632264",
+   "text": "YSBiJ2MiZA"
+  },
+  {
+   "bytes": "436166c3a920f09f8c8d",
+   "text": "Q2Fmw6kg8J-MjQ"
+  }
+ ],
+ "base64url_invalid": [
+  "A",
+  "AB=",
+  "AB==",
+  "ab+c",
+  "ab/c",
+  "AB C",
+  "Zg=",
+  "Zh",
+  "Zm9",
+  "Zm9v!",
+  "SG9tZR",
+  "é"
+ ],
+ "scan": [
+  {
+   "networks": [
+    {
+     "ssid": "486f6d65",
+     "rssi": -48,
+     "security": "wpa2",
+     "channel": 6
+    },
+    {
+     "ssid": "656475726f616d",
+     "rssi": -60,
+     "security": "enterprise",
+     "channel": 1
+    },
+    {
+     "ssid": "53756461727368616ee2809973206950686f6e65",
+     "rssi": -55,
+     "security": "wpa2",
+     "channel": 11
+    },
+    {
+     "ssid": "43616665204775657374",
+     "rssi": -70,
+     "security": "open",
+     "channel": 6
+    },
+    {
+     "ssid": "4661722041776179",
+     "rssi": -88,
+     "security": "wpa2",
+     "channel": 3
+    }
+   ],
+   "lines": [
+    "net -48 wpa2 6 SG9tZQ",
+    "net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU",
+    "net -60 enterprise 1 ZWR1cm9hbQ",
+    "net -70 open 6 Q2FmZSBHdWVzdA",
+    "net -88 wpa2 3 RmFyIEF3YXk"
+   ]
+  },
+  {
+   "networks": [
+    {
+     "ssid": "486f6d65",
+     "rssi": -70,
+     "security": "wpa2",
+     "channel": 1
+    },
+    {
+     "ssid": "486f6d65",
+     "rssi": -50,
+     "security": "wpa2",
+     "channel": 6
+    },
+    {
+     "ssid": "486f6d65",
+     "rssi": -60,
+     "security": "wpa3",
+     "channel": 11
+    },
+    {
+     "ssid": "",
+     "rssi": -30,
+     "security": "open",
+     "channel": 1
+    },
+    {
+     "ssid": "000000",
+     "rssi": -31,
+     "security": "wpa2",
+     "channel": 1
+    }
+   ],
+   "lines": [
+    "net -50 wpa2 6 SG9tZQ",
+    "net -60 wpa3 11 SG9tZQ"
+   ]
+  },
+  {
+   "networks": [
+    {
+     "ssid": "4e6574203030",
+     "rssi": -40,
+     "security": "wpa2",
+     "channel": 1
+    },
+    {
+     "ssid": "4e6574203031",
+     "rssi": -41,
+     "security": "wpa2",
+     "channel": 2
+    },
+    {
+     "ssid": "4e6574203032",
+     "rssi": -42,
+     "security": "wpa2",
+     "channel": 3
+    },
+    {
+     "ssid": "4e6574203033",
+     "rssi": -43,
+     "security": "wpa2",
+     "channel": 4
+    },
+    {
+     "ssid": "4e6574203034",
+     "rssi": -44,
+     "security": "wpa2",
+     "channel": 5
+    },
+    {
+     "ssid": "4e6574203035",
+     "rssi": -45,
+     "security": "wpa2",
+     "channel": 6
+    },
+    {
+     "ssid": "4e6574203036",
+     "rssi": -46,
+     "security": "wpa2",
+     "channel": 7
+    },
+    {
+     "ssid": "4e6574203037",
+     "rssi": -47,
+     "security": "wpa2",
+     "channel": 8
+    },
+    {
+     "ssid": "4e6574203038",
+     "rssi": -48,
+     "security": "wpa2",
+     "channel": 9
+    },
+    {
+     "ssid": "4e6574203039",
+     "rssi": -49,
+     "security": "wpa2",
+     "channel": 10
+    },
+    {
+     "ssid": "4e6574203130",
+     "rssi": -50,
+     "security": "wpa2",
+     "channel": 11
+    },
+    {
+     "ssid": "4e6574203131",
+     "rssi": -51,
+     "security": "wpa2",
+     "channel": 1
+    },
+    {
+     "ssid": "4e6574203132",
+     "rssi": -52,
+     "security": "wpa2",
+     "channel": 2
+    },
+    {
+     "ssid": "4e6574203133",
+     "rssi": -53,
+     "security": "wpa2",
+     "channel": 3
+    },
+    {
+     "ssid": "4e6574203134",
+     "rssi": -54,
+     "security": "wpa2",
+     "channel": 4
+    },
+    {
+     "ssid": "4e6574203135",
+     "rssi": -55,
+     "security": "wpa2",
+     "channel": 5
+    }
+   ],
+   "lines": [
+    "net -40 wpa2 1 TmV0IDAw",
+    "net -41 wpa2 2 TmV0IDAx",
+    "net -42 wpa2 3 TmV0IDAy",
+    "net -43 wpa2 4 TmV0IDAz",
+    "net -44 wpa2 5 TmV0IDA0",
+    "net -45 wpa2 6 TmV0IDA1",
+    "net -46 wpa2 7 TmV0IDA2",
+    "net -47 wpa2 8 TmV0IDA3",
+    "net -48 wpa2 9 TmV0IDA4",
+    "net -49 wpa2 10 TmV0IDA5",
+    "net -50 wpa2 11 TmV0IDEw",
+    "net -51 wpa2 1 TmV0IDEx"
+   ]
+  },
+  {
+   "networks": [
+    {
+     "ssid": "62",
+     "rssi": -50,
+     "security": "wpa2",
+     "channel": 1
+    },
+    {
+     "ssid": "61",
+     "rssi": -50,
+     "security": "wpa2",
+     "channel": 1
+    },
+    {
+     "ssid": "6162",
+     "rssi": -50,
+     "security": "wpa2",
+     "channel": 1
+    },
+    {
+     "ssid": "61",
+     "rssi": -50,
+     "security": "open",
+     "channel": 1
+    },
+    {
+     "ssid": "61",
+     "rssi": -50,
+     "security": "wpa2",
+     "channel": 2
+    }
+   ],
+   "lines": [
+    "net -50 open 1 YQ",
+    "net -50 wpa2 1 YQ",
+    "net -50 wpa2 1 YWI",
+    "net -50 wpa2 1 Yg"
+   ]
+  },
+  {
+   "networks": [],
+   "lines": []
+  }
+ ],
+ "join": [
+  {
+   "fields": [
+    "486f6d65",
+    "636f727265637420686f727365"
+   ],
+   "line": "join SG9tZQ Y29ycmVjdCBob3JzZQ",
+   "parsed": {
+    "ssid": "486f6d65",
+    "password": "636f727265637420686f727365",
+    "identity": null,
+    "anonymous": null,
+    "domain": null
+   }
+  },
+  {
+   "fields": [
+    "53756461727368616ee2809973206950686f6e65",
+    "636f727265637420686f727365"
+   ],
+   "line": "join U3VkYXJzaGFu4oCZcyBpUGhvbmU Y29ycmVjdCBob3JzZQ",
+   "parsed": {
+    "ssid": "53756461727368616ee2809973206950686f6e65",
+    "password": "636f727265637420686f727365",
+    "identity": null,
+    "anonymous": null,
+    "domain": null
+   }
+  },
+  {
+   "fields": [
+    "43616665204775657374",
+    ""
+   ],
+   "line": "join Q2FmZSBHdWVzdA ",
+   "parsed": {
+    "ssid": "43616665204775657374",
+    "password": "",
+    "identity": null,
+    "anonymous": null,
+    "domain": null
+   }
+  },
+  {
+   "fields": [
+    "656475726f616d",
+    "707572647565",
+    "70657465407075726475652e656475"
+   ],
+   "line": "join ZWR1cm9hbQ cHVyZHVl cGV0ZUBwdXJkdWUuZWR1",
+   "parsed": {
+    "ssid": "656475726f616d",
+    "password": "707572647565",
+    "identity": "70657465407075726475652e656475",
+    "anonymous": "",
+    "domain": ""
+   }
+  },
+  {
+   "fields": [
+    "656475726f616d",
+    "707572647565",
+    "70657465407075726475652e656475",
+    "616e6f6e796d6f7573407075726475652e656475"
+   ],
+   "line": "join ZWR1cm9hbQ cHVyZHVl cGV0ZUBwdXJkdWUuZWR1 YW5vbnltb3VzQHB1cmR1ZS5lZHU",
+   "parsed": {
+    "ssid": "656475726f616d",
+    "password": "707572647565",
+    "identity": "70657465407075726475652e656475",
+    "anonymous": "616e6f6e796d6f7573407075726475652e656475",
+    "domain": ""
+   }
+  },
+  {
+   "fields": [
+    "656475726f616d",
+    "707572647565",
+    "70657465407075726475652e656475",
+    "",
+    "7261646975732e7075726475652e656475"
+   ],
+   "line": "join ZWR1cm9hbQ cHVyZHVl cGV0ZUBwdXJkdWUuZWR1  cmFkaXVzLnB1cmR1ZS5lZHU",
+   "parsed": {
+    "ssid": "656475726f616d",
+    "password": "707572647565",
+    "identity": "70657465407075726475652e656475",
+    "anonymous": "",
+    "domain": "7261646975732e7075726475652e656475"
+   }
+  },
+  {
+   "fields": [
+    "7878787878787878787878787878787878787878787878787878787878787878",
+    "70707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070"
+   ],
+   "line": "join eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHg cHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcA",
+   "parsed": {
+    "ssid": "7878787878787878787878787878787878787878787878787878787878787878",
+    "password": "70707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070",
+    "identity": null,
+    "anonymous": null,
+    "domain": null
+   }
+  },
+  {
+   "fields": [
+    "612062",
+    "7061737320776f7264202227"
+   ],
+   "line": "join YSBi cGFzcyB3b3JkICIn",
+   "parsed": {
+    "ssid": "612062",
+    "password": "7061737320776f7264202227",
+    "identity": null,
+    "anonymous": null,
+    "domain": null
+   }
+  }
+ ],
+ "join_invalid": [
+  {
+   "arguments": "",
+   "error": "missing network name"
+  },
+  {
+   "arguments": "SG9tZQ",
+   "error": "missing password"
+  },
+  {
+   "arguments": "SG9tZQ !!",
+   "error": "password is not base64url"
+  },
+  {
+   "arguments": "SG9tZQ cAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "error": "password has a zero byte"
+  },
+  {
+   "arguments": "eAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA cA",
+   "error": "network name over 32 bytes"
+  },
+  {
+   "arguments": "AA cA",
+   "error": "network name has a zero byte"
+  },
+  {
+   "arguments": "SG9tZQ cA cA cA cA cA",
+   "error": "too many fields"
+  },
+  {
+   "arguments": "ZWR1cm9hbQ cHc ",
+   "error": "identity empty"
+  },
+  {
+   "arguments": "ZWR1cm9hbQ  dQ",
+   "error": "enterprise password empty"
+  },
+  {
+   "arguments": "ZWR1cm9hbQ cHc dQ ZQ YSBi",
+   "error": "server domain must be printable ASCII"
+  },
+  {
+   "arguments": "ZWR1cm9hbQ cAlw dQ",
+   "error": "enterprise password has a control character"
+  },
+  {
+   "arguments": " cHc",
+   "error": "missing network name"
+  },
+  {
+   "arguments": "SG9tZQ cA=",
+   "error": "password is not base64url"
+  }
+ ],
+ "join_reasons": [
+  {
+   "seen": true,
+   "rssi": -48,
+   "events": [
+    15,
+    15
+   ],
+   "reason": "wrong_password",
+   "at": 1,
+   "screen": "Wrong Wi-Fi password"
+  },
+  {
+   "seen": true,
+   "rssi": -48,
+   "events": [
+    2,
+    204
+   ],
+   "reason": "wrong_password",
+   "at": 1,
+   "screen": "Wrong Wi-Fi password"
+  },
+  {
+   "seen": true,
+   "rssi": -88,
+   "events": [
+    15,
+    15
+   ],
+   "reason": "weak_signal",
+   "at": 1,
+   "screen": "Wi-Fi signal too weak"
+  },
+  {
+   "seen": false,
+   "rssi": 0,
+   "events": [
+    15,
+    15,
+    "deadline"
+   ],
+   "reason": "wrong_password",
+   "at": 2,
+   "screen": "Wrong Wi-Fi password"
+  },
+  {
+   "seen": true,
+   "rssi": -60,
+   "events": [
+    23
+   ],
+   "reason": "rejected",
+   "at": 0,
+   "screen": "Wi-Fi sign-in rejected"
+  },
+  {
+   "seen": false,
+   "rssi": 0,
+   "events": [
+    201
+   ],
+   "reason": "not_found",
+   "at": 0,
+   "screen": "Network not found"
+  },
+  {
+   "seen": true,
+   "rssi": -55,
+   "events": [
+    201,
+    201
+   ],
+   "reason": "not_found",
+   "at": 1,
+   "screen": "Network not found"
+  },
+  {
+   "seen": true,
+   "rssi": -88,
+   "events": [
+    201,
+    201
+   ],
+   "reason": "weak_signal",
+   "at": 1,
+   "screen": "Wi-Fi signal too weak"
+  },
+  {
+   "seen": true,
+   "rssi": -48,
+   "events": [
+    "up",
+    "deadline"
+   ],
+   "reason": "no_address",
+   "at": 1,
+   "screen": "No address from Wi-Fi"
+  },
+  {
+   "seen": true,
+   "rssi": -48,
+   "events": [
+    "up",
+    8,
+    "deadline"
+   ],
+   "reason": "timeout",
+   "at": 2,
+   "screen": "Wi-Fi join timed out"
+  },
+  {
+   "seen": false,
+   "rssi": 0,
+   "events": [
+    "deadline"
+   ],
+   "reason": "timeout",
+   "at": 0,
+   "screen": "Wi-Fi join timed out"
+  },
+  {
+   "seen": true,
+   "rssi": -90,
+   "events": [
+    "deadline"
+   ],
+   "reason": "weak_signal",
+   "at": 0,
+   "screen": "Wi-Fi signal too weak"
+  },
+  {
+   "seen": true,
+   "rssi": -48,
+   "events": [
+    8,
+    200,
+    15,
+    "deadline"
+   ],
+   "reason": "wrong_password",
+   "at": 3,
+   "screen": "Wrong Wi-Fi password"
+  },
+  {
+   "seen": true,
+   "rssi": -48,
+   "events": [
+    210
+   ],
+   "reason": "none",
+   "at": -1,
+   "screen": ""
+  },
+  {
+   "seen": true,
+   "rssi": -48,
+   "events": [
+    211,
+    210
+   ],
+   "reason": "not_found",
+   "at": 1,
+   "screen": "Network not found"
+  }
+ ],
+ "hello": [
+  {
+   "name": "Slate-B2C3",
+   "mac": "246f28a1b2c3",
+   "linked": false,
+   "up": false,
+   "ssid": "",
+   "line": "hello v=2 name=Slate-B2C3 mac=24:6f:28:a1:b2:c3 linked=0 net=down ssid=",
+   "hardware_id": "246f28a1b2c3"
+  },
+  {
+   "name": "Slate-B2C3",
+   "mac": "246f28a1b2c3",
+   "linked": true,
+   "up": true,
+   "ssid": "486f6d65",
+   "line": "hello v=2 name=Slate-B2C3 mac=24:6f:28:a1:b2:c3 linked=1 net=up ssid=SG9tZQ",
+   "hardware_id": "246f28a1b2c3"
+  },
+  {
+   "name": "Slate-B2C3",
+   "mac": "246f28a1b2c3",
+   "linked": true,
+   "up": true,
+   "ssid": "53756461727368616ee2809973206950686f6e65",
+   "line": "hello v=2 name=Slate-B2C3 mac=24:6f:28:a1:b2:c3 linked=1 net=up ssid=U3VkYXJzaGFu4oCZcyBpUGhvbmU",
+   "hardware_id": "246f28a1b2c3"
+  }
+ ],
+ "link": [
+  {
+   "origin": "https://slate.example.com",
+   "allow_http": false,
+   "url": "wss://slate.example.com/api/device/socket"
+  },
+  {
+   "origin": "https://Slate-Dev.modal.run:8443",
+   "allow_http": false,
+   "url": "wss://slate-dev.modal.run:8443/api/device/socket"
+  },
+  {
+   "origin": "http://10.0.2.2:8000",
+   "allow_http": true,
+   "url": "ws://10.0.2.2:8000/api/device/socket"
+  },
+  {
+   "origin": "http://10.0.2.2:8000",
+   "allow_http": false,
+   "error": "origin must be https"
+  },
+  {
+   "origin": "https://slate.example.com/",
+   "allow_http": false,
+   "error": "origin has a path"
+  },
+  {
+   "origin": "https://slate.example.com/app",
+   "allow_http": false,
+   "error": "origin has a path"
+  },
+  {
+   "origin": "https://",
+   "allow_http": false,
+   "error": "origin host is invalid"
+  },
+  {
+   "origin": "https://a:0",
+   "allow_http": false,
+   "error": "origin port is invalid"
+  },
+  {
+   "origin": "https://a:65536",
+   "allow_http": false,
+   "error": "origin port is invalid"
+  },
+  {
+   "origin": "ftp://a",
+   "allow_http": false,
+   "error": "origin must be https"
+  },
+  {
+   "origin": "https://user@host",
+   "allow_http": false,
+   "error": "origin host is invalid"
+  },
+  {
+   "origin": "https://-a.com",
+   "allow_http": false,
+   "error": "origin host is invalid"
+  },
+  {
+   "origin": "https://a.com.",
+   "allow_http": false,
+   "error": "origin host is invalid"
+  },
+  {
+   "origin": "https://[::1]:8000",
+   "allow_http": true,
+   "error": "origin host is invalid"
+  }
+ ],
+ "display_name": [
+  {
+   "ssid": "486f6d65",
+   "shown": "Home"
+  },
+  {
+   "ssid": "53756461727368616ee2809973206950686f6e65",
+   "shown": "Sudarshan's iPhone"
+  },
+  {
+   "ssid": "436166c3a9",
+   "shown": "Caf?"
+  },
+  {
+   "ssid": "e2809c51756f746564e2809d20e28093206e6574",
+   "shown": "\"Quoted\" - net"
+  },
+  {
+   "ssid": "fffe6162",
+   "shown": "??ab"
+  },
+  {
+   "ssid": "7461620968657265",
+   "shown": "tab?here"
+  }
+ ],
+ "line_stream": {
+  "chunks": [
+   "68656c6c6f0a",
+   "7363616e0d0a",
+   "0a0a",
+   "6a6f696e20534739745a510a",
+   "ff0a",
+   "78787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878780a",
+   "7878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878780a68656c6c6f0a",
+   "626164006c696e650a",
+   "7061727469616c"
+  ],
+  "events": [
+   [
+    [
+     "line",
+     "68656c6c6f"
+    ]
+   ],
+   [
+    [
+     "line",
+     "7363616e"
+    ]
+   ],
+   [],
+   [
+    [
+     "line",
+     "6a6f696e20534739745a51"
+    ]
+   ],
+   [
+    [
+     "invalid",
+     ""
+    ]
+   ],
+   [
+    [
+     "line",
+     "7878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878"
+    ]
+   ],
+   [
+    [
+     "long",
+     ""
+    ],
+    [
+     "line",
+     "68656c6c6f"
+    ]
+   ],
+   [
+    [
+     "invalid",
+     ""
+    ]
+   ],
+   []
+  ]
+ },
+ "replies": [
+  {
+   "line": "hello v=2 name=Slate-B2C3 mac=24:6f:28:a1:b2:c3 linked=1 net=up ssid=SG9tZQ",
+   "parsed": {
+    "kind": "hello",
+    "name": "Slate-B2C3",
+    "mac": "24:6f:28:a1:b2:c3",
+    "linked": true,
+    "up": true,
+    "ssid": "486f6d65"
+   }
+  },
+  {
+   "line": "net -48 wpa2 6 SG9tZQ",
+   "parsed": {
+    "kind": "net",
+    "rssi": -48,
+    "security": "wpa2",
+    "channel": 6,
+    "ssid": "486f6d65"
+   }
+  },
+  {
+   "line": "net -55 wpa2 11 U3VkYXJzaGFu4oCZcyBpUGhvbmU",
+   "parsed": {
+    "kind": "net",
+    "rssi": -55,
+    "security": "wpa2",
+    "channel": 11,
+    "ssid": "53756461727368616ee2809973206950686f6e65"
+   }
+  },
+  {
+   "line": "scan end 5",
+   "parsed": {
+    "kind": "scan_end",
+    "count": 5
+   }
+  },
+  {
+   "line": "linked abababababababababababababababababababababababababababababababab 246f28a1b2c3",
+   "parsed": {
+    "kind": "linked",
+    "verifier": "abababababababababababababababababababababababababababababababab",
+    "hardware_id": "246f28a1b2c3"
+   }
+  },
+  {
+   "line": "joining",
+   "parsed": {
+    "kind": "joining"
+   }
+  },
+  {
+   "line": "joined 10.0.2.15",
+   "parsed": {
+    "kind": "joined",
+    "ip": "10.0.2.15"
+   }
+  },
+  {
+   "line": "online",
+   "parsed": {
+    "kind": "online"
+   }
+  },
+  {
+   "line": "error portal",
+   "parsed": {
+    "kind": "error",
+    "word": "portal",
+    "detail": ""
+   }
+  },
+  {
+   "line": "error internet",
+   "parsed": {
+    "kind": "error",
+    "word": "internet",
+    "detail": ""
+   }
+  },
+  {
+   "line": "error join wrong_password",
+   "parsed": {
+    "kind": "error",
+    "word": "join",
+    "detail": "wrong_password"
+   }
+  },
+  {
+   "line": "error join not_found",
+   "parsed": {
+    "kind": "error",
+    "word": "join",
+    "detail": "not_found"
+   }
+  },
+  {
+   "line": "saved SG9tZQ personal",
+   "parsed": {
+    "kind": "saved",
+    "ssid": "486f6d65",
+    "security": "personal"
+   }
+  },
+  {
+   "line": "saved ZWR1cm9hbQ enterprise",
+   "parsed": {
+    "kind": "saved",
+    "ssid": "656475726f616d",
+    "security": "enterprise"
+   }
+  },
+  {
+   "line": "networks end 2",
+   "parsed": {
+    "kind": "networks_end",
+    "count": 2
+   }
+  },
+  {
+   "line": "forgot SG9tZQ",
+   "parsed": {
+    "kind": "forgot",
+    "ssid": "486f6d65"
+   }
+  },
+  {
+   "line": "done",
+   "parsed": {
+    "kind": "done"
+   }
+  },
+  {
+   "line": "erased",
+   "parsed": {
+    "kind": "erased"
+   }
+  },
+  {
+   "line": "error length",
+   "parsed": {
+    "kind": "error",
+    "word": "length",
+    "detail": ""
+   }
+  },
+  {
+   "line": "error invalid password over 64 bytes",
+   "parsed": {
+    "kind": "error",
+    "word": "invalid",
+    "detail": "password over 64 bytes"
+   }
+  },
+  {
+   "line": "net up 10.0.2.15",
+   "parsed": {
+    "kind": "other",
+    "line": "net up 10.0.2.15"
+   }
+  },
+  {
+   "line": "error scan",
+   "parsed": {
+    "kind": "error",
+    "word": "scan",
+    "detail": ""
+   }
+  },
+  {
+   "line": "error busy",
+   "parsed": {
+    "kind": "error",
+    "word": "busy",
+    "detail": ""
+   }
+  }
+ ]
+}

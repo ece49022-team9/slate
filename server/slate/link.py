@@ -4,6 +4,9 @@ from pathlib import Path
 
 import serial_asyncio_fast
 
+from slate import screen_frame
+from slate.screen_frame import ScreenFrame
+
 BAUD = 921_600
 
 
@@ -24,6 +27,10 @@ class Link:
         self.buffer = bytearray()
         self.text = bytearray()
         self.waiters: list[tuple[str, asyncio.Future]] = []
+        self.screen: ScreenFrame | None = None
+        self.screens = 0
+        self.screen_errors: list[str] = []
+        self.screen_waiters: list[asyncio.Future] = []
         log.parent.mkdir(exist_ok=True)
         self.log = log.open("w")
 
@@ -35,12 +42,29 @@ class Link:
                 if len(buffer) < 3:
                     return
                 size = buffer[1] | buffer[2] << 8
+                if not size:
+                    del buffer[:1]
+                    continue
                 if len(buffer) < 3 + size:
                     return
                 self.audio.put_nowait(bytes(buffer[3 : 3 + size]))
                 del buffer[: 3 + size]
                 continue
-            stops = [i for i in (buffer.find(0), buffer.find(b"\n")) if i >= 0]
+            if buffer[0] == 1:
+                scan = screen_frame.scan(buffer)
+                if scan.kind == "more":
+                    return
+                del buffer[: scan.size]
+                if scan.frame is not None:
+                    self.screen_frame(scan.frame)
+                elif scan.error is not None:
+                    self.screen_error(scan.error)
+                continue
+            stops = [
+                i
+                for i in (buffer.find(0), buffer.find(1), buffer.find(b"\n"))
+                if i >= 0
+            ]
             end = min(stops, default=len(buffer))
             self.text += buffer[:end]
             del buffer[:end]
@@ -57,6 +81,37 @@ class Link:
             self.waiters.remove(waiter)
             if not waiter[1].done():
                 waiter[1].set_result(line)
+
+    def screen_frame(self, frame: ScreenFrame) -> None:
+        self.screen = frame
+        self.screens += 1
+        self.log.write(
+            f"host: screen frame {frame.frame} {frame.width}x{frame.height} "
+            f"{frame.format_name} {frame.wire_bytes} bytes\n"
+        )
+        self.log.flush()
+        waiters, self.screen_waiters = self.screen_waiters, []
+        for waiter in waiters:
+            if not waiter.done():
+                waiter.set_result(frame)
+
+    def screen_error(self, error: str) -> None:
+        self.screen_errors.append(error)
+        self.log.write(f"host: dropped a damaged screen frame: {error}\n")
+        self.log.flush()
+
+    def request_screen(self) -> None:
+        self.send(screen_frame.REQUEST)
+
+    async def next_screen(self, seconds: float = 5) -> ScreenFrame:
+        waiter = asyncio.get_running_loop().create_future()
+        self.screen_waiters.append(waiter)
+        try:
+            async with self.timeout(seconds):
+                return await waiter
+        finally:
+            if waiter in self.screen_waiters:
+                self.screen_waiters.remove(waiter)
 
     def type(self, text: str) -> None:
         self.send(text.encode())

@@ -1,4 +1,6 @@
 #include <Arduino.h>
+#include <cstdarg>
+#include "console.h"
 #include <Wire.h>
 #include <cassert>
 #include <cmath>
@@ -11,6 +13,18 @@ std::array<int, 64> fake_levels;
 std::array<int, 64> fake_modes;
 std::vector<std::pair<int, int>> fake_writes;
 FakeSerial Serial;
+void console_write(const void* data, size_t size) {
+  Serial.write(static_cast<const uint8_t*>(data), size);
+}
+void console_printf(const char* format, ...) {
+  char text[512];
+  va_list args;
+  va_start(args, format);
+  std::vsnprintf(text, sizeof(text), format, args);
+  va_end(args);
+  Serial.output += text;
+}
+void console_line(const char* text) { Serial.output += std::string(text) + "\n"; }
 FakeWire Wire;
 static bool tick(uint32_t now) { fake_now = now; return power_update(); }
 static void sample(uint32_t now, float percent) {
@@ -22,7 +36,7 @@ static void request_shutdown() {
   fake_levels[POWER_SENSE] = LOW;
   tick(fake_now + 1);
   tick(fake_now + 30);
-  assert(!tick(fake_now + 1999));
+  assert(!tick(fake_now + 5999));
   assert(tick(fake_now + 1));
 }
 
@@ -49,7 +63,7 @@ int main(int argc, char** argv) {
   assert(!power_status().battery_valid && power_status().charger == PowerChargerState::Unknown);
   return 0;
 #else
-  assert(fake_modes[POWER_SENSE] == INPUT);
+  assert(fake_modes[POWER_SENSE] == INPUT_PULLUP);
   assert(fake_modes[POWER_FG_ALRT] == INPUT);
   assert(fake_modes[POWER_CHG_STAT] == INPUT);
   assert(fake_modes[POWER_PGOOD] == INPUT);
@@ -131,6 +145,26 @@ int main(int argc, char** argv) {
         fake_levels[POWER_SENSE] = HIGH;
         assert(!tick(release)); assert(!tick(release + 30));
       }
+    } else if (test == "talking") {
+      power_set_talking(true);
+      tick(30);
+      fake_levels[POWER_SENSE] = LOW; tick(100); tick(130);
+      assert(!tick(9000));
+      power_set_talking(false);
+      fake_levels[POWER_SENSE] = HIGH; tick(9100); tick(9130);
+      request_shutdown();
+    } else if (test == "approval-long" || test == "approval-short" || test == "hold") {
+      power_set_approval(test != "hold");
+      tick(30);
+      fake_levels[POWER_SENSE] = LOW; tick(100); tick(130);
+      uint32_t release = test == "approval-long" ? 6000 : test == "hold" ? 1500 : 400;
+      assert(!tick(release - 1));
+      fake_levels[POWER_SENSE] = HIGH;
+      assert(!tick(release)); assert(!tick(release + 30));
+      PowerPress expected = test == "approval-short" ? PowerPress::SHORT : PowerPress::HOLD;
+      assert(power_take_press() == expected);
+      assert(power_take_press() == PowerPress::NONE);
+      power_set_approval(false);
     } else if (test == "long" || test == "button-wrap" || test == "release") {
       request_shutdown();
       assert(power_update());

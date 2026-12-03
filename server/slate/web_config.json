@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "app_name": "Slate",
+  "environment": "production",
+  "api_base_path": "/api",
+  "public_url": "http://127.0.0.1:8000",
+  "web_dir": "web/dist",
+  "session": {
+    "cookie_name": "slate_owner",
+    "max_age_seconds": 31536000,
+    "same_site": "strict",
+    "require_request_header": "x-slate-request"
+  },
+  "events": {
+    "ping_interval_seconds": 25,
+    "reconnect_max_ms": 30000
+  },
+  "tasks": {
+    "recent_history_limit": 5,
+    "allowed_states": [
+      "pending",
+      "successful",
+      "failed",
+      "unverified"
+    ]
+  },
+  "perf_budget": {
+    "entry_js_raw_bytes": 45000,
+    "entry_js_br_bytes": 15000,
+    "initial_wire_bytes": 40000
+  }
+}

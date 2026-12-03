@@ -2,22 +2,206 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Slate · agent browser</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slate</title>
 <style>
-  :root { color-scheme: dark; }
-  body { margin: 0; height: 100vh; display: flex; flex-direction: column; background: #0e0f12; color: #d8dbe2; font: 13px/1.4 ui-sans-serif, system-ui, sans-serif; }
-  header { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-bottom: 1px solid #23262d; }
-  #dot { width: 8px; height: 8px; border-radius: 50%; background: #555; flex: none; }
-  #dot.on { background: #3ddc84; box-shadow: 0 0 8px #3ddc84; }
-  #page { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  #title { color: #fff; margin-right: 8px; }
-  #url { color: #8a90a0; }
-  main { flex: 1; display: flex; min-height: 0; }
-  #stage { flex: 1; position: relative; min-width: 0; padding: 14px; }
-  #screen { position: absolute; inset: 14px; }
-  #over { position: absolute; inset: 14px; pointer-events: none; }
+  :root {
+    color-scheme: dark;
+    --bg: #0a0b0e;
+    --surface: #101216;
+    --elevated: #161920;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --text: #eef0f4;
+    --text-2: #8d94a3;
+    --text-3: #5b6272;
+    --emerald: #34d399;
+    --blue: #3b82f6;
+    --blue-soft: rgba(59, 130, 246, 0.16);
+    --blue-border: rgba(96, 165, 250, 0.34);
+    --red: #f87171;
+    --red-soft: rgba(239, 68, 68, 0.15);
+    --red-border: rgba(248, 113, 113, 0.42);
+    --amber: #f5a524;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    height: 52px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 18px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    flex: none;
+  }
+  #orb-mark {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--text-3);
+    transition: background-color 200ms ease, box-shadow 200ms ease;
+  }
+  #orb-mark.on {
+    background: var(--orb, var(--emerald));
+    box-shadow: 0 0 10px var(--orb, var(--emerald));
+  }
+  .sep {
+    width: 1px;
+    height: 18px;
+    background: var(--border);
+    flex: none;
+  }
+  .browser-bar {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  #dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--text-3);
+    flex: none;
+    transition: background-color 200ms ease, box-shadow 200ms ease;
+  }
+  #dot.on {
+    background: var(--emerald);
+    box-shadow: 0 0 8px rgba(52, 211, 153, 0.7);
+  }
+  #page {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  #title {
+    color: var(--text);
+    font-weight: 500;
+    margin-right: 8px;
+  }
+  #url {
+    color: var(--text-3);
+    font-size: 12px;
+  }
+  #board-chip {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 28px;
+    padding: 0 11px;
+    border-radius: 9999px;
+    background: var(--elevated);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  #board-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--text-3);
+    flex: none;
+  }
+  #board-chip.ready { color: var(--text); }
+  #board-chip.ready #board-dot { background: var(--emerald); box-shadow: 0 0 7px rgba(52, 211, 153, 0.65); }
+  #board-chip.listening { color: #bfdbfe; border-color: var(--blue-border); background: var(--blue-soft); }
+  #board-chip.listening #board-dot { background: var(--blue); animation: pulse 1.2s ease-in-out infinite; }
+  #board-chip.busy { color: #fde68a; border-color: rgba(245, 165, 36, 0.35); background: rgba(245, 165, 36, 0.12); }
+  #board-chip.busy #board-dot { background: var(--amber); animation: pulse 1.2s ease-in-out infinite; }
+  #board-chip.live { color: #fecaca; border-color: var(--red-border); background: var(--red-soft); }
+  #board-chip.live #board-dot { background: var(--red); animation: pulse 1.1s ease-in-out infinite; }
+  #board-chip.error { color: #fecaca; border-color: var(--red-border); background: var(--red-soft); }
+  #board-chip.error #board-dot { background: var(--red); }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.82); }
+  }
+
+  main {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+  }
+  #stage {
+    flex: 1;
+    position: relative;
+    min-width: 0;
+    padding: 16px;
+    background: var(--bg);
+  }
+  #stage-frame {
+    position: absolute;
+    inset: 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #0d0f13;
+    overflow: hidden;
+  }
+  #screen {
+    position: absolute;
+    inset: 0;
+  }
+  #over {
+    position: absolute;
+    inset: 16px;
+    pointer-events: none;
+  }
   #still:not([hidden]) ~ #over { display: none; }
-  .pill { position: absolute; z-index: 20; pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid oklch(1 0 0 / 6%); border-radius: 9999px; background: rgb(17 17 17); color: oklch(0.985 0 0); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, Arial, sans-serif; font-size: 0.8125rem; line-height: 1.125rem; font-weight: 500; white-space: nowrap; cursor: pointer; outline: none; transition: color 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out, opacity 150ms ease-out; }
+
+  .pill {
+    position: absolute;
+    z-index: 20;
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid oklch(1 0 0 / 6%);
+    border-radius: 9999px;
+    background: rgb(17 17 17);
+    color: oklch(0.985 0 0);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    outline: none;
+    transition: color 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out, opacity 150ms ease-out;
+  }
   .pill:has(> svg) { padding: 0 10px; }
   .pill:hover { background: linear-gradient(rgb(255 255 255 / 6%), rgb(255 255 255 / 6%)), rgb(17 17 17); }
   .pill:active { background: linear-gradient(rgb(255 255 255 / 9%), rgb(255 255 255 / 9%)), rgb(17 17 17); }
@@ -27,39 +211,641 @@
   .pill svg { width: 14px; height: 14px; flex: none; pointer-events: none; }
   #take { left: 50%; top: 50%; transform: translate(-50%, -50%); }
   #release { left: 12px; bottom: 12px; font-size: 0.75rem; }
-  #empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #6b7080; pointer-events: none; }
+
+  #empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--text-3);
+    pointer-events: none;
+    text-align: center;
+    padding: 24px;
+  }
   #empty[hidden] { display: none; }
-  #still { position: absolute; inset: 0; display: flex; flex-direction: column; background: #0e0f12f0; padding: 14px; gap: 10px; }
+  #empty svg { width: 28px; height: 28px; opacity: 0.45; margin-bottom: 4px; }
+  #empty strong { color: var(--text-2); font-size: 13px; font-weight: 500; }
+  #empty span { max-width: 300px; font-size: 12px; color: var(--text-3); }
+
+  #still {
+    position: absolute;
+    inset: 16px;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    background: #0d0f13f5;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    gap: 10px;
+  }
   #still[hidden] { display: none; }
   #still .bar { display: flex; align-items: center; gap: 12px; }
-  #still .bar span { flex: 1; color: #fff; }
-  #still button { background: #23262d; color: #d8dbe2; border: 0; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  #still .bar span { flex: 1; color: var(--text); font-weight: 500; }
+  #still button {
+    background: var(--elevated);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    padding: 5px 11px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  #still button:hover { background: #1e222b; }
   #picture { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
   #frame { position: relative; max-width: 100%; max-height: 100%; }
-  #frame img { display: block; max-width: 100%; max-height: calc(100vh - 140px); border-radius: 6px; box-shadow: 0 6px 30px #0008; }
-  #box { position: absolute; border: 2px solid #f5a524; border-radius: 3px; pointer-events: none; }
-  #point { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #f5a52499; border: 2px solid #f5a524; pointer-events: none; }
-  aside { width: 340px; flex: none; border-left: 1px solid #23262d; display: flex; flex-direction: column; min-height: 0; }
-  aside h2 { margin: 0; padding: 10px 14px; font-size: 12px; font-weight: 600; color: #8a90a0; text-transform: uppercase; letter-spacing: 0.06em; }
-  ol { list-style: none; margin: 0; padding: 0 8px 12px; overflow-y: auto; flex: 1; }
-  li { padding: 7px 8px; border-radius: 6px; cursor: pointer; }
-  li:hover, li.shown { background: #1a1c22; }
-  li time { color: #6b7080; margin-right: 8px; font-variant-numeric: tabular-nums; }
-  li .error { color: #ff7b72; font-size: 12px; margin-top: 3px; word-break: break-all; }
-  li.nostill { cursor: default; }
+  #frame img { display: block; max-width: 100%; max-height: calc(100vh - 150px); border-radius: 6px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55); }
+  #box { position: absolute; border: 2px solid var(--amber); border-radius: 3px; pointer-events: none; }
+  #point { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: rgba(245, 165, 36, 0.55); border: 2px solid var(--amber); pointer-events: none; }
+
+  aside {
+    width: 380px;
+    flex: none;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  #mirror { flex: none; padding: 10px 14px 12px; border-bottom: 1px solid var(--border); }
+  #mirror[hidden] { display: none; }
+  .mirror-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 12px; }
+  .mirror-head strong { font-weight: 550; color: var(--text); }
+  #mirror-meta { color: var(--text-3); font-variant-numeric: tabular-nums; }
+  #mirror-img { display: block; height: 300px; max-width: 100%; margin: 0 auto; aspect-ratio: 3 / 4; background: #000; border-radius: 6px; border: 1px solid var(--border-strong); image-rendering: pixelated; }
+  #mirror.stale #mirror-img { opacity: 0.45; }
+  #mirror-note { margin-top: 6px; font-size: 11.5px; color: #fde68a; }
+  #mirror-note[hidden] { display: none; }
+  .panel-head {
+    height: 44px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+  }
+  .tab {
+    border: 0;
+    background: transparent;
+    color: var(--text-2);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    background: var(--elevated);
+    color: var(--text);
+  }
+  #clear-btn {
+    border: 0;
+    background: transparent;
+    color: var(--text-3);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 6px;
+  }
+  #clear-btn:hover { color: var(--text-2); background: rgba(255, 255, 255, 0.04); }
+  #clear-btn[hidden] { display: none; }
+
+  #feed-wrap {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  #feed {
+    list-style: none;
+    margin: 0;
+    padding: 12px 14px;
+    overflow-y: auto;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  #feed-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 28px;
+    text-align: center;
+    color: var(--text-3);
+    pointer-events: none;
+  }
+  #feed-empty[hidden] { display: none; }
+  #feed-empty strong { color: var(--text-2); font-size: 13px; font-weight: 500; }
+  #feed-empty span { font-size: 12px; max-width: 240px; }
+
+  .msg {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    max-width: 92%;
+  }
+  .msg.user {
+    align-self: flex-end;
+    align-items: flex-end;
+  }
+  .msg.assistant {
+    align-self: flex-start;
+    align-items: flex-start;
+  }
+  .msg-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-3);
+    padding: 0 2px;
+  }
+  .msg-meta time { font-variant-numeric: tabular-nums; }
+  .msg-bubble {
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .msg.user .msg-bubble {
+    background: var(--blue-soft);
+    border: 1px solid var(--blue-border);
+    color: #e2eeff;
+    border-bottom-right-radius: 4px;
+  }
+  .msg.assistant .msg-bubble {
+    background: var(--elevated);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-bottom-left-radius: 4px;
+  }
+  .msg-tool {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 10px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+    font-size: 12px;
+  }
+  .msg-error {
+    padding: 8px 11px;
+    border-radius: 8px;
+    background: var(--red-soft);
+    border: 1px solid var(--red-border);
+    color: #fecaca;
+    font-size: 12px;
+    word-break: break-word;
+  }
+  .act {
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease;
+  }
+  .act:hover { background: var(--elevated); border-color: var(--border); }
+  .act.shown { background: var(--elevated); border-color: var(--border-strong); }
+  .act.nostill { cursor: default; }
+  .act.nostill:hover { background: rgba(255, 255, 255, 0.02); border-color: transparent; }
+  .act-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    color: var(--text-2);
+    font-size: 12.5px;
+  }
+  .act-row time {
+    color: var(--text-3);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    flex: none;
+  }
+  .act-text { flex: 1; min-width: 0; color: var(--text); }
+  .act-still {
+    font-size: 11px;
+    color: var(--text-3);
+    flex: none;
+  }
+  .act .error {
+    color: var(--red);
+    font-size: 11.5px;
+    margin-top: 4px;
+    word-break: break-all;
+  }
+
+  .dock {
+    flex: none;
+    padding: 14px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  #dock-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 20px;
+    font-size: 12px;
+    color: var(--text-2);
+  }
+  #dock-status[hidden] { display: none; }
+  .dock-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+  #meter {
+    display: inline-flex;
+    align-items: center;
+    gap: 2.5px;
+    height: 16px;
+  }
+  #meter[hidden] { display: none; }
+  #meter span {
+    width: 2.5px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--blue);
+    transition: height 90ms ease-out;
+  }
+  #meter.live span { background: var(--red); }
+  #dock-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #cancel-btn {
+    border: 0;
+    background: transparent;
+    color: var(--text-3);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 5px;
+    flex: none;
+  }
+  #cancel-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
+  #cancel-btn[hidden] { display: none; }
+
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .voice-btn {
+    height: 48px;
+    border-radius: 10px;
+    border: 1px solid var(--border-strong);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 14px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 550;
+    letter-spacing: -0.005em;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    outline: none;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease, transform 80ms ease, opacity 140ms ease;
+  }
+  .voice-btn svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+  .voice-btn:focus-visible {
+    outline: 2px solid rgba(255, 255, 255, 0.35);
+    outline-offset: 2px;
+  }
+  .voice-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+  }
+  #ptt-btn {
+    background: #f1f3f7;
+    color: #0b0c0e;
+    border-color: transparent;
+  }
+  #ptt-btn:hover:not(:disabled) {
+    background: #ffffff;
+  }
+  #ptt-btn:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+  #ptt-btn.listening {
+    background: var(--blue);
+    color: #ffffff;
+    border-color: rgba(147, 197, 253, 0.5);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
+  }
+  #ptt-btn.listening:hover:not(:disabled) {
+    background: #2563eb;
+  }
+  #ptt-btn.busy {
+    background: var(--elevated);
+    color: var(--text-2);
+    border-color: var(--border-strong);
+  }
+  #live-btn {
+    background: var(--elevated);
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+  #live-btn:hover:not(:disabled) {
+    background: #1d212a;
+    border-color: rgba(255, 255, 255, 0.22);
+  }
+  #live-btn:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+  #live-btn.active {
+    background: var(--red-soft);
+    color: #fecaca;
+    border-color: var(--red-border);
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.14);
+  }
+  #live-btn.active:hover:not(:disabled) {
+    background: rgba(239, 68, 68, 0.24);
+  }
+  #health {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 11px;
+    font-size: 11.5px;
+    color: var(--text-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .health-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    cursor: default;
+  }
+  .health-item i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text-3);
+    flex: none;
+  }
+  .health-item.ok i { background: var(--emerald); box-shadow: 0 0 6px rgba(52, 211, 153, 0.6); }
+  .health-item.warn i { background: var(--amber); }
+  .health-item.bad i { background: var(--red); }
+  .health-item.pending i { background: var(--amber); animation: pulse 1.2s ease-in-out infinite; }
+  .health-item b { font-weight: 500; color: var(--text-3); }
+
+  #turn {
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--bg);
+    padding: 8px 10px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  #turn[hidden] { display: none; }
+  .turn-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-3);
+  }
+  .turn-head span:last-child { font-variant-numeric: tabular-nums; }
+  .turn-head .bad { color: var(--red); }
+  .turn-steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .turn-step { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .turn-step small { font-size: 10.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .turn-step strong {
+    font-size: 15px;
+    font-weight: 550;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .turn-step strong.waiting { color: var(--text-3); font-weight: 450; }
+  .turn-step em {
+    font-style: normal;
+    font-size: 10.5px;
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .tools {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .tool {
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-2);
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 0 6px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+  }
+  .tool:hover:not(:disabled) { color: var(--text); background: var(--elevated); border-color: var(--border-strong); }
+  .tool.on { color: var(--text); background: var(--elevated); border-color: var(--border-strong); }
+  .tool:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  #wifi-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 6px;
+  }
+  #wifi-form[hidden] { display: none; }
+  #wifi-form input {
+    min-width: 0;
+    height: 30px;
+    border-radius: 7px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: 12px;
+    padding: 0 9px;
+    outline: none;
+  }
+  #wifi-form input:focus { border-color: var(--blue-border); }
+  #wifi-form button {
+    height: 30px;
+    border-radius: 7px;
+    border: 0;
+    background: #f1f3f7;
+    color: #0b0c0e;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 550;
+    padding: 0 12px;
+    cursor: pointer;
+  }
+  #wifi-form button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  #notice {
+    font-size: 11.5px;
+    color: var(--text-2);
+    min-height: 16px;
+    margin-top: -2px;
+    transition: opacity 300ms ease;
+  }
+  #notice.warn { color: #fde68a; }
+  #notice.error { color: #fecaca; }
+  #notice.gone { opacity: 0; }
+
+  #plan {
+    position: absolute;
+    inset: 16px;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    background: #0d0f13;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  #plan[hidden] { display: none; }
+  .plan-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .plan-head div { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+  .plan-head strong { font-size: 14px; font-weight: 600; }
+  .plan-head span { font-size: 12px; color: var(--text-3); }
+  .plan-head button {
+    background: var(--elevated);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    padding: 5px 11px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .plan-head button.quiet { background: transparent; border-color: transparent; color: var(--text-3); }
+  .plan-head button.quiet:hover { color: var(--text-2); }
+  #plan-list {
+    list-style: none;
+    margin: 0;
+    padding: 6px 10px 16px;
+    overflow-y: auto;
+    flex: 1;
+  }
+  #plan-list li {
+    display: grid;
+    grid-template-columns: 22px 1fr;
+    gap: 3px 10px;
+    padding: 12px 8px;
+    max-width: 780px;
+  }
+  #plan-list li + li { border-top: 1px solid var(--border); }
+  #plan-list input { margin: 2px 0 0; width: 15px; height: 15px; accent-color: var(--emerald); cursor: pointer; }
+  #plan-list h3 { margin: 0; font-size: 13px; font-weight: 550; color: var(--text); }
+  #plan-list p { grid-column: 2; margin: 0; font-size: 12.5px; color: var(--text-2); }
+  #plan-list p b { color: var(--text-3); font-weight: 500; }
+  #plan-list li.done h3 { color: var(--text-3); text-decoration: line-through; }
+  #plan-list li.done p { opacity: 0.55; }
 </style>
 </head>
 <body>
 <header>
-  <div id="dot"></div>
-  <div id="page"><span id="title">Connecting to the agent's browser…</span><span id="url"></span></div>
+  <div class="brand">
+    <div id="orb-mark"></div>
+    <span>Slate</span>
+  </div>
+  <div class="sep"></div>
+  <div class="browser-bar">
+    <div id="dot"></div>
+    <div id="page"><span id="title">Connecting to agent browser...</span><span id="url"></span></div>
+  </div>
+  <div id="board-chip">
+    <span id="board-dot"></span>
+    <span id="board-label">Board disconnected</span>
+  </div>
 </header>
 <main>
   <div id="stage">
-    <div id="screen"></div>
-    <div id="empty">Waiting for the browser…</div>
+    <div id="stage-frame">
+      <div id="screen"></div>
+      <div id="empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M8 6.5h.01"/><path d="M11 6.5h.01"/></svg>
+        <strong id="empty-title">Waiting for agent browser</strong>
+        <span>When Slate browses the web, you can watch live or take over here.</span>
+      </div>
+    </div>
+    <div id="plan" hidden>
+      <div class="plan-head">
+        <div><strong>Breadboard test plan</strong><span id="plan-progress"></span></div>
+        <button id="plan-reset" class="quiet" type="button">Reset</button>
+        <button id="plan-close" type="button">Close</button>
+      </div>
+      <ol id="plan-list"></ol>
+    </div>
     <div id="still" hidden>
-      <div class="bar"><span id="caption"></span><button id="back">Back to live</button></div>
+      <div class="bar"><span id="caption"></span><button id="back" type="button">Back to live</button></div>
       <div id="picture"><div id="frame"><img id="image" alt=""><div id="box" hidden></div><div id="point" hidden></div></div></div>
     </div>
     <div id="over">
@@ -67,7 +853,76 @@
       <button id="release" class="pill" type="button" hidden>Release control</button>
     </div>
   </div>
-  <aside><h2>Actions</h2><ol id="actions"></ol></aside>
+  <aside>
+    <div id="mirror" hidden>
+      <div class="mirror-head"><strong>Board screen</strong><span id="mirror-meta"></span></div>
+      <img id="mirror-img" alt="What the board's display frame buffer holds">
+      <div id="mirror-note" hidden></div>
+    </div>
+    <div class="panel-head">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-filter="all" type="button">All</button>
+        <button class="tab" data-filter="voice" type="button">Voice</button>
+        <button class="tab" data-filter="browser" type="button">Browser</button>
+      </div>
+      <button id="clear-btn" type="button" hidden>Clear</button>
+    </div>
+    <div id="feed-wrap">
+      <ol id="feed"></ol>
+      <div id="feed-empty">
+        <strong>Ready when you are</strong>
+        <span>Hold to speak or start a live call below.</span>
+      </div>
+    </div>
+    <div class="dock">
+      <div id="health">
+        <span class="health-item" id="health-usb"><i></i><span>USB</span></span>
+        <span class="health-item" id="health-wifi"><i></i><span>Wi-Fi</span></span>
+        <span class="health-item" id="health-cloud"><i></i><span>Cloud</span></span>
+        <span class="health-item" id="health-stt"><i></i><span>STT</span></span>
+        <span class="health-item" id="health-tts"><i></i><span>TTS</span></span>
+      </div>
+      <div id="turn" hidden>
+        <div class="turn-head"><span id="turn-title"></span><span id="turn-total"></span></div>
+        <div class="turn-steps">
+          <div class="turn-step"><small>Transcript</small><strong id="turn-transcript"></strong><em id="server-transcript"></em></div>
+          <div class="turn-step"><small>First reply text</small><strong id="turn-reply"></strong><em id="server-reply"></em></div>
+          <div class="turn-step" title="When the first reply audio frame reaches the board. Sound starts about 160 ms later, once the board's buffer fills."><small>First audio received</small><strong id="turn-audio"></strong><em id="server-audio"></em></div>
+        </div>
+      </div>
+      <div id="dock-status">
+        <div class="dock-left">
+          <div id="meter" hidden><span></span><span></span><span></span><span></span><span></span></div>
+          <span id="dock-text">Connect the Slate board over USB to speak</span>
+        </div>
+        <button id="cancel-btn" type="button" hidden>Cancel</button>
+      </div>
+      <div class="controls">
+        <button id="ptt-btn" class="voice-btn" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+          <span id="ptt-label">Hold to speak</span>
+        </button>
+        <button id="live-btn" class="voice-btn" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg>
+          <span id="live-label">Live call</span>
+        </button>
+      </div>
+      <div class="tools">
+        <button id="display-btn" class="tool" type="button" disabled title="Clear the text on the board display">Clear display</button>
+        <button id="speaker-btn" class="tool" type="button" disabled title="Play a half-second 440 Hz tone on the board speaker">Speaker test</button>
+        <button id="wifi-btn" class="tool" type="button" disabled title="Put the board on another Wi-Fi network">Wi-Fi</button>
+        <button id="plan-btn" class="tool" type="button" title="The breadboard test plan">Test plan</button>
+      </div>
+      <form id="wifi-form" hidden autocomplete="off">
+        <input id="wifi-ssid" placeholder="Network name" maxlength="32" spellcheck="false">
+        <input id="wifi-password" type="password" placeholder="Password" maxlength="127">
+        <button id="wifi-join" type="submit">Join</button>
+        <input id="wifi-identity" placeholder="Username, for eduroam" maxlength="127" spellcheck="false" autocapitalize="off">
+        <input id="wifi-anonymous" placeholder="Anonymous identity, optional" maxlength="127" spellcheck="false" autocapitalize="off">
+      </form>
+      <div id="notice" class="gone"></div>
+    </div>
+  </aside>
 </main>
 <script type="module">
 import { VoxlClient } from "/static/voxl.js";
@@ -76,14 +931,87 @@ const screen = document.getElementById("screen");
 const take = document.getElementById("take");
 const release = document.getElementById("release");
 const over = document.getElementById("over");
-const list = document.getElementById("actions");
+const feed = document.getElementById("feed");
+const feedEmpty = document.getElementById("feed-empty");
+const clearBtn = document.getElementById("clear-btn");
+const orbMark = document.getElementById("orb-mark");
+const mirror = document.getElementById("mirror");
+const mirrorImg = document.getElementById("mirror-img");
+const mirrorMeta = document.getElementById("mirror-meta");
+const mirrorNote = document.getElementById("mirror-note");
+let mirrorAt = null;
+const boardChip = document.getElementById("board-chip");
+const boardLabel = document.getElementById("board-label");
+const dockStatus = document.getElementById("dock-status");
+const dockText = document.getElementById("dock-text");
+const meter = document.getElementById("meter");
+const meterBars = Array.from(meter.querySelectorAll("span"));
+const cancelBtn = document.getElementById("cancel-btn");
+const pttBtn = document.getElementById("ptt-btn");
+const pttLabel = document.getElementById("ptt-label");
+const liveBtn = document.getElementById("live-btn");
+const liveLabel = document.getElementById("live-label");
+const tabs = Array.from(document.querySelectorAll(".tab"));
+const healthUsb = document.getElementById("health-usb");
+const healthWifi = document.getElementById("health-wifi");
+const healthCloud = document.getElementById("health-cloud");
+const healthStt = document.getElementById("health-stt");
+const healthTts = document.getElementById("health-tts");
+const turnBox = document.getElementById("turn");
+const displayBtn = document.getElementById("display-btn");
+const speakerBtn = document.getElementById("speaker-btn");
+const wifiBtn = document.getElementById("wifi-btn");
+const wifiForm = document.getElementById("wifi-form");
+const wifiSsid = document.getElementById("wifi-ssid");
+const wifiPassword = document.getElementById("wifi-password");
+const wifiJoin = document.getElementById("wifi-join");
+const wifiIdentity = document.getElementById("wifi-identity");
+const wifiAnonymous = document.getElementById("wifi-anonymous");
+const notice = document.getElementById("notice");
+const planBtn = document.getElementById("plan-btn");
+const plan = document.getElementById("plan");
+const planList = document.getElementById("plan-list");
+const planProgress = document.getElementById("plan-progress");
+
 let client = null;
 let live = false;
 let shown = null;
-let actions = [];
 let holdSocket = null;
 let holding = false;
 let heldElsewhere = false;
+let filter = "all";
+let current = {
+  page: null,
+  actions: [],
+  errors: [],
+  held: false,
+  online: false,
+  board: {
+    connected: false,
+    port: null,
+    state: "idle",
+    live: false,
+    live_status: "off",
+    live_started_at: null,
+    cloud: "unknown",
+    mic_rms: 0,
+    orb: { color: "#34d399", radius: 24, text: "" },
+    error: null,
+    messages: [],
+    net: { state: "unknown", ip: null, rssi: null, ssid: null },
+    setup: null,
+    notice: null,
+    turn: null,
+    last_line_at: null,
+  },
+  speech: null,
+};
+let shownNoticeAt = 0;
+let shownNoticeText = "";
+let noticeTimer = null;
+let pttDownAt = 0;
+let pttLatched = false;
+let spaceHeld = false;
 
 function connectScreen() {
   client = new VoxlClient(screen, `ws://${location.host}/screen`);
@@ -165,6 +1093,653 @@ release.addEventListener("click", handBack);
 window.addEventListener("blur", () => holdSocket && handBack());
 document.addEventListener("visibilitychange", () => document.hidden && holdSocket && handBack());
 
+async function postBoard(path, body) {
+  try {
+    const response = await fetch(path, {
+      method: "POST",
+      headers: body ? { "Content-Type": "application/json" } : {},
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (response.ok) {
+      current.board = await response.json();
+      renderBoard();
+      renderFeed();
+      return;
+    }
+    const failure = await response.json().catch(() => ({}));
+    const detail = typeof failure.detail === "string" ? failure.detail : `The console answered ${response.status}`;
+    showNotice({ text: detail, kind: "error", at: Date.now() });
+  } catch (error) {
+    showNotice({ text: "The console server is not answering", kind: "error", at: Date.now() });
+  }
+}
+
+function startPtt() {
+  const board = current.board;
+  if (!board.connected) return;
+  if (board.state === "listening" && !board.live && pttLatched) {
+    pttLatched = false;
+    postBoard("/board/ptt/stop");
+    return;
+  }
+  pttDownAt = performance.now();
+  pttLatched = false;
+  postBoard("/board/ptt/start");
+}
+
+function releasePtt() {
+  if (!pttDownAt) return;
+  const heldMs = performance.now() - pttDownAt;
+  pttDownAt = 0;
+  if (heldMs < 300) {
+    pttLatched = true;
+    renderBoard();
+    return;
+  }
+  pttLatched = false;
+  if (current.board.state === "listening" && !current.board.live) {
+    postBoard("/board/ptt/stop");
+  }
+}
+
+pttBtn.addEventListener("pointerdown", (event) => {
+  if (event.button !== 0 || pttBtn.disabled) return;
+  event.preventDefault();
+  pttBtn.setPointerCapture(event.pointerId);
+  startPtt();
+});
+pttBtn.addEventListener("pointerup", () => releasePtt());
+pttBtn.addEventListener("pointercancel", () => releasePtt());
+
+liveBtn.addEventListener("click", () => {
+  if (liveBtn.disabled) return;
+  pttLatched = false;
+  if (current.board.live) postBoard("/board/live/stop");
+  else postBoard("/board/live/start");
+});
+
+cancelBtn.addEventListener("click", () => {
+  pttLatched = false;
+  postBoard("/board/ptt/cancel");
+});
+
+clearBtn.addEventListener("click", () => postBoard("/board/clear"));
+displayBtn.addEventListener("click", () => postBoard("/board/display/clear"));
+speakerBtn.addEventListener("click", () => postBoard("/board/speaker/test"));
+wifiBtn.addEventListener("click", () => {
+  wifiForm.hidden = !wifiForm.hidden;
+  wifiBtn.classList.toggle("on", !wifiForm.hidden);
+  if (!wifiForm.hidden) {
+    wifiSsid.value = wifiSsid.value || current.board.net?.ssid || "";
+    wifiSsid.focus();
+  }
+});
+wifiForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const ssid = wifiSsid.value.trim();
+  if (!ssid) {
+    wifiSsid.focus();
+    return;
+  }
+  postBoard("/board/wifi", {
+    ssid,
+    password: wifiPassword.value,
+    identity: wifiIdentity.value.trim(),
+    anonymous_identity: wifiIdentity.value.trim() ? wifiAnonymous.value.trim() : "",
+  });
+  wifiPassword.value = "";
+});
+
+for (const tab of tabs) {
+  tab.addEventListener("click", () => {
+    filter = tab.dataset.filter;
+    for (const each of tabs) each.classList.toggle("active", each === tab);
+    renderFeed();
+  });
+}
+
+window.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    if (!plan.hidden) {
+      plan.hidden = true;
+      planBtn.classList.remove("on");
+      return;
+    }
+    if (shown !== null && !holding) {
+      hideStill();
+      return;
+    }
+    if (current.board.connected && (current.board.state === "listening" || current.board.state === "transcribing")) {
+      pttLatched = false;
+      postBoard("/board/ptt/cancel");
+    }
+    return;
+  }
+  if (event.code === "Space" && !event.repeat && !holding && shown === null && plan.hidden) {
+    const tag = document.activeElement?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "BUTTON") return;
+    if (!current.board.connected || current.board.live) return;
+    event.preventDefault();
+    spaceHeld = true;
+    pttLatched = false;
+    postBoard("/board/ptt/start");
+  }
+});
+
+window.addEventListener("keyup", (event) => {
+  if (event.code === "Space" && spaceHeld) {
+    event.preventDefault();
+    spaceHeld = false;
+    if (current.board.state === "listening" && !current.board.live) {
+      postBoard("/board/ptt/stop");
+    }
+  }
+});
+
+function formatDuration(startedAt) {
+  if (!startedAt) return "0:00";
+  const seconds = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
+  const mins = Math.floor(seconds / 60);
+  const secs = String(seconds % 60).padStart(2, "0");
+  return `${mins}:${secs}`;
+}
+
+function updateMeter(rms, isLive) {
+  const level = Math.min(1, Math.max(0, rms / 600));
+  const weights = [0.45, 0.8, 1.0, 0.75, 0.5];
+  const tick = performance.now() / 180;
+  meter.classList.toggle("live", isLive);
+  meterBars.forEach((bar, index) => {
+    const wave = 0.2 + 0.18 * Math.abs(Math.sin(tick + index * 0.9));
+    const height = Math.round(4 + 12 * Math.max(wave, level * weights[index]));
+    bar.style.height = `${height}px`;
+  });
+}
+
+function renderMirror(shot) {
+  mirror.hidden = !shot;
+  if (!shot) {
+    mirrorAt = null;
+    return;
+  }
+  mirrorImg.style.aspectRatio = `${shot.width} / ${shot.height}`;
+  if (shot.at !== mirrorAt) {
+    mirrorAt = shot.at;
+    mirrorImg.src = `/board/screen.png?at=${shot.at}`;
+  }
+  const kb = (shot.bytes / 1024).toFixed(1);
+  const time = new Date(shot.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
+  mirrorMeta.textContent = `Frame ${shot.frame}, ${kb} KB in ${Math.round(shot.ms)} ms, ${time}`;
+  mirror.classList.toggle("stale", Date.now() - shot.at > 3000);
+  mirrorNote.hidden = !shot.pattern;
+  mirrorNote.textContent = "Color bars are up. They go straight to the panel, so this is the last frame drawn under them.";
+}
+
+function renderBoard() {
+  const board = current.board;
+  const connected = Boolean(board.connected);
+  const isLive = Boolean(board.live);
+  const isListening = connected && board.state === "listening" && !isLive;
+  const isBusy = connected && (board.state === "transcribing" || board.state === "responding") && !isLive;
+  if (!isListening) pttLatched = false;
+
+  renderMirror(connected ? board.screen : null);
+
+  orbMark.classList.toggle("on", connected);
+  orbMark.style.setProperty("--orb", board.orb?.color || "#34d399");
+
+  boardChip.className = "";
+  if (!connected) {
+    boardLabel.textContent = "Board disconnected";
+  } else if (isLive) {
+    boardChip.classList.add("live");
+    boardLabel.textContent =
+      board.live_status === "connecting"
+        ? "Connecting live..."
+        : `Live call ${formatDuration(board.live_started_at)}`;
+  } else if (isListening) {
+    boardChip.classList.add("listening");
+    boardLabel.textContent = "Listening";
+  } else if (board.state === "transcribing") {
+    boardChip.classList.add("busy");
+    boardLabel.textContent = "Thinking";
+  } else if (board.state === "responding") {
+    boardChip.classList.add("ready");
+    boardLabel.textContent = "Speaking";
+  } else if (board.state === "error") {
+    boardChip.classList.add("error");
+    boardLabel.textContent = "Board error";
+  } else {
+    boardChip.classList.add("ready");
+    boardLabel.textContent = "Board ready";
+  }
+
+  pttBtn.disabled = !connected || isLive;
+  pttBtn.classList.toggle("listening", isListening);
+  pttBtn.classList.toggle("busy", isBusy);
+  if (isListening) {
+    pttLabel.textContent = pttLatched ? "Stop and send" : "Release to send";
+  } else if (board.state === "transcribing" && !isLive) {
+    pttLabel.textContent = "Thinking...";
+  } else if (board.state === "responding" && !isLive) {
+    pttLabel.textContent = "Speaking...";
+  } else {
+    pttLabel.textContent = "Hold to speak";
+  }
+
+  liveBtn.disabled = !connected || isListening || isBusy;
+  liveBtn.classList.toggle("active", isLive);
+  if (isLive) {
+    liveLabel.textContent =
+      board.live_status === "connecting"
+        ? "Connecting..."
+        : `End live ${formatDuration(board.live_started_at)}`;
+  } else {
+    liveLabel.textContent = "Live call";
+  }
+
+  const showMeter = isListening || isLive;
+  meter.hidden = !showMeter;
+  if (showMeter) updateMeter(board.mic_rms || 0, isLive);
+
+  cancelBtn.hidden = !(isListening || (connected && board.state === "transcribing" && !isLive));
+
+  if (!connected) {
+    dockStatus.hidden = false;
+    dockText.textContent = "Connect the Slate board over USB to speak";
+  } else if (isLive) {
+    dockStatus.hidden = false;
+    dockText.textContent =
+      board.live_status === "connecting"
+        ? "Starting GPT-Live session..."
+        : "GPT-Live is listening";
+  } else if (isListening) {
+    dockStatus.hidden = false;
+    dockText.textContent = pttLatched ? "Listening on board mic" : "Listening, release to send";
+  } else if (board.state === "transcribing") {
+    dockStatus.hidden = false;
+    dockText.textContent = "Transcribing and working...";
+  } else if (board.state === "responding") {
+    dockStatus.hidden = false;
+    dockText.textContent = "Playing reply on Slate";
+  } else if (board.error) {
+    dockStatus.hidden = false;
+    dockText.textContent = board.error;
+  } else {
+    dockStatus.hidden = true;
+  }
+
+  clearBtn.hidden = !(board.messages && board.messages.length > 0);
+
+  displayBtn.disabled = !connected;
+  speakerBtn.disabled = !connected || isLive || isListening;
+  wifiBtn.disabled = !connected;
+  const joining = board.setup && (board.setup.stage === "joining" || board.setup.stage === "cloud");
+  wifiJoin.disabled = !connected || Boolean(joining);
+  wifiJoin.textContent = joining ? "Joining..." : "Join";
+  if (!connected && !wifiForm.hidden) {
+    wifiForm.hidden = true;
+    wifiBtn.classList.remove("on");
+  }
+
+  renderHealth();
+  renderTurn();
+  showNotice(latestNotice(board));
+}
+
+function setHealth(element, level, label, title) {
+  element.className = `health-item ${level}`;
+  element.querySelector("span").innerHTML = label;
+  element.title = title;
+}
+
+function renderHealth() {
+  const board = current.board;
+  const connected = Boolean(board.connected);
+  const quietMs = board.last_line_at ? Date.now() - board.last_line_at : Infinity;
+  if (!connected) {
+    setHealth(healthUsb, "bad", "USB", "No Slate board on USB. Plug it in, the console finds it by itself.");
+  } else if (quietMs > 8000) {
+    setHealth(healthUsb, "warn", "USB <b>quiet</b>", `${board.port}: connected, but no serial output for ${Math.round(quietMs / 1000)} s. The board may be stuck or rebooting.`);
+  } else {
+    setHealth(healthUsb, "ok", "USB", `${board.port}: serial output is flowing`);
+  }
+
+  const net = board.net || {};
+  const ssid = net.ssid ? ` on ${net.ssid}` : "";
+  if (!connected || net.state === "unknown") {
+    setHealth(healthWifi, "", "Wi-Fi", connected ? "Not reported yet. The board prints Wi-Fi status when it joins a network." : "Board not connected");
+  } else if (net.state === "joining") {
+    setHealth(healthWifi, "pending", "Wi-Fi <b>joining</b>", `Joining${ssid}`);
+  } else if (net.state === "down") {
+    setHealth(healthWifi, "bad", "Wi-Fi <b>down</b>", net.reason ? `Disconnected, reason ${net.reason}` : "Disconnected");
+  } else {
+    const rssi = typeof net.rssi === "number" ? net.rssi : null;
+    const level = rssi !== null && rssi < -75 ? "warn" : "ok";
+    setHealth(healthWifi, level, rssi !== null ? `Wi-Fi <b>${rssi} dBm</b>` : "Wi-Fi", `Up${ssid}${net.ip ? ` at ${net.ip}` : ""}${rssi !== null ? `. Signal ${rssi} dBm, weaker than -75 dBm can stutter audio.` : ""}`);
+  }
+
+  if (!connected || board.cloud === "unknown") {
+    setHealth(healthCloud, "", "Cloud", connected ? "Not reported yet. It shows once the board connects or a turn runs." : "Board not connected");
+  } else if (board.cloud === "connected") {
+    setHealth(healthCloud, "ok", "Cloud", "Board is connected to the Slate service");
+  } else {
+    setHealth(healthCloud, "bad", "Cloud <b>offline</b>", "Board lost the Slate service. It retries by itself once Wi-Fi is up.");
+  }
+
+  const speech = current.speech || {};
+  renderEngine(healthStt, "STT", speech.stt);
+  renderEngine(healthTts, "TTS", speech.tts);
+}
+
+function renderEngine(element, role, engine) {
+  if (!engine || engine.state === "unreported") {
+    setHealth(element, "", role, "The Slate service did not report its speech engines. An older deploy does not have them, run make cloud-deploy.");
+    return;
+  }
+  const where = `${engine.engine} on Modal, app ${engine.app}`;
+  const name = role === "TTS" ? engine.engine : role;
+  const coldStart = role === "TTS" ? "about 25 s" : "about 6 s";
+  if (engine.state === "hosted") {
+    setHealth(element, "ok", engine.engine, `${role} runs on ${engine.engine}, a hosted service with no cold start`);
+  } else if (engine.state === "warm") {
+    setHealth(element, "ok", `${name} <b>warm</b>`, `${where}: a container is running`);
+  } else if (engine.state === "cold") {
+    setHealth(element, "warn", `${name} <b>cold</b>`, `${where}: no container is running, so the next turn includes a cold start of ${coldStart}`);
+  } else {
+    setHealth(element, "", name, `${where}: warmth unknown, the console reads it from Modal every 20 s`);
+  }
+}
+
+function seconds(ms) {
+  return `${(ms / 1000).toFixed(1)} s`;
+}
+
+function renderStep(id, serverId, turn, key, serverMs, serverLabel) {
+  const value = document.getElementById(id);
+  const server = document.getElementById(serverId);
+  const at = turn[key];
+  if (at) {
+    value.textContent = seconds(at - turn.ended_at);
+    value.className = "";
+  } else if (turn.done_at || turn.error) {
+    value.textContent = "none";
+    value.className = "waiting";
+  } else {
+    value.textContent = "...";
+    value.className = "waiting";
+  }
+  server.textContent = typeof serverMs === "number" ? `${serverLabel} ${seconds(serverMs)}` : "";
+}
+
+function renderTurn() {
+  const turn = current.board.turn;
+  turnBox.hidden = !turn;
+  if (!turn) return;
+  const server = turn.server || {};
+  const open = !turn.done_at && !turn.error;
+  document.getElementById("turn-title").textContent = open
+    ? `Turn ${turn.number}, from end of speech`
+    : `Last turn, from end of speech`;
+  renderStep("turn-transcript", "server-transcript", turn, "transcript_at", server.transcript_ms, "server");
+  renderStep("turn-reply", "server-reply", turn, "reply_text_at", server.reply_text_ms, "server");
+  renderStep("turn-audio", "server-audio", turn, "reply_audio_at", server.first_audio_ms, "server");
+  const total = document.getElementById("turn-total");
+  total.className = "";
+  if (turn.error) {
+    total.textContent = turn.error;
+    total.className = "bad";
+  } else if (turn.done_at) {
+    total.textContent = `done ${seconds(turn.done_at - turn.ended_at)}`;
+  } else {
+    total.textContent = seconds(Date.now() - turn.ended_at);
+  }
+}
+
+function latestNotice(board) {
+  const setup = board.setup;
+  const candidates = [board.notice];
+  if (setup) {
+    const kind = setup.stage === "failed" ? "error" : "info";
+    candidates.push({ text: setup.message, kind, at: setup.at, sticky: setup.stage === "joining" || setup.stage === "cloud" });
+  }
+  return candidates.filter(Boolean).sort((a, b) => b.at - a.at)[0] || null;
+}
+
+function showNotice(next) {
+  if (!next) return;
+  if (next.sticky) {
+    notice.textContent = next.text;
+    notice.className = next.kind === "info" ? "" : next.kind;
+    clearTimeout(noticeTimer);
+    return;
+  }
+  if (next.at < shownNoticeAt || (next.at === shownNoticeAt && next.text === shownNoticeText)) return;
+  shownNoticeAt = next.at;
+  shownNoticeText = next.text;
+  notice.textContent = next.text;
+  notice.className = next.kind === "info" ? "" : next.kind;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => notice.classList.add("gone"), next.kind === "info" ? 4000 : 9000);
+}
+
+const PLAN = [
+  {
+    title: "TFT: check the wiring with the power off",
+    steps: "Unplug USB. With a meter on continuity, touch each TFT header pin and the dev board pin it should reach: SCK to 12, MOSI to 11, LCD CS to 10, D/C to 14, RESET to 21, GND to GND, VIN to 3V3 or 5V, 3V to nothing, BACKLIGHT to 39 or nothing. Then check that VIN and GND do not beep together.",
+    look: "Every pair beeps and VIN to GND stays silent. If a wire lands on another GPIO, put that GPIO in the pins of [device.tft] in hardware/board.toml before flashing. The TFT pin printed 3V is an output, so the 3.3 V wire belongs on VIN.",
+  },
+  {
+    image: "tft",
+    title: "TFT: flash and read the boot log",
+    steps: "Plug the board in through the port marked USB, the S3's native port, which this image uses for flashing, its log and serial commands. Quit make demo, since it holds the serial port. Run make flash FIRMWARE_ENV=slate-s3-voice-test-tft, then make monitor FIRMWARE_ENV=slate-s3-voice-test-tft.",
+    look: "The backlight lights as soon as USB is in, before any firmware runs. The monitor opens on /dev/cu.usbmodem, and keys you type reach the board. If it shows only the boot ROM banner, the cable is in the UART port. The log shows slate.boot: TFT on SCK=12 MOSI=11 CS=10 DC=14 RESET=21 BACKLIGHT=-1, then slate.display: ST7789 320x240 set up at 8 MHz, drawing at 26.67 MHz, then a slate.oled line every 2 s near 33 fps, and a white orb breathes on the screen. A line starting slate.display: ERROR names what failed, and voice keeps working. If the screen stays black or white with no error, press k a few times: each press sets the panel up again and draws at the next clock, 16, 8, then 40 MHz. A picture at a slower clock means the jumpers are too fast for 26.67 MHz. Blank at every clock points at the wiring or the panel: recheck SCK, MOSI, LCD CS, D/C, RESET and power.",
+  },
+  {
+    image: "tft",
+    title: "TFT: color bars",
+    steps: "In make monitor, press b.",
+    look: "Four bars, left to right RED, GREEN, BLUE, WHITE, each label on its own color; TL, TR, BL and BR readable in their corners; a thin white border on all four edges. RED written on a blue bar means red and blue are swapped. A white background or cyan where red should be means the colors are inverted. Backwards text means mirrored, corner labels in the wrong corners mean rotated, a missing border edge means an offset, and speckles or torn rows mean the clock is too fast for the wires.",
+  },
+  {
+    image: "tft",
+    title: "TFT: SPI clock",
+    steps: "With the bars up, press k and watch the log. Each press sets the panel up again and moves to the next clock: 16 MHz, 8 MHz, 40 MHz, then back to 26.67 MHz. Press b to go back to the orb.",
+    look: "The bars redraw cleanly at every clock. Clean at 40 MHz means spi_hz in hardware/board.toml can go up to 40 MHz later. Noise at 26.67 MHz that clears at 16 MHz means the jumpers are too long: set spi_hz = 16_000_000 and frame_hz = 23 there before the demo, since 16 MHz cannot carry the largest orb at 33 fps and the build refuses that pairing.",
+  },
+  {
+    image: "tft",
+    title: "TFT: orb through every state",
+    steps: "In make monitor, press 0, 1, 2, 3, 4, 5, then 0.",
+    look: "White for idle, green for listen, black for mute, blue for transcribe, yellow for respond, magenta for error, then white again. Two lines at the top name each state: Listening, Mic muted, Processing, Responding, Error, and Ready when idle and online. The first line reads Wi-Fi offline or Cloud offline in red whenever the board has no connection, and Mic live in cyan while microphone audio goes up. The orb is round, sits in the middle of the screen below those lines, breathes smoothly, and leaves no trails or boxes behind as it shrinks. The slate.oled lines stay near 33 fps.",
+  },
+  {
+    image: "tft",
+    title: "TFT: text, orb color and Clear display",
+    steps: "Quit make monitor and start make demo. In one turn, hold to speak and say \u201cTurn your orb red and write the quick brown fox jumps over the lazy dog on your screen.\u201d When both show, press Clear display without starting another turn, since a new turn clears them by itself.",
+    look: "When the text appears, the orb moves up in one step to make room, and the text sits under it in up to three centered lines, with no word split across lines and black between the orb and the text, while the red orb keeps breathing. Clear display removes the text, the orb moves back to the middle of the screen in one step and goes back to its state colors, and nothing of the old orb or the text is left behind. Clear display is a key on the board itself now, so it also works when no turn is running.",
+  },
+  {
+    image: "tft",
+    title: "TFT: a voice turn",
+    steps: "Hold to speak, ask \u201cWhat is two plus two?\u201d, and release.",
+    look: "The orb is green and swells with your voice, blue while Slate thinks, yellow while it answers, then white. The reply sounds clean with no stutter while the screen animates. When the answer ends, its key detail stays under the orb, such as Two plus two is four. If the server reports the result, the second line reads Completed, Unsuccessful or Unable to continue.",
+  },
+  {
+    image: "tft",
+    title: "TFT: Wi-Fi lost mid-turn",
+    steps: "Put the board on your phone hotspot. Ask a question with a long answer, such as \u201cTell me a short story about a lighthouse.\u201d While it speaks, turn the hotspot off. Wait 20 s, turn it back on, and wait for Cloud to turn green. Do not start another turn yet.",
+    look: "Within a few seconds of the hotspot going off, the reply stops, the first line reads Wi-Fi offline in red and the second line reads Interrupted. When the hotspot is back, Wi-Fi offline goes away but Interrupted stays, and the screen never shows Completed for that turn. The log shows slate.outcome: interrupted. The next turn clears it.",
+  },
+  {
+    image: "tft",
+    title: "TFT: mute stops the microphone in a live call",
+    steps: "Quit make demo and run make monitor FIRMWARE_ENV=slate-s3-voice-test-tft. Press c to start a live call and talk for a few seconds. Then press 2 to mute, keep talking for 10 s, press 1 to unmute, then c to hang up.",
+    look: "While the call listens, the first line reads Mic live in cyan. After 2, it reads nothing, the second line reads Mic muted, the orb goes dark, Slate does not answer what you say, and nothing from the cloud takes the board out of mute. After 1, Mic live comes back.",
+  },
+  {
+    image: "tft",
+    title: "TFT: approve or decline on the board",
+    steps: "In make monitor, ask \u201cText Mom that I will be home by six.\u201d When Slate asks for approval, press n. Ask again and press y. On the board, the BOOT button does the same on every image: a short press declines and holding it for one second approves. On a board with the power button wired, a short press declines and a hold of a second or more approves, and the board never powers off while an approval waits.",
+    look: "While Slate waits, the second line reads Hold to approve and the message shows under the orb. n logs slate.approval: declined and nothing is sent, and the screen reads Unable to continue. y logs slate.approval: approved and the message goes out. Saying yes out loud never approves. With no answer, the request waits; it clears when the task ends or you start a new turn, and pressing after that does nothing.",
+  },
+  {
+    image: "tft",
+    title: "TFT: commands outside a turn are refused",
+    steps: "In make monitor with the board idle, type @00000000000000000000000000000000 glow 1 and press Enter.",
+    look: "The board answers slate.device.rejected with unsupported and the screen does not change. Spoken requests still change the orb and text during a turn.",
+  },
+  {
+    image: "tft",
+    title: "TFT: back to the OLED image",
+    steps: "Unplug USB and select the OLED by hand, since both panels listen on the same pins. Either move the SCK, MOSI, CS, D/C, RESET, VIN and GND jumpers from the TFT back to the OLED, or, if both stay wired, take the TFT's LCD CS jumper off GPIO 10 so its pull-up keeps it deselected and the OLED's CS is the only one on GPIO 10. Plug USB back in through the port marked UART, where the default image prints its log, quit make demo, and run make flash, which writes the default slate-s3-voice-test image.",
+    look: "The default image boots and prints slate.boot: OLED on CLK=12 MOSI=11 CS=10 DC=14 RESET=21, and the OLED's orb comes back. A TFT left powered keeps its last picture or turns white, which is expected.",
+  },
+  {
+    title: "Flash the new firmware",
+    steps: "Quit make demo, since it holds the serial port. Run make flash with the board on USB, then start make demo again.",
+    look: "make flash ends without errors. Wi-Fi signal and Cloud fill in as soon as the console connects, which only the new firmware reports.",
+  },
+  {
+    title: "Health row is green",
+    steps: "Wait for USB, Wi-Fi and Cloud to turn green. If Wi-Fi stays grey or red, use Wi-Fi below with the network you are on.",
+    look: "All dots green. STT cold is fine, it only means the first reply carries a cold start of a few seconds.",
+  },
+  {
+    title: "Two push-to-talk turns in a row",
+    steps: "Hold to speak, say \u201cWhat is two plus two?\u201d, release. When the reply finishes, do it again with another short question.",
+    look: "Both turns transcribe and speak. The timing card fills in for each. Warm, the first reply audio is received within about 5 s, and it never sticks on Thinking.",
+  },
+  {
+    title: "Text on screen, then talk again",
+    steps: "Hold to speak and say \u201cWrite hello on your screen.\u201d When it shows, hold to speak again with any question.",
+    look: "Hello appears on the display. The second turn still listens: the button turns blue, the meter moves, and the turn finishes. This is the bug from the last demo.",
+  },
+  {
+    title: "Clear display",
+    steps: "Ask Slate to set the orb to red and show some text, then press Clear display.",
+    look: "The text disappears and the orb goes back to its state colors. The note under the buttons says Display cleared.",
+  },
+  {
+    title: "Live call, then push-to-talk",
+    steps: "Press Live call, ask a short question out loud, hear the answer, press End live. Then hold to speak once.",
+    look: "Live call answers aloud. After it ends the chip says Board ready, and the push-to-talk turn works normally.",
+  },
+  {
+    title: "Speaker test",
+    steps: "Press Speaker test.",
+    look: "A clean half-second 440 Hz beep from the speaker. Crackle or silence points at the DAC or speaker wiring, not the cloud.",
+  },
+  {
+    title: "Reconnect",
+    steps: "Unplug USB for five seconds and plug it back in. Then switch the board to your phone hotspot with Wi-Fi and run one push-to-talk turn.",
+    look: "USB goes red then green by itself. Wi-Fi shows the new network and signal, Cloud comes back within 30 s, and the turn works.",
+  },
+  {
+    title: "Hotspot off and back on",
+    steps: "With the board idle on your phone hotspot, turn the hotspot off for 30 s, then turn it back on. Do not touch the board or USB. Then run one push-to-talk turn.",
+    look: "Wi-Fi turns red, then green again on the same network within about 30 s of the hotspot coming back, Cloud follows a few seconds later, and the turn works. The log shows slate.net: rejoining if the board had to retry on its own.",
+  },
+  {
+    title: "Walk out of range mid-reply",
+    steps: "Ask a question with a long answer, such as “Tell me a short story about a lighthouse.” While it speaks, walk the phone away until Wi-Fi turns red, wait 20 s, then walk back. Run one push-to-talk turn.",
+    look: "The reply stops and the orb goes back to idle instead of sticking on Thinking or Speaking. Wi-Fi and Cloud turn green again by themselves, and the next turn works without a reset.",
+  },
+  {
+    image: "multi",
+    title: "Two saved networks",
+    steps: "Join network A with Wi-Fi below, then join network B. Turn network B off and wait up to a minute.",
+    look: "The board moves to network A by itself: Wi-Fi shows A's name, Cloud turns green, and a turn works. Turn B back on and A off, and it moves back to B.",
+  },
+  {
+    title: "Wrong password, then the right one",
+    steps: "Use Wi-Fi below with a wrong password for your hotspot. After the console reports it, join again with the right password.",
+    look: "The wrong password is reported and the board returns to its previous network on its own. The right password joins, and a turn works.",
+  },
+  {
+    title: "Join eduroam on campus",
+    steps: "On campus, open Wi-Fi below and enter eduroam, your Purdue career account password, and your username with @purdue.edu in the username field. Leave the anonymous identity empty. Run one push-to-talk turn. Then join eduroam again with a wrong password.",
+    look: "The log shows slate.net: signing in to eduroam as your username with PEAP and MSCHAPv2, a warning that the server certificate is not checked, then Wi-Fi and Cloud turn green within 30 s and the turn works. After a power cycle it rejoins eduroam by itself. The wrong password is reported and the board goes back to eduroam with the saved login.",
+  },
+];
+
+const IMAGES = {
+  multi: "the multi-network image. Flash it with make flash FIRMWARE_ENV=slate-s3-voice-test-multiwifi, and flash the default image again afterwards.",
+  tft: "the TFT image, slate-s3-voice-test-tft, on the board with the 2.0 inch TFT wired in. The last TFT step flashes the default image back.",
+};
+
+function planState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("slate.plan") || "{}");
+    return Array.isArray(saved) ? {} : saved;
+  } catch {
+    return {};
+  }
+}
+
+function renderPlan() {
+  const done = planState();
+  planList.replaceChildren(
+    ...PLAN.map((step, index) => {
+      const item = document.createElement("li");
+      item.classList.toggle("done", Boolean(done[step.title]));
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = Boolean(done[step.title]);
+      box.addEventListener("change", () => {
+        const next = planState();
+        next[step.title] = box.checked;
+        localStorage.setItem("slate.plan", JSON.stringify(next));
+        renderPlan();
+      });
+      const title = document.createElement("h3");
+      title.textContent = `${index}. ${step.title}`;
+      const doLine = document.createElement("p");
+      doLine.innerHTML = "<b>Do</b> ";
+      doLine.append(step.steps);
+      const lookLine = document.createElement("p");
+      lookLine.innerHTML = "<b>Look for</b> ";
+      lookLine.append(step.look);
+      item.append(box, title, doLine, lookLine);
+      if (step.image) {
+        const needsLine = document.createElement("p");
+        needsLine.innerHTML = "<b>Needs</b> ";
+        needsLine.append(IMAGES[step.image]);
+        item.append(needsLine);
+      }
+      return item;
+    }),
+  );
+  const count = PLAN.filter((step) => done[step.title]).length;
+  planProgress.textContent = count === PLAN.length
+    ? "All steps passed"
+    : `About 5 minutes after flashing. ${count} of ${PLAN.length} passed.`;
+}
+
+planBtn.addEventListener("click", () => {
+  plan.hidden = !plan.hidden;
+  planBtn.classList.toggle("on", !plan.hidden);
+  if (!plan.hidden) renderPlan();
+});
+document.getElementById("plan-close").addEventListener("click", () => {
+  plan.hidden = true;
+  planBtn.classList.remove("on");
+});
+document.getElementById("plan-reset").addEventListener("click", () => {
+  localStorage.removeItem("slate.plan");
+  renderPlan();
+});
+
+setInterval(() => {
+  if (current.board.live) renderBoard();
+  const turn = current.board.turn;
+  if (turn && !turn.done_at && !turn.error) renderTurn();
+  renderHealth();
+  if (current.board.live || (current.board.state === "listening" && current.board.connected)) {
+    updateMeter(current.board.mic_rms || 0, Boolean(current.board.live));
+  }
+}, 250);
+
 function quoted(text) {
   return text ? `“${text}”` : "";
 }
@@ -188,7 +1763,7 @@ function sentence(action) {
 }
 
 function problem(error) {
-  if (error.kind === "response") return `${error.method} ${error.url} → ${error.status}`;
+  if (error.kind === "response") return `${error.method} ${error.url} -> ${error.status}`;
   if (error.kind === "request") return `${error.method} ${error.url} failed: ${error.reason}`;
   if (error.kind === "crash") return "The page crashed";
   return error.message;
@@ -198,29 +1773,89 @@ function clock(at) {
   return new Date(at).toLocaleTimeString([], { hour12: false });
 }
 
-function render(state) {
-  const atBottom = list.scrollTop + list.clientHeight >= list.scrollHeight - 4;
-  actions = state.actions;
-  list.replaceChildren(
-    ...actions.map((action) => {
-      const item = document.createElement("li");
-      item.dataset.id = action.id;
-      item.classList.toggle("shown", action.id === shown);
-      item.classList.toggle("nostill", !action.still);
-      const time = document.createElement("time");
-      time.textContent = clock(action.at);
-      item.append(time, sentence(action));
-      for (const error of state.errors.filter((each) => each.after === action.id)) {
-        const line = document.createElement("div");
-        line.className = "error";
-        line.textContent = problem(error);
-        item.append(line);
-      }
-      if (action.still) item.addEventListener("click", () => showStill(action));
-      return item;
-    }),
+function buildMessageItem(message) {
+  if (message.role === "tool") {
+    const item = document.createElement("li");
+    item.className = "msg-tool";
+    item.textContent = `Used ${message.text}`;
+    return item;
+  }
+  if (message.role === "error") {
+    const item = document.createElement("li");
+    item.className = "msg-error";
+    item.textContent = message.text;
+    return item;
+  }
+  const item = document.createElement("li");
+  item.className = `msg ${message.role}`;
+  const meta = document.createElement("div");
+  meta.className = "msg-meta";
+  const who = document.createElement("span");
+  who.textContent = message.role === "user" ? "You" : "Slate";
+  const time = document.createElement("time");
+  time.textContent = clock(message.at);
+  meta.append(who, time);
+  const bubble = document.createElement("div");
+  bubble.className = "msg-bubble";
+  bubble.textContent = message.text;
+  item.append(meta, bubble);
+  return item;
+}
+
+function buildActionItem(action) {
+  const item = document.createElement("li");
+  item.className = "act";
+  item.dataset.id = action.id;
+  item.classList.toggle("shown", action.id === shown);
+  item.classList.toggle("nostill", !action.still);
+  const row = document.createElement("div");
+  row.className = "act-row";
+  const time = document.createElement("time");
+  time.textContent = clock(action.at);
+  const text = document.createElement("span");
+  text.className = "act-text";
+  text.textContent = sentence(action);
+  row.append(time, text);
+  if (action.still) {
+    const badge = document.createElement("span");
+    badge.className = "act-still";
+    badge.textContent = "View";
+    row.append(badge);
+  }
+  item.append(row);
+  for (const error of current.errors.filter((each) => each.after === action.id)) {
+    const line = document.createElement("div");
+    line.className = "error";
+    line.textContent = problem(error);
+    item.append(line);
+  }
+  if (action.still) item.addEventListener("click", () => showStill(action));
+  return item;
+}
+
+function renderFeed() {
+  const atBottom = feed.scrollTop + feed.clientHeight >= feed.scrollHeight - 8;
+  const items = [];
+  if (filter === "all" || filter === "voice") {
+    for (const message of current.board.messages || []) {
+      items.push({ at: message.at || 0, kind: "message", data: message });
+    }
+  }
+  if (filter === "all" || filter === "browser") {
+    for (const action of current.actions || []) {
+      items.push({ at: action.at || 0, kind: "action", data: action });
+    }
+  }
+  items.sort((a, b) => a.at - b.at);
+  feedEmpty.hidden = items.length > 0;
+  feed.replaceChildren(
+    ...items.map((entry) =>
+      entry.kind === "message"
+        ? buildMessageItem(entry.data)
+        : buildActionItem(entry.data),
+    ),
   );
-  if (atBottom) list.scrollTop = list.scrollHeight;
+  if (atBottom) feed.scrollTop = feed.scrollHeight;
 }
 
 function place(element, rect, image) {
@@ -248,30 +1883,39 @@ function showStill(action) {
   image.src = `/stills/${action.id}`;
   document.getElementById("caption").textContent = `${clock(action.at)}  ${sentence(action)}`;
   document.getElementById("still").hidden = false;
-  for (const item of list.children) item.classList.toggle("shown", Number(item.dataset.id) === shown);
+  for (const item of feed.querySelectorAll(".act")) {
+    item.classList.toggle("shown", Number(item.dataset.id) === shown);
+  }
 }
 
 function hideStill() {
   shown = null;
   document.getElementById("still").hidden = true;
-  for (const item of list.children) item.classList.remove("shown");
+  for (const item of feed.querySelectorAll(".act")) {
+    item.classList.remove("shown");
+  }
 }
 
 document.getElementById("back").addEventListener("click", hideStill);
-window.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && shown !== null && !holding) hideStill();
-});
 
 function connectState() {
   const socket = new WebSocket(`ws://${location.host}/state`);
   socket.onmessage = ({ data }) => {
-    const state = JSON.parse(data);
-    document.getElementById("dot").classList.toggle("on", state.online);
-    document.getElementById("title").textContent = state.page ? state.page.title || "Untitled" : state.online ? "No open tab" : "The browser is offline";
-    document.getElementById("url").textContent = state.page ? state.page.url : "";
-    render(state);
-    heldElsewhere = state.held && !holding && holdSocket === null;
+    current = JSON.parse(data);
+    document.getElementById("dot").classList.toggle("on", current.online);
+    document.getElementById("title").textContent = current.page
+      ? current.page.title || "Untitled"
+      : current.online
+        ? "No open tab"
+        : "Browser offline";
+    document.getElementById("url").textContent = current.page ? current.page.url : "";
+    document.getElementById("empty-title").textContent = current.online
+      ? "Waiting for a browser page"
+      : "Waiting for agent browser";
+    heldElsewhere = current.held && !holding && holdSocket === null;
     showHold();
+    renderBoard();
+    renderFeed();
   };
   socket.onclose = () => {
     document.getElementById("dot").classList.remove("on");
@@ -279,6 +1923,8 @@ function connectState() {
   };
 }
 
+renderBoard();
+renderFeed();
 connectState();
 connectScreen();
 </script>
