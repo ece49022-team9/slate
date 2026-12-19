@@ -16,6 +16,8 @@ BLANK = b"\xff" * (2 * SECTOR)
 INITIAL = bytearray(BLANK)
 INITIAL[:4] = (1).to_bytes(4, "little")
 INITIAL[28:32] = bytes.fromhex("9a984347")
+BOOTED = INITIAL.copy()
+BOOTED[24:28] = (2).to_bytes(4, "little")
 INITIAL[SECTOR : SECTOR + 4] = bytes(4)
 
 
@@ -40,7 +42,10 @@ def artifact(name):
 
 def validate_layout(table, ota):
     require(table == artifact("partitions.bin"), "Unexpected partition table")
-    require(ota in (BLANK, INITIAL), "Unknown active slot. Leaving both slots alone.")
+    require(
+        ota in (BLANK, INITIAL, BOOTED),
+        "Unknown active slot. Leaving both slots alone.",
+    )
 
 
 def original(data):
@@ -131,7 +136,7 @@ def main():
             and not rom.get_flash_encryption_enabled(),
             "Protected board",
         )
-        esp = rom.run_stub()
+        esp = esptool.run_stub(rom)
         esp.change_baud(460800)
         esptool.attach_flash(esp)
         require(esptool.detect_flash_size(esp) == "16MB", "Expected 16 MB flash")

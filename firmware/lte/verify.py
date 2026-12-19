@@ -18,6 +18,10 @@ def verify(kit, original, ota):
     table = flash.artifact("partitions.bin")
     flash.validate_layout(table, flash.BLANK)
     flash.validate_layout(table, ota)
+    booted = bytearray(flash.BLANK)
+    booted[:32] = ota[:32]
+    booted[24:28] = bytes([2, 0, 0, 0])
+    flash.validate_layout(table, booted)
     for t, o in ((table[:-1], ota), (table, b"\x02" + ota[1:])):
         try:
             flash.validate_layout(t, o)
