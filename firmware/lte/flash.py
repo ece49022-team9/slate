@@ -17,7 +17,6 @@ INITIAL = bytearray(BLANK)
 INITIAL[:4] = (1).to_bytes(4, "little")
 INITIAL[28:32] = bytes.fromhex("9a984347")
 INITIAL[SECTOR : SECTOR + 4] = bytes(4)
-INITIAL[SECTOR + 28 : SECTOR + 32] = bytes(4)
 
 
 def require(valid, message):
