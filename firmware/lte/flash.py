@@ -43,8 +43,8 @@ def artifact(name):
 def validate_layout(table, ota):
     require(table == artifact("partitions.bin"), "Unexpected partition table")
     require(
-        ota in (BLANK, INITIAL, BOOTED),
-        "Unknown active slot. Leaving both slots alone.",
+        ota in (INITIAL, BOOTED),
+        "Unconfirmed app0. Boot the original app once before installing. No write.",
     )
 
 
