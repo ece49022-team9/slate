@@ -4,7 +4,7 @@ For the USB-powered Slate ESP32-S3-WROOM-1-N16R8 PCB with the standard Slate par
 
 ## Install
 
-Use a fresh copy of this folder. Quit other serial monitors and the Slate dashboard. Connect just Slate over its native USB-C data port. Keep it connected until the readback passes. Use the same power arrangement as for the working demo. Do not change the board wiring or attach a battery.
+Boot the working voice firmware once before installing. Use a fresh copy of this folder. Quit other serial monitors and the Slate dashboard. Connect just Slate over its native USB-C data port. Keep it connected until the readback passes. Use the same power arrangement as for the working demo. Do not change the board wiring or attach a battery.
 
 Open a terminal in this folder. With uv installed, run
 
@@ -48,4 +48,4 @@ Expect `Verified original application`. Check the display, Wi-Fi connection and 
 
 ## Source
 
-This private test kit includes the modified scanner sources from [NoModem](https://github.com/jonathanmuller/NoModem/tree/c47d28d62d4e1b0a96826e987c8fd857d81acecb) under AGPL-3.0-or-later with existing third-party notices. Changes on 2026-12-19 set Slate's 16 MB layout, store calibration in RAM and exclude SDR transmission. Use Espressif ESP-IDF v6.1.1 with its ESP32-S3 tools. From an activated IDF shell in `source/apps/cell_scan`, run `IDF_TARGET=esp32s3 idf.py build`. Use the installer above for the supplied image only. The source build stamp and time can differ. Do not use a full flash command on a provisioned Slate.
+This private test kit includes the modified scanner sources from [NoModem](https://github.com/jonathanmuller/NoModem/tree/c47d28d62d4e1b0a96826e987c8fd857d81acecb) under AGPL-3.0-or-later with existing third-party notices. Changes on 2026-12-19 set Slate's 16 MB layout, store calibration in RAM, stop on startup failure, fix overlapping band selection and exclude SDR transmission. Use Espressif ESP-IDF v6.1.1 with its ESP32-S3 tools. From an activated IDF shell in `source/apps/cell_scan`, run `IDF_TARGET=esp32s3 idf.py build`. Use the installer above for the supplied image only. The source build stamp and time can differ. Do not use a full flash command on a provisioned Slate.
