@@ -10,3 +10,5 @@ cc -O2 -Wall -Wextra -I"$out" -I"$src" host.c "$src/pss.c" "$src/sss.c" "$src/sy
 "$out/check" > "$out/log"
 cat "$out/log"
 grep -q 'selftest: 30 cells, 0 wrong; noise only: 0 phantoms of 10;' "$out/log"
+c++ -std=c++17 -Wall -Wextra -Werror -I../main fallback_test.cpp -o "$out/fallback"
+"$out/fallback"

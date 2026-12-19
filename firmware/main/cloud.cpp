@@ -40,6 +40,10 @@
 #include "setup_line.h"
 #include "speaker.h"
 #include "wifi_login.h"
+#ifdef SLATE_LTE
+#include "lte_fallback.h"
+extern "C" esp_err_t slate_lte_start(void);
+#endif
 #ifdef SLATE_HAPTICS
 #include "haptics.h"
 #endif
@@ -2072,6 +2076,10 @@ static void cloud_task(void* starter) {
   CloudEvent event;
   bool clock_started = false;
   bool was_up = false;
+#ifdef SLATE_LTE
+  LteFallback fallback;
+  unsigned long offline_since = millis();
+#endif
   for (;;) {
     while (xQueueReceive(provisions, &command, 0) == pdTRUE) {
       provision(command.line);
@@ -2173,6 +2181,17 @@ static void cloud_task(void* starter) {
       console_line("slate.net: down");
       if (!(join_deadline && join_v2)) ble_setup_status("net down");
     }
+#ifdef SLATE_LTE
+    if (up || was_up) offline_since = millis();
+    bool eligible = mode == "wifi" && wifi.ssid.length() && provisioned.load() &&
+                    !use_ethernet.load() && !join_deadline && !ble_setup_active() &&
+                    !portal_setup_active() && !radio_ap_active();
+    if (fallback.due(up, eligible, millis() - offline_since, RESTART_FIRST_MS)) {
+      esp_err_t result = slate_lte_start();
+      console_printf("slate.lte: fallback %s, LTE transmit disabled, continuing Wi-Fi recovery\n",
+                     esp_err_to_name(result));
+    }
+#endif
     was_up = up;
     bool rejected = eap_rejected.exchange(false);
     if (rejected && !join_deadline && mode == "wifi") {
