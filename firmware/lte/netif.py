@@ -21,7 +21,19 @@ def section(start, end):
 driver = (
     source[: source.index('#include "lte_ue_priv.h"')]
     + section("#if CONFIG_FREERTOS_HZ", "static void post(")
-    + section("static err_t lte_output(", "static struct packet out;")
+    + section(
+        "static err_t lte_output(", "static const struct esp_netif_netstack_config"
+    )
+    + """
+static esp_netif_recv_ret_t slate_input(void *h, void *buffer, size_t len, void *eb) {
+    esp_err_t result = lte_netif_input(h, buffer, len, eb);
+    (void)result;
+    return ESP_NETIF_OPTIONAL_RETURN_CODE(result);
+}
+"""
+    + section(
+        "static const struct esp_netif_netstack_config", "static struct packet out;"
+    ).replace(".input_fn = lte_netif_input", ".input_fn = slate_input")
     + "(void)buffer; (void)len; return ESP_ERR_NOT_ALLOWED;\n}\n"
     + section("static esp_err_t lte_post_attach(", "/* The radio side")
     + section("esp_netif_t *lte_netif_create(", "/* The link ended")
